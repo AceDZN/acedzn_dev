@@ -29,7 +29,7 @@ export function ProjectCard({
       className="group scroll-mt-8 border-t border-ink/15 py-8 sm:py-12"
     >
       <div className="grid gap-7 md:grid-cols-[1.15fr_1fr] md:gap-12 items-center">
-        <div className="md:sticky md:top-8 md:self-start">
+        <div>
           <Link
             href={href}
             aria-label={`${t("projects.details")}: ${project.name}`}
@@ -94,55 +94,58 @@ export function ProjectCard({
               </a>
             )}
           </div>
-          {subprojects.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-sm font-bold text-ink-soft mb-3">
-                {t("projects.inThisNetwork")}
-              </h3>
-              <ul className="divide-y divide-ink/10">
-                {subprojects.map((child) => {
-                  const descendants = allProjects.filter(
-                    (item) => item.parentId === child.id,
-                  );
-                  return (
-                    <li key={child.id} className="py-3">
-                      <Link
-                        href={`/${lang}/projects/${child.slug}`}
-                        className="flex min-h-9 items-center gap-3 font-bold hover:text-primary transition-colors"
-                      >
-                        <ProjectIcon
-                          icon={child.icon}
-                          className="h-4 w-4 shrink-0 text-primary"
-                        />
-                        {child.name}
-                        {descendants.length > 0 && (
-                          <span className="ms-auto text-sm font-normal text-ink-soft">
-                            {descendants.length} {t("projects.apps")}
-                          </span>
-                        )}
-                      </Link>
-                      {descendants.length > 0 && (
-                        <ul className="ms-7 mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                          {descendants.map((descendant) => (
-                            <li key={descendant.id}>
-                              <Link
-                                href={`/${lang}/projects/${descendant.slug}`}
-                                className="inline-flex min-h-10 items-center text-sm text-ink-soft hover:text-primary underline decoration-ink/20 underline-offset-4 transition-colors"
-                              >
-                                {descendant.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
+      {subprojects.length > 0 && (
+        <div className="mt-8">
+          <h3 className="text-sm font-bold text-ink-soft mb-3">
+            {t("projects.inThisNetwork")}
+          </h3>
+          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            {subprojects.map((child) => {
+              const descendants = allProjects.filter(
+                (item) => item.parentId === child.id,
+              );
+              return (
+                <li
+                  key={child.id}
+                  className={`border-t border-ink/10 py-3 ${descendants.length > 0 ? "sm:col-span-2" : ""}`}
+                >
+                  <Link
+                    href={`/${lang}/projects/${child.slug}`}
+                    className="flex min-h-9 items-center gap-3 font-bold hover:text-primary transition-colors"
+                  >
+                    <ProjectIcon
+                      icon={child.icon}
+                      className="h-4 w-4 shrink-0 text-primary"
+                    />
+                    {child.name}
+                    {descendants.length > 0 && (
+                      <span className="ms-auto text-sm font-normal text-ink-soft">
+                        {descendants.length} {t("projects.apps")}
+                      </span>
+                    )}
+                  </Link>
+                  {descendants.length > 0 && (
+                    <ul className="ms-7 mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      {descendants.map((descendant) => (
+                        <li key={descendant.id}>
+                          <Link
+                            href={`/${lang}/projects/${descendant.slug}`}
+                            className="inline-flex min-h-10 items-center text-sm text-ink-soft hover:text-primary underline decoration-ink/20 underline-offset-4 transition-colors"
+                          >
+                            {descendant.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </article>
   );
 }

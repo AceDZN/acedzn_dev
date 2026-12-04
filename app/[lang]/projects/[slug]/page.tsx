@@ -214,9 +214,11 @@ export default async function ProjectDetailPage({
         <ScrollReveal>
           <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20 mb-16 sm:mb-24">
             <div>
-              <p className="text-lg leading-relaxed text-ink-soft">
-                {project.longDescription}
-              </p>
+              <div className="space-y-5 text-lg leading-relaxed text-ink-soft">
+                {project.longDescription.split("\n\n").map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
               {project.technologies.length > 0 && (
                 <section className="mt-8">
                   <h2 className="text-sm font-bold text-ink mb-3">

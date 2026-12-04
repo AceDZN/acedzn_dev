@@ -24,10 +24,10 @@ Previews were captured from the public project websites on December 4, 2026:
 - `fuzzbox.webp`: https://fuzzbox.acedzn.dev/
 - `tapecut.webp`: https://tapecut.acedzn.dev/
 - `goeddy.webp`: https://www.goeddy.com/ (redirects to https://learn.goeddy.com/)
-- `practice.webp`: https://practice.workbook.co.il/
 
 These previews use each app's own Open Graph artwork, converted to WebP:
 
+- `practice-card.webp`: https://practice.workbook.co.il/og/practice-card.jpg
 - `typing.webp`: https://typing.workbook.co.il/og/typing-home-card.jpg
 - `dictation.webp`: https://dictation.workbook.co.il/og/dictation-card.jpg
 - `generators.webp`: https://generators.workbook.co.il/og/generators-card.jpg

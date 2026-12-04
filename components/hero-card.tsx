@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FigurineMount } from "./figurine-mount";
 
@@ -13,6 +14,8 @@ interface HeroCardProps {
 }
 
 export function HeroCard({
+  lang,
+  ctaWork,
   headlineLead,
   headlineAccent,
   bio,
@@ -42,14 +45,13 @@ export function HeroCard({
                 {ctaConnect}
                 <ArrowRight className="h-4 w-4 rtl:-scale-x-100 group-hover:ltr:translate-x-1 group-hover:rtl:-translate-x-1 transition-transform" />
               </a>
-              {/* <Link
+              <Link
                 href={`/${lang}/projects`}
                 prefetch
                 className="group inline-flex items-center gap-2 text-ink font-medium hover:text-primary transition-colors cursor-pointer"
               >
                 {ctaWork}
-                <ArrowRight className="h-4 w-4 rtl:-scale-x-100 group-hover:ltr:translate-x-1 group-hover:rtl:-translate-x-1 transition-transform" />
-              </Link> */}
+              </Link>
             </div>
           </div>
 

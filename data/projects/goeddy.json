@@ -12,7 +12,13 @@
   "docsUrl": null,
   "icon": "bot",
   "color": "from-emerald-400 to-cyan-500",
-  "technologies": ["AI/ML", "Voice AI", "EdTech", "Real-time", "Adaptive Learning"],
+  "technologies": [
+    "AI/ML",
+    "Voice AI",
+    "EdTech",
+    "Real-time",
+    "Adaptive Learning"
+  ],
   "features": [
     "Real-time voice conversations with AI avatar",
     "Adaptive difficulty based on learner's level",
@@ -30,7 +36,13 @@
     "סביבת למידה נטולת לחץ"
   ],
   "status": "live",
-  "tags": ["ai", "edtech"],
+  "tags": [
+    "ai",
+    "edtech"
+  ],
   "published": true,
-  "order": 1
+  "order": 4,
+  "category": "ai",
+  "kind": "app",
+  "image": "/projects/goeddy.webp"
 }

@@ -1,0 +1,62 @@
+{
+  "id": "tapecut",
+  "slug": "tapecut",
+  "name": "Tapecut",
+  "nameHe": "Tapecut",
+  "description": "A browser audio studio for sampling, multitrack editing, and WAV/MP3 export, with local projects and optional imports from links.",
+  "descriptionHe": "אולפן אודיו בדפדפן לדגימה, עריכה רב־ערוצית וייצוא WAV/MP3, עם פרויקטים מקומיים וייבוא אופציונלי מקישורים.",
+  "longDescription": "Tapecut turns audio and video into reusable samples and multitrack mixes. Its waveform sampler supports range selection, looping, zoom, pan, and a minimap. Move clips between tracks, trim or split them, duplicate sections, adjust clip gain, and draw fades. Snapping, keyboard shortcuts, level meters, and track-level volume, mute, and solo controls make arranging and mixing direct.\n\nThe engine uses the Web Audio API for playback and OfflineAudioContext for rendering. A shared scheduling layer keeps playback and export aligned, including fades and click-preventing ramps. Export the whole mix or a loop region as 16-bit WAV or MP3 at 128–320 kbps, with optional normalization and clipping protection. MP3 encoding runs in a Web Worker with lamejs, while IndexedDB auto-saves the project and source files.\n\nAn optional link importer accepts SoundCloud, YouTube, X, and Facebook URLs, with background progress, cancellation, playlist imports, and an option to add a single track straight to the timeline. This optional integration uses server-side Next.js routes and a download service, with Clerk sign-in when configured. Local audio and video files are still decoded, edited, and exported in the browser without uploading them for processing.\n\nBuilt with Next.js, TypeScript, Zustand, Canvas waveform rendering, and optional Clerk accounts. A playable homepage demo and an editable demo project let visitors try the sampling and timeline workflow before bringing their own recordings.",
+  "longDescriptionHe": "Tapecut הופך אודיו ווידאו לדגימות שאפשר להשתמש בהן מחדש ולמיקסים רב־ערוציים. הסמפלר מציג גל קול עם בחירת טווח, לולאה, זום, גרירה ומפת ניווט מוקטנת. מעבירים קליפים בין ערוצים, חותכים או מפצלים, משכפלים קטעים, משנים הגברה ומוסיפים פייד. הצמדה, קיצורי מקלדת, מדי עוצמה ושליטה בעוצמה, השתקה וסולו בכל ערוץ מקלים על הסידור והמיקס.\n\nהמנוע משתמש ב־Web Audio API לניגון וב־OfflineAudioContext לרינדור. שכבת תזמון משותפת שומרת על התאמה בין ההאזנה לייצוא, כולל פיידים ומעברי עוצמה קצרים למניעת קליקים. מייצאים את המיקס כולו או אזור לולאה כ־WAV של 16 סיביות או כ־MP3 באיכות 128–320 kbps, עם נרמול אופציונלי והגנה מעיוות. קידוד MP3 פועל ב־Web Worker באמצעות lamejs, ו־IndexedDB שומר אוטומטית את הפרויקט וקובצי המקור.\n\nהייבוא האופציונלי מקישורי SoundCloud, YouTube, X ו־Facebook כולל התקדמות ברקע, ביטול, ייבוא רשימות ואפשרות להוסיף רצועה בודדת ישירות לציר הזמן. החיבור האופציונלי הזה משתמש בנתיבי שרת של Next.js ובשירות הורדות, עם הזדהות דרך Clerk כאשר היא מוגדרת. קובצי אודיו ווידאו מקומיים עדיין מפוענחים, נערכים ומיוצאים בדפדפן בלי להעלות אותם לעיבוד.\n\nהמערכת בנויה עם Next.js, TypeScript, Zustand, ציור גלי קול ב־Canvas וחשבונות Clerk אופציונליים. הדגמה שאפשר לנגן בעמוד הבית ופרויקט הדגמה לעריכה מאפשרים להתנסות בדגימה ובציר הזמן לפני שמביאים הקלטות אישיות.",
+  "url": "https://tapecut.acedzn.dev/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "scissors",
+  "color": "from-amber-400 to-orange-500",
+  "technologies": [
+    "Next.js",
+    "TypeScript",
+    "Zustand",
+    "Web Audio API",
+    "OfflineAudioContext",
+    "Web Workers",
+    "lamejs",
+    "IndexedDB",
+    "Canvas 2D",
+    "Clerk"
+  ],
+  "features": [
+    "Audio and video import with waveform sampling, zoom, pan, minimap, and looped previews",
+    "Multitrack clip editing: trim, split, duplicate, move, fades, and per-clip gain",
+    "Snapping, keyboard shortcuts, level meters, and track volume, mute, and solo",
+    "16-bit WAV and 128–320 kbps MP3 export of the full mix or loop region",
+    "Optional normalization and clipping protection, with playback and export sharing one scheduler",
+    "Background MP3 encoding in a Web Worker using lamejs",
+    "Undo/redo and IndexedDB auto-save of projects and source audio",
+    "Optional SoundCloud, YouTube, X, and Facebook link imports with progress, cancellation, and playlist handling",
+    "Server-backed link fetching with optional Clerk authentication; local files are processed in the browser",
+    "An audible homepage preview and an editable demo project"
+  ],
+  "featuresHe": [
+    "ייבוא אודיו ווידאו עם דגימה מגל הקול, זום, גרירה, מפת ניווט ותצוגה מקדימה בלולאה",
+    "עריכת קליפים רב־ערוצית: חיתוך, פיצול, שכפול, העברה, פיידים והגברה לכל קליפ",
+    "הצמדה, קיצורי מקלדת, מדי עוצמה ושליטה בעוצמה, השתקה וסולו בכל ערוץ",
+    "ייצוא WAV של 16 סיביות ו־MP3 באיכות 128–320 kbps למיקס מלא או לאזור לולאה",
+    "נרמול אופציונלי והגנה מעיוות, עם שכבת תזמון משותפת לניגון ולייצוא",
+    "קידוד MP3 ברקע ב־Web Worker באמצעות lamejs",
+    "ביטול ושחזור פעולות ושמירה אוטומטית של פרויקטים ואודיו ב־IndexedDB",
+    "ייבוא אופציונלי מקישורי SoundCloud, YouTube, X ו־Facebook עם התקדמות, ביטול וטיפול ברשימות",
+    "שליפת קישורים דרך השרת עם הזדהות Clerk אופציונלית; קבצים מקומיים מעובדים בדפדפן",
+    "הדגמה שאפשר לשמוע בעמוד הבית ופרויקט הדגמה לעריכה"
+  ],
+  "status": "live",
+  "tags": [
+    "audio",
+    "creative-tools"
+  ],
+  "published": true,
+  "order": 3,
+  "kind": "app",
+  "category": "audio",
+  "image": "/projects/tapecut.webp",
+  "featured": true
+}

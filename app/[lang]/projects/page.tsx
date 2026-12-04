@@ -1,13 +1,11 @@
-import { getDictionary } from "../../../lib/dictionary";
-import { createTranslator } from "@/lib/i18n";
-import { getAllProjects } from "../../../lib/projects";
-import { ProjectCard } from "../../../components/project-card";
-import {
-  ScrollReveal,
-  StaggerContainer,
-  StaggerItem,
-} from "../../../components/scroll-reveal";
+import Link from "next/link";
 import type { Metadata } from "next";
+import { getDictionary } from "@/lib/dictionary";
+import { createTranslator } from "@/lib/i18n";
+import { getAllProjects } from "@/lib/projects";
+import { MAIN_APP_URL } from "@/lib/constants";
+import { ProjectCard } from "@/components/project-card";
+import { ScrollReveal } from "@/components/scroll-reveal";
 
 export async function generateMetadata({
   params,
@@ -15,10 +13,30 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  const t = createTranslator(await getDictionary(lang as "en" | "he"));
+  const url = `${MAIN_APP_URL}/${lang}/projects`;
   return {
-    title: lang === "he" ? "פרויקטים" : "Projects",
-    description:
-      lang === "he" ? "כלים ואפליקציות שבניתי" : "Tools and apps I've built",
+    title: t("projects.title"),
+    description: t("projects.subtitle"),
+    alternates: {
+      canonical: url,
+      languages: {
+        en: `${MAIN_APP_URL}/en/projects`,
+        he: `${MAIN_APP_URL}/he/projects`,
+      },
+    },
+    openGraph: {
+      title: t("projects.title"),
+      description: t("projects.subtitle"),
+      url,
+      images: [{ url: "/projects/workbook.webp", width: 1440, height: 1000 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("projects.title"),
+      description: t("projects.subtitle"),
+      images: ["/projects/workbook.webp"],
+    },
   };
 }
 
@@ -28,55 +46,56 @@ export default async function ProjectsPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  const dict = await getDictionary(lang as "en" | "he");
+  const [dict, projects] = await Promise.all([
+    getDictionary(lang as "en" | "he"),
+    getAllProjects(lang),
+  ]);
   const t = createTranslator(dict);
-  const projects = await getAllProjects(lang);
+  const roots = projects.filter((project) => !project.parentId);
 
   return (
-    <div className="py-16 px-4 sm:px-6">
-      <div className="mx-auto max-w-4xl">
-        {/* Header */}
-        <ScrollReveal>
-          <span className="text-sm font-mono text-primary uppercase tracking-wider">
+    <div className="px-6 sm:px-10 pt-12 sm:pt-20 pb-8">
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-12 sm:mb-16 max-w-3xl">
+          <p className="project-entrance text-sm font-mono text-primary mb-4">
             {t("projects.label")}
-          </span>
-        </ScrollReveal>
-
-        <ScrollReveal delay={0.1}>
-          <h1 className="text-3xl sm:text-5xl font-bold text-foreground mt-4 mb-4">
+          </p>
+          <h1 className="project-entrance text-5xl sm:text-7xl font-bold tracking-tight text-ink mb-6">
             {t("projects.title")}
+            <span className="text-primary">.</span>
           </h1>
-        </ScrollReveal>
-
-        <ScrollReveal delay={0.15}>
-          <p className="text-muted-foreground text-lg mb-12 max-w-2xl">
+          <p className="project-entrance text-lg sm:text-xl text-ink-soft leading-relaxed max-w-2xl">
             {t("projects.subtitle")}
           </p>
-        </ScrollReveal>
-
-        {/* Projects Grid */}
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-          {projects.map((project, index) => (
-            <StaggerItem key={project.id}>
-              <ProjectCard project={project} index={index} lang={lang} />
-            </StaggerItem>
+        </header>
+        <nav
+          aria-label={t("projects.jumpToProject")}
+          className="flex flex-wrap gap-x-7 gap-y-2 mb-5"
+        >
+          {roots.map((project) => (
+            <Link
+              key={project.id}
+              href={`#${project.slug}`}
+              className="inline-flex min-h-11 items-center text-sm font-bold text-ink-soft hover:text-primary transition-colors"
+            >
+              {project.name}
+            </Link>
           ))}
-        </StaggerContainer>
-
-        {/* Coming Soon */}
-        <ScrollReveal delay={0.3}>
-          <div className="text-center p-10 rounded-xl border border-dashed border-border/60 bg-secondary/20">
-            <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-4">
-              <span className="text-primary text-lg">+</span>
-            </div>
-            <p className="text-muted-foreground font-medium mb-1">
-              {t("projects.comingSoon")}
-            </p>
-            <p className="text-muted-foreground/60 text-sm">
-              {t("projects.comingSoonDesc")}
-            </p>
-          </div>
-        </ScrollReveal>
+        </nav>
+        {roots.map((project, index) => (
+          <ScrollReveal key={project.id}>
+            <ProjectCard
+              project={project}
+              lang={lang}
+              dictionary={dict}
+              subprojects={projects.filter(
+                (item) => item.parentId === project.id,
+              )}
+              allProjects={projects}
+              priority={index === 0}
+            />
+          </ScrollReveal>
+        ))}
       </div>
     </div>
   );

@@ -1,117 +1,151 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ExternalLink, Book, Mic, Code, Layout, Bot } from "lucide-react";
-import type { Project } from "../lib/projects";
-
-const iconMap = {
-  book: Book,
-  mic: Mic,
-  code: Code,
-  layout: Layout,
-  bot: Bot,
-};
-
-const statusConfig = {
-  live: {
-    label: "Live",
-    color: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  },
-  beta: {
-    label: "Beta",
-    color: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-  },
-  "coming-soon": {
-    label: "Coming Soon",
-    color: "bg-muted text-muted-foreground border-border",
-  },
-};
+import type { Project } from "@/lib/projects";
+import type { Dictionary } from "@/lib/i18n";
+import { createTranslator } from "@/lib/i18n";
+import { ProjectIcon } from "./project-icon";
 
 export function ProjectCard({
   project,
-  index = 0,
-  lang = "en",
+  lang,
+  dictionary,
+  subprojects = [],
+  allProjects = [],
+  priority = false,
 }: {
   project: Project;
-  index?: number;
-  lang?: string;
+  lang: string;
+  dictionary: Dictionary;
+  subprojects?: Project[];
+  allProjects?: Project[];
+  priority?: boolean;
 }) {
-  const Icon = iconMap[project.icon];
-  const status = statusConfig[project.status];
+  const t = createTranslator(dictionary);
+  const href = `/${lang}/projects/${project.slug}`;
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: index * 0.1, duration: 0.5 }}
-      whileHover={{ y: -4 }}
-      className="group relative rounded-xl overflow-hidden bg-card border border-border/60 hover:border-primary/30 transition-all duration-300"
+    <article
+      id={project.slug}
+      className="group scroll-mt-8 border-t border-ink/15 py-8 sm:py-12"
     >
-      {/* Gradient top bar */}
-      <div className={`h-1 bg-gradient-to-r ${project.color}`} />
-
-      <div className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div
-              className={`p-2.5 rounded-lg bg-gradient-to-br ${project.color} bg-opacity-10`}
-            >
-              <Icon className="h-5 w-5 text-white/90" />
-            </div>
-            <div>
-              <Link href={`/${lang}/projects/${project.slug}`}>
-                <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
-                  {project.name}
-                </h3>
-              </Link>
-              <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${status.color}`}
+      <div className="grid gap-7 md:grid-cols-[1.15fr_1fr] md:gap-12 items-center">
+        <div>
+          <Link
+            href={href}
+            aria-label={`${t("projects.details")}: ${project.name}`}
+            className="relative block aspect-[8/5] overflow-hidden rounded-xl bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          >
+            {project.image ? (
+              <Image
+                src={project.image}
+                alt={`${project.name} — ${t("projects.preview")}`}
+                fill
+                sizes="(min-width: 1152px) 570px, (min-width: 768px) 50vw, 100vw"
+                priority={priority}
+                className="object-cover object-top transition-transform duration-700 motion-safe:group-hover:scale-[1.025]"
+              />
+            ) : (
+              <div
+                className={`flex h-full items-center justify-center bg-gradient-to-br ${project.color}`}
               >
-                {status.label}
-              </span>
-            </div>
+                <ProjectIcon
+                  icon={project.icon}
+                  className="h-20 w-20 text-white"
+                />
+              </div>
+            )}
+          </Link>
+        </div>
+        <div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft mb-3">
+            <span className="font-mono text-primary">
+              {t(`projects.categories.${project.category}`)}
+            </span>
+            <span aria-hidden="true">/</span>
+            <span>{t(`projects.kinds.${project.kind}`)}</span>
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+            <Link href={href} className="hover:text-primary transition-colors">
+              {project.name}
+            </Link>
+          </h2>
+          <p className="text-base sm:text-lg leading-relaxed text-ink-soft max-w-lg">
+            {project.description}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-6">
+            <Link
+              href={href}
+              className="inline-flex min-h-11 items-center rounded-lg bg-ink px-5 text-sm font-bold text-background hover:bg-primary transition-colors"
+            >
+              {t(
+                project.kind === "app"
+                  ? "projects.exploreProject"
+                  : "projects.exploreNetwork",
+              )}
+            </Link>
+            {project.url && (
+              <a
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center text-sm font-bold text-ink underline underline-offset-4 decoration-ink/25 hover:decoration-primary hover:text-primary transition-colors"
+              >
+                {t("projects.visitSite")}
+              </a>
+            )}
           </div>
         </div>
-
-        <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
-          {project.description}
-        </p>
-
-        {/* Technologies */}
-        <div className="flex flex-wrap gap-1.5 mb-5">
-          {project.technologies.map((tech) => (
-            <span
-              key={tech}
-              className="px-2 py-0.5 rounded-md text-[11px] font-mono bg-secondary/80 text-muted-foreground border border-border/40"
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-3 pt-4 border-t border-border/40">
-          <Link
-            href={project.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-primary/10 text-primary text-sm font-medium rounded-lg hover:bg-primary/20 transition-colors border border-primary/20"
-          >
-            <span>Launch</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-          {/* {project.docsUrl && (
-            <Link
-              href={project.docsUrl}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-secondary/50 text-muted-foreground text-sm font-medium rounded-lg hover:text-foreground hover:bg-secondary transition-colors border border-border/40"
-            >
-              Docs
-            </Link>
-          )} */}
-        </div>
       </div>
-    </motion.article>
+      {subprojects.length > 0 && (
+        <div className="mt-8">
+          <h3 className="text-sm font-bold text-ink-soft mb-3">
+            {t("projects.inThisNetwork")}
+          </h3>
+          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            {subprojects.map((child) => {
+              const descendants = allProjects.filter(
+                (item) => item.parentId === child.id,
+              );
+              return (
+                <li
+                  key={child.id}
+                  className={`border-t border-ink/10 py-3 ${descendants.length > 0 ? "sm:col-span-2" : ""}`}
+                >
+                  <Link
+                    href={`/${lang}/projects/${child.slug}`}
+                    className="flex min-h-9 items-center gap-3 font-bold hover:text-primary transition-colors"
+                  >
+                    <ProjectIcon
+                      icon={child.icon}
+                      className="h-4 w-4 shrink-0 text-primary"
+                    />
+                    {child.name}
+                    {descendants.length > 0 && (
+                      <span className="ms-auto text-sm font-normal text-ink-soft">
+                        {descendants.length} {t("projects.apps")}
+                      </span>
+                    )}
+                  </Link>
+                  {descendants.length > 0 && (
+                    <ul className="ms-7 mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      {descendants.map((descendant) => (
+                        <li key={descendant.id}>
+                          <Link
+                            href={`/${lang}/projects/${descendant.slug}`}
+                            className="inline-flex min-h-10 items-center text-sm text-ink-soft hover:text-primary underline decoration-ink/20 underline-offset-4 transition-colors"
+                          >
+                            {descendant.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </article>
   );
 }

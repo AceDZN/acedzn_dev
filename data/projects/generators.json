@@ -1,0 +1,38 @@
+{
+  "id": "generators",
+  "slug": "generators",
+  "name": "Game Generators",
+  "nameHe": "מחוללי משחקים",
+  "description": "Create crosswords, word searches, mazes, and more. Play online, share a link, or print a worksheet.",
+  "descriptionHe": "יוצרים תשבצים, תפזורות, מבוכים ועוד. משחקים אונליין, משתפים קישור או מדפיסים דף עבודה.",
+  "longDescription": "Workbook Generators gives teachers, parents, and students tools for creating educational puzzles in Hebrew. Build crosswords, word searches, mazes, magic squares, word pyramids, word paths, and hangman games from your own content. The results can be played online, shared, or printed for use away from the screen.",
+  "longDescriptionHe": "מחוללי החוברת נותנים למורים, להורים ולתלמידים כלים ליצירת חידות ומשחקים לימודיים בעברית. בונים תשבצים, תפזורות, מבוכים, ריבועי קסם, פירמידות מילים, שבילי מילים ומשחקי איש תלוי מתוך התוכן שלכם. את התוצאה אפשר לפתור אונליין, לשתף או להדפיס לפעילות מחוץ למסך.",
+  "url": "https://generators.workbook.co.il/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "layout",
+  "color": "from-violet-500 to-purple-600",
+  "technologies": [],
+  "features": [
+    "Crosswords, word searches, mazes, and word games",
+    "Create puzzles using your own educational content",
+    "Play online or print a worksheet",
+    "Share games with students, families, and the community"
+  ],
+  "featuresHe": [
+    "תשבצים, תפזורות, מבוכים ומשחקי מילים",
+    "יצירת חידות מתוך תוכן לימודי אישי",
+    "פתרון אונליין או הדפסת דף עבודה",
+    "שיתוף משחקים עם תלמידים, משפחות והקהילה"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech"
+  ],
+  "published": true,
+  "order": 12,
+  "kind": "app",
+  "category": "education",
+  "parentId": "workbook",
+  "image": "/projects/generators.webp"
+}

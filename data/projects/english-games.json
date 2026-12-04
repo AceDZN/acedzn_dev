@@ -1,0 +1,39 @@
+{
+  "id": "english-games",
+  "slug": "english-games",
+  "name": "English Games",
+  "nameHe": "משחקי אנגלית",
+  "description": "Practice English through 3D games that connect language skills to playful challenges.",
+  "descriptionHe": "מתרגלים אנגלית במשחקי תלת־ממד שמחברים כישורי שפה לאתגרים משחקיים.",
+  "longDescription": "The English branch of Workbook Subject Games turns topics from the Israeli grades 7–9 curriculum into playable 3D challenges. Each level focuses on a learning topic and links to the Workbook lesson that explains it, so students can revisit the material and bring what they learn back into the game.",
+  "longDescriptionHe": "משחקי האנגלית של החוברת הופכים נושאים מתוכנית הלימודים של כיתות ז׳–ט׳ לאתגרי תלת־ממד שאפשר לשחק בהם. כל שלב מתמקד בנושא לימודי ומקשר לשיעור בחוברת שמסביר אותו, כדי שהתלמידים יוכלו לחזור לחומר ולהביא את מה שלמדו למשחק.",
+  "url": "https://english-games.workbook.co.il/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "languages",
+  "color": "from-pink-400 to-rose-600",
+  "technologies": [],
+  "features": [
+    "3D browser games focused on English",
+    "Topics from the grades 7–9 curriculum",
+    "Learning through interactive challenges",
+    "Direct links to the matching Workbook lessons"
+  ],
+  "featuresHe": [
+    "משחקי תלת־ממד בדפדפן בנושאי אנגלית",
+    "נושאים מתוכנית הלימודים של כיתות ז׳–ט׳",
+    "למידה באמצעות אתגרים אינטראקטיביים",
+    "קישורים ישירים לשיעורים המתאימים בחוברת"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech",
+    "games"
+  ],
+  "published": true,
+  "order": 23,
+  "kind": "app",
+  "category": "education",
+  "parentId": "subject-games",
+  "image": "/projects/english-games.webp"
+}

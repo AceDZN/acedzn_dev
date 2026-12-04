@@ -1,10 +1,6 @@
 import { Alef } from "next/font/google";
 import { cookies, headers } from "next/headers";
-import {
-  getLangDir,
-  DEFAULT_LOCALE,
-  SUPPORTED_LOCALES,
-} from "@/lib/i18n";
+import { getLangDir, DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/lib/i18n";
 import "./globals.css";
 
 const alef = Alef({
@@ -29,10 +25,13 @@ export default async function RootLayout({
   const dir = getLangDir(lang);
 
   return (
-    <html lang={lang} dir={dir} className={alef.variable}>
-      <body className="font-sans flex flex-col min-h-screen">
-        {children}
-      </body>
+    <html
+      lang={lang}
+      dir={dir}
+      className={alef.variable}
+      data-scroll-behavior="smooth"
+    >
+      <body className="font-sans flex flex-col min-h-screen">{children}</body>
     </html>
   );
 }

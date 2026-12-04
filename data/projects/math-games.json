@@ -1,0 +1,39 @@
+{
+  "id": "math-games",
+  "slug": "math-games",
+  "name": "Math Games",
+  "nameHe": "משחקי מתמטיקה",
+  "description": "Explore numbers, algebra, and geometry through 3D games that put mathematical thinking into action.",
+  "descriptionHe": "חוקרים מספרים, אלגברה וגאומטריה במשחקי תלת־ממד שמפעילים חשיבה מתמטית.",
+  "longDescription": "The mathematics branch of Workbook Subject Games turns topics from the Israeli grades 7–9 curriculum into playable 3D challenges. Each level focuses on a learning topic and links to the Workbook lesson that explains it, so students can revisit the material and bring what they learn back into the game.",
+  "longDescriptionHe": "משחקי המתמטיקה של החוברת הופכים נושאים מתוכנית הלימודים של כיתות ז׳–ט׳ לאתגרי תלת־ממד שאפשר לשחק בהם. כל שלב מתמקד בנושא לימודי ומקשר לשיעור בחוברת שמסביר אותו, כדי שהתלמידים יוכלו לחזור לחומר ולהביא את מה שלמדו למשחק.",
+  "url": "https://math-games.workbook.co.il/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "math",
+  "color": "from-amber-400 to-orange-500",
+  "technologies": [],
+  "features": [
+    "3D browser games focused on mathematics",
+    "Topics from the grades 7–9 curriculum",
+    "Learning through interactive challenges",
+    "Direct links to the matching Workbook lessons"
+  ],
+  "featuresHe": [
+    "משחקי תלת־ממד בדפדפן בנושאי מתמטיקה",
+    "נושאים מתוכנית הלימודים של כיתות ז׳–ט׳",
+    "למידה באמצעות אתגרים אינטראקטיביים",
+    "קישורים ישירים לשיעורים המתאימים בחוברת"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech",
+    "games"
+  ],
+  "published": true,
+  "order": 20,
+  "kind": "app",
+  "category": "education",
+  "parentId": "subject-games",
+  "image": "/projects/math-games.webp"
+}

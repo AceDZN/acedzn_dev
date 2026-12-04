@@ -1,8 +1,18 @@
 import { NextResponse } from "next/server";
 import { getCv } from "../../lib/cv";
+import { getAllProjects, getProjectAncestors } from "../../lib/projects";
 
 export async function GET() {
-  const cv = await getCv();
+  const [cv, projects] = await Promise.all([getCv(), getAllProjects("en")]);
+  const projectDirectory = projects
+    .map((project) => {
+      const hierarchy = [
+        ...getProjectAncestors(project, projects).map((parent) => parent.name),
+        project.name,
+      ].join(" / ");
+      return `- ${hierarchy}: ${project.description}\n  Details: https://www.acedzn.dev/en/projects/${project.slug}${project.url ? `\n  Website: ${project.url}` : ""}`;
+    })
+    .join("\n\n");
 
   const experience = cv.experience
     .map((job) => {
@@ -18,16 +28,13 @@ export async function GET() {
     .join("\n\n");
 
   const content = `
-# AceDZN Tools
+# AceDZN — Alex Sindalovsky
 
-AceDZN Tools is a collection of developer-focused utilities.
+Personal portfolio of Alex Sindalovsky, featuring music apps, educational platforms, and AI projects.
 
-## Tools Available
+## Projects
 
-- JSON Formatter
-- Base64 Encoder/Decoder
-- URL Encoder/Decoder
-- UUID Generator
+${projectDirectory}
 
 ## Structure
 
@@ -35,6 +42,8 @@ AceDZN Tools is a collection of developer-focused utilities.
 - /en: English version
 - /he: Hebrew version
 - /en/cv: Alex Sindalovsky's CV
+- /en/projects and /he/projects: Project directory
+- /en/projects/{slug} and /he/projects/{slug}: Individual projects, networks, and subprojects
 
 ## About ${cv.name}
 

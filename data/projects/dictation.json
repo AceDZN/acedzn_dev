@@ -2,35 +2,50 @@
   "id": "dictation",
   "slug": "dictation",
   "name": "Dictation",
-  "nameHe": "הכתבה",
-  "description": "Voice-powered language learning app with multiple game modes and AI-assisted content creation",
-  "descriptionHe": "אפליקציית לימוד שפות מונעת קול עם מספר מצבי משחק ויצירת תוכן בעזרת AI",
-  "longDescription": "A browser-based language learning platform for creating and practicing interactive dictation games. Features four game modes (Writer, Quiz, Cards, Archery), integrated text-to-speech, CSV import, and AI-assisted word list generation. Supports any source-target language combination.",
-  "longDescriptionHe": "פלטפורמת לימוד שפות מבוססת דפדפן ליצירה ותרגול של משחקי הכתבה אינטראקטיביים. כוללת ארבעה מצבי משחק (כותב, חידון, כרטיסיות, קשתות), טקסט-לדיבור משולב, ייבוא CSV ויצירת רשימות מילים בעזרת AI. תומכת בכל שילוב שפות מקור-יעד.",
+  "nameHe": "הכתבות",
+  "description": "Turn a word list into spoken dictation, vocabulary practice, and word games.",
+  "descriptionHe": "הופכים רשימת מילים להכתבה עם הקראה, תרגול אוצר מילים ומשחקי מילים.",
+  "longDescription": "The Workbook dictation app turns a weekly word list into listening, spelling, vocabulary practice, and games. Create or import your own list, listen to pronunciation, practice writing, and revisit the words you missed. Share a list with a class or set an exam date to build a daily practice plan.",
+  "longDescriptionHe": "אפליקציית ההכתבות של החוברת הופכת את רשימת המילים השבועית להאזנה, איות, תרגול אוצר מילים ומשחקים. יוצרים או מייבאים רשימה, מאזינים להגייה, מתרגלים כתיבה וחוזרים למילים שפוספסו. אפשר לשתף רשימה עם הכיתה או לבחור תאריך מבחן ולבנות תוכנית תרגול יומית.",
   "url": null,
   "urlKey": "dictation",
   "docsUrl": "/en/projects/dictation",
   "icon": "mic",
   "color": "from-purple-500 to-pink-600",
-  "technologies": ["Next.js", "React", "TypeScript", "Web Audio API", "TTS", "AI Generation"],
+  "technologies": [
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Web Audio API",
+    "TTS",
+    "AI Generation"
+  ],
   "features": [
-    "Four game modes: Writer, Quiz, Cards, Archery",
-    "AI-assisted word list generation",
-    "Integrated text-to-speech pronunciation",
-    "CSV/TSV import for quick setup",
-    "Shareable game links for classrooms",
-    "Any language combination supported"
+    "Spoken dictation and spelling practice",
+    "Multiple ways to play with the same word list",
+    "Custom word lists and CSV/TSV import",
+    "Pronunciation with text-to-speech",
+    "Shareable lists for classrooms and independent practice",
+    "Daily practice plans built around an exam date"
   ],
   "featuresHe": [
-    "ארבעה מצבי משחק: כותב, חידון, כרטיסיות, קשתות",
-    "יצירת רשימות מילים בעזרת AI",
-    "הגייה משולבת של טקסט-לדיבור",
-    "ייבוא CSV/TSV להגדרה מהירה",
-    "קישורי משחק שיתופיים לכיתות",
-    "תמיכה בכל שילוב שפות"
+    "הכתבה עם הקראה ותרגול איות",
+    "מגוון דרכי משחק עם אותה רשימת מילים",
+    "רשימות אישיות וייבוא CSV/TSV",
+    "הגייה באמצעות טקסט־לדיבור",
+    "רשימות לשיתוף בכיתה ולתרגול עצמאי",
+    "תוכנית תרגול יומית לפי תאריך המבחן"
   ],
   "status": "live",
-  "tags": ["edtech", "ai", "nextjs"],
+  "tags": [
+    "edtech",
+    "ai",
+    "nextjs"
+  ],
   "published": true,
-  "order": 3
+  "order": 11,
+  "parentId": "workbook",
+  "kind": "app",
+  "category": "education",
+  "image": "/projects/dictation.webp"
 }

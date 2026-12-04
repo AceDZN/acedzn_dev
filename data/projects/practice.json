@@ -1,0 +1,42 @@
+{
+  "id": "practice",
+  "slug": "practice",
+  "name": "Practice Pages",
+  "nameHe": "דפי תרגול",
+  "description": "Turn a topic, PDF, or Workbook lesson into an interactive practice page or exam you can edit and share.",
+  "descriptionHe": "הופכים נושא, PDF או שיעור בחוברת לדף תרגול או למבחן אינטראקטיבי שאפשר לערוך ולשתף.",
+  "longDescription": "Workbook Practice turns learning materials into editable, shareable practice pages. Start with a topic, upload a PDF, or choose content from Workbook lessons. Review the questions and answers, add feedback, and share a page students can solve online in practice or exam mode. Pages created from Workbook modules keep links back to the original learning materials.",
+  "longDescriptionHe": "דפי התרגול של החוברת הופכים חומר לימודי לתרגול שאפשר לערוך ולשתף. מתחילים מנושא, מעלים PDF או בוחרים תוכן משיעורי החוברת. בודקים את השאלות והתשובות, מוסיפים משוב ומשתפים דף שהתלמידים פותרים אונליין במצב תרגול או מבחן. דפים שנוצרו מתוך מודולי החוברת שומרים קישורים לחומר המקורי.",
+  "url": "https://practice.workbook.co.il/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "book",
+  "color": "from-teal-500 to-cyan-600",
+  "technologies": [],
+  "features": [
+    "Create practice from a topic, PDF, or Workbook module",
+    "Edit questions, answers, and feedback before sharing",
+    "Practice and exam modes",
+    "Online answers with checking and feedback",
+    "Public and unlisted sharing links",
+    "Links back to the relevant Workbook learning materials"
+  ],
+  "featuresHe": [
+    "יצירת תרגול מנושא, PDF או מודול בחוברת",
+    "עריכת שאלות, תשובות ומשוב לפני השיתוף",
+    "מצבי תרגול ומבחן",
+    "פתרון אונליין עם בדיקה ומשוב",
+    "שיתוף ציבורי או באמצעות קישור לא־רשום",
+    "קישורים לחומרי הלימוד המתאימים בחוברת"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech"
+  ],
+  "published": true,
+  "order": 13,
+  "kind": "app",
+  "category": "education",
+  "parentId": "workbook",
+  "image": "/projects/practice.webp"
+}

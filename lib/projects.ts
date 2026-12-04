@@ -1,6 +1,7 @@
 import "server-only";
 import fs from "fs";
 import path from "path";
+import { cache } from "react";
 import { DICTATION_URL, DOCS_URL, WORKBOOK_URL } from "./constants";
 
 export interface ProjectData {
@@ -15,7 +16,20 @@ export interface ProjectData {
   url: string | null;
   urlKey: string | null;
   docsUrl: string | null;
-  icon: "book" | "mic" | "code" | "layout" | "bot";
+  icon:
+    | "book"
+    | "mic"
+    | "code"
+    | "layout"
+    | "bot"
+    | "headphones"
+    | "scissors"
+    | "keyboard"
+    | "games"
+    | "math"
+    | "globe"
+    | "science"
+    | "languages";
   color: string;
   technologies: string[];
   features: string[];
@@ -24,6 +38,11 @@ export interface ProjectData {
   tags: string[];
   published: boolean;
   order: number;
+  parentId?: string;
+  kind?: "app" | "network" | "collection";
+  image?: string;
+  featured?: boolean;
+  category?: "education" | "audio" | "ai";
 }
 
 export interface Project {
@@ -34,12 +53,17 @@ export interface Project {
   longDescription: string;
   url: string;
   docsUrl?: string;
-  icon: "book" | "mic" | "code" | "layout" | "bot";
+  icon: ProjectData["icon"];
   color: string;
   technologies: string[];
   features: string[];
   status: "live" | "beta" | "coming-soon";
   tags: string[];
+  parentId: string | null;
+  kind: "app" | "network" | "collection";
+  image?: string;
+  featured: boolean;
+  category: "education" | "audio" | "ai";
 }
 
 const URL_MAP: Record<string, string> = {
@@ -78,10 +102,15 @@ function localizeProject(raw: ProjectData, lang: string): Project {
     features: isHe ? raw.featuresHe : raw.features,
     status: raw.status,
     tags: raw.tags,
+    parentId: raw.parentId ?? null,
+    kind: raw.kind ?? "app",
+    image: raw.image,
+    featured: raw.featured ?? false,
+    category: raw.category ?? "education",
   };
 }
 
-function loadAllRaw(): ProjectData[] {
+const loadAllRaw = cache(function loadAllRaw(): ProjectData[] {
   if (!fs.existsSync(PROJECTS_DIR)) return [];
 
   const files = fs.readdirSync(PROJECTS_DIR).filter((f) => f.endsWith(".json"));
@@ -97,7 +126,7 @@ function loadAllRaw(): ProjectData[] {
 
   projects.sort((a, b) => a.order - b.order);
   return projects;
-}
+});
 
 export async function getAllProjects(lang: string): Promise<Project[]> {
   const raw = loadAllRaw();
@@ -117,6 +146,30 @@ export async function getProjectBySlug(
 export async function getAllProjectSlugs(): Promise<string[]> {
   const raw = loadAllRaw();
   return raw.map((p) => p.slug);
+}
+
+export async function getTopLevelProjects(lang: string): Promise<Project[]> {
+  return (await getAllProjects(lang)).filter((project) => !project.parentId);
+}
+
+export function getProjectAncestors(
+  project: Project,
+  projects: Project[],
+): Project[] {
+  const byId = new Map(projects.map((item) => [item.id, item]));
+  const ancestors: Project[] = [];
+  const visited = new Set([project.id]);
+  let parentId = project.parentId;
+
+  while (parentId) {
+    const parent = byId.get(parentId);
+    if (!parent || visited.has(parent.id)) break;
+    ancestors.unshift(parent);
+    visited.add(parent.id);
+    parentId = parent.parentId;
+  }
+
+  return ancestors;
 }
 
 export async function getProjectsByTag(

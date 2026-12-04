@@ -1,0 +1,38 @@
+{
+  "id": "subject-games",
+  "slug": "subject-games",
+  "name": "Subject Games",
+  "nameHe": "משחקים לפי מקצוע",
+  "description": "Four worlds of 3D games where understanding the school subject is how you win.",
+  "descriptionHe": "ארבעה עולמות של משחקי תלת־ממד שבהם הבנת החומר היא הדרך לנצח.",
+  "longDescription": "A collection of four Workbook game apps for mathematics, geography, science, and English. Each app turns topics from the Israeli grades 7–9 curriculum into 3D browser games. Levels connect back to the relevant Workbook lessons, making it easy to move between playing, understanding, and practicing.",
+  "longDescriptionHe": "אוסף של ארבע אפליקציות משחקים של החוברת למתמטיקה, גאוגרפיה, מדעים ואנגלית. כל אפליקציה הופכת נושאים מתוכנית הלימודים של כיתות ז׳–ט׳ למשחקי תלת־ממד בדפדפן. השלבים מקושרים לשיעורים המתאימים בחוברת, כדי שאפשר יהיה לעבור ממשחק להבנה ולתרגול.",
+  "url": null,
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "games",
+  "color": "from-violet-500 to-indigo-600",
+  "technologies": [],
+  "features": [
+    "Dedicated apps for mathematics, geography, science, and English",
+    "3D games that use subject knowledge as part of play",
+    "Topics based on the Israeli grades 7–9 curriculum",
+    "Links from game levels to the matching Workbook lessons"
+  ],
+  "featuresHe": [
+    "אפליקציות ייעודיות למתמטיקה, גאוגרפיה, מדעים ואנגלית",
+    "משחקי תלת־ממד שבהם הידע הוא חלק מהמשחק",
+    "נושאים מתוכנית הלימודים של כיתות ז׳–ט׳ בישראל",
+    "קישורים משלבי המשחק לשיעורים המתאימים בחוברת"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech",
+    "games"
+  ],
+  "published": true,
+  "order": 14,
+  "kind": "collection",
+  "category": "education",
+  "parentId": "workbook"
+}

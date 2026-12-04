@@ -1,0 +1,43 @@
+{
+  "id": "tapecut",
+  "slug": "tapecut",
+  "name": "Tapecut",
+  "nameHe": "Tapecut",
+  "description": "Cut samples from audio or video, build a multitrack mix, and export it. All inside your browser.",
+  "descriptionHe": "חותכים דגימות מקובצי אודיו או וידאו, יוצרים מיקס רב־ערוצי ומייצאים אותו. הכול בדפדפן.",
+  "longDescription": "Tapecut is a free browser audio editor for turning existing recordings into something new. Import an audio or video file, select a sample from its waveform, and arrange clips on a multitrack timeline. Trim, split, fade, mix, and export WAV or MP3 without uploading your files. The editor saves your project in the same browser so you can return to it.",
+  "longDescriptionHe": "Tapecut הוא עורך אודיו חינמי בדפדפן שהופך הקלטות קיימות ליצירה חדשה. מייבאים קובץ אודיו או וידאו, בוחרים דגימה מתוך גל הקול ומסדרים קליפים על ציר זמן רב־ערוצי. חותכים, מפצלים, מוסיפים פייד, ממקססים ומייצאים WAV או MP3 בלי להעלות את הקבצים לשרת. העורך שומר את הפרויקט באותו דפדפן כדי שאפשר יהיה לחזור אליו.",
+  "url": "https://tapecut.acedzn.dev/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "scissors",
+  "color": "from-amber-400 to-orange-500",
+  "technologies": [],
+  "features": [
+    "Import audio or extract sound from video",
+    "Select samples directly from the waveform",
+    "Multitrack timeline with volume, mute, and solo controls",
+    "Trim, split, and add fades to clips",
+    "Export 16-bit WAV or MP3 at 128–320 kbps",
+    "Undo, redo, and local project saving; files stay on your device"
+  ],
+  "featuresHe": [
+    "ייבוא אודיו או חילוץ קול מווידאו",
+    "בחירת דגימות ישירות מתוך גל הקול",
+    "ציר זמן רב־ערוצי עם עוצמה, השתקה וסולו",
+    "חיתוך, פיצול והוספת פייד לקליפים",
+    "ייצוא WAV של 16 סיביות או MP3 באיכות 128–320 kbps",
+    "ביטול ושחזור פעולות ושמירה מקומית; הקבצים נשארים במכשיר"
+  ],
+  "status": "live",
+  "tags": [
+    "audio",
+    "creative-tools"
+  ],
+  "published": true,
+  "order": 3,
+  "kind": "app",
+  "category": "audio",
+  "image": "/projects/tapecut.webp",
+  "featured": true
+}

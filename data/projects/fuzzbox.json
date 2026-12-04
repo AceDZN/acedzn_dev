@@ -1,0 +1,46 @@
+{
+  "id": "fuzzbox",
+  "slug": "fuzzbox",
+  "name": "FuzzBox",
+  "nameHe": "FuzzBox",
+  "description": "An offline Android music player for the music you already own. Your folders, your order, your sound.",
+  "descriptionHe": "נגן מוזיקה לאנדרואיד למוזיקה שכבר יש לכם. התיקיות שלכם, הסדר שלכם והסאונד שלכם, בלי חיבור לרשת.",
+  "longDescription": "FuzzBox plays the music stored in folders on your phone or SD card, exactly as you arranged it. It pairs folder browsing with waveform seeking, a 10-band equalizer, audio-reactive visuals, and Android Auto. Everything stays on the device: no account, no ads, and no internet permission.",
+  "longDescriptionHe": "FuzzBox מנגן את המוזיקה שבתיקיות בטלפון או בכרטיס הזיכרון, בדיוק בסדר שארגנתם. הוא משלב ניווט בתיקיות עם מעבר לאורך גל הקול, אקולייזר של עשרה ערוצים, תצוגות שמגיבות למוזיקה ותמיכה ב־Android Auto. הכול נשאר במכשיר: בלי חשבון, בלי פרסומות ובלי הרשאת אינטרנט.",
+  "url": "https://fuzzbox.acedzn.dev/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "headphones",
+  "color": "from-fuchsia-900 to-purple-950",
+  "technologies": [
+    "Android",
+    "Android Auto"
+  ],
+  "features": [
+    "Folder playback with natural track ordering",
+    "Waveform seeking and a 10-band equalizer",
+    "Audio-reactive visualizations and interchangeable skins",
+    "Queue editing and M3U playlist import and export",
+    "Android Auto with folder browsing and voice search",
+    "Fully offline, with no account, ads, or internet permission"
+  ],
+  "featuresHe": [
+    "ניגון מתיקיות בסדר טבעי של רצועות",
+    "ניווט בגל הקול ואקולייזר של עשרה ערוצים",
+    "תצוגות שמגיבות למוזיקה ועיצובים מתחלפים",
+    "עריכת תור וייבוא וייצוא רשימות M3U",
+    "תמיכה ב־Android Auto עם תיקיות וחיפוש קולי",
+    "עבודה מלאה ללא רשת, חשבון, פרסומות או הרשאת אינטרנט"
+  ],
+  "status": "coming-soon",
+  "tags": [
+    "audio",
+    "android"
+  ],
+  "published": true,
+  "order": 2,
+  "kind": "app",
+  "category": "audio",
+  "image": "/projects/fuzzbox.webp",
+  "featured": true
+}

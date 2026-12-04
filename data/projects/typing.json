@@ -1,0 +1,40 @@
+{
+  "id": "typing",
+  "slug": "typing",
+  "name": "Touch Typing",
+  "nameHe": "הקלדה עיוורת",
+  "description": "Learn to touch type in Hebrew and English through three games, one shared course, and a lot of practice.",
+  "descriptionHe": "לומדים הקלדה עיוורת בעברית ובאנגלית דרך שלושה משחקים, מסלול משותף והרבה תרגול.",
+  "longDescription": "The Workbook typing app turns learning the keyboard into play. Jump across a river, play in a band, or defend a balloon fortress while building accuracy and speed. Hebrew and English courses introduce new keys step by step, with on-screen finger guidance and progress shared across the games. It is free to use on a computer with a keyboard, without signing up.",
+  "longDescriptionHe": "אפליקציית ההקלדה של החוברת הופכת את לימוד המקלדת למשחק. קופצים בנהר, מנגנים בלהקה או מגינים על מבצר בלונים, ובדרך משפרים דיוק ומהירות. מסלולים בעברית ובאנגלית מציגים מקשים חדשים בהדרגה, עם הדרכה לאצבעות והתקדמות משותפת בין המשחקים. חינם במחשב עם מקלדת, בלי הרשמה.",
+  "url": "https://typing.workbook.co.il/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "keyboard",
+  "color": "from-purple-500 to-fuchsia-600",
+  "technologies": [],
+  "features": [
+    "Hebrew and English courses with 36 levels in each language",
+    "Three games: river jumping, finger band, and balloon fortress",
+    "On-screen finger placement guidance for new keys",
+    "Shared course progress across all three games",
+    "Accuracy and speed practice, free without registration"
+  ],
+  "featuresHe": [
+    "מסלולים בעברית ובאנגלית עם 36 שלבים בכל שפה",
+    "שלושה משחקים: קופצים בנהר, להקת האצבעות ומבצר הבלונים",
+    "הדרכה על המסך למיקום האצבעות במקשים חדשים",
+    "התקדמות משותפת בין שלושת המשחקים",
+    "תרגול דיוק ומהירות, בחינם וללא הרשמה"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech"
+  ],
+  "published": true,
+  "order": 10,
+  "kind": "app",
+  "category": "education",
+  "parentId": "workbook",
+  "image": "/projects/typing.webp"
+}

@@ -3,34 +3,47 @@
   "slug": "workbook",
   "name": "Workbook",
   "nameHe": "החוברת",
-  "description": "Interactive educational platform with JSON-driven content, quizzes, and simulations",
-  "descriptionHe": "פלטפורמה חינוכית אינטראקטיבית עם תוכן מונע JSON, חידונים וסימולציות",
-  "longDescription": "A comprehensive educational content platform featuring interactive quizzes, simulations, and structured learning modules. Built with a block-based content system that renders educational materials from JSON definitions, supporting multiple block types including heroes, callouts, quizzes, and scientific tables.",
-  "longDescriptionHe": "פלטפורמת תוכן חינוכית מקיפה הכוללת חידונים אינטראקטיביים, סימולציות ומודולי למידה מובנים. בנויה עם מערכת תוכן מבוססת בלוקים שמרנדרת חומרי לימוד מהגדרות JSON, תומכת במגוון סוגי בלוקים כולל heroes, callouts, חידונים וטבלאות מדעיות.",
+  "description": "A network of Hebrew learning apps: complete school subjects, creative practice tools, and games that make learning stick.",
+  "descriptionHe": "רשת אפליקציות ללמידה בעברית: מקצועות לימוד מלאים, כלים ליצירת תרגול ומשחקים שהופכים את החומר לחוויה.",
+  "longDescription": "Workbook brings complete educational content based on the Israeli Ministry of Education curriculum into one connected network. Mathematics, science, geography, history, and English lessons combine explanations, simulations, quizzes, and chapter summaries. Alongside the subjects, dedicated apps help students learn touch typing, practice dictation, create worksheets and puzzles, and explore school topics through 3D games.",
+  "longDescriptionHe": "החוברת מחברת תוכן לימודי מלא המבוסס על תוכנית הלימודים של משרד החינוך לרשת אחת. שיעורי מתמטיקה, מדעים, גאוגרפיה, היסטוריה ואנגלית משלבים הסברים, סימולציות, חידונים וסיכומי פרקים. לצד המקצועות, אפליקציות ייעודיות מאפשרות ללמוד הקלדה עיוורת, לתרגל הכתבות, ליצור דפי תרגול וחידות ולחקור נושאים לימודיים דרך משחקי תלת־ממד.",
   "url": null,
   "urlKey": "workbook",
   "docsUrl": "/en/projects/workbook",
   "icon": "book",
   "color": "from-blue-500 to-indigo-600",
-  "technologies": ["Next.js", "React", "TypeScript", "Tailwind CSS", "JSON Schema"],
+  "technologies": [
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Tailwind CSS",
+    "JSON Schema"
+  ],
   "features": [
-    "Block-based content rendering system",
-    "Interactive quizzes with instant feedback",
-    "Scientific simulations and visualizations",
-    "Multi-subject curriculum support",
-    "Chapter summaries and progress tracking",
-    "Responsive design for all devices"
+    "Complete subjects based on the Israeli school curriculum",
+    "Lessons organized by subject, grade, and chapter",
+    "Interactive simulations, quizzes, and chapter summaries",
+    "Connected typing and dictation apps",
+    "Tools for creating and sharing practice pages and puzzles",
+    "3D subject games linked to the relevant lessons"
   ],
   "featuresHe": [
-    "מערכת רינדור תוכן מבוססת בלוקים",
-    "חידונים אינטראקטיביים עם משוב מיידי",
-    "סימולציות והדמיות מדעיות",
-    "תמיכה בתכנית לימודים רב-תחומית",
-    "סיכומי פרקים ומעקב התקדמות",
-    "עיצוב רספונסיבי לכל המכשירים"
+    "מקצועות מלאים המבוססים על תוכנית הלימודים בישראל",
+    "שיעורים לפי מקצוע, כיתה ופרק",
+    "סימולציות אינטראקטיביות, חידונים וסיכומי פרקים",
+    "אפליקציות להקלדה עיוורת ולהכתבות",
+    "כלים ליצירה ושיתוף של דפי תרגול וחידות",
+    "משחקי תלת־ממד המקושרים לשיעורים המתאימים"
   ],
-  "status": "beta",
-  "tags": ["edtech", "nextjs"],
+  "status": "live",
+  "tags": [
+    "edtech",
+    "nextjs"
+  ],
   "published": true,
-  "order": 2
+  "order": 1,
+  "kind": "network",
+  "category": "education",
+  "featured": true,
+  "image": "/projects/workbook.webp"
 }

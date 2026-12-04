@@ -24,7 +24,7 @@ export function Header({ lang, wordmark, translations }: NavProps) {
 
   const navItems = [
     { label: translations.about, href: `/${lang}#about` },
-    // { label: translations.work, href: `/${lang}/projects` },
+    { label: translations.work, href: `/${lang}/projects` },
     // { label: translations.ideas, href: `/${lang}/blog` },
     { label: translations.cv, href: `/${lang}/cv` },
     { label: translations.contact, href: `/${lang}#contact` },

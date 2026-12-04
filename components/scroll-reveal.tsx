@@ -30,8 +30,12 @@ export function ScrollReveal({
       initial={{ opacity: 0, ...offset }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.5, delay, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className={className}
+      transition={{
+        duration: 0.5,
+        delay,
+        ease: [0.21, 0.47, 0.32, 0.98],
+      }}
+      className={["scroll-reveal", className].filter(Boolean).join(" ")}
     >
       {children}
     </motion.div>

@@ -11,7 +11,7 @@
     "nav": {
         "home": "Home",
         "about": "About",
-        "work": "Work",
+        "work": "Projects",
         "ideas": "Ideas",
         "contact": "Contact",
         "projects": "Projects",
@@ -38,9 +38,9 @@
         }
     },
     "projects": {
-        "label": "Work",
-        "title": "What I Do",
-        "subtitle": "A few of the tools, platforms, and experiments I'm currently proud of.",
+        "label": "Made by AceDZN",
+        "title": "Projects",
+        "subtitle": "Music, learning, and the tools I wanted to exist. Explore the apps I’ve built and the projects that connect them.",
         "viewAll": "View All Projects",
         "launch": "Launch",
         "docs": "Docs",
@@ -54,7 +54,35 @@
         "viewDocs": "View Docs",
         "details": "Details",
         "comingSoon": "Coming Soon",
-        "comingSoonDesc": "More projects on the way."
+        "comingSoonDesc": "More projects on the way.",
+        "selected": "Selected projects",
+        "exploreProject": "Explore project",
+        "exploreNetwork": "Explore the apps",
+        "visitSite": "Visit website",
+        "inThisNetwork": "Part of the network",
+        "apps": "apps",
+        "preview": "project preview",
+        "jumpToProject": "Jump to a project",
+        "breadcrumb": "Project navigation",
+        "partOf": "Part of",
+        "subprojects": "Explore the apps",
+        "subprojectsDescription": "Each app has its own focus. Pick one to see what it does and try it.",
+        "siblingProjects": "More in this collection",
+        "categories": {
+            "education": "Education",
+            "audio": "Music & audio",
+            "ai": "AI & learning"
+        },
+        "kinds": {
+            "app": "App",
+            "network": "App network",
+            "collection": "Game collection"
+        },
+        "statuses": {
+            "live": "Live",
+            "beta": "Beta",
+            "coming-soon": "Coming soon"
+        }
     },
     "blog": {
         "label": "Ideas",

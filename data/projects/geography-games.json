@@ -1,0 +1,39 @@
+{
+  "id": "geography-games",
+  "slug": "geography-games",
+  "name": "Geography Games",
+  "nameHe": "משחקי גאוגרפיה",
+  "description": "Explore Earth, weather, landscapes, and more through geography games built around the curriculum.",
+  "descriptionHe": "חוקרים את כדור הארץ, מזג האוויר, הנוף ועוד במשחקי גאוגרפיה המבוססים על תוכנית הלימודים.",
+  "longDescription": "The geography branch of Workbook Subject Games turns topics from the Israeli grades 7–9 curriculum into playable 3D challenges. Each level focuses on a learning topic and links to the Workbook lesson that explains it, so students can revisit the material and bring what they learn back into the game.",
+  "longDescriptionHe": "משחקי הגאוגרפיה של החוברת הופכים נושאים מתוכנית הלימודים של כיתות ז׳–ט׳ לאתגרי תלת־ממד שאפשר לשחק בהם. כל שלב מתמקד בנושא לימודי ומקשר לשיעור בחוברת שמסביר אותו, כדי שהתלמידים יוכלו לחזור לחומר ולהביא את מה שלמדו למשחק.",
+  "url": "https://geography-games.workbook.co.il/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "globe",
+  "color": "from-sky-400 to-blue-600",
+  "technologies": [],
+  "features": [
+    "3D browser games focused on geography",
+    "Topics from the grades 7–9 curriculum",
+    "Learning through interactive challenges",
+    "Direct links to the matching Workbook lessons"
+  ],
+  "featuresHe": [
+    "משחקי תלת־ממד בדפדפן בנושאי גאוגרפיה",
+    "נושאים מתוכנית הלימודים של כיתות ז׳–ט׳",
+    "למידה באמצעות אתגרים אינטראקטיביים",
+    "קישורים ישירים לשיעורים המתאימים בחוברת"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech",
+    "games"
+  ],
+  "published": true,
+  "order": 21,
+  "kind": "app",
+  "category": "education",
+  "parentId": "subject-games",
+  "image": "/projects/geography-games.webp"
+}

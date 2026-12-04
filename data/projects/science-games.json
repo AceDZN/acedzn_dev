@@ -1,0 +1,39 @@
+{
+  "id": "science-games",
+  "slug": "science-games",
+  "name": "Science Games",
+  "nameHe": "משחקי מדעים",
+  "description": "Use scientific ideas to solve challenges and explore the curriculum through interactive 3D worlds.",
+  "descriptionHe": "משתמשים ברעיונות מדעיים לפתרון אתגרים ולחקירת חומר הלימוד בעולמות תלת־ממד אינטראקטיביים.",
+  "longDescription": "The science branch of Workbook Subject Games turns topics from the Israeli grades 7–9 curriculum into playable 3D challenges. Each level focuses on a learning topic and links to the Workbook lesson that explains it, so students can revisit the material and bring what they learn back into the game.",
+  "longDescriptionHe": "משחקי המדעים של החוברת הופכים נושאים מתוכנית הלימודים של כיתות ז׳–ט׳ לאתגרי תלת־ממד שאפשר לשחק בהם. כל שלב מתמקד בנושא לימודי ומקשר לשיעור בחוברת שמסביר אותו, כדי שהתלמידים יוכלו לחזור לחומר ולהביא את מה שלמדו למשחק.",
+  "url": "https://science-games.workbook.co.il/",
+  "urlKey": null,
+  "docsUrl": null,
+  "icon": "science",
+  "color": "from-teal-400 to-emerald-600",
+  "technologies": [],
+  "features": [
+    "3D browser games focused on science",
+    "Topics from the grades 7–9 curriculum",
+    "Learning through interactive challenges",
+    "Direct links to the matching Workbook lessons"
+  ],
+  "featuresHe": [
+    "משחקי תלת־ממד בדפדפן בנושאי מדעים",
+    "נושאים מתוכנית הלימודים של כיתות ז׳–ט׳",
+    "למידה באמצעות אתגרים אינטראקטיביים",
+    "קישורים ישירים לשיעורים המתאימים בחוברת"
+  ],
+  "status": "live",
+  "tags": [
+    "edtech",
+    "games"
+  ],
+  "published": true,
+  "order": 22,
+  "kind": "app",
+  "category": "education",
+  "parentId": "subject-games",
+  "image": "/projects/science-games.webp"
+}

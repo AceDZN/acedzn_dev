@@ -24,7 +24,7 @@ export function housing(a: Assembly, phone: boolean) {
     for (const side of [-1, 1]) a.bar([180 * side, 274, 5], [207 * side, 274, 5], 19, brass, "metal");
     a.box([0, 167, 116], [436, 167, 12], espresso, 6, "silk", [-.127, 0, 0]);
     a.label([-85, 61, 132], [183, 42], [366, 84], c => {
-      c.fillStyle = graphite; c.font = "bold italic 52px Arial"; c.fillText("AceDZN", 6, 50);
+      c.fillStyle = graphite; c.font = "bold 38px Arial"; c.fillText("Alex Sindalovsky", 6, 44, 342);
       c.font = "bold 18px Arial"; c.fillText("3D   ENGINEERING   LAB", 8, 76);
     }, [-.127, 0, 0]);
   } else aerial(a, 169, 268, 0, false);
@@ -132,23 +132,28 @@ export function pass(a: Assembly) {
   a.at([44, 34, 0], [-.925, -.095, .078], () => {
     a.box([0, 0, 0], [203, 92, 8], "#bc987d", 4, "metal");
     a.box([0, 0, 3], [195, 85, 5], "#e4ccac", 2);
-    a.box([0, 46, 5], [21, 19, 15], brass, 4, "metal");
-    a.add(new TorusGeometry(13, 4, 8, 25), [0, 53, 0], brass, "metal");
+    a.box([0, 40, 6], [43, 9, 2], graphite, 1, "silk");
+    a.add(new TorusGeometry(10, 3.5, 10, 32), [0, 50, 0], brass, "metal", [0, 1.4, 0]);
+    a.box([0, 49, 9], [20, 22, 5], brass, 2, "metal");
     a.label([0, 0, 6], [186, 76], [465, 190], c => {
       c.fillStyle = "#ffe9cc"; c.fillRect(0, 0, 465, 190);
       c.font = "bold 39px Arial"; c.fillStyle = graphite;
-      c.fillText("ALEX", 131, 54); c.fillText("SINDALOVSKY", 131, 101, 322);
-      c.font = "bold 32px Arial"; c.fillText("VP R&D", 131, 163);
+      c.fillText("ALEX", 142, 50); c.fillText("SINDALOVSKY", 142, 95, 306);
+      c.fillStyle = "#b4977e"; c.fillRect(142, 115, 312, 2); c.fillStyle = graphite;
+      c.font = "bold 32px Arial"; c.fillText("VP R&D", 142, 163);
       // Capture this rectangle in the shared print atlas while the
       // assembly is being drawn. Only Contact loads the portrait.
       const panel = c.getTransform();
       paintPortrait = image => {
         c.save();
         c.setTransform(panel);
-        c.fillStyle = "#ffecd5";
-        c.fillRect(6, 9, 120, 172);
-        c.drawImage(image, image.width * .324, image.height * .03,
-          image.width * .342, image.height * .61, 7, 12, 119, 166);
+        c.beginPath();
+        c.roundRect(7, 10, 122, 170, 12);
+        c.clip();
+        c.fillStyle = "#e8c6a2";
+        c.fillRect(7, 10, 122, 170);
+        c.drawImage(image, image.width * .335, image.height * .032,
+          image.width * .318, image.height * .49, 7, 10, 122, 170);
         c.restore();
       };
       ["#ae22cb", "#4044cb", "#139787"].forEach((color, i) => {

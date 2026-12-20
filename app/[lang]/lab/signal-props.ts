@@ -1,4 +1,5 @@
-import { CatmullRomCurve3, CylinderGeometry, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { CatmullRomCurve3, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { mugEmblem } from "./mug-emblem";
 import { Assembly, randomStream, surface, type Point } from "./workshop-model";
 
 export const brass = "#e5aa54", graphite = "#292326", espresso = "#54443f";
@@ -83,9 +84,7 @@ export function stationery(a: Assembly, portrait: boolean, notes: boolean) {
     a.add(new TorusGeometry(53, 2.5, 8, 42), [0, 115, 0], silver, "metal", front);
     const handle = a.add(new TorusGeometry(27, 6, 10, 32), [notes ? -62 : 62, 61, 0], silver, "metal");
     handle.scale.y = 1.27;
-    a.label([0, 59, 0], [92, 20], [230, 60], c => {
-      c.font = "900 48px Arial"; c.textAlign = "center"; c.fillText("AceDZN", 115, 47, 211);
-    }, undefined, false, new CylinderGeometry(54.4, 54.4, 20, 32, 1, true, -.87, 1.74));
+    mugEmblem(a, 54, notes ? 60 : 72);
   });
 }
 

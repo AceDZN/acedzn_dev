@@ -184,7 +184,7 @@ function mount(a: Assembly) {
     c.shadowOffsetY = 6;
     c.fillStyle = "#704019";
     for (const [x, y, angle, width, height] of [
-      [-99, 66, .03, 226, 171], [106, 60, -.025, 160, 176], [-147, -87, .135, 132, 108],
+      [92, 66, .03, 226, 171], [-122, 60, -.025, 160, 176], [-147, -87, .135, 132, 108],
       [10, -72, -.105, 86, 81], [126, -48, .06, 74, 85],
     ]) {
       c.save();
@@ -215,7 +215,7 @@ function mount(a: Assembly) {
     a.ball([x, y, z + 1], 6, color);
     a.ball([x - 1.8, y + 3, z + 5.5], 1.45, "#efd69d", "silk");
   }
-  a.at([-99, 66, 17], [0, 0, .03], () => {
+  a.at([92, 66, 17], [0, 0, .03], () => {
     a.box([0, 0, 0], [229, 174, 2], "#f4dec0", 1);
     a.label([0, 0, 1.2], [227, 172], [454, 344], c => {
       c.fillStyle = "#e2c6ab";
@@ -227,15 +227,17 @@ function mount(a: Assembly) {
       c.fillStyle = "#7856342e";
       for (let y = 30; y < 335; y += 15) c.fillRect(21, y, 411, 1);
       c.fillStyle = "#201817";
-      c.font = "italic 900 84px Arial";
-      c.fillText("AceDZN", 54, 121);
-      c.font = "47px Courier";
-      ["3D", "Engineering", "Lab"].forEach((s, i) => c.fillText(s, 54, 174 + i * 50));
-      c.fillRect(54, 296, 57, 6);
+      c.font = "bold 64px Arial";
+      c.fillText("Alex", 47, 111);
+      c.fillText("Sindalovsky", 47, 174, 354);
+      c.fillRect(51, 199, 60, 5);
+      c.font = "35px Courier";
+      c.fillText("3D Engineering", 49, 251);
+      c.fillText("Lab", 49, 291);
     });
     for (const x of [-105, 105]) for (const y of [-78, 78]) pin(x, y, 3);
   });
-  a.at([106, 60, 16], [0, 0, -.025], () => {
+  a.at([-122, 60, 16], [0, 0, -.025], () => {
     a.label([0, 0, 1], [150, 179], [324, 358], c => {
       c.fillStyle = "#d6b59b";
       c.fillRect(0, 0, 324, 358);
@@ -365,39 +367,62 @@ function mount(a: Assembly) {
   });
 }
 
+// A two-ink portrait for the small photo on the wall pass. Draw at atlas
+// creation time so even the first rendered frame has its ID photograph.
+function portrait(c: CanvasRenderingContext2D) {
+  const ink = "#28212a", paper = "#fff1dd";
+  function fill(color: string, path: string) {
+    c.fillStyle = color;
+    c.fill(new Path2D(path));
+  }
+  // Shoulders, collar and ponytail.
+  fill(ink, "M17 111Q10 89 35 87L37 78H63L64 89Q89 90 85 111Q51 125 17 111Z M31 79Q9 76 9 102L28 94Z");
+  fill(paper, "M25 113L23 101L32 94L42 99L50 118L32 114Z M55 117L60 101L69 94L80 101L78 113Z");
+  // Hair and jaw.
+  fill(ink, "M17 47H84L79 69Q80 81 63 91L56 107L40 102L34 89Q20 84 19 66Z");
+  fill(paper, "M24 63L24 46Q44 29 76 44L76 67Q85 58 82 71L74 75Q72 83 60 88L53 84H44L39 88Q29 85 25 74L18 69L18 63Z");
+  fill(ink, "M19 50H25Q21 77 38 82Q18 79 19 50Z M75 50H81Q81 79 62 82Q79 77 75 50Z");
+  // Irises, eyebrows and the turned-up moustache.
+  fill(ink, "M27 53Q33 43 45 50L46 54Q35 50 27 53Z M54 50Q66 43 74 53L54 54Z M28 59Q37 52 44 59L40 58Q37 67 33 58Z M55 59Q64 52 73 59L67 58Q64 67 60 58Z M47 55L46 66L55 65L48 70L44 67Z");
+  fill(ink, "M22 66C26 79 37 63 50 72C62 63 74 79 79 66Q78 81 65 76Q51 92 35 76Q22 81 22 66Z");
+  fill(paper, "M38 75Q50 73 62 75Q50 84 38 75Z");
+  fill("#695449", "M38 87L44 97L42 89L50 108L58 88L55 104L49 111L40 101Z");
+  // Bucket hat, contrast stitching and a few large print marks.
+  fill(ink, "M20 16Q48 -3 80 16L86 34L97 46Q103 54 78 57L75 45Q44 36 25 47L22 56Q-1 56 3 47L14 34Z");
+  fill(paper, "M14 39Q47 24 87 38Q48 29 14 39Z M22 21L30 14L27 23L32 21L22 32L25 23Z M41 13L54 14L44 23Z M64 15L74 19L73 23L63 20Z M54 24H61V29H54Z");
+}
+
 function badge(a: Assembly) {
-  a.box([0, 116, 0], [21, 196, 6], "#1a3770", 2);
-  a.box([0, 50, 4], [24, 4, 6], brass, 1, "metal");
-  a.box([0, 33, 5], [23, 6, 6], brass, 2, "metal");
-  a.cylinder([0, 43, 4], 3.6, 1.6, brass, "metal", forward);
-  for (const x of [-9, 9]) a.box([x, 44, 6], [2, 13, 3], "#c69349", 1, "metal");
-  a.add(new TorusGeometry(12, 3, 8, 24), [0, 21, 3], brass, "metal");
-  a.box([0, -79, 0], [90, 172, 10], dark, 5, "silk");
-  a.box([0, 7, 6], [16, 19, 8], brass, 2, "metal");
-  for (const x of [-36, 36]) a.ball([x, -2, 6], 3.4, brass);
-  a.label([0, -85, 6], [80, 142], [160, 222], c => {
-    c.fillStyle = "#fbead3";
-    c.fillRect(0, 0, 160, 222);
-    c.fillStyle = "#201916";
-    c.font = "900 30px Arial";
-    c.fillText("AceDZN", 18, 31);
-    c.font = "bold 18px Arial";
-    c.fillText("Alex", 17, 150);
-    c.fillText("Sindalovsky", 17, 170);
+  // Folded woven ribbon, keeper and brass swivel.
+  a.box([5, 94, -3], [17, 124, 4], "#12204f", 1, "silk", [0, 0, -.09]);
+  a.box([-2, 94, 1], [19, 124, 4], "#223b89", 2, "silk", [0, 0, .044]);
+  a.box([1, 46, 5], [22, 16, 4], "#17275b", 2, "silk");
+  a.cylinder([1, 46, 8], 3.5, 2, brass, "metal", forward);
+  a.add(new TorusGeometry(14, 2.7, 10, 32), [1, 26, 2], brass, "metal");
+  a.box([1, 36, 5], [18, 9, 4], "#243c81", 2, "silk");
+  a.box([0, -83, 0], [104, 185, 13], "#34282a", 6, "silk");
+  a.box([0, -92, 6], [94, 157, 3], "#bda287", 1.5, "metal");
+  a.box([0, -2, 7], [29, 9, 2], "#181216", 1, "matte");
+  a.add(new TorusGeometry(10, 4, 10, 32), [0, 6, 6], brass, "metal", [0, 1.34, 0]);
+  for (const x of [-41, 41]) a.ball([x, -2, 6], 3.7, brass);
+  a.label([0, -92, 8], [90, 153], [180, 306], c => {
+    c.fillStyle = "#fbead6";
     c.beginPath();
-    c.arc(78, 81, 34, 0, Math.PI * 2);
+    c.roundRect(0, 0, 180, 306, 8);
     c.fill();
-    c.fill(new Path2D("M48 61Q79 46 108 61L121 84Q78 64 35 84Z M57 100L78 130 100 100Z"));
-    c.fillStyle = "#fbead3";
-    c.fill(new Path2D("M54 81Q78 72 102 81Q100 108 78 113Q55 108 54 81Z"));
-    c.fillRect(66, 60, 5, 6);
-    c.fillRect(83, 57, 4, 5);
-    c.fillRect(92, 66, 5, 5);
-    c.strokeStyle = "#201916";
-    c.lineWidth = 4;
-    c.stroke(new Path2D("M63 85H71M85 85H94 M56 96Q60 103 78 95Q96 103 101 96"));
-    c.fillStyle = "#221916";
-    for (let i = 17; i < 141; i += 4) c.fillRect(i, 187, i % 5 ? 1.8 : 3, 22);
+    c.fillStyle = "#181318";
+    c.textAlign = "center";
+    c.font = "bold 35px Arial";
+    c.fillText("AceDZN", 90, 50);
+    c.save();
+    c.translate(39, 59);
+    portrait(c);
+    c.restore();
+    c.textAlign = "left";
+    c.font = "bold 24px Arial";
+    c.fillText("Alex", 20, 211);
+    c.fillText("Sindalovsky", 20, 238, 146);
+    for (let i = 30; i < 149; i += 4) c.fillRect(i, 263, i % 3 ? 2 : 3, 27);
   });
 }
 
@@ -565,20 +590,18 @@ function lampHead(a: Assembly, bronze: boolean) {
   }));
 }
 
-export function wallFurniture(a: Assembly) {
+export function wallFurniture(a: Assembly, center = 402) {
   const falloff = surface(512, 512, c => {
     c.shadowColor = "#531f09e0";
     c.shadowOffsetY = 10;
     c.shadowBlur = 16;
     c.fillRect(73, 101, 368, 309);
-
-    c.fillRect(453, 207, 53, 113);
   });
-  a.add(new PlaneGeometry(710, 645), [534, 570, -377], "#fff", new MeshBasicMaterial({
+  a.add(new PlaneGeometry(710, 645), [center, 570, -377], "#fff", new MeshBasicMaterial({
     transparent: true, depthWrite: false, map: falloff, color: "#8e5a40", opacity: .7,
   }), [0, 0, .04]);
-  a.at([534, 570, -349], [0, -.04, .041], () => mount(a));
-  a.at([818, 636, -320], [0, -.08, -.025], () => badge(a));
+  a.at([center, 570, -349], [0, -.04, .041], () => mount(a));
+  a.at([center + 294, 678, -223], [0, -.28, .038], () => badge(a));
 }
 
 export function shelf(a: Assembly) {

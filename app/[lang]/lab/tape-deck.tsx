@@ -6,6 +6,7 @@ import {
   Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2,
 } from "three";
 import { Assembly, randomStream, surface as texture, type Point, workshopMaterials } from "./workshop-model";
+import { mugEmblem } from "./mug-emblem";
 import { cuttingMat } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
 import { periods, reels, stepTape } from "./reels";
@@ -203,9 +204,6 @@ function printer(a: Assembly) {
   a.box([0, 139, 49.8], [198, 1, .8], "#b39578", .3);
   for (const z of [-90, -61, -33]) a.cylinder([0, 178, z], 6, 167, "#433027", "metal", [0,0,Math.PI/2]);
   for (let i = 0; i < 4; i++) a.box([142, 73 + 10 * i, -62], [2, 5, 85], "#85685a", 1);
-  a.label([-49, 88, 51], [87, 24], [260, 72], c => {
-    c.fillStyle = ink; c.font = "bold 63px Arial"; c.fillText("AceDZN", 4, 62, 251);
-  });
 }
 
 function clipboard(a: Assembly, list: boolean) {
@@ -267,16 +265,7 @@ function coffee(a: Assembly) {
   a.add(new LatheGeometry(profile.map(([x,y]) => new Vector2(x,y)), 54), [0,0,0], "white",
     new MeshStandardMaterial({map:brushed, roughness:.37, metalness:.72}));
   a.cylinder([0, 104, 0], 45, 1, "#301809", "silk");
-  const brand = new PlaneGeometry(70, 22, 18);
-  const vertices = brand.attributes.position;
-  for (let i = 0; i < vertices.count; i++) {
-    const angle = vertices.getX(i) / 49;
-    vertices.setXYZ(i, 49.6 * Math.sin(angle), vertices.getY(i), 49.6 * Math.cos(angle));
-  }
-  brand.computeVertexNormals();
-  a.label([0, 68, 0], [70, 22], [204, 66], c => {
-    c.fillStyle = "#1a1010"; c.font = "bold 57px Arial"; c.fillText("AceDZN", 4, 54, 195);
-  }, undefined, false, brand);
+  mugEmblem(a, 49, 68);
   const handle = new TorusGeometry(28, 6, 12, 24, Math.PI);
   handle.scale(1.18, 1, 1);
   a.add(handle, [52, 67, 0], amber, "metal", [0,0,-Math.PI/2]);

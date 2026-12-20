@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, CylinderGeometry, LatheGeometry, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { Assembly, flat, randomStream, surface, type Point } from "./workshop-model";
+import { mugEmblem } from "./mug-emblem";
 import { pothos } from "./workshop-room";
 
 const bronze = "#b78348";
@@ -206,7 +207,7 @@ function printer(a: Assembly) {
     c.fillRect(0, 0, 246, 360);
     c.fillStyle = ebony;
     c.font = "italic bold 22px Courier";
-    ["AceDZN", "Lab Receipt", "-------------", "Build  ... OK", "Test   ... OK", "Learn  ... OK", "Play   ... OK"].forEach((s, i) => c.fillText(s, 26, 142 + 29 * i));
+    ["Lab Receipt", "-------------", "Build  ... OK", "Test   ... OK", "Learn  ... OK", "Play   ... OK"].forEach((s, i) => c.fillText(s, 26, 165 + 29 * i));
   }, undefined, false, sheet);
 }
 
@@ -323,11 +324,7 @@ function mug(a: Assembly) {
   const handle = [[39, 17], [51, 17], [61, 24], [64, 40], [61, 56], [51, 64], [39, 64]];
   a.add(new TubeGeometry(new CatmullRomCurve3(handle.map(([x, y]) => new Vector3(x, y, 0))), 32, 4, 10),
     [0, 0, 0], "#dba963", "metal");
-  a.label([0, 40, 0], [51, 16], [180, 56], c => {
-    c.fillStyle = "#130f0a";
-    c.font = "bold 42px Arial";
-    c.fillText("AceDZN", 10, 42);
-  }, undefined, false, new CylinderGeometry(36.16, 36.16, 16, 28, 1, true, -.67, 1.34));
+  mugEmblem(a, 36, 41);
 }
 
 function clipboard(a: Assembly) {

@@ -151,7 +151,7 @@ function dress(portrait: boolean, standing: boolean) {
   });
   root.remove(lamp);
   const books = piece(a => a.at([-954,182,0],[0,0,0],()=>shelf(a)));
-  const pinboard = piece(a => a.at([-1450,30,0],[0,0,0],()=>wallFurniture(a)));
+  const pinboard = piece(a => a.at([-1450,30,0],[0,0,0],()=>wallFurniture(a, 534)));
   const ivy = piece(a => a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true)));
   const plants = piece(a => {
     if (!portrait) {

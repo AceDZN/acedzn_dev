@@ -27,7 +27,7 @@ export function openPalm(model: Object3D) {
   // watch, and restore the exact blend when the fingers close again.
   const weights = body.geometry.attributes.skinWeight;
   const positions = body.geometry.attributes.position;
-  const joint = body.skeleton.bones.indexOf(left);
+  const joint = body.skeleton.bones.findIndex(bone => bone === left);
   const intoWrist = body.skeleton.boneInverses[joint];
   const back = intoWrist.clone().invert();
   const rim = new Vector3();

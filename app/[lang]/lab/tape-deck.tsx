@@ -24,7 +24,7 @@ type Props = {
 const front: Point = [Math.PI / 2, 0, 0];
 const amber = "#dca353", ink = "#211b1d", bone = "#edd3b5";
 
-function television(a: Assembly) {
+function television(a: Assembly, mobile: boolean) {
   // Front face is the origin of the shell, with the picture tube centred on X.
   a.box([31, 0, -94], [424, 337, 188], bone, 32, "silk");
   a.box([31, 0, -46], [428, 340, 72], "#a88d73", 24);
@@ -54,7 +54,7 @@ function television(a: Assembly) {
   a.box([29, -244, -82], [468, 117, 219], "#322b2a", 8, "silk");
   a.box([29, -242, 26], [461, 104, 8], "#312925", 3, "silk");
   a.box([57, -218, 31], [221, 39, 6], "#110e10", 2);
-  a.box([57, -218, 34], [209, 31, 5], "#38302c", 1.5, "silk");
+  if (mobile) a.box([57, -218, 34], [209, 31, 5], "#38302c", 1.5, "silk");
   a.label([-85, -227, 31], [43, 25], [110, 64], c => {
     c.fillStyle = "#fff2d3"; c.font = "bold 43px Arial"; c.fillText("VHS", 12, 49);
     c.strokeStyle = "#fff2d3"; c.lineWidth = 3; c.strokeRect(6, 6, 98, 52);
@@ -79,7 +79,7 @@ function television(a: Assembly) {
   for (const x of [-134, 192]) a.cylinder([x, -306, -12], 24, 9, ink);
 }
 
-function cassette(a: Assembly, title: string, tag: string) {
+function cassetteShell(a: Assembly) {
   a.box([0, 0, 0], [304, 37, 132], ink, 4);
   a.box([0, 1, 0], [305, 1, 133], "#504643", 0, "metal");
   for (const x of [-91, 91]) {
@@ -89,11 +89,98 @@ function cassette(a: Assembly, title: string, tag: string) {
     a.cylinder([x, 23, 0], 9, 2, ink);
   }
   for (let i = 0; i < 18; i++) a.box([-132 + 2.5 * i, -5, 67], [1, 20, 1], "#52443e");
+}
+
+function cassette(a: Assembly, title: string, tag: string) {
+  cassetteShell(a);
   a.label([24, 0, 67], [210, 31], [525, 80], c => {
     c.fillStyle = "#ffecd0"; c.beginPath(); c.roundRect(0, 0, 525, 80, 9); c.fill();
     c.fillStyle = tag; c.fillRect(488, 0, 30, 80);
     c.fillStyle = ink; c.font = "italic bold 39px Arial"; c.fillText(title, 28, 54, 439);
   });
+}
+
+// The glass keeps its curvature even while the signal rolls and loses sync.
+// Only the three phosphor faces use the lit finish on this print sheet.
+function tracking(finish: ReturnType<typeof workshopMaterials>) {
+  const phase = { value: 1 };
+  finish.lit.onBeforeCompile = shader => {
+    shader.uniforms.transport = phase;
+    const varying = "varying vec2 vGlass;\n";
+    shader.vertexShader = varying + shader.vertexShader.replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      vGlass = position.xy / vec2(298., 240.) + .5;
+    `);
+    shader.fragmentShader = varying + "uniform float transport;\n" + shader.fragmentShader.replace("#include <map_fragment>", `
+      if (transport >= 1.) {
+        #include <map_fragment>
+      } else {
+        float y = vGlass.y;
+        float row = floor(y * 175.);
+        float tick = floor(transport * 48.);
+        float grain = fract(sin(dot(vec2(floor(vGlass.x * 260.), row + tick), vec2(12.9898, 78.233))) * 43758.54);
+        float roll = smoothstep(.52, 1., transport);
+        float band = 1. - smoothstep(.0, .102, abs(y - (roll * 1.24 - .12)));
+        float drop = smoothstep(.0, .205, transport);
+        float lockOn = 1. - drop + smoothstep(.51, .85, transport);
+        float shift = band * (.003 + .002 * sin(row * .62 + tick));
+        shift *= smoothstep(0., .065, 1. - vGlass.x);
+        vec3 picture = texture2D(map, vMapUv + vec2(shift, 0.)).rgb;
+        float glow = 1. - smoothstep(.24, .71, length(vGlass - .5));
+        vec3 snow = vec3(.027,.035,.058) * (.38 + 1.4 * grain) * (.32 + .68 * glow);
+        diffuseColor.rgb *= mix(snow, picture, lockOn) + band * (.018 + .129 * grain);
+      }
+    `);
+  };
+  return phase;
+}
+
+function transport(machine: Group, finish: ReturnType<typeof workshopMaterials>) {
+  const phase = tracking(finish);
+  const door = new Assembly(finish);
+  door.box([0, -15.5, 0], [209, 31, 5], "#38302c", 1.5, "silk");
+  const flap = door.build();
+  flap.scale.setScalar(1);
+  flap.position.set(57, 108.5, 34);
+
+  const shell = new Assembly(finish);
+  cassetteShell(shell);
+  const tape = shell.build();
+  tape.scale.set(.665, .69, .86);
+  machine.add(flap, tape);
+  const labels = [
+    ["Brand & Web Promotion Reel", "#814196"],
+    ["HLC Video Intro", "#da6710"],
+    ["Initial Rewards", "#358154"],
+  ].map(([title, tag]) => {
+    const label = new Assembly(finish);
+    label.label([9, 0, 68], [258, 32], [516, 64], c => {
+      c.fillStyle = "#fff0d5"; c.beginPath(); c.roundRect(0, 0, 516, 64, 6); c.fill();
+      c.fillStyle = tag; c.fillRect(478, 0, 29, 64);
+      c.fillStyle = ink; c.font = "italic bold 42px Arial";
+      c.fillText(title, 16, 48, 448);
+    });
+    const [spine] = label.build().children;
+    tape.add(spine);
+    return spine;
+  });
+
+  let playing = 0;
+  return (t: number, selection: number, entering: boolean) => {
+    // Lose the old signal on eject. Switch cards only behind the static.
+    phase.value = entering ? Math.max(.22, t) : t;
+    if (phase.value >= .22) playing = selection;
+    const out = MathUtils.smoothstep(t, .05, .3);
+    const draw = MathUtils.smoothstep(t, .46, .73);
+    const open = MathUtils.smoothstep(t, 0, .1) - MathUtils.smoothstep(t, .7, .805);
+    const catchTape = Math.sin(Math.PI * MathUtils.smoothstep(t, .28, .39));
+    flap.rotation.x = 1.56 * open;
+    tape.visible = out > draw;
+    tape.position.set(57, 93, -32 + 116 * (out - draw) + 4 * catchTape);
+    tape.rotation.x = .035 * catchTape;
+    for (let i = 0; i < labels.length; i++) labels[i].visible = i === selection;
+    return playing;
+  };
 }
 
 function printer(a: Assembly) {
@@ -220,7 +307,7 @@ function build(room: Props["room"], mobile: boolean) {
   }
 
   if (archive) {
-    equipment.at([0, 311, 0], [0,0,0], () => television(equipment));
+    equipment.at([0, 311, 0], [0,0,0], () => television(equipment, mobile));
     surface.at(mobile ? [134, 19, 319] : [110, 19, 301], [0,-.14,0], () => cassette(surface, "Global loyalty   2014–2016", "#358154"));
     surface.at(mobile ? [139, 57, 314] : [104, 57, 296], [0,-.099,0], () => cassette(surface, "AceDesigns   2013–2014", "#814196"));
     surface.shadow(mobile ? 134 : 103, 310, 467, 258, .9);
@@ -273,6 +360,7 @@ function build(room: Props["room"], mobile: boolean) {
   const machine = equipment.build();
   machine.scale.setScalar(1);
   machine.add(moving);
+  const loadTape = archive && !mobile ? transport(machine, finish) : undefined;
   machine.position.set(...(archive
     ? mobile ? [-40, 0, 43] : [16, 0, -111]
     : mobile ? [104, 0, 127] : [618, 0, 42]) as Point);
@@ -301,8 +389,9 @@ function build(room: Props["room"], mobile: boolean) {
       // Turn the glass to the viewer as the VCR hits the end stop.
       const tune = MathUtils.smoothstep(entry, .48, .88);
       machine.rotation.y = -.32 - .49 * (1 - tune) + .046 * Math.sin(tune * Math.PI);
-      moving.children.forEach((frame, i) => { frame.visible = i === selection; });
-      moving.scale.y = .012 + .988 * MathUtils.smoothstep(t, 0, .28);
+      const picture = loadTape?.(t, selection, entry < 1) ?? selection;
+      for (let i = 0; i < moving.children.length; i++) moving.children[i].visible = i === picture;
+      if (mobile) moving.scale.y = .012 + .988 * MathUtils.smoothstep(t, 0, .28);
     } else {
       if (t >= .16) print?.(title);
       const unfold = MathUtils.smoothstep(entry, .48, .86);
@@ -330,20 +419,25 @@ export function TapeDeck({room, slip, selection, portraitMode, reduced, shown, r
   useEffect(() => { invalidate(); }, [selection, model, invalidate]);
   useFrame((_, dt) => {
     if (!shown) return;
-    if (last.current.selection !== selection || last.current.slip !== slip) {
-      elapsed.current = 0;
-      last.current = { selection, slip };
+    const vcr = archive && !portraitMode;
+    if (last.current.selection !== selection || (!archive && last.current.slip !== slip)) {
+      // Retarget a half-loaded tape at its current depth rather than snapping it back.
+      const at = elapsed.current;
+      const reverse = MathUtils.mapLinear(at, .46, .73, .3, .05);
+      elapsed.current = vcr && at < .73 ? Math.min(at, .3, reverse) : 0;
+      last.current.selection = selection;
+      last.current.slip = slip;
     }
     const t = elapsed.current = reduced ? 1 : Math.min(elapsed.current + dt, 1);
     const entry = reveal.current;
-    // Bring the phosphor up from a horizontal scanline and advance a
-    // fresh sheet as the printer rolls to a stop.
-    const arrival = archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
+    const arrival = vcr ? MathUtils.clamp((entry - .37) / .62, 0, 1)
+      : archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
     model.animate(Math.min(t, arrival), selection, entry, slip);
   });
 
   function hit(event: ThreeEvent<MouseEvent>) {
-    return event.object.parent === model.machine || event.object.parent?.parent === model.moving;
+    return event.object.parent === model.machine || event.object.parent?.parent === model.moving ||
+      (archive && event.object.parent?.parent === model.machine);
   }
 
   if (!shown) return null;

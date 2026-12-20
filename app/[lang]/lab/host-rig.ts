@@ -229,22 +229,22 @@ export function bindHost(model: Object3D, initialPillar: number) {
       const pull = smoothstep(t, 0, .32);
       const support = smoothstep(t, .19, .57);
       tip.set(
-        lerp(lerp(-.186 + .0636 * selection, -.095, pull), .233, reach),
-        lerp(lerp(.382 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
-        lerp(lerp(.397 - .0051 * selection, .274 - .045 * glance, pull), .305 + .027 * Math.cos(toggle - .5), reach),
+        lerp(lerp(-.184 + .06425 * selection, -.095, pull), .233, reach),
+        lerp(lerp(.378 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
+        lerp(lerp(.388 - .00575 * selection, .274 - .045 * glance, pull), .305 + .027 * Math.cos(toggle - .5), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(.145, -.11, turn), lerp(.205 + .05 * selection, 1.42, turn),
-        -.13 + 1.3 * turn, 1.12 * (1 - pull) + .71 * reach, .64 + .13 * support, turn,
+        tip, lerp(.165, -.11, turn), lerp(.135 + .05 * selection, 1.42, turn),
+        lerp(.31, 1.17, turn), 1.68 * (1 - pull) + .71 * reach, .78 - .01 * support, turn,
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
-      face.localToWorld(cheek.set(.066, .659, .095));
+      face.localToWorld(cheek.set(.081, .606, .104));
       tip.set(.012 - move * .155, .318 + .051 * glance, .18).lerp(cheek, support);
       left(
-        tip, lerp(.07, -.78, support), lerp(-1.23, -1.54, support),
-        lerp(-.44, -.83, support), .45 + .55 * support, .29 + .45 * support, support,
+        tip, lerp(.07, -.32, support), lerp(-1.23, -1.22, support),
+        lerp(-.44, -.16, support), .45 + 1.18 * support, .29 + .475 * support, support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);

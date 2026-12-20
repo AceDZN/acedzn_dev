@@ -28,12 +28,11 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   const panel = stage.querySelector(":scope > :is(article,section):not([inert])");
   const animations: Animation[] = [];
   const ease = "cubic-bezier(.2,.78,.2,1)";
-  let unlock: number | undefined;
+  const moving = live && root.dataset.ready === "true";
   const previous = visual.querySelector<HTMLElement>("." + styles.previous);
   if (live) {
     // The prop hit areas travel with the camera until it rounds the corner.
-    visual.inert = true;
-    unlock = window.setTimeout(() => { visual.inert = false; }, 850);
+    visual.inert = moving;
   } else {
     // Hold the decoded poster across the change. Slide the old image
     // aside like a print, keeping the incoming controls on their own layer.
@@ -50,15 +49,13 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
     ], { duration: 440, easing: ease }));
   }
   if (panel) {
-    // Keep the labels behind the swinging board until its right edge clears them.
-    const landing = room === "notes" ? 1040 : room === "archive" ? 1070 : 876;
     const hinge = direction > 0 ? "left center" : "right center";
     const start = mobile ? "translateY(18px)" :
       `perspective(1300px) translateX(${direction * 18}%) rotateY(${direction * 21}deg)`;
     animations.push(panel.animate([
       { opacity: 0, transform: start, transformOrigin: hinge },
       { opacity: 1, transform: "none", transformOrigin: hinge },
-    ], { delay: live ? landing : 55, duration: live ? 454 : 360, easing: ease, fill: "backwards" }));
+    ], { delay: live ? 0 : 55, duration: live ? 454 : 360, easing: ease, fill: "backwards" }));
 
     // Cascade the top-level controls and the social links as a group.
     // Leave the nested demos and dialogs to manage their own interactions.
@@ -68,7 +65,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
     let index = 0;
     for (const control of controls) {
       if (!mobile && control.parentElement?.dataset.expanded === "false") continue;
-      const delay = live ? landing + 61 + Math.min(175, index * 32) : 130 + Math.min(100, index * 22);
+      const delay = live ? 61 + Math.min(175, index * 32) : 130 + Math.min(100, index * 22);
       animations.push(control.animate([
         { opacity: 0, pointerEvents: "none", transform: live ? "perspective(650px) translateY(14px) rotateX(-18deg)" : "translateY(8px)" },
         { opacity: 1, pointerEvents: "auto", transform: "none" },
@@ -76,10 +73,22 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
       index++;
     }
   }
-  return () => {
-    window.clearTimeout(unlock);
-    visual.inert = false;
-    for (const animation of animations) animation.cancel();
+  // A slow frame can leave the camera behind a wall-clock delay. Hold
+  // the first keyframe until the machine clears the panel in this shot.
+  const landing = room === "contact" ? .835 : room === "archive" || room === "notes" ? .79 : .69;
+  let pending = moving;
+  if (pending) for (const animation of animations) animation.pause();
+  return {
+    advance(phase: number) {
+      if (!pending || phase < landing) return;
+      pending = false;
+      visual.inert = false;
+      for (const animation of animations) animation.play();
+    },
+    cancel() {
+      visual.inert = false;
+      for (const animation of animations) animation.cancel();
+    },
   };
 }
 
@@ -131,6 +140,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
+  const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
+  const onTravel = useCallback((room: Room | undefined, phase: number) => travelCue.current?.(room, phase), []);
   const onArrive = useCallback(() => setTransition(false), []);
   const onReady = useCallback(() => setReady(true), []);
   const onFail = useCallback(() => setFailed(true), []);
@@ -147,17 +158,23 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     // The 3D workbench already choreographs About ↔ Projects and ejection.
     if (live && !room && (previous === "about" || previous === "projects")) return;
     const direction = Math.sign(views.indexOf(next) - views.indexOf(previous));
-    const leave = enterView(stage.current, he ? -direction : direction, mode === "mobile", live, room);
-    const ctx = audio.current;
-    if (!room || !live || ctx?.state !== "running") return leave;
-    // Sync the reel, roller, pins and latch with their physical arrival.
-    const beats = room === "notes" ? [821, 913, 1004, 1095] : [room === "resume" ? 910 : 1015];
-    const timers = beats.map(delay => window.setTimeout(() => {
-      if (ctx.state === "running") playSound(ctx, room === "archive" ? "tape" : room === "resume" ? "print" : "click");
-    }, delay));
+    const view = enterView(stage.current, he ? -direction : direction, mode === "mobile", live, room);
+    // Pin clicks, reel and printer cues use the same clock as the props.
+    const beats = room === "notes" ? [.61, .68, .74, .81] : [room === "resume" ? .675 : .75];
+    let beat = 0;
+    travelCue.current = (destination, phase) => {
+      if (room !== destination) return;
+      view.advance(phase);
+      if (room && beat < beats.length && phase >= beats[beat]) {
+        beat++;
+        const ctx = audio.current;
+        if (ctx?.state === "running") playSound(ctx, room === "archive" ? "tape" : room === "resume" ? "print" : "click");
+      }
+      if (phase === 1) travelCue.current = null;
+    };
     return () => {
-      leave();
-      timers.forEach(timer => window.clearTimeout(timer));
+      travelCue.current = null;
+      view.cancel();
     };
   }, [book, he, live, mode, reduced, room]);
 
@@ -465,7 +482,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             backgroundImage: `url("/lab/night/${room ?? (book ? cartridge : "about")}${mode === "mobile" ? "" : "-wide"}.webp")`
           } : undefined}>
           {live && (
-            <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
+            <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
               pillar={requested ?? 0} onLatch={index => {
                 if (index === (requested ?? 0) && requested !== pillar) {
                   setPillar(requested);

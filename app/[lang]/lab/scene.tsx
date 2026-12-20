@@ -35,6 +35,7 @@ type SceneProps = RoomState & DeskActions & {
   egg: boolean;
   transitioning: boolean;
   onArrive: () => void;
+  onTravel: (room: Room | undefined, phase: number) => void;
   onReady: () => void;
   onFail: () => void;
   activeProject: string;
@@ -350,6 +351,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       entrance.current = 1;
       swapPowerRef.current = 1;
     }
+    props.onTravel(room, travel.phase);
     if (room) {
       entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
       const ease = (1 - entrance.current) ** 3;

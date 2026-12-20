@@ -211,11 +211,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
   let selection = initialPillar, lookX = 0, lookY = 0, surprise = 0, lift = 0, elapsed = 0;
   return {
     model,
-    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0) {
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1) {
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
-      const toggle = smoothstep(t, .86, .95);
+      const toggle = smoothstep(t, .86, .95) * swapPower;
       elapsed += dt;
       const idle = reduced ? 0 : Math.sin(elapsed * 1.68);
       selection = reduced ? pillar : damp(selection, pillar, 10, dt);

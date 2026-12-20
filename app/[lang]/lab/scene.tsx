@@ -25,6 +25,10 @@ type SceneProps = RoomState & {
   onArrive: () => void;
   onReady: () => void;
   onFail: () => void;
+  activeProject: string;
+  onProject: (slug: string) => void;
+  onEmployer: (index: number) => void;
+  onEject: () => void;
   onLoad: () => void;
   onPillar: (index: number) => void;
   onEgg: () => void;
@@ -111,6 +115,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const portraitMode = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("portrait");
   const progress = useRef(Number(room || book ? 1 : 0));
   const entrance = useRef(0);
+  const swapPowerRef = useRef(1);
   const gl = useThree(s => s.gl);
   const t = useRef(Number(book));
   const frames = useRef(0);
@@ -151,7 +156,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       if (frames.current < 3) state.invalidate();
       return;
     }
-    if (camera.view?.enabled) camera.clearViewOffset();
+
     const end = Number(book);
     t.current = reduced ? end : MathUtils.clamp(t.current + Math.sign(end - t.current) * Math.min(dt, .08) / 2.32, 0, 1);
     // Ease twice so the camera slows during the magazine lift. Keeping a
@@ -169,10 +174,11 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     const lift = Math.max(0, 1.88 / aspect - 1);
     camera.lookAt(.238 * p, .488 + .018 * p + .19 * lift, 0);
     const fov = 2 * Math.atan(height * Math.max(1, 1.88 / aspect) / (2 * z)) * 180 / Math.PI;
-    if (fov !== camera.fov) {
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-    }
+    // Frame the full depth of the employer plaques just outside the
+    // reader panel. A lens shift preserves the angle of the toggle.
+    camera.fov = fov;
+    const { width: w, height: h } = state.size;
+    camera.setViewOffset(w, h, w * .015 * p, 0, w, h);
     if (++frames.current === 3) onReady();
     if (frames.current < 3) state.invalidate();
   }, -2);
@@ -187,9 +193,9 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
           <TapeDeck {...{room, selection, portraitMode, reduced}} onAction={props.onAction} />}
       </> : <>
         <Workshop progress={progress} />
-        <Hardware {...props} progress={progress} />
+        <Hardware swapPower={swapPowerRef} {...props} progress={progress} />
       </>}
-      <Host {...props} portraitMode={portraitMode} progress={progress} />
+      <Host swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Finish />
     </>
   );

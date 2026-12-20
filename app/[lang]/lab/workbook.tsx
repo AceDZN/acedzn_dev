@@ -1,28 +1,13 @@
 import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Languages, Layers, Maximize2, MessageCircle, Sun, Moon, X } from "lucide-react";
 import { PUBLIC_WORKBOOK_URL } from "@/lib/constants";
-import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import styles from "./lab.module.css";
 
 export type ProjectLink = { slug: string; name: string };
 
 function Mark() {
-  const id = useId();
-  const colors = [["#fe0b92", "#c822af"], ["#20c4f9", "#0362ec"], ["#6e27bc", "#372287"]];
-  return (
-    <svg viewBox="0 0 72 64" aria-hidden="true">
-      <defs>
-        {colors.map(([from, to], i) => (
-          <linearGradient key={from} id={id + i} x2="1" y2=".35">
-            <stop stopColor={from} /><stop offset="1" stopColor={to} />
-          </linearGradient>
-        ))}
-      </defs>
-      <path fill={`url(#${id}0)`} d="M3 7 8 5Q10 4 12 5L36 17 60 5Q62 4 64 5L69 7Q71 8 69 9L36 25 3 9Q1 8 3 7Z" />
-      <path fill={`url(#${id}1)`} d="M2 11 36 28 70 11V22L36 39 2 22Z" />
-      <path fill={`url(#${id}2)`} d="M2 28 36 45 70 28V43Q70 44 69 45L38 60Q36 61 34 60L3 45Q2 44 2 43Z" />
-    </svg>
-  );
+  return <Image unoptimized src="/lab/marks/workbook.png" width={110} height={110} alt="" className={styles.workbookMark} />;
 }
 
 const translations = [
@@ -126,13 +111,13 @@ function Lesson({ he }: { he: boolean }) {
   );
 }
 
-export function Workbook({ he, projects, eject, ejecting }: {
+export function Workbook({ he, projects, onProject, eject, ejecting }: {
   he: boolean;
   projects: ProjectLink[];
+  onProject: (slug: string) => void;
   eject: () => void;
   ejecting: boolean;
 }) {
-  const router = useRouter();
   const lang = he ? "he" : "en";
   const details = `/${lang}/projects/workbook`;
   const metrics = [
@@ -148,7 +133,7 @@ export function Workbook({ he, projects, eject, ejecting }: {
         <label className={styles.picker}>
           <span /><span>{he ? "פרויקטים פעילים" : "Active Projects"}</span><ChevronDown />
           <select aria-label={he ? "בחירת פרויקט" : "Select a project"} value="workbook"
-            onChange={(e) => { router.push(`/${lang}/projects/${e.target.value}`); }}>
+            onChange={(e) => onProject(e.target.value)}>
             {projects.map((p) => <option value={p.slug} key={p.slug}>{p.name}</option>)}
           </select>
         </label>

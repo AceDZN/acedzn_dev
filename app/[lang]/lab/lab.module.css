@@ -68,7 +68,7 @@
   background: url("/lab/about-wide.webp") center/cover;
   z-index: -1;
 }
-.lab[data-book=true]:where([data-ready=false]) .visual { background-image: url("/lab/workbook-wide.webp"); }
+.lab[data-book=true]:where([data-ready=false]) .visual { background-image: var(--project-wide, url("/lab/workbook-wide.webp")); }
 .visual > div:not(.levers) { opacity: 0; transition: opacity .35s; }
 .lab[data-ready=true] .visual > div { opacity: 1; }
 .console, .levers, .alarm, .cartridge, .mobileBio { display: none; }
@@ -158,14 +158,14 @@
 .book {
   position: absolute;
   right: 0;
-  top: 1%;
+  top: 1.35%;
   width: 47vw;
-  height: 99%;
+  height: 98.65%;
   padding: .5em 1.12em 1.9em;
-  background: linear-gradient(143deg, #f3e7ddf0, #fcf7f1fb 63%, #f4ede7fa);
+  background: linear-gradient(143deg, #f3e7ddde, #fcf7f1f2 63%, #f4ede7fa);
   border: 1px solid #ffffff78;
   border-radius: 1.5em 0 0 0;
-  box-shadow: 0 .4em 3em #7f4a261a;
+  box-shadow: inset .06em .065em .08em #fff9, -.1em .18em .12em #65402426, -.38em .38em 1.52em #5e30121f;
   backdrop-filter: blur(13px);
   display: flex;
   flex-direction: column;
@@ -192,7 +192,13 @@
 .picker span:first-child { width: .62em; height: .62em; background: #19bb12; border-radius: 50%; }
 .picker select { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .book h1 { font-size: 4.04em; font-weight: 785; letter-spacing: -.04em; gap: .275em; padding-inline-start: .05em; line-height: 1; outline: 0; margin-top: .1em; }
-.book h1 svg { width: 1.13em; height: 1em; transform: translateY(.05em); }
+.workbookMark { width: .94em; height: .94em; border-radius: 22%; box-shadow: inset 0 1px white, 0 .027em #00635f, .012em .049em .042em #30201342; }
+.book h1 .workbookMark { margin-inline: .08em; }
+.book :is(h1,h2), .showcase dd { text-shadow: 0 .013em #76564180, 0 .023em .019em #482a1c29; }
+.picker, .stack { background: linear-gradient(175deg,#fffaf44d,#f2e6da66); box-shadow: inset 0 1px 1px #fff, inset 0 -1px #9579691c, 0 1px 1px #84695524; }
+.picker:hover, .stack:hover { background-color: #fff; }
+.picker span:first-child { box-shadow: inset 0 1px 2px #005d1d9e, 0 1px white; }
+.touchTarget { position: absolute; transform: translate(-50%,-50%); min-width: 44px; min-height: 44px; }
 .book h2 { font-size: 1.8em; font-weight: 710; letter-spacing: -.028em; line-height: 1.04; margin-top: -.32em; }
 .book :is(h2,p) { margin-inline-start: 6.25%; }
 .book p { color: #322b2b; font-size: .965em; line-height: 1.27; text-wrap: pretty; }
@@ -243,7 +249,7 @@
   letter-spacing: -.014em;
 }
 .lessonBrand { font-size: 1.1em; font-weight: 775; gap: .23em; padding: .45em .2em; }
-.lessonBrand svg { width: 1.55em; height: 1.55em; }
+.lessonBrand .workbookMark { width: 1.27em; height: 1.27em; }
 .lessons { grid-column: 1; display: grid; gap: .2em; align-content: start; }
 .lessons button { display: flex; gap: .55em; align-items: center; padding: .68em .5em; border-radius: .4em; font-weight: 520; }
 .lessons button[aria-pressed=true] { background: #e4d5ff; color: #301269; font-weight: 650; }
@@ -294,7 +300,9 @@
 .stack svg { color: #6f24db; width: 1.7em; height: 1.7em; }
 .book .actions { font-size: 1.39em; margin: .27em .18em 0; }
 .book .actions .primary { flex: 2; }
-.book .actions button { flex: 1; }
+.book .actions button { flex: 1; background: linear-gradient(175deg,#fffdf9,#efe4db); box-shadow: inset 0 .05em white, 0 .086em #948376, 0 .18em .23em -.12em #3f261263; }
+.book .actions .primary { box-shadow: inset 0 .05em .04em #8cb5ffbf, 0 .092em #041c83, 0 .2em .27em -.11em #1f1f7240; }
+.book .actions > :active { transform: translateY(.08em); box-shadow: inset 0 .07em .15em #150d1247; }
 .book:dir(rtl) .actions .primary { flex: 1.52; }
 .book:dir(rtl) .laptop { margin-inline: 0 6.55%; }
 .book .actions > * { padding-inline: .55em; font-weight: 695; }
@@ -366,13 +374,15 @@
     background-image: url("/lab/about.webp");
     mask-image: linear-gradient(transparent,#000 2.4%);
   }
-  .lab[data-book=true] .visual { animation: reveal .3s ease-out; aspect-ratio: 1.41; background-position: center 10%; background-image: url("/lab/workbook.webp"); mask: none; }
+  .lab[data-book=true] .visual { animation: reveal .3s ease-out; aspect-ratio: 1.41; background-position: center 10%; background-image: var(--project-phone, url("/lab/workbook.webp")); mask: none; }
   /* Percentage bounds follow the portrait WebPs, including on RTL pages.
      Keep the levers centered on their row of indicator lamps. */
   .console, .levers, .alarm, .cartridge { display: block; position: absolute; }
   .console { left: 0; top: 43%; width: 25%; height: 21%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
-  .cartridge { left: 60%; top: 48%; width: 25%; height: 18%; }
+  .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }
+  .badge { left: 83.8%; width: 10.5%; height: 7.3%; }
+  .cartridge { left: 60%; top: 50%; width: 25%; height: 18%; }
   .levers { left: 12.75%; top: 64.6%; width: 33.6%; height: 21%; display: flex; }
   .levers button { position: relative; flex: 1; --led: #308aff; }
   .levers button:nth-child(2) { --led: #ff9b45; }
@@ -434,7 +444,7 @@
   .picker { padding: .33em .7em; font-size: .9em; }
   .book :is(h1,h2,p) { margin-inline-start: 3.2%; }
   .book h1 { font-size: 3.04em; gap: .22em; padding-inline-start: 0; }
-  .book h1 svg { transform: none; }
+
   .book h2 { font-size: 1.59em; letter-spacing: -.018em; margin-top: -.15em; }
   .book p { font-size: .97em; }
   .stack { padding: .4em .78em; font-size: .91em; }
@@ -491,6 +501,9 @@
   .lab *, .lab *::after { animation: none !important; transition: none !important; }
 }
 
+.lab[data-project=goeddy] { --project-wide: url("/lab/goeddy-wide.webp"); --project-phone: url("/lab/goeddy.webp"); }
+.lab[data-project=tapecut] { --project-wide: url("/lab/tapecut-wide.webp"); --project-phone: url("/lab/tapecut.webp"); }
+.lab[data-project=fuzzbox] { --project-wide: url("/lab/fuzzbox-wide.webp"); --project-phone: url("/lab/fuzzbox.webp"); }
 .lab[data-room] .visual { background: var(--room-wide) center / cover no-repeat; }
 .lab[data-room=archive] { --room-wide: url("/lab/archive-wide.webp"); --room-phone: url("/lab/archive.webp"); }
 .lab[data-room=resume] { --room-wide: url("/lab/resume-wide.webp"); --room-phone: url("/lab/resume.webp"); }
@@ -498,6 +511,7 @@
 .lab[data-room=contact] { --room-wide: url("/lab/contact-wide.webp"); --room-phone: url("/lab/contact.webp"); }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab[data-room] .visual { aspect-ratio: 1340/960; mask: none; background-image: var(--room-phone); }
+  .lab[data-room=resume] .visual, .lab[data-room=notes] .visual { aspect-ratio: 1.58; background-position: center 18%; }
 }
 @media print {
   .lab[data-room=resume] .stage { height: auto; max-width: none; overflow: visible; background: white; }

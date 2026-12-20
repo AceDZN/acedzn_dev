@@ -5,13 +5,15 @@ import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
-import { Workbook, type ProjectLink } from "./workbook";
+import { ProjectPanel, type LabProject } from "./projects";
+import { Workbook } from "./workbook";
 import type { Cv } from "@/lib/cv";
 import { Archive, Resume } from "./history";
 import { FieldPanels } from "./field-panels";
-import { rooms, type Room } from "./rooms";
+import { rooms, titles, type Room } from "./rooms";
 import styles from "./lab.module.css";
 
+const employers = ["tinytap", "workbook", "wibbitz", "magisto", "initial-rewards"];
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 
 type Props = {
@@ -23,13 +25,16 @@ type Props = {
   title: string;
   bio: string;
   pillars: { title: string; description: string }[];
-  projects: ProjectLink[];
+  projects: LabProject[];
 };
 
 export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects }: Props) {
   const he = locale === "he";
   const [room, setRoom] = useState<Room>();
   const [selection, setSelection] = useState(0);
+  const [activeProject, setActiveProject] = useState("workbook");
+  const project = projects.find(p => p.slug === activeProject);
+  const [employer, setEmployer] = useState<number>();
   const [copied, setCopied] = useState("");
   const [book, setBook] = useState(false);
   const [transition, setTransition] = useState(false);
@@ -72,12 +77,23 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     };
     let exitTimer: number;
     const sync = (event?: Event) => {
-      const panel = location.hash === "#workbook";
-      const nextRoom = rooms.find(key => location.hash === "#" + key);
+      const [slug, company] = location.hash.slice(1).split("/");
+      const panel = projects.some(project => slug === project.slug);
+      const nextRoom = rooms.find(key => key === slug);
+      const companyIndex = employers.indexOf(company);
+      setEmployer(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
+      if (panel) setActiveProject(slug);
+      const currentRoom = stage.current?.dataset.room;
+      if (event && currentRoom !== nextRoom && !motion.matches) {
+        stage.current?.querySelector("." + styles.stage)?.animate(
+          [{ opacity: .3, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }],
+          { duration: 420, easing: "ease-out" },
+        );
+      }
       setRoom(nextRoom);
       setCopied("");
       setSelection(0);
-      const animate = !nextRoom && !stage.current?.dataset.room && !!event && !motion.matches && stage.current?.dataset.ready === "true";
+      const animate = panel !== (stage.current?.dataset.book === "true") && !nextRoom && !stage.current?.dataset.room && !!event && !motion.matches && stage.current?.dataset.ready === "true";
       const exit = animate && !panel && stage.current?.dataset.book === "true";
       window.clearTimeout(exitTimer);
       setEjecting(exit);
@@ -100,7 +116,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       motion.removeEventListener("change", updateMotion);
       void audio.current?.close();
     };
-  }, []);
+  }, [projects]);
 
   function cue(name: Parameters<typeof playSound>[1]) {
     if (sound && audio.current) playSound(audio.current, name);
@@ -115,6 +131,17 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       void audio.current?.suspend();
     }
     setSound(!sound);
+  }
+
+  function onProject(slug: string) {
+    if (book && slug === activeProject) return;
+    cue("click");
+    location.hash = slug;
+  }
+
+  function onEmployer(index: number) {
+    cue("click");
+    location.hash = "resume/" + employers[index];
   }
 
   function changeView(next: boolean) {
@@ -137,11 +164,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (transitioning) return;
     const focus = window.setTimeout(() => {
       if (room) document.getElementById("room-heading")?.focus({ preventScroll: true });
-      else if (book) document.getElementById("workbook-heading")?.focus({ preventScroll: true });
+      else if (book) document.getElementById(activeProject === "workbook" ? "workbook-heading" : "project-heading")?.focus({ preventScroll: true });
       else if (location.hash === "#about") explore.current?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [room, book, transitioning]);
+  }, [room, book, transitioning, activeProject]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -203,14 +230,14 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
-      <a href={`/${he ? "en" : "he"}/lab${room ? "#" + room : book ? "#workbook" : ""}`} dir="ltr"
+      <a href={`/${he ? "en" : "he"}/lab${room ? "#" + room : book ? "#" + activeProject : ""}`} dir="ltr"
         aria-label={he ? "English" : "עברית"}>EN · HE</a>
     </>
   );
 
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
-      data-room={room} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
+      data-room={room} data-project={book ? activeProject : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
@@ -259,11 +286,27 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
             <Scene room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
-              pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
+              pillar={pillar ?? 0} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
+              onLoad={() => changeView(true)} onEgg={surprise} />
+          )}
+          {room && mode === "mobile" && (
+            <TouchTargets {...{room, he, selection, onAction}} />
           )}
           {!room && mode === "mobile" && (book ? (
-            <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית Workbook" : "Eject Workbook cartridge"}
-              onClick={() => changeView(false)} />
+            <>
+              {["fuzzbox", "tapecut", "goeddy"].map((slot, i) => {
+                const slug = slot === activeProject ? "workbook" : slot;
+                const name = projects.find(p => p.slug === slug)?.name;
+                return <button key={slot} className={styles.slot} style={{ top: (15 + i * 11.6) + "%" }}
+                  aria-label={he ? "טעינת " + name : "Load " + name} onClick={() => onProject(slug)} />;
+              })}
+              <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית " + project?.name : "Eject " + project?.name + " cartridge"}
+                onClick={() => changeView(false)} />
+              {[3, 2, 4].map((index, i) => (
+                <button key={index} className={styles.badge} style={{ top: (29.3 + i * 7.3) + "%" }}
+                  aria-label={cvData.experience[index].company} onClick={() => onEmployer(index)} />
+              ))}
+            </>
           ) : (
             <>
               <button className={styles.console} aria-label={he ? "פתיחת Workbook" : "Load Workbook"}
@@ -280,12 +323,14 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           ))}
         </div>
         {room === "archive" && <Archive {...{he, selection, onAction}} />}
-        {room === "resume" && <Resume cv={cvData} {...{he, selection, onAction}} />}
+        {room === "resume" && <Resume key={employer} employer={employer} cv={cvData} {...{he, selection, onAction}} />}
         {(room === "notes" || room === "contact") && (
           <FieldPanels key={room} {...{room, selection, onAction, he, copied, egg}} email={contact} />
         )}
         {((book && !transitioning) || ejecting) && (
-          <Workbook he={he} projects={projects} ejecting={ejecting} eject={() => changeView(false)} />
+          activeProject === "workbook" || !project
+            ? <Workbook {...{he, projects, onProject, ejecting}} eject={() => changeView(false)} />
+            : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={() => changeView(false)} />
         )}
         {!room && !book && (
           <div className={styles.switches} data-live={mode === null || live}>
@@ -305,4 +350,28 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       </div>
     </div>
   );
+}
+
+// Hit areas follow the physical controls in each portrait render. The panels
+// below expose the same actions as text for keyboard and screen reader users.
+function TouchTargets({ room, he, selection, onAction }: {
+  room: Room;
+  he: boolean;
+  selection: number;
+  onAction: (index: number) => void;
+}) {
+  const targets: [string, number, number, number, number, number][] = room === "archive"
+    ? [[he ? "הקלטת הבאה" : "Next tape", (selection + 1) % 3, 64, 43, 33, 42]]
+    : room === "resume"
+      ? [[he ? "הורדת PDF" : "Download PDF", 0, 74, 54, 39, 50]]
+      : room === "contact" ? [
+        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 67, 29, 28, 26],
+        [he ? "הכפתור האדום" : "Red button", 1, 76, 61, 16, 22],
+        [he ? "מספר הסוכנים" : "Toggle agents", 2, 58, 58, 16, 21],
+      ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
+        .map((title, i) => [title, i, 56 + 25 * (i % 2), 24 + 24 * Math.floor(i / 2), 22, 21]);
+  return targets.map(([label, index, x, y, w, h]) => (
+    <button key={label} className={styles.touchTarget} aria-label={label} onClick={() => onAction(index)}
+      style={{ left: x + "%", top: y + "%", width: w + "%", height: h + "%" }} />
+  ));
 }

@@ -30,6 +30,7 @@ function screenPrint(canvas: HTMLCanvasElement) {
 type HostProps = {
   asset: GLTF;
   progress: RefObject<number>;
+  swapPower: RefObject<number>;
   pillar: number;
   egg: boolean;
   reduced: boolean;
@@ -65,7 +66,7 @@ function expression(model: Object3D) {
   };
 }
 
-export function Host({ asset, progress, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
+export function Host({ asset, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
   const actor = useRef<(ReturnType<typeof bindHost> & { dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
@@ -110,7 +111,7 @@ export function Host({ asset, progress, pillar, egg, reduced, room, portraitMode
             };
           }
           actor.current.animate(progress.current, reduced, egg);
-          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection);
+          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current);
         }}
       />
       <group ref={watch}>

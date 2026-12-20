@@ -1,6 +1,6 @@
 import { softenKnees } from "./trousers";
 import { Bone, MathUtils, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
-import { detailHand } from "./hand";
+import { detailHand, wristBlend, wristVarying } from "./hand";
 import { randomStream, surface } from "./workshop-model";
 
 function forearmDetail() {
@@ -131,14 +131,15 @@ export function portrait(model: Object3D, gaze: Vector2) {
   cotton.customProgramCacheKey = () => "lab-body";
   cotton.onBeforeCompile = (shader, renderer) => {
     dress(shader, renderer);
-    shader.vertexShader = "attribute vec3 clothRest;\n" + shader.vertexShader
+    shader.vertexShader = wristVarying + "attribute float wristWeight; attribute vec3 clothRest;\n" + shader.vertexShader
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nwristMix = wristWeight;")
       .replace("fabricTransform * vec4(position,", "fabricTransform * vec4(clothRest,");
     Object.assign(shader.uniforms, neckFrames);
     shader.uniforms.elbowFrame = { value: model.getObjectByName("mixamorigLeftForeArm")!.matrixWorld };
     shader.uniforms.indexFrame = { value: model.getObjectByName("mixamorigRightHandIndex3")!.matrixWorld };
     shader.uniforms.ringFrame = { value: model.getObjectByName("mixamorigRightHandRing3")!.matrixWorld };
     shader.uniforms.skinDetail = { value: detail };
-    shader.fragmentShader = frames + "uniform mat4 elbowFrame, indexFrame, ringFrame; uniform sampler2D skinDetail;\n" + shader.fragmentShader
+    shader.fragmentShader = wristVarying + frames + "uniform mat4 elbowFrame, indexFrame, ringFrame; uniform sampler2D skinDetail;\n" + shader.fragmentShader
       .replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
         // Keep high-frequency weave in bind space. The stitch lines and
@@ -212,7 +213,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         diffuseColor.rgb *= 1. + .31 * ridge + sleeve * (.24 * needle - .18 * joinLine);
         diffuseColor.rgb *= 1. + (shirt + .62 * cloth) * (.092 * thread + .229 * nap);
         float neckMask = (1. - smoothstep(40.,61.,length(vec2(p.x,p.z)))) * smoothstep(534.,551.,p.y);
-        float wrist = smoothstep(207.,219., -p.x);
+        float wrist = smoothstep(202.,216., abs(p.x));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514, .221, .107), wrist);
         float arm = smoothstep(99.,124.,x) * smoothstep(.05,.15,warm) * smoothstep(361.,400.,p.y);
         vec2 armUV = vec2(.68 * x - .74 * p.y, .74 * x + .68 * p.y + .57 * p.z);
@@ -297,8 +298,9 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float softEdge = neck * smoothstep(-.4,.6,collarEdge);
         ${neckLight}
         outgoingLight = mix(outgoingLight, neckLight, softEdge);
+        ${wristBlend}
         #include <opaque_fragment>
-        gl_FragColor.a = (1. - .85 * softEdge) * (1. - .81 * wrap * arm);
+        gl_FragColor.a = mix((1. - .85 * softEdge) * (1. - .81 * wrap * arm), .19, wristMix);
       `);
   };
   // Blend the small neck insert into the open collar. The two materials
@@ -442,16 +444,35 @@ export function portrait(model: Object3D, gaze: Vector2) {
         gl_FragColor.a = mix(1.,.54 - .399 * socket,faceMix);
       `);
   };
-  // Turn up the sides of the brim above the ears. Both layers must
-  // follow the same curve in hat space despite different bind scales.
-  const brim = ["PrintedCanvas", "HatLining"].map(name => {
+  // Shape the hair, ear rims and brim on this instance of the rig.
+  const headLayers = ["SweptHair", "Helix1", "Helix-1", "PrintedCanvas", "HatLining"];
+  const restoreHead = headLayers.map(name => {
     const layer = model.getObjectByName(name) as Mesh;
     const original = layer.geometry;
     const local = layer.geometry = original.clone();
     const position = local.attributes.position;
     const point = new Vector3();
     for (let i = 0; i < position.count; i++) {
-      point.fromBufferAttribute(position, i).applyMatrix4(layer.matrix);
+      point.fromBufferAttribute(position, i);
+      const { x, y, z } = point;
+      if (name === "SweptHair") {
+        // Tuck the low strands behind the rim without moving the sideburns.
+        const tuck = MathUtils.smoothstep(Math.abs(x), .21, .28)
+          * (1 - MathUtils.smoothstep(Math.abs(z + .047), .04, .18))
+          * (1 - MathUtils.smoothstep(y, .7, .83));
+        position.setXY(i, x * (1 - .07 * tuck), y + .035 * tuck);
+        continue;
+      }
+      if (name.startsWith("Helix")) {
+        // Round the top and curve the front edge down into the ear.
+        const tip = MathUtils.smoothstep(z, 0, .72);
+        position.setXYZ(i, x + Math.sign(layer.position.x) * .045 * tip,
+          y + .13 * MathUtils.smoothstep(y, .2, .55) - .26 * tip,
+          MathUtils.lerp(z, 1, .73 * tip));
+        continue;
+      }
+      // Both brim layers must follow the same curve in hat space.
+      point.applyMatrix4(layer.matrix);
       const turn = MathUtils.smoothstep(Math.abs(point.x), .081, .15)
         * (1 - .73 * MathUtils.smoothstep(Math.abs(point.x), .137, .201))
         * (1 - MathUtils.smoothstep(Math.abs(point.z + .03), .016, .178))
@@ -483,7 +504,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
   };
   return () => {
     unbind();
-    for (const restore of brim) restore();
+    for (const restore of restoreHead) restore();
     detail.dispose();
     skin.dispose();
     sculpt.dispose();

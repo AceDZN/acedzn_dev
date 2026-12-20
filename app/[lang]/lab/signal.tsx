@@ -112,7 +112,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   const elbowShadow = !notes && !phone ? part(a => {
     a.shadow(10, 0, 86, 131, 307.6);
     a.shadow(0, 0, 51, 69, 308);
-  }, [-339, 0, 109]) : null;
+  }, [-343, 0, 171]) : null;
   let contactShadow: Group;
   if (notes) {
     // The far shoe rests on the cutting mat with its heel on the desk.
@@ -138,7 +138,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   let board: Group;
   const papers: Group[] = [];
   const marks: Group[] = [];
-  let button: Group, cover: Group, stick: Group;
+  let button: Group, cover: Group, stick: Group, terminal: Group;
 
   if (notes) {
     board = part(pinboard, [phone ? 60 : -147, 685, -34], wall);
@@ -160,6 +160,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       part(engineeringPrint, [-741, 684, -349], wall).rotation.y = .16;
     }
     const unit = part(a => housing(a, phone), phone ? [43, 307, 230] : [-27, 307, 21]);
+    terminal = unit;
     unit.rotation.y = phone ? -.515 : -.225;
     if (phone) unit.scale.set(1.042, .938, 1.042);
     const screen = part(a => display(a, email, phone), phone ? [0, 406, 31] : [-78, 174, 116], unit, 0);
@@ -215,6 +216,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       // Lift the board back onto its hooks while the radio rolls sideways.
       // Use the actual rail position so reversals retrace the same path.
       wall.position.x -= 1060 * away;
+      // Keep the board on the rear rail until the elbow is behind the knee.
+      wall.position.z = -240 * (1 - MathUtils.smoothstep(travel.weights.notes, .56, 1));
       const drop = Math.min(MathUtils.smoothstep(entry, .114, .519),
         1 - MathUtils.smoothstep(away, .01, .71));
       const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .489, .663));
@@ -231,6 +234,10 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         marks[i].visible = !phone && marks[i].scale.x > .01;
       });
     } else {
+      // The greeting passes through the terminal's resting position.
+      // Follow the arm phase in both directions, including reversals.
+      const clear = MathUtils.smoothstep(travel.weights.contact, .56, .965);
+      terminal.position.x = (phone ? 43 : -27) + 555 * (1 - clear);
       // A small bounce as the trolley brakes.
       if (!reduced && !tether.held && entry >= .754 && previousEntry < .754) {
         speed = 2.2;

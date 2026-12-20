@@ -215,7 +215,9 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     group.position.x += previous.current.clearance;
     group.rotation.y = offset * (station === "archive" ? -.26 : .18);
     const cross = 4 * slide * (1 - slide) * Math.abs(previous.current.offset - Number(!active));
-    const depth = active ? station === "contact" ? -.037 : -.109 : .18;
+    // The tall corkboard has to leave on the back rail too. Otherwise
+    // the near edge sweeps through the face as Alex turns to wave.
+    const depth = active || station === "notes" ? station === "contact" ? -.037 : -.109 : .18;
     group.position.z = (1 - slide) * previous.current.z + cross * depth;
     if (station === "resume" && active) {
       // Present the clipboard closer to the lens before it hinges upright.

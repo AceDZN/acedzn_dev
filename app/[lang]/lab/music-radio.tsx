@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, AudioLines, ChevronDown, Disc3, Radio, X } from "lucide-react";
+import { ArrowUpRight, AudioLines, ChevronRight, Disc3, Minus, Radio, Square, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import s from "./music-radio.module.css";
 
@@ -14,22 +14,29 @@ const tracks = [
 ];
 
 type Props = {
-  onClose: () => void;
+  open: boolean;
+  onMinimize: () => void;
   he: boolean;
   title: string;
   tuning: number;
   tune: (value: number) => void;
 };
 
-export function MusicRadio({ onClose, he, title, tuning, tune }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => { dialog.current?.showModal(); }, []);
+export function stationName(tuning: number, he: boolean) {
+  return tuning === 3 ? (he ? "אורבניישן" : "Urbanation") : tuning === 2 ? "BassDesign" : "Ash Catchup";
+}
+
+export function MusicRadio({ open, onMinimize, he, title, tuning, tune }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (open) heading.current?.focus({ preventScroll: true });
+  }, [open]);
   const [track, setTrack] = useState(0);
   const [video, setVideo] = useState(false);
   const bass = tuning === 2;
   const archive = tuning === 3;
   const artist = archive ? urbanation : ash;
-  const name = archive ? (he ? "אורבניישן" : "Urbanation") : bass ? "BassDesign" : "Ash Catchup";
+  const name = stationName(tuning, he);
   const source = bass ? "Suno" : archive && video ? "YouTube" : "Spotify";
   const src = bass ? "https://suno.com/embed/" + tracks[track][1]
     : archive && video ? "https://www.youtube-nocookie.com/embed/bltEn1A2zL4?playsinline=1&rel=0"
@@ -40,41 +47,47 @@ export function MusicRadio({ onClose, he, title, tuning, tune }: Props) {
   function select(next: number) {
     tune(next);
     setVideo(false);
-    dialog.current?.querySelector("h2")?.focus();
+    if (!tuning || !next) heading.current?.focus({ preventScroll: true });
   }
 
+  // Keep the same provider frame mounted while the listener browses the lab.
   return (
-    <dialog className={s.radio} ref={dialog} aria-labelledby="radio-title"
-      onClose={onClose}
-      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+    <section className={s.radio} role="dialog" aria-labelledby="radio-title" data-radio
+      id="lab-radio" inert={!open} hidden={!open}>
       <div className={s.case}>
         <header>
-          {tuning ? <button onClick={() => select(0)} aria-label={he ? "חזרה לתחנות" : "Back to stations"}><ArrowLeft /></button>
-            : <Radio />}
-          <h2 tabIndex={-1} id="radio-title">{tuning ? name : title}</h2>
-          <button onClick={() => dialog.current?.close()} aria-label={he ? "סגירת הרדיו" : "Close radio"}><X /></button>
+          <Radio />
+          <h2 ref={heading} tabIndex={-1} id="radio-title">{title}</h2>
+          {tuning ? <button onClick={onMinimize}><Minus />{he ? "מזעור" : "Minimize"}</button>
+            : <button onClick={onMinimize} aria-label={he ? "סגירת הרדיו" : "Close radio"}><X /></button>}
         </header>
-        <div className={s.dial} aria-hidden="true" data-station={tuning} dir="ltr" />
         {!tuning ? <>
+          <p>{he ? "בחרו תחנה ולחצו על הפעלה בנגן. המוזיקה תמשיך גם במעבר בין החדרים."
+            : "Pick a station and press play. The music stays on as you explore the lab."}</p>
           <button className={s.station} onClick={() => select(1)}>
             <Disc3 /><span><strong>Ash Catchup</strong>
               {he ? "אמן ה־AI שלי שר בעיקר על פוקימון" : "My AI artist sings mostly about Pokémon"}</span>
-            <b>Spotify</b>
+            <b>Spotify</b><ChevronRight />
           </button>
           <button className={s.station} onClick={() => select(2)}>
             <AudioLines /><span><strong>BassDesign</strong>
               {he ? "דאבסטפ ודראם אנד בייס" : "Dubstep and drum & bass"}</span>
-            <b>Suno</b>
+            <b>Suno</b><ChevronRight />
           </button>
-          <details>
-            <summary>{he ? "הקלטות מהעבר" : "Earlier recordings"}<ChevronDown /></summary>
-            <button className={s.station} onClick={() => select(3)}>
-              <Disc3 /><span><strong>{he ? "אורבניישן" : "Urbanation"}</strong>
-                {he ? "להקת הראפ שלי לשעבר · לקהל בוגר" : "My former rap group · Mature audiences"}</span>
-              <b>Spotify</b>
-            </button>
-          </details>
+          <button className={s.station} onClick={() => select(3)}>
+            <Disc3 /><span><strong>{stationName(3, he)}</strong>
+              {he ? "להקת הראפ שלי לשעבר · לקהל בוגר" : "My former rap group · Mature audiences"}</span>
+            <b>Spotify<br />YouTube</b><ChevronRight />
+          </button>
         </> : <>
+          <label className={s.selector}>
+            {he ? "תחנה" : "Station"}
+            <select value={tuning} onChange={event => select(Number(event.target.value))}>
+              {[1, 2, 3].map(id => <option key={id} value={id}>
+                {stationName(id, he)}{id === 3 ? he ? " · לקהל בוגר" : " · Mature" : ""}
+              </option>)}
+            </select>
+          </label>
           {bass && <select dir="rtl" aria-label={he ? "בחירת שיר" : "Choose track"} value={track}
             onChange={event => setTrack(Number(event.target.value))}>
             {tracks.map(([title, id], index) => <option key={id} value={index}>{title}</option>)}
@@ -86,12 +99,15 @@ export function MusicRadio({ onClose, he, title, tuning, tune }: Props) {
           <iframe key={src} src={src} title={name + " · " + (bass ? tracks[track][0] : source)}
             height={bass ? 240 : archive && video ? 270 : 352}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture" />
-          <a href={href} target="_blank" rel="noopener noreferrer">
-            {bass ? he ? "לפלייליסט המלא ב־Suno" : "Full playlist on Suno"
-              : he ? "פתיחה ב־" + source : "Open on " + source}<ArrowUpRight />
-          </a>
+          <footer>
+            <button onClick={() => select(0)}><Square fill="currentColor" />{he ? "עצירה" : "Stop"}</button>
+            <a href={href} target="_blank" rel="noopener noreferrer">
+              {bass ? he ? "לפלייליסט המלא ב־Suno" : "Full playlist on Suno"
+                : he ? "פתיחה ב־" + source : "Open on " + source}<ArrowUpRight />
+            </a>
+          </footer>
         </>}
       </div>
-    </dialog>
+    </section>
   );
 }

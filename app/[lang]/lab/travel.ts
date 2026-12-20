@@ -30,6 +30,8 @@ export class Travel {
   }
 
   serial = 0;
+  private dolly = 0;
+  private startDolly = 0;
   private direction = 1;
   private position = new Vector3();
   private rotation = new Quaternion();
@@ -48,6 +50,7 @@ export class Travel {
     const changed = room !== this.room;
     if (changed) {
       Object.assign(this.start, this.weights);
+      this.startDolly = this.dolly;
       this.position.copy(camera.position);
       this.rotation.copy(camera.quaternion);
       this.fov = camera.fov;
@@ -68,7 +71,10 @@ export class Travel {
   }
 
   frame(camera: PerspectiveCamera, width: number, height: number) {
-    if (this.phase === 1) return;
+    if (this.phase === 1) {
+      this.dolly = 0;
+      return;
+    }
     const t = smoothstep(this.phase, 0, 1);
     // Track the action at its own height. Skim the desk on the way to the
     // printer, tilt up to the board, arc around the screen or meet the wave.
@@ -82,8 +88,13 @@ export class Travel {
     const passingDesk = !this.room || board || wave;
     const sharedSeat = (printer || tape) && this.start.archive + this.start.resume > .99;
     // Clear the centre column before the résumé text enters.
-    const arc = Math.sin(Math.PI * (sharedSeat ? smoothstep(this.phase, 0, .798) : t));
-    const close = arc * arc;
+    // A redirected shot already contains some of the previous dolly.
+    // Only use the remaining travel so successive turns cannot compound.
+    const path = sharedSeat ? smoothstep(this.phase, 0, .798) : t;
+    const close = 4 * path * (1 - path);
+    const inherited = this.startDolly * (1 - t);
+    const arc = close * (1 - inherited);
+    this.dolly = inherited + arc;
     const glide = this.direction * arc;
     const wide = this.wide;
     const x = -.429 * wide - .145 * notes - .099 * contact;
@@ -96,13 +107,13 @@ export class Travel {
       camera.position.y += .05 * arc;
       camera.position.z -= .264 * arc;
     } else {
-      camera.position.x += glide * .166 + (printer ? -.19 : tape ? -.335 : -.17) * close;
+      camera.position.x += glide * .084 + (printer ? -.144 : tape ? -.283 : -.115) * arc;
       camera.position.y += (printer ? .181 : board ? -.058 : wave ? .071 : .107) * arc;
       camera.position.z -= (tape ? .39 : .234) * arc;
     }
     camera.quaternion.slerp(this.rotation, 1 - t);
     const lead = printer ? .256 : board ? .286 : tape ? .215 : wave ? .174 : .042;
-    const rise = printer ? -.029 : board ? .013 : tape ? -.012 : .004;
+    const rise = printer ? -.017 : board ? -.015 : tape ? .055 : wave ? -.026 : -.015;
     if (sharedSeat) this.focus.set(-.309,.657,.111);
     else if (passingDesk) this.focus.set(x + lead * wide - .095, y + rise + .06, .08);
     else this.focus.set(x + lead * wide, y + rise, .04);
@@ -113,7 +124,7 @@ export class Travel {
     const pitch = Math.atan2(this.focus.y - camera.position.y, range);
     camera.rotation.y = lerp(camera.rotation.y, Math.atan2(dx, dz), close);
     camera.rotation.x = lerp(camera.rotation.x, pitch, close);
-    camera.rotation.x += (sharedSeat ? .008 : .032) * Math.sin(2 * Math.PI * t) * arc;
+    camera.rotation.x += .008 * Math.sin(2 * Math.PI * t) * arc;
     camera.rotation.z += .024 * glide * Math.cos(t * Math.PI);
     const heightAtFocus = (sharedSeat ? .7 : printer ? .821 : board ? .667 : wave ? .692 : .649) * Math.max(1, 1.72 * height / width);
     const fov = 2 * Math.atan(heightAtFocus / (2 * range)) * 180 / Math.PI;

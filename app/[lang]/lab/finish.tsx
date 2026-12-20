@@ -1,10 +1,63 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
+  DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
+  type Matrix4, type Object3D,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import type { Travel } from "./travel";
+
+// Under a bent knee or resting hand the occluder is often hidden from
+// the camera. Track those volumes with tapered capsules on the rig.
+const segments = [
+  ["Arm", "ForeArm", .036, .029],
+  ["ForeArm", "Hand", .029, .024],
+  ["Hand", "HandMiddle1", .029, .032],
+  ["HandMiddle1", "HandMiddle3", .028, .019],
+  // The pointing finger reaches well past the curled knuckles at the switch.
+  ["HandIndex2", "HandIndex4", .012, .009],
+  ["UpLeg", "Leg", .06, .049],
+  ["Leg", "Foot", .051, .044],
+  ["Foot", "ToeBase", .045, .04],
+] as const;
+const endpoints = ["Left", "Right"].flatMap(side =>
+  segments.flatMap(([start, end, r1, r2]) => [
+    { name: "mixamorig" + side + start, radius: r1 },
+    { name: "mixamorig" + side + end, radius: r2 },
+  ])
+);
+
+function contacts() {
+  const points = endpoints.map(() => new Vector4(0, 0, 0, 0));
+  const position = new Vector3(), low = new Vector3(), high = new Vector3();
+  let rig: Object3D | undefined;
+  let bones: (Object3D | undefined)[] = [];
+  return {
+    points, low, high,
+    update(scene: Object3D, view: Matrix4) {
+      const hips = scene.getObjectByName("mixamorigHips");
+      if (hips !== rig) {
+        rig = hips;
+        bones = endpoints.map(({ name }) => hips?.getObjectByName(name));
+      }
+      low.setScalar(Infinity);
+      high.setScalar(-Infinity);
+      for (let i = 0; i < points.length; ++i) {
+        const world = bones[i]?.matrixWorld;
+        if (!world) {
+          points[i].set(0, 0, 0, 0);
+          continue;
+        }
+        position.setFromMatrixPosition(world).applyMatrix4(view);
+        const radius = endpoints[i].radius * world.getMaxScaleOnAxis();
+        points[i].set(position.x, position.y, position.z, radius);
+        // Outside three radii the whole capsule contributes zero.
+        low.min(position.addScalar(-3 * radius));
+        high.max(position.addScalar(6 * radius));
+      }
+    },
+  };
+}
 
 const vertexShader = `
 varying vec2 vUv;
@@ -22,6 +75,8 @@ uniform vec2 clip;
 uniform vec2 lens;
 uniform vec2 shift;
 uniform vec3 lamp;
+uniform vec4 limbs[${endpoints.length}];
+uniform vec3 low, high;
 uniform vec2 stepSize;
 varying vec2 vUv;
 vec3 positionAt(vec2 uv) {
@@ -33,6 +88,27 @@ vec3 positionAt(vec2 uv) {
   float z = clip.x / (clip.y - texelFetch(depth, pixel, 0).x);
   vec2 center = (vec2(pixel) + .5) / vec2(size) + shift;
   return vec3((center * 2. - 1.) * lens, -1.) * z;
+}
+float contact(vec3 p, vec3 n) {
+  if (any(lessThan(p, low)) || any(greaterThan(p, high))) return 0.;
+  float coverage = 0.;
+  for (int i = 0; i < ${endpoints.length}; i += 2) {
+    vec4 a = limbs[i], axis = limbs[i + 1] - a;
+    float t = clamp(dot(p - a.xyz, axis.xyz) / max(.00001, dot(axis.xyz, axis.xyz)), 0., 1.);
+    vec4 nearest = a + axis * t;
+    vec3 delta = nearest.xyz - p;
+    float inverseDistance = inversesqrt(max(.000001, dot(delta, delta)));
+    float size = nearest.w * inverseDistance;
+    // Limit the falloff to three radii and fade inside the capsule
+    // where a deep knee bend can compress the cloth past the axis.
+    float angle = min(1., size) * smoothstep(1. / 3., .63, size);
+    angle *= 1. - smoothstep(1.18, 2.4, size);
+    // Only shadow surfaces facing the limb. This also excludes the
+    // skin on the outside of the capsule itself.
+    float horizon = clamp(.16 + dot(n, delta) * inverseDistance, 0., 1.);
+    coverage = max(coverage, horizon * angle * angle);
+  }
+  return coverage;
 }
 void main() {
   vec3 p = positionAt(vUv);
@@ -57,7 +133,11 @@ void main() {
     float r = length(delta);
     float contribution = max(0., dot(n,delta) / max(.0001, r) - .076);
     float blocker = smoothstep(.35, .93, dot(key, delta) / max(.0001, r));
-    occlusion += contribution * (1. - smoothstep(.016, .116, r)) * (.94 + .42 * blocker);
+    // Emphasize the first few millimetres under a base or sole
+    // without extending its shadow out along the tabletop.
+    float falloff = 1. - smoothstep(.016, .116, r);
+    float detail = 1. - smoothstep(.006, .037, r);
+    occlusion += contribution * falloff * (.94 + .42 * blocker + .36 * detail);
     ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
   }
   // Reuse the AO normals for grazing highlights from the moving lamp
@@ -75,7 +155,8 @@ void main() {
   // illuminated side, even where the nearby normal faces the camera.
   float edge = smoothstep(.013, .118, max(left.z, -up.z));
   sky = max(sky, edge * smoothstep(.04, .36, grazing));
-  gl_FragColor = vec4(occlusion / 20., -p.z * .4, rim + sky * sky * .44, 1.);
+  float shade = contact(p, n);
+  gl_FragColor = vec4(occlusion / 20., -p.z * .4, rim + sky * sky * .44, shade);
 }
 `;
 
@@ -90,7 +171,7 @@ uniform float library;
 void main() {
   float z = clip.x / (clip.y - texture2D(depth, vUv).x);
   vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
-  vec2 sum = vec2(0.);
+  vec3 sum = vec3(0.);
   float weights = 0.;
   for(int i=-1; i<=1; ++i) {
     for(int j=-1; j<=1; ++j) {
@@ -98,7 +179,7 @@ void main() {
       vec4 sampleAO = texture2D(shadows, tap);
       vec2 gap = (tap - vUv) / stepSize;
       float w = (1. - smoothstep(.001, .012, abs(z * .4 - sampleAO.g))) / (1. + dot(gap,gap));
-      sum += sampleAO.rb * w;
+      sum += sampleAO.rba * w;
       weights += w;
     }
   }
@@ -130,11 +211,14 @@ void main() {
           + texture2D(image, vUv + dy).rgb + texture2D(image, vUv - dy).rgb);
     color += clamp(.16 * (color - low), -.15 * color, .148 * color);
   }
-  vec2 light = sum / max(weights, .01);
+  vec3 light = sum / max(weights, .01);
   float hero = 1. - smoothstep(1.36, 1.68, z);
   float edge = light.g * (1. - .74 * smoothstep(.11, .86, color.r));
-  color += hero * edge * vec3(1.26, .77, .42);
-  color *= exp(-vec3(7.29, 8.14, 8.98) * sceneColor.a * light.r * mix(.53, 1., hero));
+  color += hero * edge * (1. - light.b) * vec3(1.26, .77, .42);
+  float density = sceneColor.a * light.r * mix(.53, 1., hero);
+  // Ease off where the depth spiral already picked up a crease.
+  density += .142 * light.b * mix(.6, 1., sceneColor.a) / (1. + 6. * density);
+  color *= exp(-vec3(7.29, 8.14, 8.98) * density);
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.089);
   float peak = max(max(color.r, color.g), color.b);
@@ -160,11 +244,13 @@ function buffers() {
   const ao = new WebGLRenderTarget(1, 1, { depthBuffer: false });
   const size = new Vector2(), step = new Vector2(), lens = new Vector2(), clip = new Vector2();
   const shift = new Vector2(), lamp = new Vector3();
+  const rig = contacts();
   const shade = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: ambient,
     uniforms: {
       stepSize: { value: step }, depth: { value: frame.depthTexture }, clip: { value: clip },
       lamp: { value: lamp }, shift: { value: shift }, lens: { value: lens },
+      limbs: { value: rig.points }, low: { value: rig.low }, high: { value: rig.high },
     },
   }));
   const library = { value: 0 };
@@ -176,7 +262,7 @@ function buffers() {
     },
   }));
   return {
-    frame, ao, shade, finish, size, step, lens, clip, shift, lamp,
+    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, rig,
     setLibraryFocus(weight: number) {
       library.value = weight;
     },
@@ -209,6 +295,7 @@ export function Finish({ travel }: { travel: Travel }) {
     clip.set(camera.near * camera.far / (camera.far - camera.near), camera.far / (camera.far - camera.near));
     gl.setRenderTarget(frame);
     gl.render(scene, camera);
+    target.rig.update(scene, camera.matrixWorldInverse);
     // Include the off-axis projection used to compose the portrait and console.
     shift.set(projection[8] * .5, projection[9] * .5);
     const practical = scene.getObjectByName("deskLampLight");

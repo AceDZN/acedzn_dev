@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { BackSide } from "three";
 import { surface } from "./workshop-model";
 
 function finishes() {
@@ -41,8 +42,22 @@ export function Watch() {
   return (
     <>
       <mesh receiveShadow>
-        <cylinderGeometry args={[.029, .034, .022, 40]} />
+        <cylinderGeometry args={[.028, .032, .022, 40, 1, true]} />
         <meshStandardMaterial map={leather} roughness={.51} bumpMap={leather} bumpScale={.0006} />
+      </mesh>
+      {/* A hollow strap follows the tapered forearm. Solid cylinder caps
+          would cut across the skin when viewed down the wrist. */}
+      <mesh>
+        <cylinderGeometry args={[.025, .029, .022, 40, 1, true]} />
+        <meshStandardMaterial color="#37241c" side={BackSide} />
+      </mesh>
+      <mesh position-y={.011} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[.025, .028, 40]} />
+        <meshStandardMaterial color="#4a3022" />
+      </mesh>
+      <mesh position-y={-.011} rotation-x={Math.PI / 2}>
+        <ringGeometry args={[.029, .032, 40]} />
+        <meshStandardMaterial color="#392117" />
       </mesh>
       <mesh position-x={-.03} rotation-z={Math.PI / 2}>
         <cylinderGeometry args={[.017, .018, .007, 40]} />

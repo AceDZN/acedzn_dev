@@ -39,6 +39,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   let weight = 0, startWeight = 0, watchSize = 1;
   let greeting = travel.weights.contact, startGreeting = greeting;
   let step = travel.weights.notes, startStep = step;
+  let swingLift = 0, startLift = 0;
   const foot = model.getObjectByName("mixamorigLeftFoot")!;
   const shin = foot.parent!;
   const thigh = shin.parent!;
@@ -70,6 +71,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         startWeight = weight;
         startStep = step;
         startGreeting = greeting;
+        startLift = swingLift;
         watchSize = watch?.scale.x ?? 1;
         for (const { node, start, world } of joints) {
           read(node, start);
@@ -95,7 +97,10 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       greeting = MathUtils.lerp(startGreeting, targetGreeting, t);
       const targetStep = Number(room === "notes");
       step = MathUtils.lerp(startStep, targetStep, t);
-      if (t === 1) return;
+      if (t === 1) {
+        swingLift = 0;
+        return;
+      }
       head.getWorldPosition(to);
       for (const { node, end, world } of joints) {
         read(node, end);
@@ -114,19 +119,32 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         } else node.quaternion.slerp(start.quaternion, 1 - t);
       }
       delta.lerpVectors(from, to, t).sub(head.getWorldPosition(to));
+      // The captured pose includes any unfinished swing. As that pose
+      // blends out, open up the remaining range for the next gesture.
+      const inherited = startLift * (1 - t);
+      const arc = 4 * t * (1 - t);
+      const swingArc = arc * (1 - inherited);
+      swingLift = inherited + swingArc;
       // The elbow and cushion stay planted when only the deck changes.
       const sameSeat = startWeight * Number(seated);
-      delta.y += .019 * Math.sin(t * Math.PI) * (1 - sameSeat);
+      delta.y += .019 * swingArc * (1 - sameSeat);
       model.position.add(delta);
       if (travel.weights.notes > 0) thigh.parent!.getWorldPosition(travel.hips);
-      if (targetStep !== startStep) stepOverDesk(4 * t * (1 - t) * Math.abs(targetStep - startStep));
+      // For the foot and waving hand, the arc is tied to a specific room.
+      // Subtract the part already in the starting pose. For a quadratic
+      // arc this leaves 4t(1-t) times the squared change in room weight.
+      if (targetStep !== startStep) stepOverDesk(arc * (targetStep - startStep) ** 2);
       // Lift the resting hand clear of the crossing knee. Unfold the
       // greeting away from the cheek, keeping the watch on the radius.
-      const arc = Math.sin(t * Math.PI);
-      const wave = 4 * t * (1 - t) * Math.abs(targetGreeting - startGreeting);
-      swing(hand, (.376 - .31 * sameSeat) * arc);
+      const wave = arc * (targetGreeting - startGreeting) ** 2;
+      swing(hand, (.376 - .31 * sameSeat) * swingArc);
       const release = 1 - greeting;
-      swing(wrist, -(.47 + .66 * release * release) * wave, .86);
+      // A wide sweep would put the wrist through the cartridge rack.
+      // Fold the arm in toward the torso while crossing the bench.
+      const bench = Math.max(0, 1 - travel.wide);
+      const tuck = MathUtils.smoothstep(bench, 0, .28);
+      const sweep = MathUtils.lerp(-.47 - .66 * release * release, .245, tuck);
+      swing(wrist, sweep * wave, .86);
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);

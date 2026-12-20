@@ -1,52 +1,49 @@
 import { Float32BufferAttribute, MathUtils, Vector3, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from "three";
 
-// The cuff hides two overlapping wrist meshes on the original figurine.
-// Taper their ends into each other in the common wrist bind frame. This is
-// a one-time edit on the lab instance, leaving the shared GLB untouched.
-function blendWrist(mesh: SkinnedMesh, palm: boolean) {
+// Share the geometric normal across the hand and sleeve materials.
+// Each material has its own surface detail away from the join.
+export const wristVarying = "varying float wristMix;\n";
+export const wristBlend = `
+  vec3 wristNormal = normalize(vNormal);
+  float wrapKey = .57 + .43 * dot(wristNormal, normalize(vec3(-.68,.68,.6)));
+  vec3 sharedSkin = vec3(.358,.126,.053) + vec3(.62,.318,.149) * wrapKey * wrapKey;
+  outgoingLight = mix(outgoingLight, sharedSkin, wristMix);
+`;
+
+// Prepare private floating-point geometry before joining the hands.
+// The shared GLB uses packed coordinates with no room beyond the wrist.
+function prepareSkin(mesh: SkinnedMesh, palm: boolean) {
   const original = mesh.geometry;
   const geometry = mesh.geometry = original.clone();
-  // The GLB's packed 16-bit range ends at the wrist. Keeping the adjusted
-  // coordinates as floats avoids folding the expanded edge back into the hand.
-  const { normal } = geometry.attributes;
   const packed = geometry.attributes.position;
   const position = new Float32BufferAttribute(packed.count * 3, 3);
   geometry.setAttribute("position", position);
   const bone = mesh.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");
   const toWrist = mesh.skeleton.boneInverses[bone];
   const fromWrist = toWrist.clone().invert();
-  const point = new Vector3(), n = new Vector3(), radial = new Vector3();
+  const point = new Vector3();
   for (let i = 0; i < position.count; i++) {
     point.fromBufferAttribute(packed, i);
     position.setXYZ(i, point.x, point.y, point.z);
+    if (!palm) continue;
     point.applyMatrix4(toWrist).multiplyScalar(1000);
     // Give the pad of the index a half millimeter of compression against
     // the round power switch. Taper the change away before the fingertip joint.
-    if (palm && point.y > 112 && point.z < 0) {
+    if (point.y > 112 && point.z < 0) {
       point.y += .52 * MathUtils.smoothstep(point.y, 112, 124) * MathUtils.smoothstep(-point.z, 0, 5);
       point.multiplyScalar(.001).applyMatrix4(fromWrist);
       position.setXYZ(i, point.x, point.y, point.z);
       continue;
     }
     if (point.lengthSq() > 36 * 36) continue;
-    // Extend the palm over the old cuff groove. Both rims are bound
-    // entirely to the hand bone, so their overlap survives wrist rotation.
-    if (palm) point.y -= 3 * (1 - MathUtils.smoothstep(point.y, 5, 17));
+    // Round the heel of the palm as it widens from the new joint.
+    point.y -= 3 * (1 - MathUtils.smoothstep(point.y, 5, 17));
     const { x, y, z } = point;
-    const blend = MathUtils.smoothstep(y, -14, -1) * (1 - MathUtils.smoothstep(y, 11, 24));
-    if (blend === 0) continue;
-    radial.set(x, 0, z).normalize();
-    // Use the same gently curved surface normal on both sides of the
-    // 3 mm crossing, independent of the taper underneath the visible skin.
-    const profile = 16.72 + .002 * (y - 6) ** 2;
-    const overlap = .075 * (y - 3) * (palm ? 1 : -1);
-    const r = MathUtils.lerp(Math.hypot(x, z), profile + overlap, blend);
-    point.set(radial.x * r, y, radial.z * r).multiplyScalar(.001).applyMatrix4(fromWrist);
+    const radius = Math.hypot(x, z);
+    const weight = 1 - MathUtils.smoothstep(y, 9, 26);
+    const scale = MathUtils.lerp(1, (17 + .002 * (y - 6) ** 2) / Math.max(radius, .1), weight);
+    point.set(x * scale, y, z * scale).multiplyScalar(.001).applyMatrix4(fromWrist);
     position.setXYZ(i, point.x, point.y, point.z);
-    radial.y = -.004 * (y - 6);
-    radial.transformDirection(fromWrist);
-    n.fromBufferAttribute(normal, i).lerp(radial, blend).normalize();
-    normal.setXYZ(i, n.x, n.y, n.z);
   }
   return () => {
     mesh.geometry = original;
@@ -84,10 +81,13 @@ function roundKnuckles(hand: SkinnedMesh) {
 // fingertips in wrist space before skinning so details follow every curl.
 export function detailHand(hand: SkinnedMesh, model: Object3D) {
   const originalSkin = hand.material;
+  const bracelet = model.getObjectByName("Bracelet");
+  const visible = bracelet?.visible;
+  if (bracelet) bracelet.visible = false;
 
-  const releaseHand = blendWrist(hand, true);
+  const releaseHand = prepareSkin(hand, true);
   roundKnuckles(hand);
-  const releaseArm = blendWrist(model.getObjectByName("Body") as SkinnedMesh, false);
+  const releaseArm = prepareSkin(model.getObjectByName("Body") as SkinnedMesh, false);
   const skin = hand.material = (originalSkin as MeshStandardMaterial).clone();
   const wrist = hand.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");
   // Retain the same coordinate system for the mirrored hand, so a
@@ -98,12 +98,13 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
   skin.color.setRGB(.622, .708, .723);
   skin.roughness = .72;
   skin.onBeforeCompile = shader => {
-    shader.vertexShader = "attribute vec3 handPosition; varying vec3 palm;\n" + shader.vertexShader.replace(
+    shader.vertexShader = wristVarying + "attribute float wristWeight; attribute vec3 handPosition; varying vec3 palm;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>", `
         #include <begin_vertex>
+        wristMix = wristWeight;
         palm = handPosition * 1000.;
       `);
-    shader.fragmentShader = `
+    shader.fragmentShader = wristVarying + `
       varying vec3 palm;
       float nail(vec3 center, vec2 axis, float size) {
         vec3 p = (palm - center) / size;
@@ -120,15 +121,22 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       cuticle = min(cuticle,nail(vec3(30.,77.,-17.),vec2(.4,-.9165),1.21));
       float plate = 1. - smoothstep(-.62,.22,cuticle);
       float edge = 1. - smoothstep(.05,.78,abs(cuticle));
+      float acrossDigit = .89 * palm.z - .457 * palm.x;
+      float midJoint = acrossDigit < -7. ? 93. : acrossDigit < 8. ? 98. : acrossDigit < 24. ? 94. : 83.;
+      float alongDigit = palm.y + .12 * acrossDigit + .42 * sin(.36 * acrossDigit);
+      float jointY = alongDigit - midJoint;
+      float innerFold = min(abs(jointY), abs(jointY - 18.));
+      float shallow = min(innerFold, .35 + abs(jointY + 2.));
+      float flutes = smoothstep(73.,84.,palm.y) * (1. - smoothstep(.1, 1.16, shallow));
       float knuckle = palm.y + .11 * palm.z + .37 * palm.x + 1.5 * sin(.41 * palm.x);
       float joint = min(abs(knuckle - 73.), abs(knuckle - 96.));
       float lines = (1. - smoothstep(.35,3.8,joint)) * (.5 + .5 * cos(3.2 * knuckle));
       float grain = fract(52.982 * fract(dot(floor(palm * 3.), vec3(.06711,.00584,.0531))));
-      float inside = smoothstep(1., 12., palm.x + palm.z * .52);
+      float inside = smoothstep(-1., 10., palm.x + palm.z * .52);
       float transverse = abs(palm.y - 61. - .15*palm.z + .006*palm.z*palm.z);
       float thenar = abs(palm.z + 3. + .017 * pow(abs(palm.y - 30.), 2.));
       float fold = min(transverse, thenar + max(0.,palm.y - 57.));
-      float crease = inside * (1. - smoothstep(.1, 1.5, fold))
+      float crease = .7 * inside * (1. - smoothstep(.1, 1.5, fold))
         * (1. - smoothstep(16., 28., abs(palm.z))) * smoothstep(11., 25., palm.y);
       // The original hand is painted in a pinch. Soften that baked
       // shadow as the thumb opens and let the moving lights model it.
@@ -144,6 +152,11 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
     `).replace("#include <opaque_fragment>", `
       outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.01,1.12,1.14), .168 * cuff);
       outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .18 * cuff);
+      // Light scattered through the soft tissue eases the dark grooves
+      // baked into the donor mesh between adjacent curled fingers.
+      float valleys = smoothstep(39., 74., palm.y) * (1. - smoothstep(83., 112., palm.y));
+      float ambient = 1. - smoothstep(.10,.40,outgoingLight.r);
+      outgoingLight += valleys * ambient * vec3(.103,.044,.021);
       // Broad skin bounce fills the creases between curled fingers.
       float bounceWeight = smoothstep(14., 65., palm.y) * (1. - .81 * plate);
       outgoingLight = mix(outgoingLight, vec3(.618,.247,.119), .206 * bounceWeight);
@@ -151,16 +164,19 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       // hand turns toward the viewer, leaving the backs of the fingers matte.
       outgoingLight += vec3(.144,.063,.027) * inside * smoothstep(6.,30.,palm.y)
         * smoothstep(.05,.9,normal.z) * (1. - .25 * crease);
-      outgoingLight = mix(outgoingLight, vec3(.745,.326,.145) * (1. - .16 * crease), .41 * pad);
+      outgoingLight = mix(outgoingLight, vec3(.73,.31,.148) * (1. - .13 * crease), .31 * pad);
       outgoingLight += .098 * bounceWeight * vec3(1.,.7,.44)
         * pow(max(0.,dot(normal,normalize(vec3(-.5,.73,.54)))),5.);
+      outgoingLight *= 1. - inside * flutes * vec3(.095,.135,.165);
       outgoingLight *= 1. - .145 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
+      ${wristBlend}
       #include <opaque_fragment>
-      gl_FragColor.a = .54 - .22 * pad;
+      gl_FragColor.a = mix(.54 - .22 * pad, .19, wristMix);
     `);
   };
   return {
     dispose() {
+      if (bracelet) bracelet.visible = visible ?? true;
       skin.dispose();
       releaseArm();
       releaseHand();

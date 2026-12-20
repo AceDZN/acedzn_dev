@@ -2,10 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
-import { MusicRadio } from "./music-radio";
+import { MusicRadio, stationName } from "./music-radio";
 import { ProjectPanel } from "./projects";
 import { Catalogue, ProjectStory, hasCartridge, projectPath, projectRoot, type LabProject } from "./catalogue";
 import { duration } from "./incident-timing";
@@ -137,6 +137,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const audio = useRef<AudioContext | null>(null);
   const [radioOpen, setRadioOpen] = useState(false);
   const radioLabel = he ? "הרדיו של אלכס" : "Alex’s radio";
+  const radioToggle = useRef<HTMLButtonElement>(null);
+  const stopLabel = he ? "עצירת הרדיו" : "Stop radio";
+  const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
   const menuToggle = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -218,7 +221,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       if (panel) setActiveProject(path);
       setRoom(nextRoom);
       setRadioOpen(false);
-      setTuning(0);
       setPlaying(false);
       setCopied("");
       setRepaired(false);
@@ -323,7 +325,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
-      if (menu) {
+      if (radioOpen) {
+        minimizeRadio();
+      } else if (menu) {
         setMenu(false);
         menuToggle.current?.focus();
       } else if (playing) {
@@ -335,7 +339,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, room, egg, playing]);
+  }, [menu, book, room, egg, playing, radioOpen]);
 
   function selectPillar(index: number) {
     const next = index === requested ? null : index;
@@ -367,21 +371,26 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function openRadio() {
     cue("click");
-    setPlaying(false);
     setMenu(false);
     setRadioOpen(true);
   }
 
-  function closeRadio() {
+  function minimizeRadio() {
     setRadioOpen(false);
-    setTuning(0);
+    radioToggle.current?.focus({ preventScroll: true });
+  }
+
+  function tune(station: number) {
+    if (station) setPlaying(false);
+    setTuning(station);
   }
 
   async function onAction(index: number) {
     if (room === "archive") {
       cue("tape");
-      closeRadio();
       if (index < 0) return ejectTape();
+      setRadioOpen(false);
+      setTuning(0);
       setSelection(index);
       setPlaying(true);
       return;
@@ -432,8 +441,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
       </button>
-      <button aria-label={radioLabel} title={radioLabel} aria-haspopup="dialog" onClick={openRadio}><Radio /></button>
-      <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
+      <button aria-label={effectsLabel} title={effectsLabel} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
       <a href={`/${he ? "en" : "he"}/lab${languageTarget ? "#" + languageTarget : ""}`} dir="ltr"
@@ -445,11 +453,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
       data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
+        if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
-      <header className={styles.bar}>
+      <header className={styles.bar} data-tuned={!!tuning} data-expanded={radioOpen}>
         <button className={styles.brand} dir="ltr" onClick={() => changeView(false)}>
-          <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" />Alex Sindalovsky
+          <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" /><span>Alex Sindalovsky</span>
         </button>
         <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
           <button aria-current={!room && !book ? "page" : undefined} onClick={() => changeView(false)}>{he ? "אודות" : "About"}</button>
@@ -463,6 +472,16 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <div>{controls}</div>
         </nav>
         <div className={styles.tools}>
+          <div className={styles.tuner} data-radio>
+            <button ref={radioToggle} aria-label={tuning ? radioLabel + " · " + stationName(tuning, he) : radioLabel}
+              title={radioLabel} aria-haspopup="dialog" aria-expanded={radioOpen} aria-controls="lab-radio"
+              onClick={radioOpen ? minimizeRadio : openRadio}>
+              <Radio /><bdi>{tuning ? stationName(tuning, he) : he ? "רדיו" : "Radio"}</bdi>
+            </button>
+            {!!tuning && <button title={stopLabel} aria-label={stopLabel} onClick={() => { tune(0); minimizeRadio(); }}>
+              <Square fill="currentColor" />
+            </button>}
+          </div>
           {controls}
           <a className={styles.cv} href={cv}>
             <span>{he ? "קורות חיים" : "Plain resume"}</span>
@@ -472,7 +491,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
         </div>
       </header>
-      {radioOpen && <MusicRadio onClose={closeRadio} he={he} title={radioLabel} tuning={tuning} tune={setTuning} />}
+      <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} />
       <div className={styles.stage}>
         {!room && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>

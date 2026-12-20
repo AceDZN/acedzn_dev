@@ -1,9 +1,10 @@
 "use client";
 
-import { seatedTrousers } from "./trousers";
+import { bindPoseTravel } from "./pose-travel";
+import type { Travel } from "./travel";
 import { useEffect, useRef, type RefObject } from "react";
-import type { Group, Mesh, Object3D, SkinnedMesh } from "three";
-import { useThree } from "@react-three/fiber";
+import type { Group, Mesh, Object3D } from "three";
+import { useFrame, useThree } from "@react-three/fiber";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { AlexRig } from "@/components/alex-character";
 import { sunset } from "./sunset";
@@ -11,8 +12,6 @@ import type { Room } from "./rooms";
 import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
 import { Watch } from "./watch";
-import { openPalm } from "./wave";
-import { FootShadow, Seat } from "./seat";
 import { ponytail } from "./ponytail";
 
 const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
@@ -30,6 +29,7 @@ function screenPrint(canvas: HTMLCanvasElement) {
 
 type HostProps = {
   asset: GLTF;
+  travel: Travel;
   progress: RefObject<number>;
   swapPower: RefObject<number>;
   pillar: number;
@@ -68,10 +68,10 @@ function expression(model: Object3D) {
   };
 }
 
-export function Host({ asset, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
-  const trousers = useRef<ReturnType<typeof seatedTrousers> | null>(null);
-  const actor = useRef<(ReturnType<typeof bindHost> & { dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
+export function Host({ asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
+  const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
+  useFrame(() => actor.current?.move.before(watch.current), -1);
   const pointer = useThree(state => state.pointer);
   useEffect(() => () => {
     actor.current?.dispose();
@@ -79,11 +79,6 @@ export function Host({ asset, progress, swapPower, pillar, egg, reduced, room, p
   }, []);
   return (
     <>
-      {room && (portraitMode && (room === "archive" || room === "resume") ? <FootShadow /> : (
-        <group position-x={portraitMode ? (room === "notes" ? .064 : .045) : 0}>
-          <Seat room={room} />
-        </group>
-      ))}
       <AlexRig
         asset={asset}
         outfit={outfit}
@@ -98,27 +93,24 @@ export function Host({ asset, progress, swapPower, pillar, egg, reduced, room, p
             actor.current?.dispose();
             const bound = bindHost(model, pillar);
             const disposePortrait = portrait(model, bound.attention.gaze);
-            const disposePalm = room === "contact" ? openPalm(model) : undefined;
+            const move = bindPoseTravel(model, travel);
             const hair = ponytail();
             model.getObjectByName("HeadMount")!.add(hair);
             actor.current = {
               ...bound,
+              move,
               animate: expression(model),
               dispose() {
                 hair.removeFromParent();
                 hair.geometry.dispose();
                 hair.material.dispose();
-                disposePalm?.();
-                trousers.current?.dispose();
-                trousers.current = null;
+                move.dispose();
                 disposePortrait();
               },
             };
           }
           actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current);
-          if (!portraitMode && (room === "archive" || room === "resume") && !trousers.current) {
-            trousers.current = seatedTrousers(model.getObjectByName("Body") as SkinnedMesh);
-          }
+          actor.current.move.after(room, !!portraitMode, watch.current);
           actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest);
         }}
       />

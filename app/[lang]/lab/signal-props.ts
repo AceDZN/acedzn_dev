@@ -49,30 +49,31 @@ function radio(a: Assembly) {
   }, undefined, true);
 }
 
+export function bookReturn(a: Assembly, portrait: boolean) {
+  // A rear return supports the books and clears the seat in front.
+  const edge = portrait ? -396 : -463;
+  a.box([(edge - 1120) / 2, 282, -268], [1120 + edge, 50, 384], "#985735", 7);
+  a.box([-1030, 113, -148], [44, 300, 50], "#643922", 5);
+  a.at([portrait ? -853 : -914, 307, -231], [0, .25, 0], () => {
+    books(a);
+    a.cylinder([-32, 57, 96], 41, 114, "#b78b62", "metal");
+    a.cylinder([-32, 115, 96], 40, 2, graphite, "silk");
+    for (const i of [-1, 0, 1]) {
+      a.at([-32 + i * 18, 145, 97], [.1 * i, 0, -.22 * i], () => {
+        a.cylinder([0, 0, 0], 6, 149, i === 1 ? brass : graphite, "metal");
+        a.cylinder([0, 61, 0], 6.5, 5, brass, "metal");
+        a.box([0, 41, 6], [3, 37, 2], brass, 1, "metal");
+        a.ball([0, 74, 0], 5.8, "#c69251");
+      });
+    }
+    a.shadow(14, 85, 231, 172, 1);
+  });
+}
+
 export function stationery(a: Assembly, portrait: boolean, notes: boolean) {
   const x = notes ? (portrait ? 189 : -71) : -327;
   const z = notes ? 148 : 42;
   if (notes) a.at([portrait ? 353 : 117, 307, 153], [0, -.27, 0], () => radio(a));
-  if (notes) {
-    // A rear return supports the books and clears the seat in front.
-    const edge = portrait ? -396 : -463;
-    a.box([(edge - 1120) / 2, 282, -268], [1120 + edge, 50, 384], "#985735", 7);
-    a.box([-1030, 113, -148], [44, 300, 50], "#643922", 5);
-    a.at([portrait ? -853 : -914, 307, -231], [0, .25, 0], () => {
-      books(a);
-      a.cylinder([-32, 57, 96], 41, 114, "#b78b62", "metal");
-      a.cylinder([-32, 115, 96], 40, 2, graphite, "silk");
-      for (const i of [-1, 0, 1]) {
-        a.at([-32 + i * 18, 145, 97], [.1 * i, 0, -.22 * i], () => {
-          a.cylinder([0, 0, 0], 6, 149, i === 1 ? brass : graphite, "metal");
-          a.cylinder([0, 61, 0], 6.5, 5, brass, "metal");
-          a.box([0, 41, 6], [3, 37, 2], brass, 1, "metal");
-          a.ball([0, 74, 0], 5.8, "#c69251");
-        });
-      }
-      a.shadow(14, 85, 231, 172, 1);
-    });
-  }
   if (!notes && portrait) return;
   a.at([x, 307, z], [0, notes ? .08 : -.08, 0], () => {
     a.shadow(0, 0, 204, 174, .8);

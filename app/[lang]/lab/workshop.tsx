@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
 import { archive, fountainPen, tools } from "./workshop-props";
-import { chair, cuttingMat, deskLamp, desktop, pothos, room, shelf, wallFurniture, walnut } from "./workshop-room";
+import { chair, cuttingMat, deskLamp, desktop, pothos, shelf, wallFurniture, walnut } from "./workshop-room";
 
 function makeWorkshop() {
   const materials = workshopMaterials();
@@ -14,7 +14,8 @@ function makeWorkshop() {
     model(assembly);
     return assembly.build();
   };
-  const studio = build(room);
+  const studio = new Group();
+  studio.scale.setScalar(.001);
   const wall = build(wallFurniture);
   const ledge = build(shelf);
   ledge.scale.setScalar(1);
@@ -47,7 +48,7 @@ function makeWorkshop() {
 
   return {
     groups,
-    move(t: number) {
+    move(t: number, away: number) {
       wall.position.x = -.006 - 1.405 * t;
       ledge.position.x = 12 + 483 * t;
       right.position.x = .436 * t;
@@ -80,6 +81,19 @@ function makeWorkshop() {
       foreground.position.set(-550 + 855 * t, 75 + 357 * t, 986);
       foreground.scale.setScalar(1 - .42 * t);
       foreground.visible = t > .35;
+      // Split the curved desk along its seam. The lamp lifts clear
+      // before the next worktop comes in from the right.
+      wall.position.y = .98 * away;
+      left.position.x -= 1.6 * away;
+      benchLeft.position.x -= 1600 * away;
+      right.position.x += 1.45 * away;
+      benchRight.position.x += 1450 * away;
+      mat.position.x += 1450 * away;
+      pen.position.x += 1450 * away;
+      lamp.position.y += 970 * away;
+      contact.position.x += 1450 * away;
+      foreground.position.y -= 780 * away;
+      seat.position.y = -.72 * away;
     },
     dispose() {
       const textures = new Set<Texture>();
@@ -97,9 +111,9 @@ function makeWorkshop() {
   };
 }
 
-export function Workshop({ progress }: { progress: RefObject<number> }) {
+export function Workshop({ progress, away }: { progress: RefObject<number>; away: RefObject<number> }) {
   const workshop = useMemo(() => makeWorkshop(), []);
   useEffect(() => () => workshop.dispose(), [workshop]);
-  useFrame(() => workshop.move(progress.current));
+  useFrame(() => workshop.move(progress.current, away.current));
   return workshop.groups.map(group => <primitive key={group.uuid} object={group} />);
 }

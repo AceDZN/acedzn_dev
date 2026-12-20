@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
   Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2,
@@ -15,6 +15,7 @@ type Props = {
   selection: number;
   portraitMode: boolean;
   reduced: boolean;
+  reveal: RefObject<number>;
   onAction: (index: number) => void;
 };
 
@@ -280,7 +281,7 @@ function build(room: Props["room"], mobile: boolean) {
   return { root, machine, moving, dispose, animate };
 }
 
-export function TapeDeck({room, selection, portraitMode, reduced, onAction}: Props) {
+export function TapeDeck({room, selection, portraitMode, reduced, reveal, onAction}: Props) {
   const model = useMemo(() => build(room, portraitMode), [room, portraitMode]);
   const last = useRef(selection);
   const elapsed = useRef(1);
@@ -298,7 +299,11 @@ export function TapeDeck({room, selection, portraitMode, reduced, onAction}: Pro
       last.current = selection;
     }
     const t = elapsed.current = reduced ? 1 : Math.min(elapsed.current + dt, 1);
-    model.animate(t, selection);
+    const entry = reveal.current;
+    // Bring the phosphor up from a horizontal scanline and advance a
+    // fresh sheet as the printer rolls to a stop.
+    const arrival = archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
+    model.animate(Math.min(t, arrival), selection);
   });
 
   function hit(event: ThreeEvent<MouseEvent>) {

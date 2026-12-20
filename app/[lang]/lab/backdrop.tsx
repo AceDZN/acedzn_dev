@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from "react";
-import { Mesh, type Material, type Texture } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import { Group, Mesh, type Material, type MeshBasicMaterial, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
-import { deskLamp, pothos, room, shelf, wallFurniture, walnut } from "./workshop-room";
-import type { Room } from "./rooms";
+import { deskLamp, pothos, plaster, shelf, wallFurniture, walnut } from "./workshop-room";
+import { useFrame } from "@react-three/fiber";
+import { bookReturn } from "./signal-props";
+import type { Travel } from "./travel";
 
 // The portrait crop looks down the short end of the desk. Frame the
 // standing pose with a brass reading light and a print on the rear wall.
@@ -47,57 +49,109 @@ function readingCorner(a: Assembly) {
   }
 }
 
-function dress(view: Room, portraitMode: boolean) {
-  const paints = workshopMaterials();
-  const a = new Assembly(paints);
-  const archive = view === "archive" || view === "resume";
-  room(a, true);
-  const start = portraitMode && archive ? -1250 : view === "notes" ? (portraitMode ? -396 : -463) : view === "contact" ? -393 : -195;
-  const finish = walnut();
-  finish.map!.repeat.set(1.8,1);
-  a.box([(1900+start)/2,282,-20],[1900-start,50,880],"white",9,finish);
-  a.box([(1900+start)/2,250,-30],[1890-start,18,862],"#6f361d",4);
-  const contact = view === "contact";
-  if (portraitMode && archive) readingCorner(a);
-  else a.at([-193, 158, -174], [0,Math.PI,0], () => deskLamp(a));
-  if (archive && !portraitMode) {
-    a.at([view === "resume" && !portraitMode ? -1380 : -954,182,0],[0,0,0],()=>shelf(a));
-    a.at([-1450,30,0],[0,0,0],()=>wallFurniture(a));
-  } else if (!archive) {
-    a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true));
-    if (contact) {
-      if (portraitMode) {
-        a.at([-1162, 135, 0], [0,0,0], () => shelf(a));
-        a.at([-894, 42, 0], [0,0,0], () => wallFurniture(a));
-      } else {
-        a.at([-791, 1028, -261], [0,.13,0], () => pothos(a,true));
-        a.at([129, 1064, -290], [0,.55,0], () => pothos(a,true));
-      }
-    }
-  }
-  // A brass-lined timber trestle is visible under the desk at laptop ratios.
-  for (const x of [start + 80, 724]) {
-    a.box([x, 96, 287], [43, 303, 58], "#72442d", 7);
-    a.box([x, 227, 287], [45, 9, 60], "#b88553", 2, "metal");
-  }
-  a.at(view === "notes" ? [-481,219,810] : [-426,260,810],[0,.5,0],()=>pothos(a,false,true));
-  return a.build();
+
+// Let the window light cross the plaster behind the moving shelves.
+// Both layers live behind the room geometry.
+export function Plaster({ travel }: { travel: Travel }) {
+  const maps = useMemo(() => [plaster(false), plaster(true)], []);
+  const layer = useRef<MeshBasicMaterial>(null);
+  useEffect(() => () => maps.forEach(map => map.dispose()), [maps]);
+  useFrame(() => {
+    layer.current!.opacity = travel.wide;
+    layer.current!.visible = travel.wide > 0;
+  });
+  return <>
+    <mesh position={[0,.575,-.381]}>
+      <planeGeometry args={[3.4,1.7]} />
+      <meshBasicMaterial map={maps[0]} />
+    </mesh>
+    <mesh position={[0,.575,-.38]} renderOrder={-1}>
+      <planeGeometry args={[3.4,1.7]} />
+      <meshBasicMaterial transparent ref={layer} map={maps[1]} depthWrite={false} />
+    </mesh>
+  </>;
 }
 
-export function Backdrop({ view, portraitMode }: { view: Room; portraitMode: boolean }) {
-  const model = useMemo(()=>dress(view, portraitMode),[view, portraitMode]);
-  useEffect(()=>()=> {
+function dress(portrait: boolean, standing: boolean) {
+  const paints = workshopMaterials();
+  const root = new Group();
+  const piece = (build: (a: Assembly) => void) => {
+    const a = new Assembly(paints);
+    build(a);
+    const group = a.build();
+    root.add(group);
+    return group;
+  };
+  const start = standing ? -1250 : -195;
+  const table = piece(a => {
+    const finish = walnut();
+    finish.map!.repeat.set(1.8,1);
+    a.box([(1900+start)/2,282,-20],[1900-start,50,880],"white",9,finish);
+    a.box([(1900+start)/2,250,-30],[1890-start,18,862],"#6f361d",4);
+    for (const x of [start + 80, 724]) {
+      a.box([x, 96, 287], [43, 303, 58], "#72442d", 7);
+      a.box([x, 227, 287], [45, 9, 60], "#b88553", 2, "metal");
+    }
+  });
+  const lamp = piece(a => {
+    if (standing) readingCorner(a);
+    else a.at([-193,158,-174],[0,Math.PI,0],()=>deskLamp(a));
+  });
+  const books = piece(a => a.at([-954,182,0],[0,0,0],()=>shelf(a)));
+  const pinboard = piece(a => a.at([-1450,30,0],[0,0,0],()=>wallFurniture(a)));
+  const ivy = piece(a => a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true)));
+  const plants = piece(a => {
+    if (!portrait) {
+      a.at([-791,1028,-261],[0,.13,0],()=>pothos(a,true));
+      a.at([129,1064,-290],[0,.55,0],()=>pothos(a,true));
+    }
+  });
+  const extension = piece(a => bookReturn(a, portrait));
+  const front = piece(a => a.at([-426,260,810],[0,.5,0],()=>pothos(a,false,true)));
+
+  function move(travel: Travel) {
+    const { archive, resume, contact, notes } = travel.weights;
+    const wide = travel.wide;
+    const library = standing ? 0 : archive + resume + (portrait ? contact : 0);
+    root.visible = wide > 0;
+    table.position.x = 1.29 * (1 - wide) - notes * (portrait ? .201 : .268) - contact * .198;
+    // Retract the return first so the shoe can swing over the edge.
+    const clearance = 4 * notes * (1 - notes);
+    table.position.x += .54 * clearance;
+    extension.visible = notes > 0;
+    extension.position.x = -1.09 * (1 - notes);
+    lamp.position.y = .89 * (1 - wide);
+    books.visible = pinboard.visible = library > 0;
+    books.position.set(-.426 * resume - (portrait ? .208 * contact : 0),
+      .88 * (1 - library) - (portrait ? .047 * contact : 0),0);
+    pinboard.position.set(-.96 * (1 - library) + (portrait ? .556 * contact : 0),
+      portrait ? .012 * contact : 0, 0);
+    ivy.visible = notes + contact > 0;
+    ivy.position.y = .93 * (1 - notes - contact);
+    plants.visible = contact > 0;
+    plants.position.y = .81 * (1 - contact);
+    front.position.set(-.055 * notes, -.041 * notes - .66 * (1 - wide), 0);
+  }
+
+  function dispose() {
     const materials = new Set<Material>();
     const maps = new Set<Texture>();
-    model.traverse(child=>{
+    root.traverse(child => {
       if (child instanceof Mesh) {
         child.geometry.dispose();
         materials.add(child.material);
         if (child.material.map) maps.add(child.material.map);
       }
     });
-    materials.forEach(m=>m.dispose());
-    maps.forEach(t=>t.dispose());
-  },[model]);
-  return <primitive object={model} />;
+    materials.forEach(m => m.dispose());
+    maps.forEach(t => t.dispose());
+  }
+  return { root, move, dispose };
+}
+
+export function Backdrop({ travel, portraitMode, standing }: { travel: Travel; portraitMode: boolean; standing: boolean }) {
+  const model = useMemo(() => dress(portraitMode, standing), [portraitMode, standing]);
+  useEffect(() => () => model.dispose(), [model]);
+  useFrame(() => model.move(travel));
+  return <primitive object={model.root} />;
 }

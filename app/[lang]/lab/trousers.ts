@@ -54,5 +54,5 @@ export function seatedTrousers(body: SkinnedMesh) {
     position.needsUpdate = true;
   }
   update(1);
-  const dispose = () => update(0); return Object.assign(dispose, { update, dispose });
+  return { update, dispose: () => update(0) };
 }

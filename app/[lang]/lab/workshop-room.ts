@@ -8,12 +8,20 @@ const brass = "#dea35a";
 const dark = "#382b24";
 const forward: Point = [Math.PI / 2, 0, 0];
 
+// Keep only the deterministic pixels. Each set owns its canvas, texture and
+// material so changing or disposing one desk can't affect the next.
+let walnutGrain: ImageData | undefined;
+
 // Finished walnut. Bend the growth rings around the knots and layer the
 // shorter dark pores over the figure. One bake shared by color and microrelief.
 export function walnut() {
-  const random = randomStream();
   const w = 1536, h = 768;
   const wood = surface(w, h, c => {
+    if (walnutGrain) {
+      c.putImageData(walnutGrain, 0, 0);
+      return;
+    }
+    const random = randomStream();
     const image = c.createImageData(w, h);
     const values = image.data;
     const grain = Float32Array.from({ length: 1800 }, () => (random() - .5) * 14);
@@ -49,6 +57,7 @@ export function walnut() {
       }
       c.stroke();
     }
+    walnutGrain = c.getImageData(0, 0, w, h);
   });
   wood.wrapS = RepeatWrapping;
   wood.repeat.set(2.6, 1);
@@ -94,9 +103,9 @@ export function desktop(a: Assembly, left: boolean, finish: MeshPhysicalMaterial
   a.add(geo, [0, 249, 0], "#fff", finish, [-Math.PI / 2, 0, 0]);
 }
 
-export function room(a: Assembly, wide = false) {
+export function plaster(wide: boolean) {
   // Bright plaster with indirect light falling away towards the table.
-  const plaster = surface(1024, 512, c => {
+  return surface(1024, 512, c => {
     const center = wide ? 558 : 360;
     const light = c.createRadialGradient(center, 232, 24, center, 232, wide ? 580 : 430);
     light.addColorStop(0, "#fff0e5");
@@ -127,7 +136,6 @@ export function room(a: Assembly, wide = false) {
       c.fillRect(random() * 1024, random() * 512, 1, 1);
     }
   });
-  a.add(new PlaneGeometry(3400, 1700), [0, 575, -380], "#fff", new MeshBasicMaterial({ map: plaster }));
 }
 
 export function cuttingMat(a: Assembly) {

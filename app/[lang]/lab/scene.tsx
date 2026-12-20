@@ -2,20 +2,22 @@
 
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { DataTexture, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type PerspectiveCamera, type PointLight } from "three";
+import { DataTexture, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { originalRig } from "@/components/alex-character";
+import { Travel } from "./travel";
+import { FootShadow, Seat } from "./seat";
 import { Host } from "./host";
 import { Finish } from "./finish";
 import { Workshop } from "./workshop";
 import { Hardware } from "./hardware";
 
 import { TapeDeck } from "./tape-deck";
-import { Backdrop } from "./backdrop";
+import { Backdrop, Plaster } from "./backdrop";
 import { Incident } from "./incident";
 import { Signal } from "./signal";
-import { titles, type RoomState } from "./rooms";
+import { titles, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & {
   book: boolean;
@@ -111,10 +113,89 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
   );
 }
 
+type SetProps = SceneProps & {
+  portraitMode: boolean;
+  travel: Travel;
+  progress: RefObject<number>;
+  swapPower: RefObject<number>;
+};
+
+function Station({ station, ...props }: SetProps & { station?: Room }) {
+  const { room, travel, portraitMode, reduced, selection } = props;
+  const gear = useRef<Group>(null);
+  const active = station === room;
+  const bench = useRef(0);
+  const away = useRef(0);
+  const previous = useRef(0);
+  const serial = useRef(-1);
+  const reveal = useRef(1);
+  useFrame(() => {
+    if (active) bench.current = props.progress.current;
+    const phase = travel.phase;
+    if (serial.current !== travel.serial) {
+      previous.current = active && serial.current < 0 ? 1 : away.current;
+      serial.current = travel.serial;
+    }
+    // The outgoing trolley clears the desk before the replacement
+    // reaches it. Ease the brake and give the loaded trolley a small recoil.
+    const slide = active ? MathUtils.smoothstep(phase, .26, .82) : MathUtils.smoothstep(phase, .015, .49);
+    const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, .78, .95)) : 0;
+    const offset = away.current = MathUtils.lerp(previous.current, active ? 0 : 1, slide);
+    const group = gear.current!;
+    group.visible = offset < 1;
+    group.position.x = offset * (station === "resume" ? 1.12 : station ? 1.49 : 1.79) - .012 * settle;
+    group.rotation.y = offset * (station === "archive" ? -.26 : .18);
+    reveal.current = active ? phase : 1;
+  }, -1);
+  return <>
+    {!station && <Workshop progress={bench} away={away} />}
+    <group ref={gear} name="equipment">
+      {!station && <Hardware {...props} progress={bench} />}
+      {(station === "contact" || station === "notes") &&
+        <Signal room={station} {...{selection, portraitMode, reduced, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+      {(station === "archive" || station === "resume") &&
+        <TapeDeck room={station} {...{selection, portraitMode, reduced, reveal}} onAction={props.onAction} />}
+    </group>
+  </>;
+}
+
+function Stations(props: SetProps) {
+  const { room, portraitMode, travel, reduced } = props;
+  const [slots, setSlots] = useState<(Room | undefined)[]>([room]);
+  if (slots[0] !== room) setSlots(reduced ? [room] : [room, slots[0]]);
+  useFrame(() => {
+    if (slots.length > 1 && travel.phase >= .83) setSlots([room]);
+  });
+  const standing = portraitMode && (room === "archive" || room === "resume");
+  return <>
+    <Plaster travel={travel} />
+    {slots.some(Boolean) && <Backdrop {...{travel, portraitMode, standing}} />}
+    {slots.map(station => <Station key={station ?? "bench"} {...props} station={station} />)}
+    {standing ? <FootShadow /> : <>
+      {(slots.includes("archive") || slots.includes("resume")) && <Chair travel={travel} room="archive" />}
+      {slots.includes("notes") && <Chair travel={travel} room="notes" portrait={portraitMode} />}
+      {slots.includes("contact") && <Chair travel={travel} room="contact" portrait={portraitMode} />}
+    </>}
+  </>;
+}
+
+function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrait?: boolean }) {
+  const chair = useRef<Group>(null);
+  useFrame(() => {
+    const weight = travel.weights[room] + (room === "archive" ? travel.weights.resume : 0);
+    // Keep a cushion beneath Alex while the next seat slides in.
+    const support = MathUtils.smoothstep(weight, .018, .41);
+    chair.current!.position.y = -.69 * (1 - support);
+    chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) - .12 * (1 - weight);
+  });
+  return <group ref={chair}><Seat room={room} /></group>;
+}
+
 function Workbench(props: SceneProps & { asset: GLTF }) {
   const { book, reduced, onReady, onFail } = props;
   const { room, selection } = props;
   const portraitMode = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("portrait");
+  const [travel] = useState(() => new Travel(room));
   const progress = useRef(Number(room || book ? 1 : 0));
   const entrance = useRef(0);
   const swapPowerRef = useRef(1);
@@ -145,6 +226,12 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     }
     const camera = state.camera as PerspectiveCamera;
     const aspect = state.size.width / state.size.height;
+    if (travel.advance(camera, room, reduced, dt)) {
+      t.current = Number(book);
+      progress.current = room ? 1 : t.current;
+      entrance.current = 1;
+      swapPowerRef.current = 1;
+    }
     if (room) {
       entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
       const ease = (1 - entrance.current) ** 3;
@@ -157,6 +244,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       if (portraitMode) camera.setViewOffset(1340,960, room === "contact" ? -205 : -173,0,1340,960);
       else if (camera.view?.enabled) camera.clearViewOffset();
       camera.updateProjectionMatrix();
+      travel.frame(camera, state.size.width, state.size.height);
       if (++frames.current === 3) onReady();
       if (frames.current < 3) state.invalidate();
       return;
@@ -184,24 +272,16 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     camera.fov = fov;
     const { width: w, height: h } = state.size;
     camera.setViewOffset(w, h, w * .015 * p, 0, w, h);
+    travel.frame(camera, w, h);
     if (++frames.current === 3) onReady();
     if (frames.current < 3) state.invalidate();
   }, -2);
   return (
     <>
       <Studio room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
-      {room ? <>
-        <Backdrop view={room} portraitMode={portraitMode} />
-        {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
-        {(room === "contact" || room === "notes") &&
-          <Signal {...{room, selection, portraitMode, reduced, titles}} egg={props.egg} email={props.email} onAction={props.onAction} />}
-        {(room === "archive" || room === "resume") &&
-          <TapeDeck {...{room, selection, portraitMode, reduced}} onAction={props.onAction} />}
-      </> : <>
-        <Workshop progress={progress} />
-        <Hardware swapPower={swapPowerRef} {...props} progress={progress} />
-      </>}
-      <Host swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
+      <Stations {...props} {...{ travel, progress, portraitMode }} swapPower={swapPowerRef} />
+      {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
+      <Host travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Finish />
     </>
   );
@@ -241,7 +321,7 @@ export default function Scene(props: SceneProps) {
     <Fallback onFail={props.onFail}>
       <Canvas frameloop={props.reduced ? "demand" : "always"} scene={{ environmentIntensity: .235 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
         gl={{ antialias: false, alpha: false }}>
-        <Workbench key={props.room ?? "bench"} {...props} asset={asset} />
+        <Workbench {...props} asset={asset} />
       </Canvas>
     </Fallback>
   );

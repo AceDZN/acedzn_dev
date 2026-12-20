@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials, type Point } from "./workshop-model";
@@ -14,6 +14,7 @@ type Props = {
   selection: number;
   portraitMode: boolean;
   reduced: boolean;
+  reveal: RefObject<number>;
   onAction: (index: number) => void;
   egg: boolean;
   email: string;
@@ -112,10 +113,14 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     part(a => { paintPortrait = pass(a); }, [-40, -66, 42], clip, 3);
   }
 
-  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null) {
+  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number) {
     const ease = (value: number, goal: number) => reduced ? goal : MathUtils.damp(value, goal, 14, dt);
     if (notes) {
       papers.forEach((card, i) => {
+        const pin = MathUtils.smoothstep(entry, .52 + .058 * i, .81 + .058 * i);
+        card.position.y = (i < 2 ? 107 : -108) + 95 * (1 - pin);
+        card.rotation.z = [.007, -.012, -.018, .008][i] + (i % 2 ? -.17 : .17) * (1 - pin);
+        card.scale.setScalar(.001 + .999 * pin + .08 * Math.sin(Math.PI * pin));
         card.position.z = ease(card.position.z, 24 + (i === hover ? 13 : i === selected ? 5 : 0));
         card.rotation.x = ease(card.rotation.x, i === hover ? -.095 : i === selected ? -.044 : 0);
         marks[i].scale.x = ease(marks[i].scale.x, i === selected ? 1 : 0);
@@ -147,7 +152,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         loop.rotation.z = clip.rotation.z = clip.rotation.x = 0;
       }
       stick.rotation.y = ease(stick.rotation.y, selected ? .67 : -.67);
-      cover.rotation.x = ease(cover.rotation.x, egg ? -1.8 : hover === 1 ? -1.56 : -1.39);
+      const latch = MathUtils.smoothstep(entry, .67, .96);
+      cover.rotation.x = ease(cover.rotation.x, egg ? -1.8 : hover === 1 ? -1.56 : -1.39 * latch - .27 * Math.sin(latch * Math.PI));
       button.position.z = ease(button.position.z, egg ? 26 : 37);
     }
   }
@@ -191,7 +197,7 @@ function action(event: ThreeEvent<MouseEvent>) {
   return null;
 }
 
-export function Signal({ room, selection, portraitMode, reduced, onAction, egg, email, titles }: Props) {
+export function Signal({ room, selection, portraitMode, reduced, reveal, onAction, egg, email, titles }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
   const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
@@ -236,7 +242,7 @@ export function Signal({ room, selection, portraitMode, reduced, onAction, egg, 
     model.dispose();
   }, [canvas, model]);
   useEffect(() => { invalidate(); }, [selection, egg, model, invalidate]);
-  useFrame((_, dt) => model.animate(dt, reduced, selection, egg, hover.current));
+  useFrame((_, dt) => model.animate(dt, reduced, selection, egg, hover.current, reveal.current));
   return <primitive object={model.root}
     onPointerDown={liftBadge}
     onPointerMove={(event: ThreeEvent<PointerEvent>) => {

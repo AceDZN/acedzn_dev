@@ -100,7 +100,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       // targets as the shoulders move with the head and the breath.
       if (room === "notes") {
         if (right) elbow.set(-.619,.446,.218);
-        else elbow.set(-.37,.516,.179);
+        else elbow.set(-.396,.475,.158);
       } else if (room === "contact") {
         if (right) elbow.set(-.612,.454,.271);
         else elbow.set(-.356 - .025 * wave,.474,.057);

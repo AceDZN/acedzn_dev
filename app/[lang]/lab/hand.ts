@@ -90,14 +90,18 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
   const releaseArm = blendWrist(model.getObjectByName("Body") as SkinnedMesh, false);
   const skin = hand.material = (originalSkin as MeshStandardMaterial).clone();
   const wrist = hand.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");
-  skin.color.setRGB(.707, .867, .887);
+  // Retain the same coordinate system for the mirrored hand, so a
+  // single material draws both sets of nails, creases and fingertip pads.
+  const palm = hand.geometry.attributes.position.clone();
+  palm.applyMatrix4(hand.skeleton.boneInverses[wrist]);
+  hand.geometry.setAttribute("handPosition", palm);
+  skin.color.setRGB(.622, .708, .723);
   skin.roughness = .72;
   skin.onBeforeCompile = shader => {
-    shader.uniforms.palmFrame = { value: hand.skeleton.boneInverses[wrist] };
-    shader.vertexShader = "uniform mat4 palmFrame; varying vec3 palm;\n" + shader.vertexShader.replace(
+    shader.vertexShader = "attribute vec3 handPosition; varying vec3 palm;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>", `
         #include <begin_vertex>
-        palm = (palmFrame * vec4(position, 1.)).xyz * 1000.;
+        palm = handPosition * 1000.;
       `);
     shader.fragmentShader = `
       varying vec3 palm;
@@ -120,8 +124,15 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float joint = min(abs(knuckle - 73.), abs(knuckle - 96.));
       float lines = (1. - smoothstep(.35,3.8,joint)) * (.5 + .5 * cos(3.2 * knuckle));
       float grain = fract(52.982 * fract(dot(floor(palm * 3.), vec3(.06711,.00584,.0531))));
+      float inside = smoothstep(1., 12., palm.x + palm.z * .52);
+      float transverse = abs(palm.y - 61. - .15*palm.z + .006*palm.z*palm.z);
+      float thenar = abs(palm.z + 3. + .017 * pow(abs(palm.y - 30.), 2.));
+      float fold = min(transverse, thenar + max(0.,palm.y - 57.));
+      float crease = inside * (1. - smoothstep(.1, 1.5, fold))
+        * (1. - smoothstep(16., 28., abs(palm.z))) * smoothstep(11., 25., palm.y);
+      diffuseColor.rgb *= 1. - vec3(.084,.146,.175) * crease;
       diffuseColor.rgb *= 1. + .063 * (grain - .5) - .115 * lines;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.79,.36,.25), plate) * (1. - .37 * edge);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.705,.315,.211), plate) * (1. - .235 * edge);
       roughnessFactor -= .22 * plate;
       float cuff = 1. - smoothstep(7., 24., palm.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
@@ -131,10 +142,14 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .18 * cuff);
       // Broad skin bounce fills the creases between curled fingers.
       float bounceWeight = smoothstep(14., 65., palm.y) * (1. - .81 * plate);
-      outgoingLight = mix(outgoingLight, vec3(.73,.308,.136), .19 * bounceWeight);
-      outgoingLight += .22 * bounceWeight * vec3(1.,.7,.44)
+      outgoingLight = mix(outgoingLight, vec3(.618,.247,.119), .206 * bounceWeight);
+      // A broad fill on the palm-facing pads shows the webbing as the
+      // hand turns toward the viewer, leaving the backs of the fingers matte.
+      outgoingLight += vec3(.144,.063,.027) * inside * smoothstep(6.,30.,palm.y)
+        * smoothstep(.05,.9,normal.z) * (1. - .25 * crease);
+      outgoingLight += .098 * bounceWeight * vec3(1.,.7,.44)
         * pow(max(0.,dot(normal,normalize(vec3(-.5,.73,.54)))),5.);
-      outgoingLight *= 1. - .21 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
+      outgoingLight *= 1. - .145 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
       #include <opaque_fragment>
       gl_FragColor.a = .54;
     `);

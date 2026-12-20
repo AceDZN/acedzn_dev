@@ -93,7 +93,6 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       cloth?.update(weight);
       const targetGreeting = Number(room === "contact");
       greeting = MathUtils.lerp(startGreeting, targetGreeting, t);
-      palm.greet(greeting);
       const targetStep = Number(room === "notes");
       step = MathUtils.lerp(startStep, targetStep, t);
       if (t === 1) return;

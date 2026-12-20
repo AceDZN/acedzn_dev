@@ -19,6 +19,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const trunk = model.getObjectByName("mixamorigSpine")!;
   const right = side === "Right";
   const thenar = bone("HandThumb1");
+  const thumbMiddle = bone("HandThumb2");
+  const middleRest = thumbMiddle.quaternion.clone();
   const thumbRest = thenar.quaternion.clone();
   const thumb = right ? [
     new Euler(.201, .653, -.642),
@@ -60,19 +62,21 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     palm.setFromEuler(rotation.set(pitch, yaw, roll, "YXZ")).multiply(palmDown);
     if (!right) {
       thenar.quaternion.copy(thumbRest);
+      thumbMiddle.quaternion.copy(middleRest);
       if (!room) thenar.rotateZ(-.193 * (1 - turn));
     }
     if (waving) {
       palm.setFromEuler(rotation.set(-1.53, .1, -.236 + wave + flex, "ZXY")).multiply(palmDown);
-      thenar.rotation.set(1.094, .06, -.124);
+      thenar.rotation.set(.784, .123, .092);
+      thumbMiddle.rotation.set(.121, 0, .114);
     }
     // Keep resting fingers together so their pads follow the sloping thigh.
     const support = !right && !waving && !standing ? turn : 0;
     const curlStep = resting ? (room === "contact" ? -.01 : .019) : .045;
     for (let i = 0; i < fingers.length; i++) {
       const [base, middle, tip] = fingers[i];
-      const amount = waving ? .013 + i * .012 : i === 0 ? .06 + .33 * point : curl + i * curlStep;
-      base.rotation.set(waving ? -.236 * (i - 1) : resting ? .05 - (i - 1) * .012 : .12 + (i - 1) * .03, 0, -amount);
+      const amount = waving ? .027 + i * .021 : i === 0 ? .06 + .33 * point : curl + i * curlStep;
+      base.rotation.set(waving ? -.111 * (i - 1) : resting ? .05 - (i - 1) * .012 : .12 + (i - 1) * .03, 0, -amount);
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
       // Let the knuckles carry the cheek. Distribute the bend across
@@ -134,7 +138,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         else {
           // Sweep the forearm from a planted elbow. A fingertip target
           // here would drive the wrist backwards as the palm rotates.
-          elbow.set(-.355, portrait ? .429 : .416, .092);
+          elbow.set(portrait ? -.355 : -.343, portrait ? .429 : .35, portrait ? .109 : .125);
           wrist.copy(target).sub(elbow).applyAxisAngle(aim.set(0, 0, 1), wave).add(elbow);
         }
       } else if (!standing) {

@@ -1,4 +1,4 @@
-import { CylinderGeometry, EdgesGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector3 } from "three";
+import { CatmullRomCurve3, CylinderGeometry, EdgesGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { Assembly, randomStream, surface, type Point } from "./workshop-model";
 
 export const brass = "#e5aa54", graphite = "#292326", espresso = "#54443f";
@@ -50,9 +50,25 @@ function radio(a: Assembly) {
 }
 
 export function stationery(a: Assembly, portrait: boolean, notes: boolean) {
-  const x = notes ? (portrait ? 189 : -71) : -306;
+  const x = notes ? (portrait ? 189 : -71) : -327;
   const z = notes ? 148 : 42;
   if (notes) a.at([portrait ? 353 : 117, 307, 153], [0, -.27, 0], () => radio(a));
+  if (notes) {
+    a.at([portrait ? -883 : -914, 307, -108], [0, .25, 0], () => {
+      books(a);
+      a.cylinder([-32, 57, 96], 41, 114, "#b78b62", "metal");
+      a.cylinder([-32, 115, 96], 40, 2, graphite, "silk");
+      for (const i of [-1, 0, 1]) {
+        a.at([-32 + i * 18, 145, 97], [.1 * i, 0, -.22 * i], () => {
+          a.cylinder([0, 0, 0], 6, 149, i === 1 ? brass : graphite, "metal");
+          a.cylinder([0, 61, 0], 6.5, 5, brass, "metal");
+          a.box([0, 41, 6], [3, 37, 2], brass, 1, "metal");
+          a.ball([0, 74, 0], 5.8, "#c69251");
+        });
+      }
+      a.shadow(14, 85, 231, 172, 1);
+    });
+  }
   if (!notes && portrait) return;
   a.at([x, 307, z], [0, notes ? .08 : -.08, 0], () => {
     a.shadow(0, 0, 204, 174, .8);
@@ -112,13 +128,16 @@ export function note(a: Assembly, title: string, i: number) {
     for (let k = 0; k < 5100; k++) c.fillRect(496 * random(), 328 * random(), 2, .8);
     c.fillStyle = tags[i];
     c.fill(new Path2D("M0 92L92 0H0Z"));
-    c.font = "bold 49px Arial";
+    c.font = "900 52px Arial";
     c.fillStyle = c.strokeStyle = "#181415";
     c.lineWidth = 5; c.lineJoin = c.lineCap = "round";
     const lines = title === "Procedural IK in R3F" ? ["Procedural", "IK in R3F"] : title.split(" ");
     lines.slice(0, 3).forEach((word, j) => c.fillText(word, 34, (i === 2 ? 120 : 165) + 52 * (j - (lines.length - 1) / 2) + 14, 282));
     if (i === 0) {
-      for (const y of [116, 142, 168]) c.stroke(new Path2D("M339 " + y + "l59 32 59 -32 -59 -32z"));
+      for (const y of [194, 170, 146]) {
+        const layer = new Path2D("M339 " + y + "l59 32 59 -32 -59 -32z");
+        c.fillStyle = "#fff3da"; c.fill(layer); c.stroke(layer);
+      }
     } else if (i === 1) {
       for (let j = 0; j < 4; j++) {
         c.beginPath(); c.ellipse(400, 92 + 12 * j, 31, 12, 0, 0, Math.PI); c.stroke();
@@ -145,8 +164,56 @@ export function note(a: Assembly, title: string, i: number) {
   a.ball([0, 79, 17], 10, "#ffd282");
 }
 
+function books(a: Assembly) {
+  const colours = ["#2d2525", "#19332e", "#3f3226", "#262538", "#473227", "#ce9151", "#31211d"];
+  let offset = -87;
+  colours.forEach((colour, i) => {
+    const w = 27 + 9 * Math.sin(i * 2);
+    const h = 219 + 27 * Math.cos(i * 3);
+    a.box([offset, h / 2, 0], [w, h, 137], colour, 3, "silk");
+    a.box([offset, h - 3, 0], [w - 8, 5, 127], "#dfc39c", 2);
+    for (const y of [14, 19, h - 19, h - 14]) a.box([offset, y, 68.5], [w - 3, 2, 1], brass, .4, "metal");
+    offset += w + 1;
+  });
+}
+
+export function engineeringPrint(a: Assembly) {
+  a.box([0, 0, 0], [196, 296, 13], "#966136", 3, "silk");
+  a.label([0, 0, 7], [172, 269], [344, 538], c => {
+    c.fillStyle = "#f7e3cb"; c.fillRect(0, 0, 344, 538);
+    c.strokeStyle = "#66513c33";
+    for (let i = 0; i < 28; i++) {
+      c.strokeRect(0, i * 20, 344, 0);
+      if (i < 18) c.strokeRect(i * 20, 0, 0, 538);
+    }
+    c.strokeStyle = "#69513f"; c.lineWidth = 3;
+    for (const [x, y] of [[172, 82], [103, 213], [241, 213]]) {
+      c.stroke(new Path2D("M" + x + " " + y + "l68 42v86l-68 42 -68 -42v-86zM" + x + " " + y + "m68 42l-68 44v84m0 -84l-68 -44"));
+    }
+    c.setLineDash([2, 5]); c.strokeRect(21, 54, 302, 363);
+    c.strokeStyle = "#836345"; c.strokeRect(34, 473, 268, 28);
+  });
+  for (const x of [-73, 73]) for (const y of [-118, 118]) screw(a, x, y, 8, 4);
+}
+
 export function fabrication(a: Assembly) {
   a.box([0, 0, 0], [525, 22, 201], "#a06a42", 4, "silk");
+  a.at([-140, 316, 3], [0, -.11, 0], () => books(a));
+  a.box([-54, 157, -56], [271, 305, 13], "#3d3029", 4, "silk");
+  a.box([-54, 179, -45], [250, 166, 11], "#5a3f27", 3, "metal");
+  for (const x of [-141, 33]) {
+    a.cylinder([x, 154, -27], 4, 186, "#998575", "metal");
+    a.box([x, 248, 50], [22, 16, 9], brass, 2, "metal");
+    a.box([x, 93, 57], [12, 24, 19], graphite, 1, "metal");
+    a.cylinder([x, 83, 67], 8, 10, brass, "metal");
+  }
+  a.box([-54, 46, 81], [157, 55, 22], "#876c5b", 4, "metal", [-.41, 0, 0]);
+  a.box([-54, 46, 94], [124, 41, 8], "#221a16", 3, "silk", [-.41, 0, 0]);
+  const lead = new CatmullRomCurve3([
+    new Vector3(-54, 250, 35), new Vector3(-124, 288, 43),
+    new Vector3(-193, 228, 86), new Vector3(-181, 70, 25),
+  ]);
+  a.add(new TubeGeometry(lead, 24, 4, 8), [0, 0, 0], graphite);
   a.box([-54, 40, 0], [239, 60, 155], graphite, 7, "silk");
   a.box([-54, 103, 12], [170, 12, 148], espresso, 3, "metal");
   a.box([-54, 110, 14], [156, 3, 134], "#ffae37", 1, "bulb");

@@ -1,4 +1,4 @@
-import { MeshStandardMaterial, TorusGeometry } from "three";
+import { MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry, TorusGeometry } from "three";
 import type { Assembly } from "./workshop-model";
 import { aerial, brass, espresso, front, graphite, screw } from "./signal-props";
 
@@ -10,8 +10,12 @@ export function housing(a: Assembly, phone: boolean) {
     if (Math.abs(x) === 201) for (const z of [-60, 60]) a.cylinder([x, 11, z], 17, 21, graphite, "silk");
   }
   a.box([0, 141, -9], [486, 256, 190], shell, 23, "silk");
-  a.box([0, 141, 35], [489, 257, 9], "#49352c", 4, "metal");
-  a.box([0, 141, 44], [490, 258, 4], brass, 1, "metal");
+  a.box([0, 141, 35], [487, 257, 4], "#49352c", 2, "metal");
+  for (const sign of [-1, 1]) {
+    a.box([sign * 239, 143, 72], [6, 223, 9], "#ad8a72", 2, "metal");
+    for (let i = 0; i < 3; i++) a.box([185 + i * 10, 269, -20], [5, 1, 61], graphite, .5, "silk");
+  }
+  a.box([0, 141, 44], [486, 256, 3], brass, 1, "metal");
   a.box([0, 139, 88], [477, 242, 61], shell, 20, "metal", [-.127, 0, 0]);
   for (let i = 0; i < 12; i++) a.box([243, 66 + i * 12, -29], [2, 6, 95], "#180f0e", 1, "silk");
   for (const x of [-222, 222]) for (const y of [43, 241]) screw(a, x, y, 119 - .127 * (y - 139), 6);
@@ -69,7 +73,12 @@ export function base(a: Assembly) {
 
 export function keycap(a: Assembly) {
   a.cylinder([0, 0, 0], 35, 16, "#ae0714", "silk", front);
-  a.cylinder([0, 0, 10], 31, 9, "#c9070d", "metal", front, 35);
+  const enamel = new MeshPhysicalMaterial({
+    color: "#d7080b", roughness: .24, metalness: .19, clearcoat: .94, clearcoatRoughness: .12,
+  });
+  a.cylinder([0, 0, 10], 31, 9, "#d0000a", enamel, front, 35);
+  const crown = a.add(new SphereGeometry(32, 40, 20), [0, 0, 13], "#ed0813", enamel);
+  crown.scale.z = .21;
   a.add(new TorusGeometry(31, 1.4, 8, 40), [0, 0, 13], "#e43c38", "silk");
 }
 
@@ -83,6 +92,8 @@ export function guard(a: Assembly) {
     a.box([x * .68, 0, 23], [19, 17, 54], brass, 4, "metal");
   }
   a.bar([-60, -125, 55], [60, -125, 55], 1.4, "#f1dfce", "metal");
+  a.bar([-60, -125, 13], [60, -125, 13], 1.6, "#f1dfce", "metal");
+  for (const x of [-60, 60]) a.bar([x, -125, 55], [x, -125, 13], 1.7, "#f1dfce", "metal");
 }
 
 export function selector(a: Assembly) {

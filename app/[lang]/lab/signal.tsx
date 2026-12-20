@@ -6,7 +6,7 @@ import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials, type Point } from "./workshop-model";
 import { cuttingMat } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
-import { brass, fabrication, note, pinboard, stationery, tags } from "./signal-props";
+import { brass, engineeringPrint, fabrication, note, pinboard, stationery, tags } from "./signal-props";
 import { base, display, guard, housing, keycap, pass, selector } from "./signal-device";
 
 type Props = {
@@ -59,9 +59,14 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       marks.push(part(a => a.box([0, 0, 0], [86, 5, 1], tags[i], .5, "bulb"), [-72, -68, 3], paper));
     });
   } else {
-    if (!phone) part(fabrication, [-127, 627, -267]);
+    if (!phone) {
+      part(fabrication, [-127, 627, -267]);
+      part(engineeringPrint, [197, 839, -352]).rotation.y = -.22;
+    } else {
+      part(engineeringPrint, [-741, 684, -349]).rotation.y = .16;
+    }
     const unit = part(a => housing(a, phone), phone ? [69, 307, 31] : [-27, 307, 21]);
-    unit.rotation.y = phone ? -.26 : -.19;
+    unit.rotation.y = phone ? -.3 : -.225;
     if (phone) unit.scale.setScalar(1.059);
     const screen = part(a => display(a, email, phone), phone ? [0, 415, 29] : [-78, 174, 116], unit, 0);
     screen.rotation.x = -.127;
@@ -84,12 +89,13 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     if (notes) {
       papers.forEach((card, i) => {
         card.position.z = ease(card.position.z, 24 + (i === hover ? 13 : i === selected ? 5 : 0));
+        card.rotation.x = ease(card.rotation.x, i === hover ? -.095 : i === selected ? -.044 : 0);
         marks[i].scale.x = ease(marks[i].scale.x, i === selected ? 1 : 0);
         marks[i].visible = marks[i].scale.x > .01;
       });
     } else {
       stick.rotation.y = ease(stick.rotation.y, selected ? .67 : -.67);
-      cover.rotation.x = ease(cover.rotation.x, egg ? -1.8 : hover === 1 ? -1.47 : -1.19);
+      cover.rotation.x = ease(cover.rotation.x, egg ? -1.8 : hover === 1 ? -1.56 : -1.39);
       button.position.z = ease(button.position.z, egg ? 26 : 37);
     }
   }
@@ -120,9 +126,8 @@ function action(event: ThreeEvent<MouseEvent>) {
 export function Signal({ room, selection, portraitMode, reduced, onAction, egg, email, titles }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
-  const titleList = JSON.stringify(titles);
-  const model = useMemo(() => assemble(room === "notes", portraitMode, email, JSON.parse(titleList)),
-    [room, portraitMode, email, titleList]);
+  const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
+    [room, portraitMode, email, titles]);
   const invalidate = useThree(s => s.invalidate);
   useEffect(() => () => {
     canvas.style.removeProperty("cursor");

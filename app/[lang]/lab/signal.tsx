@@ -137,6 +137,8 @@ export function Signal({ room, selection, portraitMode, reduced, onAction, egg, 
   useFrame((_, dt) => model.animate(dt, reduced, selection, egg, hover.current));
   return <primitive object={model.root}
     onPointerMove={(event: ThreeEvent<PointerEvent>) => {
+      // Stop before the backing board or the console shell clears the hit.
+      event.stopPropagation();
       hover.current = action(event);
       canvas.style.setProperty("cursor", hover.current === null ? "" : "pointer");
     }}

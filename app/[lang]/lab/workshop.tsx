@@ -7,7 +7,7 @@ import { Assembly, workshopMaterials } from "./workshop-model";
 import type { Travel } from "./travel";
 import { LampSwitch } from "./lamp-switch";
 import { archive, fountainPen, tools } from "./workshop-props";
-import { chair, cuttingMat, deskLamp, desktop, pothos, shelf, wallFurniture, walnut } from "./workshop-room";
+import { chair, cuttingMat, deskLamp, desktop, pothos, walnut } from "./workshop-room";
 
 function makeWorkshop() {
   const materials = workshopMaterials();
@@ -18,10 +18,6 @@ function makeWorkshop() {
   };
   const studio = new Group();
   studio.scale.setScalar(.001);
-  const wall = build(wallFurniture);
-  const ledge = build(shelf);
-  ledge.scale.setScalar(1);
-  wall.add(ledge);
   const left = build(archive);
   const right = build(tools);
   const seat = build(chair);
@@ -46,13 +42,11 @@ function makeWorkshop() {
     group.scale.setScalar(1);
     studio.add(group);
   }
-  const groups = [studio, wall, left, right, seat];
+  const groups = [studio, left, right, seat];
 
   return {
     groups, lamp,
     move(t: number, away: number, wide: number) {
-      wall.position.x = -.006 - 1.405 * t;
-      ledge.position.x = 12 + 483 * t;
       right.position.x = .436 * t;
       seat.position.x = -.045 - .677 * t;
       seat.rotation.y = 1.04 * t;
@@ -85,7 +79,6 @@ function makeWorkshop() {
       foreground.visible = t > .35;
       // Split the curved desk along its seam. The lamp lifts clear
       // before the next worktop comes in from the right.
-      wall.position.y = .98 * MathUtils.smoothstep(away, .31, 1);
       // The left leaf carries the CRT. Hold it outside the moving
       // backrest until Alex has rolled into the opening in the desk.
       const retract = MathUtils.lerp(MathUtils.smoothstep(away, .115, 1), 1, .44 * MathUtils.smoothstep(wide, .31, .73));

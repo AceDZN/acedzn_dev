@@ -100,7 +100,7 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
   const sun = useRef<DirectionalLight>(null);
   const sky = useRef<HemisphereLight>(null);
   const bounce = useRef<PointLight>(null);
-  useFrame(() => {
+  useFrame(({ scene }) => {
     const p = progress.current;
     const w = travel.wide;
     const { lerp } = MathUtils;
@@ -122,10 +122,15 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
     bounce.current!.intensity = lerp(.108, .009, w);
     const night = dusk.current;
     // Cool the incoming window light and let warm practicals take over.
-    sun.current!.intensity = lerp(2.76, 1.12, night);
+    scene.environmentIntensity = lerp(.235, .092, night);
+    sky.current!.intensity = lerp(.29, .14, night);
+    fill.current!.intensity = lerp(.502, .24, night);
+    rim.current!.intensity *= 1 - .38 * night;
+    bounce.current!.intensity *= 1 - .54 * night;
+    sun.current!.intensity = lerp(2.76, .32, night);
     if (!egg) sun.current!.color.lerp(eveningLight.sun, night);
     key.current!.color.lerp(eveningLight.key, night);
-    key.current!.intensity *= 1 + night * .46;
+    key.current!.intensity *= 1 - night * .14;
     sky.current!.color.lerp(eveningLight.sky, night);
     fill.current!.color.lerp(eveningLight.fill, night);
     rim.current!.color.set("#ffd8a3").lerp(eveningLight.rim, night);
@@ -242,7 +247,7 @@ function Stations(props: SetProps) {
     <Plaster travel={travel} dusk={props.dusk} />
     {/* Baking and merging meshes during a camera move stalls the main
         thread. Prepare once per canvas and attach only the visible sets. */}
-    <Backdrop toggle={props.onLamp} {...{travel, portraitMode, standing}} />
+    <Backdrop toggle={props.onLamp} progress={props.progress} {...{travel, portraitMode, standing}} />
     {[undefined, ...rooms].map(station =>
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}

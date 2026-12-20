@@ -75,7 +75,7 @@ function readingCorner(a: Assembly) {
 
 // Let the window light cross the plaster behind the moving shelves.
 // Both layers live behind the room geometry.
-const plasterTint = [new Color(1,1,1), new Color(.43,.71,1.34)];
+const plasterTint = [new Color(1,1,1), new Color(.022,.049,.134)];
 export function Plaster({ travel, dusk }: { travel: Travel; dusk: RefObject<number> }) {
   const maps = useMemo(() => [plaster(false), plaster(true)].map(map => {
     // Continue the edge texels beyond the original framing on wide pans.
@@ -150,8 +150,12 @@ function dress(portrait: boolean, standing: boolean) {
     });
   });
   root.remove(lamp);
-  const books = piece(a => a.at([-954,182,0],[0,0,0],()=>shelf(a)));
-  const pinboard = piece(a => a.at([-1450,30,0],[0,0,0],()=>wallFurniture(a, 534)));
+  // One wall spans both desks. Keep the shelf and board mounted when
+  // the bench retracts, including during an interrupted camera move.
+  const wall = new Group();
+  const books = piece(shelf);
+  const pinboard = piece(wallFurniture);
+  wall.add(books, pinboard);
   const ivy = piece(a => a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true)));
   const plants = piece(a => {
     if (!portrait) {
@@ -161,8 +165,10 @@ function dress(portrait: boolean, standing: boolean) {
   });
   const extension = piece(a => bookReturn(a, portrait));
   const front = piece(a => a.at([-426,260,810],[0,.5,0],()=>pothos(a,false,true)));
+  let slide = 0;
+  let correction = 0;
 
-  function move(travel: Travel) {
+  function move(travel: Travel, bench: number) {
     const { archive, resume, contact, notes } = travel.weights;
     const wide = travel.wide;
     const library = standing ? 0 : archive + resume + (portrait ? contact : 0);
@@ -177,14 +183,21 @@ function dress(portrait: boolean, standing: boolean) {
     extension.position.x = -1.09 * (1 - notes);
     lamp.visible = root.visible;
     lamp.position.y = -.051 * contact + .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
-    // The bench already carries a board and bookshelf. Wait until they
-    // have cleared the wall before the library swings into their place.
-    const hang = MathUtils.smoothstep(library, .005, .405) * MathUtils.smoothstep(wide, .35, .74);
-    books.visible = pinboard.visible = library > 0;
-    books.position.set(-.426 * resume - (portrait ? .208 * contact : 0),
-      .88 * (1 - hang) - (portrait ? .047 * contact : 0),0);
-    pinboard.position.set(-.96 * (1 - hang) + (portrait ? .556 * contact : 0),
-      portrait ? .012 * contact : 0, 0);
+    // Only clear the wall for the whiteboard or the reading corner.
+    // Blend the bench and library anchors directly on every other path.
+    const clear = MathUtils.smoothstep(wide - library, .05, .78);
+    wall.visible = clear < 1;
+    wall.position.y = .98 * clear;
+    // Redirecting Projects → Résumé to About resets the bench while
+    // it's still in view. Ease out any remaining horizontal travel.
+    const target = bench * (1 - wide);
+    if (travel.phase === 0) correction = slide - target;
+    slide = target + correction * (1 - MathUtils.smoothstep(travel.phase, 0, .82));
+    const phone = portrait ? contact : 0;
+    books.position.set(MathUtils.lerp(.006, -.954, wide) - .922 * slide - .426 * resume - .208 * phone,
+      .182 * wide - .047 * phone, 0);
+    pinboard.position.set(MathUtils.lerp(-.006, -1.318, wide) - 1.405 * slide + .556 * phone,
+      .03 * wide + .012 * phone, 0);
     ivy.visible = notes + contact > 0;
     ivy.position.y = .93 * (1 - notes - contact);
     plants.visible = contact > 0;
@@ -195,7 +208,7 @@ function dress(portrait: boolean, standing: boolean) {
   function dispose() {
     const materials = new Set<Material>();
     const maps = new Set<Texture>();
-    for (const part of [root, lamp]) part.traverse(child => {
+    for (const part of [root, lamp, wall]) part.traverse(child => {
       if (child instanceof Mesh) {
         child.geometry.dispose();
         materials.add(child.material);
@@ -205,15 +218,18 @@ function dress(portrait: boolean, standing: boolean) {
     materials.forEach(m => m.dispose());
     maps.forEach(t => t.dispose());
   }
-  return { root, lamp, move, dispose };
+  return { root, lamp, wall, move, dispose };
 }
 
-export function Backdrop({ travel, portraitMode, standing, toggle }: { toggle: () => void; travel: Travel; portraitMode: boolean; standing: boolean }) {
+export function Backdrop({ travel, portraitMode, standing, toggle, progress }: {
+  toggle: () => void; travel: Travel; portraitMode: boolean; standing: boolean; progress: RefObject<number>;
+}) {
   const model = useMemo(() => dress(portraitMode, standing), [portraitMode, standing]);
   useEffect(() => () => model.dispose(), [model]);
-  useFrame(() => model.move(travel));
+  useFrame(() => model.move(travel, progress.current));
   return <>
     <primitive object={model.root} />
+    <primitive object={model.wall} />
     <LampSwitch lamp={model.lamp} toggle={toggle} />
   </>;
 }

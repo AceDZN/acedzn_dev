@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playSound, stations, tuneRadio } from "./sound";
 import { ProjectPanel, type LabProject } from "./projects";
@@ -98,6 +98,7 @@ type Props = {
 export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, network }: Props) {
   const he = locale === "he";
   const [room, setRoom] = useState<Room>();
+  const [evening, setEvening] = useState(false);
   const [tuning, setTuning] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selection, setSelection] = useState(0);
@@ -220,6 +221,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function cue(name: Parameters<typeof playSound>[1]) {
     if (sound && audio.current) playSound(audio.current, name);
+  }
+
+  function toggleLamp() {
+    cue("click");
+    setEvening(value => !value);
   }
 
   function toggleSound() {
@@ -373,6 +379,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   const controls = (
     <>
+      <button className={styles.lighting} aria-label={he ? "תאורת ערב" : "Evening lighting"}
+        title={he ? "תאורת ערב" : "Evening lighting"} aria-pressed={evening} onClick={toggleLamp}>
+        {evening ? <Sun /> : <Moon />}
+      </button>
       <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
@@ -383,7 +393,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
-      data-room={room} data-playing={playing} data-project={book ? activeProject : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
+      data-evening={evening} data-room={room} data-playing={playing} data-project={book ? activeProject : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
@@ -431,7 +441,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </section>}
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
-            <Scene tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
+            <Scene evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
               onLoad={() => changeView(true)} onEgg={surprise} />
           )}

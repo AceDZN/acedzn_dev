@@ -24,6 +24,8 @@ type SceneProps = RoomState & {
   book: boolean;
   playing: boolean;
   tuning: number;
+  evening: boolean;
+  onLamp: () => void;
   slip?: string;
   reduced: boolean;
   pillar: number;
@@ -79,7 +81,12 @@ const daylight = {
   key: [new Color("#f7faff"), new Color("#ffebcb")],
 };
 
-function Studio({ egg, pillar, progress, room, travel }: Pick<SceneProps, "egg" | "pillar" | "room"> & {
+const eveningLight = {
+  sun: new Color("#7989ff"), fill: new Color("#5499ff"), sky: new Color("#7487ff"),
+  key: new Color("#ffbe89"), rim: new Color("#82bfff"),
+};
+function Studio({ egg, pillar, progress, room, travel, dusk }: Pick<SceneProps, "egg" | "pillar" | "room"> & {
+  dusk: RefObject<number>;
   progress: RefObject<number>; travel: Travel;
 }) {
   // Keep the warm edge light in Finish attached to the moving desk lamp.
@@ -112,6 +119,16 @@ function Studio({ egg, pillar, progress, room, travel }: Pick<SceneProps, "egg" 
     else sun.current!.color.lerpColors(daylight.sun[0], daylight.sun[1], w);
     rim.current!.intensity = lerp(2.64, 3.03, w);
     bounce.current!.intensity = lerp(.108, .009, w);
+    const night = dusk.current;
+    // Cool the incoming window light and let warm practicals take over.
+    sun.current!.intensity = lerp(2.76, 1.12, night);
+    if (!egg) sun.current!.color.lerp(eveningLight.sun, night);
+    key.current!.color.lerp(eveningLight.key, night);
+    key.current!.intensity *= 1 + night * .46;
+    sky.current!.color.lerp(eveningLight.sky, night);
+    fill.current!.color.lerp(eveningLight.fill, night);
+    rim.current!.color.set("#ffd8a3").lerp(eveningLight.rim, night);
+    practical.current!.intensity *= 1 + night * .71;
   });
   const map = useMemo(() => studioMap(), []);
   useEffect(() => () => map.dispose(), [map]);
@@ -143,6 +160,7 @@ type SetProps = SceneProps & {
   portraitMode: boolean;
   travel: Travel;
   progress: RefObject<number>;
+  dusk: RefObject<number>;
   swapPower: RefObject<number>;
 };
 
@@ -182,7 +200,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     reveal.current = active ? phase : 1;
   }, -1);
   return <>
-    {!station && <Workshop shown={shown} progress={bench} away={away} />}
+    {!station && <Workshop toggle={props.onLamp} shown={shown} progress={bench} away={away} />}
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} progress={bench} />}
       {(station === "contact" || station === "notes") &&
@@ -202,10 +220,10 @@ function Stations(props: SetProps) {
   });
   const standing = portraitMode && (room === "archive" || room === "resume");
   return <>
-    <Plaster travel={travel} />
+    <Plaster travel={travel} dusk={props.dusk} />
     {/* Baking and merging meshes during a camera move stalls the main
         thread. Prepare once per canvas and attach only the visible sets. */}
-    <Backdrop {...{travel, portraitMode, standing}} />
+    <Backdrop toggle={props.onLamp} {...{travel, portraitMode, standing}} />
     {[undefined, ...rooms].map(station =>
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}
@@ -237,6 +255,11 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const progress = useRef(Number(room || book ? 1 : 0));
   const entrance = useRef(0);
   const zoom = useRef(0);
+  const dusk = useRef(Number(props.evening));
+  useFrame((_, dt) => {
+    const target = Number(props.evening);
+    dusk.current = reduced ? target : MathUtils.damp(dusk.current, target, 5.5, dt);
+  }, -2);
   const swapPowerRef = useRef(1);
   const gl = useThree(s => s.gl);
   const t = useRef(Number(book));
@@ -326,8 +349,8 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   return (
     <>
-      <Studio travel={travel} room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
-      <Stations {...props} {...{ travel, progress, portraitMode }} swapPower={swapPowerRef} />
+      <Studio dusk={dusk} travel={travel} room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
+      <Stations dusk={dusk} {...props} {...{ travel, progress, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
       <Host travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Finish />

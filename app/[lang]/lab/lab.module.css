@@ -328,7 +328,7 @@
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab { --bar: clamp(48px,11.1vw,76px); }
   .bar { padding: 0 3.2vw; font-size: clamp(14px,3.5vw,19px); }
-  .tools > :is(button,a):first-child, .tools > a:first-of-type, .tools .cv span:first-child, .bar nav { display: none; }
+  .tools > button:not(:last-child), .tools > a:first-of-type, .tools .cv span:first-child, .bar nav { display: none; }
   .brand { font-size: 1.5em; }
   .tools { gap: 4vw; font-size: 1em; }
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
@@ -674,4 +674,25 @@
 }
 @keyframes radio {
   from { box-shadow: 0 0 .85em currentColor; }
+}
+
+.lab .lighting[aria-pressed=true] { color: #814315; }
+.lab[data-evening=true] .bar { background-color: #eae8f3; }
+.lab[data-evening=true] .stage { background-color: #ced0e3; }
+/* Touch and WebGL fallback keep the same printed scene and add a cool
+   window wash around the warm pool of light under the desk lamp. */
+.lab[data-ready=false] .visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at var(--lamp, 82% 41%), #ffb04414, #2e2b905c 49%, #0c20528f);
+  mix-blend-mode: hard-light;
+  pointer-events: none;
+  opacity: 0;
+}
+.lab[data-ready=false]:is([data-book=true],[data-room]) .visual { --lamp: 11% 25%; }
+.lab[data-ready=false][data-evening=true] .visual::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .lab .bar, .lab .stage { transition: background-color .7s; }
+  .lab[data-ready=false] .visual::after { transition: opacity .65s; }
 }

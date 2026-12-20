@@ -4,6 +4,7 @@ import { useMemo, useEffect, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
+import { LampSwitch } from "./lamp-switch";
 import { archive, fountainPen, tools } from "./workshop-props";
 import { chair, cuttingMat, deskLamp, desktop, pothos, shelf, wallFurniture, walnut } from "./workshop-room";
 
@@ -40,14 +41,14 @@ function makeWorkshop() {
   pen.rotation.y = .25;
   foreground.rotation.y = -.23;
   // Independent sliding pieces under the same millimetre transform.
-  for (const group of [lamp, mat, pen, foreground, benchLeft, benchRight, contact]) {
+  for (const group of [mat, pen, foreground, benchLeft, benchRight, contact]) {
     group.scale.setScalar(1);
     studio.add(group);
   }
   const groups = [studio, wall, left, right, seat];
 
   return {
-    groups,
+    groups, lamp,
     move(t: number, away: number) {
       wall.position.x = -.006 - 1.405 * t;
       ledge.position.x = 12 + 483 * t;
@@ -98,7 +99,7 @@ function makeWorkshop() {
     dispose() {
       const textures = new Set<Texture>();
       const finishes = new Set<Material>();
-      groups.forEach(group => group.traverse(obj => {
+      [...groups, lamp].forEach(group => group.traverse(obj => {
         if (obj instanceof Mesh) {
           obj.geometry.dispose();
           finishes.add(obj.material);
@@ -111,10 +112,13 @@ function makeWorkshop() {
   };
 }
 
-export function Workshop({ progress, away, shown }: { shown: boolean; progress: RefObject<number>; away: RefObject<number> }) {
+export function Workshop({ progress, away, shown, toggle }: { toggle: () => void; shown: boolean; progress: RefObject<number>; away: RefObject<number> }) {
   const workshop = useMemo(() => makeWorkshop(), []);
   useEffect(() => () => workshop.dispose(), [workshop]);
   useFrame(() => { if (shown) workshop.move(progress.current, away.current); });
   if (!shown) return null;
-  return workshop.groups.map(group => <primitive key={group.uuid} object={group} />);
+  return <>
+    {workshop.groups.map(group => <primitive key={group.uuid} object={group} />)}
+    <group scale={.001}><LampSwitch lamp={workshop.lamp} toggle={toggle} /></group>
+  </>;
 }

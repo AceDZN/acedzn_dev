@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from "react";
-import { Group, MathUtils, Mesh, type Material, type MeshBasicMaterial, type Texture } from "three";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { Color, Group, MathUtils, Mesh, type Material, type MeshBasicMaterial, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
 import { deskLamp, pothos, plaster, shelf, wallFurniture, walnut } from "./workshop-room";
 import { useFrame } from "@react-three/fiber";
+import { LampSwitch } from "./lamp-switch";
 import { bookReturn } from "./signal-props";
 import type { Travel } from "./travel";
 
@@ -74,23 +75,27 @@ function readingCorner(a: Assembly) {
 
 // Let the window light cross the plaster behind the moving shelves.
 // Both layers live behind the room geometry.
-export function Plaster({ travel }: { travel: Travel }) {
+const plasterTint = [new Color(1,1,1), new Color(.43,.71,1.34)];
+export function Plaster({ travel, dusk }: { travel: Travel; dusk: RefObject<number> }) {
   const maps = useMemo(() => [plaster(false), plaster(true)].map(map => {
     // Continue the edge texels beyond the original framing on wide pans.
     map.repeat.set(3, 2);
     map.offset.set(-1, -.5);
     return map;
   }), []);
+  const base = useRef<MeshBasicMaterial>(null);
   const layer = useRef<MeshBasicMaterial>(null);
   useEffect(() => () => maps.forEach(map => map.dispose()), [maps]);
   useFrame(() => {
+    base.current!.color.lerpColors(plasterTint[0], plasterTint[1], dusk.current);
+    layer.current!.color.copy(base.current!.color);
     layer.current!.opacity = travel.wide;
     layer.current!.visible = travel.wide > 0;
   });
   return <>
     <mesh position={[0,.575,-.381]}>
       <planeGeometry args={[10.2,3.4]} />
-      <meshBasicMaterial map={maps[0]} />
+      <meshBasicMaterial ref={base} map={maps[0]} />
     </mesh>
     <mesh position={[0,.575,-.38]} renderOrder={-1}>
       <planeGeometry args={[10.2,3.4]} />
@@ -127,6 +132,7 @@ function dress(portrait: boolean, standing: boolean) {
       a.at([544,-750,-118],[0,Math.PI,0],()=>deskLamp(a));
     });
   });
+  root.remove(lamp);
   const books = piece(a => a.at([-954,182,0],[0,0,0],()=>shelf(a)));
   const pinboard = piece(a => a.at([-1450,30,0],[0,0,0],()=>wallFurniture(a)));
   const ivy = piece(a => a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true)));
@@ -150,6 +156,7 @@ function dress(portrait: boolean, standing: boolean) {
     table.position.x += .39 * clearance;
     extension.visible = notes > 0;
     extension.position.x = -1.09 * (1 - notes);
+    lamp.visible = root.visible;
     lamp.position.y = -.051 * contact + .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
     const hang = MathUtils.smoothstep(library, .015, .73);
     books.visible = pinboard.visible = library > 0;
@@ -167,7 +174,7 @@ function dress(portrait: boolean, standing: boolean) {
   function dispose() {
     const materials = new Set<Material>();
     const maps = new Set<Texture>();
-    root.traverse(child => {
+    for (const part of [root, lamp]) part.traverse(child => {
       if (child instanceof Mesh) {
         child.geometry.dispose();
         materials.add(child.material);
@@ -177,12 +184,15 @@ function dress(portrait: boolean, standing: boolean) {
     materials.forEach(m => m.dispose());
     maps.forEach(t => t.dispose());
   }
-  return { root, move, dispose };
+  return { root, lamp, move, dispose };
 }
 
-export function Backdrop({ travel, portraitMode, standing }: { travel: Travel; portraitMode: boolean; standing: boolean }) {
+export function Backdrop({ travel, portraitMode, standing, toggle }: { toggle: () => void; travel: Travel; portraitMode: boolean; standing: boolean }) {
   const model = useMemo(() => dress(portraitMode, standing), [portraitMode, standing]);
   useEffect(() => () => model.dispose(), [model]);
   useFrame(() => model.move(travel));
-  return <primitive object={model.root} />;
+  return <>
+    <primitive object={model.root} />
+    <LampSwitch lamp={model.lamp} toggle={toggle} />
+  </>;
 }

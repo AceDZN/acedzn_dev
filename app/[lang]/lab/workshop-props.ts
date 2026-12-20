@@ -104,12 +104,12 @@ function crt(a: Assembly) {
 
 export function archive(a: Assembly) {
   a.shadow(-475, 39, 371, 264);
-  a.shadow(-475, 47, 329, 176);
-  a.shadow(-678, 55, 210, 137);
-  a.shadow(-437, 78, 300, 113);
+  a.shadow(-446, 69, 329, 176);
+  a.shadow(-611, 55, 210, 137);
+  a.shadow(-437, 97, 300, 113);
   a.shadow(-415, 62, 188, 92);
-  a.at([-466, 295, -7], [0, .602, 0], () => crt(a));
-  a.at([-659, 279, 63], [0, 0, 0], () => pothos(a, false));
+  a.at([-422, 295, 14], [0, .563, 0], () => crt(a));
+  a.at([-611, 292, 52], [0, 0, 0], () => pothos(a, false));
 }
 
 function printer(a: Assembly) {

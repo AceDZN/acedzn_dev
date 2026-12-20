@@ -96,8 +96,8 @@ export function room(a: Assembly) {
   // Bright plaster with indirect light falling away towards the table.
   const plaster = surface(1024, 512, c => {
     const light = c.createRadialGradient(360, 232, 24, 360, 232, 430);
-    light.addColorStop(0, "#fff6e9");
-    light.addColorStop(.45, "#f5dfce");
+    light.addColorStop(0, "#fff0e5");
+    light.addColorStop(.45, "#f4d9c4");
     light.addColorStop(.84, "#debfab");
     light.addColorStop(1, "#b18a70");
     c.fillStyle = light;
@@ -108,6 +108,16 @@ export function room(a: Assembly) {
     shade.addColorStop(1, "#432719c4");
     c.fillStyle = shade;
     c.fillRect(0, 271, 1024, 241);
+    // Diffuse shadows of window mullions across the limewash.
+    const daylight = c.createLinearGradient(267, 175, 599, 365);
+    daylight.addColorStop(0, "#b1683f14");
+    daylight.addColorStop(.29, "#fff8ef07");
+    daylight.addColorStop(.4, "#c080570c");
+    daylight.addColorStop(.59, "#ffe9d426");
+    daylight.addColorStop(.88, "#974e2b0d");
+    daylight.addColorStop(1, "#854b2f1f");
+    c.fillStyle = daylight;
+    c.fillRect(0, 0, 1024, 512);
     const random = randomStream();
     for (let i = 0; i < 20000; i++) {
       c.fillStyle = random() > .5 ? "#6f351204" : "#fff9f004";
@@ -190,7 +200,7 @@ function mount(a: Assembly) {
   a.at([-99, 66, 17], [0, 0, .03], () => {
     a.box([0, 0, 0], [229, 174, 2], "#f4dec0", 1);
     a.label([0, 0, 1.2], [227, 172], [454, 344], c => {
-      c.fillStyle = "#f1e3d1";
+      c.fillStyle = "#e2c6ab";
       c.fillRect(0, 0, 454, 344);
       for (let i = 0; i < 7000; i++) {
         c.fillStyle = random() < .48 ? "#66453814" : "#fffaf127";
@@ -207,10 +217,10 @@ function mount(a: Assembly) {
   });
   a.at([106, 60, 16], [0, 0, -.025], () => {
     a.label([0, 0, 1], [162, 179], [324, 358], c => {
-      c.fillStyle = "#ffe7c7";
+      c.fillStyle = "#edceb4";
       c.fillRect(0, 0, 324, 358);
-      c.strokeStyle = "#8c705eab";
-      c.lineWidth = 1.7;
+      c.strokeStyle = "#8c705e85";
+      c.lineWidth = 1.2;
       for (let i = 20; i < 340; i += 14) {
         c.strokeRect(12, i, 300, 0);
         if (i < 307) c.strokeRect(i, 12, 0, 334);
@@ -395,13 +405,13 @@ export function pothos(a: Assembly, trailing: boolean) {
     const angle = i * 2.4;
     const height = 68 + random() * 63;
     const radius = 46 + random() * 34;
-    const down = trailing && i < 3;
-    const n = down ? [5, 7, 12][i] : 4;
+    const down = trailing && i < 4;
+    const n = down ? [5, 7, 12, 9][i] : 4;
     if (down) path.push(new Vector3(-43, 89, 50));
     for (let j = 0; j < n; j++) {
       const phase = angle + j * .82;
       const end = down
-        ? new Vector3(-65 - i * 47 - j * 4 + Math.cos(phase) * 18, 69 - j * (21 + i * 4), 87 + i * 19 + 16 * Math.sin(phase))
+        ? new Vector3(-52 - i * 38 - j * 6 + Math.cos(phase) * 23, 64 - j * (23 + i * 3), 90 + i * 15 + 23 * Math.sin(phase))
         : new Vector3(radius * Math.cos(angle) * (j + 1) / 3, 69 + height * (j + 1) / 4, radius * Math.sin(angle) * (j + 1) / 3);
       path.push(end);
       const sign = j % 2 ? -1 : 1;
@@ -488,7 +498,7 @@ export function wallFurniture(a: Assembly) {
   a.add(new PlaneGeometry(710, 645), [540, 566, -377], "#fff", new MeshBasicMaterial({
     transparent: true, depthWrite: false, map: falloff, color: "#8e5a40", opacity: .7,
   }), [0, 0, .04]);
-  a.at([540, 566, -349], [0, -.04, .04], () => mount(a));
+  a.at([540, 566, -349], [0, -.04, .041], () => mount(a));
   a.at([816, 653, -320], [0, -.08, -.04], () => badge(a));
 }
 

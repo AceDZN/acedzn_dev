@@ -40,8 +40,8 @@ function makeWorkshop() {
   return {
     groups,
     move(t: number) {
-      wall.position.x = -1.411 * t;
-      ledge.position.x = 495 * t;
+      wall.position.x = -.006 - 1.405 * t;
+      ledge.position.x = 12 + 483 * t;
       left.position.x = -.023 - .37 * t;
       right.position.x = .436 * t;
       seat.position.x = -.045 - .647 * t;

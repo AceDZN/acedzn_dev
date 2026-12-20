@@ -39,6 +39,16 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => Recognition;
 };
 
+function lessonLines(mode: number, topic: string, first = "") {
+  const subject = first.replace(/^(i(?:(?: would|['’]d)? like| want)?(?: to)? study|i(?: would|['’]d)? like|i want|can i have|please give me)\s+/i, "").replace(/[.!?]+$/, "");
+  return mode === 0
+    ? ["Welcome to my café! What would you like?", /\b(tea|coffee|milk|chocolate)\b/i.test(subject)
+      ? "Would you like that hot or iced?" : "Would you like a drink with that?", "For here or to go?", "Thank you! Your order will be ready soon."]
+    : mode === 1
+    ? ["Which subject would you like to study?", "What drew you to " + (subject || "that subject") + "?", "How would you use that after graduation?", "Now try combining those ideas into a short introduction."]
+    : ["What do you know about " + topic + "?", "Can you give me a real example?", "How would you explain it to a friend?", "Try a new topic or build the full lesson in Studio."];
+}
+
 // A guided role-play. No GoEddy session, learner data or API key is
 // needed here. The primary link takes visitors to the live platform.
 function RolePlay({ he, mode }: { he: boolean; mode: number }) {
@@ -53,30 +63,24 @@ function RolePlay({ he, mode }: { he: boolean; mode: number }) {
   const [topic, setTopic] = useState("");
   const [turns, setTurns] = useState<string[]>([]);
   const creating = mode === 2 && !topic;
-  const subject = turns[0]?.replace(/^(i( would|'d)?( like| want| study)?|can i have|please give me)\s+/i, "").replace(/[.!?]+$/, "");
-  const lines = mode === 0
-    ? ["Welcome to my café! What would you like?", /tea|coffee|milk|chocolate/i.test(subject)
-      ? "Would you like that hot or iced?" : "Would you like a drink with that?", "For here or to go?", "Thank you! Your order will be ready soon."]
-    : mode === 1
-    ? ["Which subject would you like to study?", "What drew you to " + subject + "?", "How would you use that after graduation?", "Now try combining those ideas into a short introduction."]
-    : ["What do you know about " + topic + "?", "Can you give me a real example?", "How would you explain it to a friend?", "Try a new topic or build the full lesson in Studio."];
+  const lines = lessonLines(mode, topic, turns[0]);
   const prompt = lines[turns.length];
   const done = turns.length === lines.length - 1;
   const fallback = he ? "אפשר להקליד תשובה באנגלית." : "Type your reply in English instead.";
-  useEffect(() => () => {
+  function cancelAudio() {
     const active = mic.current;
     mic.current = null;
     active?.abort();
-    if (voice.current) window.speechSynthesis?.cancel();
-  }, []);
+    const speakingLine = voice.current;
+    voice.current = null;
+    if (speakingLine) window.speechSynthesis?.cancel();
+  }
+
+  useEffect(() => cancelAudio, []);
 
   function stop() {
-    const active = mic.current;
-    mic.current = null;
-    active?.abort();
+    cancelAudio();
     setListening(false);
-    if (voice.current) window.speechSynthesis?.cancel();
-    voice.current = null;
     setSpeaking(false);
   }
 
@@ -108,7 +112,7 @@ function RolePlay({ he, mode }: { he: boolean; mode: number }) {
     if (creating) setTopic(text);
     else {
       setTurns(previous => [...previous, text]);
-      if (aloud) hear(lines[turns.length + 1]);
+      if (aloud) hear(lessonLines(mode, topic, turns[0] ?? text)[turns.length + 1]);
     }
   }
 
@@ -125,7 +129,7 @@ function RolePlay({ he, mode }: { he: boolean; mode: number }) {
       input.onresult = event => {
         if (mic.current === input) reply(event.results[0][0].transcript, true);
       };
-      input.onerror = () => { if (mic.current === input) setHint(fallback); };
+      input.onerror = () => { if (mic.current === input) { stop(); setHint(fallback); } };
       input.onend = () => {
         if (mic.current !== input) return;
         mic.current = null;

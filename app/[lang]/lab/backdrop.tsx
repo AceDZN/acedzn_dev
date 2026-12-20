@@ -129,7 +129,7 @@ function dress(portrait: boolean, standing: boolean) {
   const lamp = piece(a => {
     if (standing) readingCorner(a);
     else a.at([-737,908,-56],[-.275,0,0], () => {
-      a.at([544,-750,-118],[0,Math.PI,0],()=>deskLamp(a));
+      a.at([544,-750,-118],[0,Math.PI,0],()=>deskLamp(a, true));
     });
   });
   root.remove(lamp);
@@ -150,15 +150,15 @@ function dress(portrait: boolean, standing: boolean) {
     const wide = travel.wide;
     const library = standing ? 0 : archive + resume + (portrait ? contact : 0);
     root.visible = wide > 0;
-    table.position.x = 1.29 * (1 - MathUtils.smoothstep(wide, 0, .61)) - notes * (portrait ? .201 : .268) - contact * .198;
+    table.position.x = 1.29 * (1 - MathUtils.smoothstep(wide, 0, .485)) - notes * (portrait ? .201 : .268) - contact * .198;
     // Retract the return first so the shoe can swing over the edge.
     const clearance = 4 * notes * (1 - notes);
-    table.position.x += .39 * clearance;
+    table.position.x += .245 * clearance + .18 * 4 * wide * (1 - wide);
     extension.visible = notes > 0;
     extension.position.x = -1.09 * (1 - notes);
     lamp.visible = root.visible;
     lamp.position.y = -.051 * contact + .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
-    const hang = MathUtils.smoothstep(library, .015, .73);
+    const hang = MathUtils.smoothstep(library, .005, .405);
     books.visible = pinboard.visible = library > 0;
     books.position.set(-.426 * resume - (portrait ? .208 * contact : 0),
       .88 * (1 - hang) - (portrait ? .047 * contact : 0),0);

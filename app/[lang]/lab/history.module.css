@@ -5,15 +5,15 @@
   --relief: inset 0 1px #fffc, 0 .10em .04em #a486715e, 0 .22em .38em -.15em #45281633;
   text-shadow: 0 1px #ffffff75;
 }
-.archive { right: max(1.6vw, 50vw - 85svh); top: 4.4%; width: min(30.2vw, 53svh); font-size: calc(1.3 * var(--unit)); }
+.archive { right: max(1.6vw, 50vw - 85svh); top: 3%; width: min(30.2vw, 53svh); font-size: calc(1.3 * var(--unit)); }
 .archive h1, .resume h1 {
   font-weight: 770;
   outline: 0;
   letter-spacing: -.045em;
   text-shadow: 0 .014em #735a48, 0 .028em .02em #5e321f20;
 }
-.archive h1 { margin-inline-start: .075em; font-size: 5.25em; line-height: .78; }
-.archive p { font-size: 1.33em; margin: .59em 0 .26em .4em; }
+.archive h1 { margin-inline-start: .075em; font-size: 5.08em; line-height: .78; }
+.archive p { font-size: 1.33em; margin: .49em 0 .23em .4em; }
 .timeline button, .actions > *, .archive .blue, .skills button {
   display: flex;
   align-items: center;

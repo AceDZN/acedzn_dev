@@ -490,16 +490,16 @@ export function pothos(a: Assembly, trailing: boolean, backlit = false) {
   }
 }
 
-function taskLight(a: Assembly) {
-  a.at([-10, -8, 0], [-.02, 0, -.062], () => lampHead(a));
+function taskLight(a: Assembly, bronze: boolean) {
+  a.at([-10, -8, 0], [-.02, 0, -.062], () => lampHead(a, bronze));
 }
 
-function lampHead(a: Assembly) {
+function lampHead(a: Assembly, bronze: boolean) {
   const shade = [[22, 88], [29, 85], [40, 74], [52, 54], [62, 27], [68, 0], [67, -3], [64, 0], [63, 7]];
   const profile = shade.map(([r, y]) => new Vector2(r, y)).reverse();
   const spun = surface(512, 256, c => {
     const random = randomStream();
-    c.fillStyle = "#382d2c";
+    c.fillStyle = bronze ? "#b3702d" : "#382d2c";
     c.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 6000; i++) {
       c.fillStyle = i % 3 ? "#1a101220" : "#f7c79d1c";
@@ -507,7 +507,7 @@ function lampHead(a: Assembly) {
     }
   });
   a.add(new LatheGeometry(profile, 64), [0, 0, 0], "#fff", new MeshStandardMaterial({
-    map: spun, bumpMap: spun, bumpScale: .00026, metalness: .38, roughness: .4, side: DoubleSide,
+    map: spun, bumpMap: spun, bumpScale: .00026, metalness: bronze ? .76 : .38, roughness: bronze ? .33 : .4, side: DoubleSide,
   }));
   a.add(new TorusGeometry(67, 2, 8, 48), [0, -1, 0], brass, "metal", forward);
   a.cylinder([0, 108, 0], 22, 42, brass, "metal");
@@ -626,8 +626,8 @@ export function shelf(a: Assembly) {
   }
 }
 
-export function deskLamp(a: Assembly) {
-  a.at([552, 759, -118], [-.1, 0, -.26], () => taskLight(a));
+export function deskLamp(a: Assembly, bronze = false) {
+  a.at([552, 759, -118], [-.1, 0, -.26], () => taskLight(a, bronze));
 }
 
 export function chair(a: Assembly) {

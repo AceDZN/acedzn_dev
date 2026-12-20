@@ -99,7 +99,7 @@ void main() {
   vec4 sceneColor = texture2D(image, vUv);
   vec3 color = sceneColor.rgb;
   // Keep the desk and eyes sharp while softening the more distant shelves.
-  float blur = 3.56 * smoothstep(1.4, 1.86, z) + 7.5 * (1. - smoothstep(.32, .635, z));
+  float blur = 3.56 * smoothstep(1.4, 1.86, z) + 8.7 * (1. - smoothstep(.38, .689, z));
   if (blur > .01) {
     vec2 radius = stepSize * blur * .77;
     vec2 ray = vec2(1., 0.);
@@ -126,15 +126,15 @@ void main() {
   vec2 light = sum / max(weights, .01);
   float hero = 1. - smoothstep(1.36, 1.68, z);
   float edge = light.g * (1. - .74 * smoothstep(.11, .86, color.r));
-  color += hero * edge * vec3(1.53, .737, .263);
-  color *= exp(-vec3(7.03, 7.67, 8.21) * sceneColor.a * light.r * mix(.53, 1., hero));
+  color += hero * edge * vec3(1.72, .969, .436);
+  color *= exp(-vec3(7.41, 8.04, 8.69) * sceneColor.a * light.r * mix(.53, 1., hero));
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.115);
   float peak = max(max(color.r, color.g), color.b);
   vec3 excess = max(vec3(0.), color - .64);
   color = min(color, .64) + .36 * excess / (.36 + excess);
   color *= 1. + .09 * smoothstep(.26,.85,peak);
-  color = pow(max(vec3(0.),color), vec3(1.163)) * vec3(1.08, 1.033, 1.01);
+  color = pow(max(vec3(0.),color), vec3(1.158)) * vec3(1.073, 1.043, 1.023);
   // The warm grade can push one channel past white on brass and paper.
   vec3 shoulder = max(color - .89, vec3(0.));
   color = min(color, .89) + .122 * shoulder / (.122 + shoulder);

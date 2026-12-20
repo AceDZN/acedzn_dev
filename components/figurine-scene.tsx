@@ -4,21 +4,25 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ElementRef,
 } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
+  useAnimations,
   useGLTF,
   Environment,
   ContactShadows,
   PerspectiveCamera,
   OrbitControls,
 } from "@react-three/drei";
-import { Box3, Spherical, Vector3, type Group } from "three";
+import { useReducedMotion } from "framer-motion";
+import { LoopOnce, Spherical, Vector3 } from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-const MODEL_MAX_DIMENSION = 1;
+const MODEL_URL = "/Alex-figurine/alex-rigged.glb";
 const AUTO_ROTATE_MAX_ANGLE = (50 * Math.PI) / 180;
 const AUTO_ROTATE_SPEED = 0.18;
 
@@ -26,39 +30,38 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
-function Figurine() {
-  const { scene } = useGLTF("/alex-figurine.glb");
-  const ref = useRef<Group>(null!);
-  const [ready, setReady] = useState(false);
+function Figurine({ reducedMotion }: { reducedMotion: boolean }) {
+  const { scene, animations } = useGLTF(MODEL_URL);
+  // Keep each mounted figure's bones independent of the cached GLB.
+  const model = useMemo(() => clone(scene), [scene]);
+  const { actions, mixer } = useAnimations(animations, model);
 
   useLayoutEffect(() => {
-    if (!ref.current) return;
-    ref.current.position.set(0, 0, 0);
-    ref.current.scale.setScalar(1);
-    ref.current.updateWorldMatrix(true, true);
+    const idle = actions.Idle!.reset().setEffectiveTimeScale(reducedMotion ? 0 : 1);
+    const wave = actions.Wave!.reset().setLoop(LoopOnce, 1);
+    const startIdle = () => {
+      idle.play().crossFadeFrom(wave, 0.25, false);
+    };
 
-    const box = new Box3().setFromObject(ref.current);
-    const size = box.getSize(new Vector3());
-    const center = box.getCenter(new Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const s = MODEL_MAX_DIMENSION / maxDim;
-    ref.current.scale.setScalar(s);
-    ref.current.position.set(
-      -center.x * s,
-      -center.y * s,
-      -center.z * s,
-    );
-    setReady(true);
-  }, [scene]);
+    if (reducedMotion) {
+      idle.play();
+    } else {
+      wave.clampWhenFinished = true;
+      wave.play();
+      mixer.addEventListener("finished", startIdle);
+    }
+    mixer.update(0);
 
-  return (
-    <group ref={ref} rotation-y={-Math.PI / 2 + Math.PI / 10} visible={ready}>
-      <primitive object={scene} />
-    </group>
-  );
+    return () => {
+      mixer.removeEventListener("finished", startIdle);
+      mixer.stopAllAction();
+    };
+  }, [actions, mixer, reducedMotion]);
+
+  return <primitive object={model} position-y={-0.49} />;
 }
 
-useGLTF.preload("/alex-figurine.glb");
+useGLTF.preload(MODEL_URL);
 
 interface FigurineControlsProps {
   isAutoPaused: boolean;
@@ -130,7 +133,8 @@ function FigurineControls({ isAutoPaused }: FigurineControlsProps) {
 export function FigurineScene() {
   const [isPointerOver, setIsPointerOver] = useState(false);
   const [isPointerDown, setIsPointerDown] = useState(false);
-  const isAutoPaused = isPointerOver || isPointerDown;
+  const reducedMotion = useReducedMotion() ?? false;
+  const isAutoPaused = reducedMotion || isPointerOver || isPointerDown;
 
   useEffect(() => {
     if (!isPointerDown) return;
@@ -177,7 +181,7 @@ export function FigurineScene() {
         gl={{ antialias: true, alpha: true }}
         className="!absolute inset-0"
       >
-        <PerspectiveCamera makeDefault position={[0, 0, 3]} fov={35} />
+        <PerspectiveCamera makeDefault position={[0, 0, 3]} fov={29} />
         <ambientLight intensity={0.6} />
         <directionalLight position={[3, 4, 3]} intensity={1.2} castShadow />
         <directionalLight
@@ -187,13 +191,14 @@ export function FigurineScene() {
         />
 
         <Suspense fallback={null}>
-          <Figurine />
+          <Figurine reducedMotion={reducedMotion} />
           <ContactShadows
-            position={[0, -1, 0]}
+            frames={1}
+            position={[0, -0.51, 0]}
             opacity={0.35}
-            scale={6}
+            scale={2}
             blur={2.5}
-            far={1.5}
+            far={0.25}
           />
           <Environment preset="city" />
         </Suspense>

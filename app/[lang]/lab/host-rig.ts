@@ -79,7 +79,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has short arms. Size the hands for the lens and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.79, turn * turn);
+    const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.82, turn * turn);
     const extension = right ? lerp(.968, .926, turn * turn) : .98;
     const reach = distance / ((upper + lower) * extension);
     // Ease through the minimum arm length so the elbow doesn't snap
@@ -95,8 +95,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // Project the preferred bend direction onto that circle to avoid flips.
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
-    if (right) bend.set(lerp(-.897, .108, turn), lerp(-.298, -1, turn), lerp(.31, .728, turn) + .39 * Math.sin(turn * Math.PI));
-    else bend.set(lerp(.91, 1.15, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
+    if (right) bend.set(lerp(-.897, .108, turn), lerp(-.298, -1, turn), lerp(.31, .942, turn) + .39 * Math.sin(turn * Math.PI));
+    else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     orientUpper(elbow);
@@ -197,8 +197,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
       spine.position.copy(seatSpine);
       spine.quaternion.copy(restSpine);
       spine.scale.setScalar(torsoScale);
-      neck.scale.setScalar(lerp(.735, .657, move) / torsoScale);
-      head.position.y = lerp(.078, .108, move);
+      neck.scale.setScalar(lerp(.735, .694, move) / torsoScale);
+      head.position.y = lerp(.078, .125, move);
       model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.36, move), lerp(-.076, -.57, move), "ZXY");
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);
@@ -212,10 +212,10 @@ export function bindHost(model: Object3D, initialPillar: number) {
       // pelvis on its seated path and both hand targets in world space.
       spine.getWorldQuaternion(roll);
       spine.parent!.getWorldQuaternion(parent).invert();
-      spine.quaternion.setFromEuler(tilt.set(.098 * move, .106 * move, -.124 * move, "ZXY"))
+      spine.quaternion.setFromEuler(tilt.set(.048 * move, -.008 * move, -.088 * move, "ZXY"))
         .multiply(roll).premultiply(parent);
-      spine.scale.setScalar(torsoScale + .21 * move);
-      neck.scale.setScalar(lerp(.735, .657, move) / spine.scale.y);
+      spine.scale.setScalar(torsoScale + .086 * move);
+      neck.scale.setScalar(lerp(.735, .694, move) / spine.scale.y);
       head.getWorldPosition(correction);
       spine.position.add(anchor.sub(correction).applyQuaternion(parent));
       supportShoulder.parent!.getWorldQuaternion(parent).invert();
@@ -259,11 +259,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
-      face.localToWorld(cheek.set(.056, .585, .117));
+      face.localToWorld(cheek.set(.048, .597, .105));
       tip.set(-.057 - move * .155, .332 + .051 * glance, .169).lerp(cheek, support);
       left(
-        tip, lerp(-.067, -.496, support), lerp(-1.28, -.823, support),
-        lerp(-.423, -.319, support), lerp(.56, 2.218, support), lerp(.52, .786, support), support,
+        tip, lerp(-.067, -.72, support), lerp(-1.28, -1.15, support),
+        lerp(-.423, -.12, support), lerp(.56, 1.69, support), lerp(.52, .826, support), support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);

@@ -74,7 +74,7 @@ void main() {
   }
   vec3 color = texture2D(image, vUv).rgb;
   // Keep the desk and eyes sharp while softening the more distant shelves.
-  float blur = smoothstep(1.48, 1.97, z) + 7.5 * (1. - smoothstep(.32, .635, z));
+  float blur = 1.65 * smoothstep(1.31, 1.81, z) + 7.5 * (1. - smoothstep(.32, .635, z));
   if (blur > .01) {
     vec2 radius = stepSize * blur * .77;
     vec2 ray = vec2(1., 0.);
@@ -96,9 +96,9 @@ void main() {
     vec2 dy = vec2(0., stepSize.y * 1.65);
     vec3 low = .25 * (texture2D(image, vUv + dx).rgb + texture2D(image, vUv - dx).rgb
           + texture2D(image, vUv + dy).rgb + texture2D(image, vUv - dy).rgb);
-    color += clamp(.438 * (color - low), -.15 * color, .148 * color);
+    color += clamp(.235 * (color - low), -.15 * color, .148 * color);
   }
-  color *= exp(-vec3(4.7, 5.28, 5.87) * sum / max(weights, .01));
+  color *= exp(-vec3(4.51, 5.04, 5.73) * sum / max(weights, .01));
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.115);
   float peak = max(max(color.r, color.g), color.b);

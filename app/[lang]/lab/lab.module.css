@@ -490,3 +490,16 @@
 @media (prefers-reduced-motion: reduce) {
   .lab *, .lab *::after { animation: none !important; transition: none !important; }
 }
+
+.lab[data-room] .visual { background: var(--room-wide) center / cover no-repeat; }
+.lab[data-room=archive] { --room-wide: url("/lab/archive-wide.webp"); --room-phone: url("/lab/archive.webp"); }
+.lab[data-room=resume] { --room-wide: url("/lab/resume-wide.webp"); --room-phone: url("/lab/resume.webp"); }
+.lab[data-room=notes] { --room-wide: url("/lab/notes-wide.webp"); --room-phone: url("/lab/notes.webp"); }
+.lab[data-room=contact] { --room-wide: url("/lab/contact-wide.webp"); --room-phone: url("/lab/contact.webp"); }
+@media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
+  .lab[data-room] .visual { aspect-ratio: 1340/960; mask: none; background-image: var(--room-phone); }
+}
+@media print {
+  .lab[data-room=resume] .stage { height: auto; max-width: none; overflow: visible; background: white; }
+  .lab[data-room=resume] :is(.bar,.visual) { display: none; }
+}

@@ -6,6 +6,9 @@ import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, Volume
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
 import { Workbook, type ProjectLink } from "./workbook";
+import type { Cv } from "@/lib/cv";
+import { Archive, Resume } from "./history";
+import { FieldPanels } from "./field-panels";
 import { rooms, type Room } from "./rooms";
 import styles from "./lab.module.css";
 
@@ -15,6 +18,7 @@ type Props = {
   font: string;
   locale: "en" | "he";
   pdf: string;
+  cvData: Cv;
   contact: string;
   title: string;
   bio: string;
@@ -22,10 +26,11 @@ type Props = {
   projects: ProjectLink[];
 };
 
-export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects }: Props) {
+export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects }: Props) {
   const he = locale === "he";
   const [room, setRoom] = useState<Room>();
   const [selection, setSelection] = useState(0);
+  const [copied, setCopied] = useState("");
   const [book, setBook] = useState(false);
   const [transition, setTransition] = useState(false);
   const [ejecting, setEjecting] = useState(false);
@@ -70,6 +75,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
       const panel = location.hash === "#workbook";
       const nextRoom = rooms.find(key => location.hash === "#" + key);
       setRoom(nextRoom);
+      setCopied("");
       setSelection(0);
       const animate = !nextRoom && !stage.current?.dataset.room && !!event && !motion.matches && stage.current?.dataset.ready === "true";
       const exit = animate && !panel && stage.current?.dataset.book === "true";
@@ -139,7 +145,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
       if (menu) {
         setMenu(false);
         menuToggle.current?.focus();
@@ -162,6 +168,34 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
     if (book || egg) return;
     cue("alarm");
     setEgg(true);
+  }
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(""), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function onAction(index: number) {
+    if (room === "contact" && index === 1) return surprise();
+    cue("click");
+    if (room === "contact") {
+      if (index === 2) return setSelection(value => 1 - value);
+      try {
+        await navigator.clipboard.writeText(contact);
+        setCopied(he ? "הכתובת הועתקה" : "Email copied");
+      } catch {
+        setCopied(he ? "אפשר להעתיק את הכתובת ידנית" : "Select the email to copy it");
+      }
+    } else if (room === "resume") {
+      setSelection(value => value + 1);
+      if (index === 0) {
+        const link = document.createElement("a");
+        link.href = pdf;
+        link.download = "";
+        link.click();
+      } else window.print();
+    } else setSelection(index);
   }
 
   const controls = (
@@ -224,7 +258,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
         </section>}
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
-            <Scene room={room} email={contact} selection={selection} onAction={setSelection} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
+            <Scene room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
           )}
           {!room && mode === "mobile" && (book ? (
@@ -245,6 +279,11 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
             </>
           ))}
         </div>
+        {room === "archive" && <Archive {...{he, selection, onAction}} />}
+        {room === "resume" && <Resume cv={cvData} {...{he, selection, onAction}} />}
+        {(room === "notes" || room === "contact") && (
+          <FieldPanels key={room} {...{room, selection, onAction, he, copied, egg}} email={contact} />
+        )}
         {((book && !transitioning) || ejecting) && (
           <Workbook he={he} projects={projects} ejecting={ejecting} eject={() => changeView(false)} />
         )}
@@ -260,7 +299,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
               pillars[pillar].description}</p>
           </div>
         )}
-        {egg && <div role="status" className={styles.incident}>
+        {egg && !room && <div role="status" className={styles.incident}>
           {he ? "אופס. שחזרתי את הגרסה הקודמת." : "Oops. Rolled back to the last good build."}
         </div>}
       </div>

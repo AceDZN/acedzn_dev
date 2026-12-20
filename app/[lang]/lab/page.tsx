@@ -28,6 +28,7 @@ export default async function LabPage({ params }: PageProps<"/[lang]/lab">) {
       font={geist.className}
       locale={locale}
       pdf={cv.pdf}
+      cvData={cv}
       contact={t("contact.email")}
       title={`${t("hero.headlineLead")} ${t("hero.headlineAccent")}.`}
       bio={t("hero.bio")}

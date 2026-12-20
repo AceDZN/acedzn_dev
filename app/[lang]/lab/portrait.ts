@@ -1,4 +1,4 @@
-import { RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from "three";
+import { MathUtils, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from "three";
 import { detailHand } from "./hand";
 import { randomStream, surface } from "./workshop-model";
 
@@ -22,10 +22,35 @@ function forearmDetail() {
   return map;
 }
 
+// Lengthen the sleeves on the local geometry created by detailHand.
+// Slide the cuffs along each humerus in bind space. Fade out before the
+// elbow and across the shoulder so both joints retain their full motion.
+function fitSleeves(body: SkinnedMesh) {
+  const { position, skinIndex, skinWeight } = body.geometry.attributes;
+  const point = new Vector3();
+  for (const side of ["Right", "Left"]) {
+    const index = body.skeleton.bones.findIndex(b => b.name === "mixamorig" + side + "Arm");
+    const toArm = body.skeleton.boneInverses[index];
+    const fromArm = toArm.clone().invert();
+    for (let i = 0; i < position.count; i++) {
+      if (skinIndex.getX(i) !== index) continue;
+      point.fromBufferAttribute(position, i).applyMatrix4(toArm);
+      const weight = MathUtils.smoothstep(point.y, .008, .052)
+        * (1 - MathUtils.smoothstep(point.y, .056, .102)) * skinWeight.getX(i);
+      point.y += (side === "Right" ? .017 : .008) * weight;
+      point.x *= 1 + .12 * weight;
+      point.z *= 1 + .12 * weight;
+      point.applyMatrix4(fromArm);
+      position.setXYZ(i, point.x, point.y, point.z);
+    }
+  }
+}
+
 // Costume adjustments for the seated pose and the close lens.
 export function portrait(model: Object3D) {
   const material = (name: string) => (model.getObjectByName(name) as Mesh).material as MeshStandardMaterial;
   const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh, model);
+  fitSleeves(model.getObjectByName("Body") as SkinnedMesh);
   const cotton = material("Body");
   cotton.color.setRGB(.78, .81, .835);
   cotton.roughness = .82;

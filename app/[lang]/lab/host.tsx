@@ -28,6 +28,7 @@ function screenPrint(canvas: HTMLCanvasElement) {
 }
 
 type HostProps = {
+  switches: import("./switch-motion").SwitchMotion;
   asset: GLTF;
   travel: Travel;
   progress: RefObject<number>;
@@ -82,7 +83,7 @@ function expression(model: Object3D) {
   };
 }
 
-export function Host({ asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
+export function Host({ switches, asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
   const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   useFrame(() => actor.current?.move.before(watch.current), -1);
@@ -123,7 +124,7 @@ export function Host({ asset, travel, progress, swapPower, pillar, egg, reduced,
               },
             };
           }
-          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase);
+          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches);
           actor.current.move.after(room, !!portraitMode, watch.current);
           actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel.phase);
         }}

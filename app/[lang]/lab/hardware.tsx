@@ -14,7 +14,7 @@ type Props = {
   shown: boolean;
   progress: RefObject<number>;
   swapPower: RefObject<number>;
-  pillar: number;
+  switches: import("./switch-motion").SwitchMotion;
   reduced?: boolean;
   egg: boolean;
   activeProject: string;
@@ -229,7 +229,7 @@ function hardware() {
   let lift = 0;
   let hinge = 0;
   let first = true;
-  function animate(dt: number, p: number, active: number, egg: boolean, hover: Hit, slug: string, reduced: boolean) {
+  function animate(dt: number, p: number, switches: Props["switches"], egg: boolean, hover: Hit, slug: string, reduced: boolean) {
     const requested = carts.findIndex(c => c.slug === slug);
     if (requested >= 0 && (requested !== loaded || changing >= 0) && (first || reduced || p < deployAt)) {
       seat(requested);
@@ -252,14 +252,14 @@ function hardware() {
     panic.position.set(400 + clear * 500, 0, 385);
     panic.visible = clear < 1;
     board.levers.forEach((stem, i) => {
-      const angle = active === i ? .41 : hover === i ? -.18 : -.41;
-      stem.rotation.x = first ? angle : damp(stem.rotation.x, angle, 20, dt);
+      stem.rotation.x = switches.angle(i);
       // Keep the caps level as the selected stem tilts toward the grip.
       const raised = smoothstep(stem.rotation.x, -.41, .41);
       const depth = 24 * (1 - raised);
       stem.position.y = 60 - depth * Math.cos(stem.rotation.x) - 19 * raised;
       stem.position.z = -39 - depth * Math.sin(stem.rotation.x);
     });
+    const active = switches.selected;
     status.position.set((active - 1.5) * 64, 28, 69);
     status.visible = active >= 0;
     status.scale.setScalar(51);
@@ -406,7 +406,7 @@ function hardware() {
 }
 
 export function Hardware({
-  shown, progress, swapPower: swapPowerRef, pillar, egg, reduced = false, activeProject,
+  shown, progress, swapPower: swapPowerRef, switches, egg, reduced = false, activeProject,
   onProject, onEmployer, onLoad, onEject, onPillar, onEgg,
 }: Props) {
   const model = useMemo(() => hardware(), []);
@@ -433,7 +433,7 @@ export function Hardware({
       canvas.style.removeProperty("cursor");
     }
     swapPowerRef.current = model.animate(
-      reduced ? 1 : dt, progress.current, pillar, egg, reduced ? null : hover.current, activeProject, reduced,
+      reduced ? 1 : dt, progress.current, switches, egg, reduced ? null : hover.current, activeProject, reduced,
     );
   });
 

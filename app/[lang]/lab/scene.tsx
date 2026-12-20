@@ -8,6 +8,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { originalRig } from "@/components/alex-character";
 import { frameReceiver } from "./receiver-camera";
 import { DeskLinks, type DeskActions } from "./desk-links";
+import { SwitchMotion } from "./switch-motion";
 import { Travel } from "./travel";
 import { FootShadow, Seat } from "./seat";
 import { Host } from "./host";
@@ -30,6 +31,7 @@ type SceneProps = RoomState & DeskActions & {
   slip?: string;
   reduced: boolean;
   pillar: number;
+  onLatch: (index: number) => void;
   egg: boolean;
   transitioning: boolean;
   onArrive: () => void;
@@ -156,6 +158,7 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
 }
 
 type SetProps = SceneProps & {
+  switches: SwitchMotion;
   portraitMode: boolean;
   travel: Travel;
   progress: RefObject<number>;
@@ -287,6 +290,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const { book, reduced, onReady, onFail } = props;
   const { room, selection } = props;
   const portraitMode = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("portrait");
+  const [switches] = useState(() => new SwitchMotion());
   const [travel] = useState(() => new Travel(room));
   const progress = useRef(Number(room || book ? 1 : 0));
   // Remember the last swivel angle while the bench rolls out of view.
@@ -295,6 +299,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const zoom = useRef(0);
   const dusk = useRef(Number(props.evening));
   useFrame((_, dt) => {
+    if (switches.advance(props.pillar, dt, reduced || book || !!room)) props.onLatch(switches.selected);
     const target = Number(props.evening);
     dusk.current = reduced ? target : MathUtils.damp(dusk.current, target, 5.5, dt);
   }, -2);
@@ -395,8 +400,8 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       {!room && !book && !props.transitioning &&
         <DeskLinks travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
       <Studio dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
-      <Host travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
-      <Stations progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
+      <Host switches={switches} travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
+      <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
       <Finish />
     </>

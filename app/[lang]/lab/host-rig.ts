@@ -319,7 +319,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
   return {
     model,
     attention: attention.pose,
-    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1, phase = 1) {
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1, phase = 1, switches?: import("./switch-motion").SwitchMotion) {
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
@@ -331,8 +331,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
       }
       waving = room === "contact";
       const idle = reduced ? 0 : Math.sin(elapsed * 1.68);
-      selection = reduced ? pillar : damp(selection, pillar, 10, dt);
-      lift = reduced ? 0 : damp(lift, Math.min(1, Math.abs(pillar - selection) * 3), 25, dt);
+      selection = switches?.position ?? pillar;
+      lift = switches?.lift ?? 0;
       surprise = reduced ? 0 : damp(surprise, Number(egg), 14, dt);
       attention.update(dt, room, room ? choice : pillar, pointer, reduced, t, swapPower, surprise);
       const { yaw, pitch, roll: lean } = attention.pose;
@@ -510,8 +510,9 @@ export function bindHost(model: Object3D, initialPillar: number) {
       // preserving the fingertip offset in the local frame of the pinch.
       const pivot = .18 * selection;
       const sin = Math.sin(pivot), cos = Math.cos(pivot);
-      const gripX = -.18642 + .06376 * selection - .00953 * cos + .01231 * sin;
-      const gripZ = .37866 - .0055 * selection + .00953 * sin + .01231 * cos;
+      const shift = switches?.depth ?? 0;
+      const gripX = .086 * shift - .18642 + .06376 * selection - .00953 * cos + .01231 * sin;
+      const gripZ = shift + .37866 - .0055 * selection + .00953 * sin + .01231 * cos;
       // The power toggle pivots on the player, which is yawed by .04.
       // Follow the cap in world space with the pad against its left side.
       const angle = toggle - .5;

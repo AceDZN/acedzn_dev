@@ -117,6 +117,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [sound, setSound] = useState(false);
+  const [requested, setRequested] = useState<number | null>(null);
   const [pillar, setPillar] = useState<number | null>(null);
   const [egg, setEgg] = useState(false);
   const [repaired, setRepaired] = useState(false);
@@ -304,15 +305,19 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       } else if (egg) {
         setEgg(false);
       } else if (room || book) location.hash = "about";
-      else setPillar(null);
+      else { setRequested(null); setPillar(null); }
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [menu, book, room, egg, playing]);
 
   function selectPillar(index: number) {
-    cue("click");
-    setPillar(index === pillar ? null : index);
+    const next = index === requested ? null : index;
+    setRequested(next);
+    if (!live || reduced || !ready || (next ?? 0) === (pillar ?? 0)) {
+      setPillar(next);
+      cue("click");
+    }
   }
 
   function surprise() {
@@ -450,7 +455,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
             <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
-              pillar={pillar ?? 0} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
+              pillar={requested ?? 0} onLatch={index => {
+                if (index === (requested ?? 0) && requested !== pillar) {
+                  setPillar(requested);
+                  cue("click");
+                }
+              }} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
               onLoad={() => changeView(true)} onEgg={surprise} />
           )}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}

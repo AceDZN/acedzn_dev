@@ -105,26 +105,27 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
     const w = travel.wide;
     const { lerp } = MathUtils;
     const lift = Math.sin(Math.PI * p);
+    const wave = travel.weights.contact;
     practical.current!.position.set(
       lerp(.505 - .874 * p, -.74, w),
       lerp(.727 + .34 * lift, .862 - .051 * travel.weights.contact, w) + .29 * Math.sin(w * Math.PI),
       lerp(-.045 + .034 * p, -.035, w),
     );
     practical.current!.intensity = lerp(.094 + .056 * p, .386, w);
-    key.current!.position.set(lerp(.172 + .113 * p, -.294, w), lerp(.687, .67, w), lerp(.517 - .167 * p, .66, w));
-    key.current!.intensity = lerp(.13, .215, w);
+    key.current!.position.set(lerp(.172 + .113 * p, -.294, w), lerp(.687, .67, w), lerp(.517 - .167 * p, .66, w) - .093 * wave);
+    key.current!.intensity = lerp(.113, .198, w) + .048 * wave;
     key.current!.color.lerpColors(daylight.key[0], daylight.key[1], w);
     fill.current!.color.lerpColors(daylight.fill[0], daylight.fill[1], w);
     sky.current!.color.lerpColors(daylight.sky[0], daylight.sky[1], w);
     if (egg) sun.current!.color.set("#ff4d29");
     else sun.current!.color.lerpColors(daylight.sun[0], daylight.sun[1], w);
-    rim.current!.intensity = lerp(2.64, 3.03, w);
-    bounce.current!.intensity = lerp(.108, .009, w);
+    rim.current!.intensity = lerp(1.84, 2.38, w);
+    bounce.current!.intensity = lerp(.148 - .04 * p, .009, w);
     const night = dusk.current;
     // Cool the incoming window light and let warm practicals take over.
-    scene.environmentIntensity = lerp(.235, .092, night);
-    sky.current!.intensity = lerp(.29, .14, night);
-    fill.current!.intensity = lerp(.502, .24, night);
+    scene.environmentIntensity = lerp(.254, .092, night);
+    sky.current!.intensity = lerp(.356, .14, night);
+    fill.current!.intensity = lerp(.436, .24, night);
     rim.current!.intensity *= 1 - .38 * night;
     bounce.current!.intensity *= 1 - .54 * night;
     sun.current!.intensity = lerp(2.76, .32, night);
@@ -142,8 +143,8 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
     <>
       <primitive object={map} attach="environment" />
       <color attach="background" args={["#f4ddca"]} />
-      <directionalLight position={[.65, .54, 1.6]} ref={fill} intensity={.502} />
-      <hemisphereLight ref={sky} args={["#d8e7ff", "#ffd2af", .29]} />
+      <directionalLight position={[.65, .54, 1.6]} ref={fill} intensity={.436} />
+      <hemisphereLight ref={sky} args={["#d8e7ff", "#f6c59e", .356]} />
       <directionalLight position={[-1.32, 2.28, .81]} intensity={2.76} ref={sun}
         castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.00035} shadow-normalBias={.0014}
         shadow-camera-near={.1} shadow-camera-far={5}
@@ -176,7 +177,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
   const gear = useRef<Group>(null);
   const active = station === room;
   const away = useRef(0);
-  const previous = useRef({ offset: 0, x: 0, z: 0, clearance: 0 });
+  const previous = useRef({ offset: 0, x: 0, z: 0, clearance: 0, entry: 0 });
   const serial = useRef(-1);
   const reveal = useRef(1);
   useFrame(() => {
@@ -191,6 +192,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       // and depth of the rail, instead of replaying from an end stop.
       const offset = active && serial.current < 0 ? 1 : away.current;
       previous.current.offset = offset;
+      previous.current.entry = offset === 1 ? 0 : reveal.current;
       previous.current.x = offset === 1 ? distance : gear.current!.position.x - previous.current.clearance;
       previous.current.z = offset === 1 ? 0 : gear.current!.position.z;
       serial.current = travel.serial;
@@ -198,11 +200,11 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     // Move the incoming trolley along the back rail while the departing
     // one rolls towards the front. Leave room for the arm to clear the deck.
     const land = station === "notes" ? .505 : station === "resume" ? .535 : .56;
-    const retire = room === "resume" ? .184 : .124;
+    const retire = room === "resume" ? .184 : room === "notes" ? .19 : !room ? .198 : .144;
     // The board drops from above, so it can enter before the deck clears.
     // Ease out of the rail early and spend more time braking in frame.
     const approach = MathUtils.smoothstep(phase, station === "notes" ? 0 : .043, land);
-    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, retire, .564);
+    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, retire, .608);
     const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, land - .02, land + .124)) : 0;
     const offset = away.current = MathUtils.lerp(previous.current.offset, active ? 0 : 1, slide);
     const group = gear.current!;
@@ -219,7 +221,10 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       const offer = MathUtils.smoothstep(phase, .13, .44) * (1 - MathUtils.smoothstep(phase, .47, .815));
       group.position.x -= .43 * previous.current.offset * offer;
     }
-    reveal.current = active ? phase : 1;
+    // Start pinning as the board descends. If the trolley reverses,
+    // continue the action in progress without snapping all cards on.
+    const entry = station === "notes" ? phase + .11 * Math.sin(Math.PI * phase) : phase;
+    reveal.current = MathUtils.lerp(previous.current.entry, 1, entry);
   }, -1);
   return <>
     {!station && <Workshop travel={travel} toggle={props.onLamp} shown={shown} progress={props.progress} away={away} />}
@@ -445,7 +450,7 @@ export default function Scene(props: SceneProps) {
   if (!asset) return null;
   return (
     <Fallback onFail={props.onFail}>
-      <Canvas frameloop={props.reduced || props.playing ? "demand" : "always"} scene={{ environmentIntensity: .235 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
+      <Canvas frameloop={props.reduced || props.playing ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
         gl={{ antialias: false, alpha: false }}>
         <Workbench {...props} asset={asset} />
       </Canvas>

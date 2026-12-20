@@ -21,8 +21,12 @@ export class Travel {
   // Leave space for the far foot to swing around the end of the desk.
   // The equipment riding on that leaf must follow the same displacement.
   get clearance() {
-    const { notes } = this.weights;
-    return .338 * smoothstep(notes, 0, .166) * (1 - smoothstep(notes, .75, 1));
+    const { notes, archive, resume } = this.weights;
+    // In the two library poses the sneaker sweeps in front of the desk.
+    // Only the other approaches pass through the edge of the tabletop.
+    const need = 1 - smoothstep(notes + archive + resume, .92, 1);
+    const opening = 1 - Math.max(0, 1 - notes / .25) ** 2;
+    return .319 * need * opening * (1 - smoothstep(notes, .57, .952));
   }
 
   serial = 0;
@@ -56,7 +60,9 @@ export class Travel {
     } else if (this.phase < 1) {
       this.phase = reduced ? 1 : Math.min(1, this.phase + Math.min(.06, dt) / 1.35);
     } else return false;
-    const t = smoothstep(this.phase, .08, .82);
+    // Lead the hip lift (.055) slightly when the shoe has to cross the leaf.
+    const stepping = room === "notes" || this.start.notes > 0;
+    const t = smoothstep(this.phase, stepping ? .045 : .08, .82);
     for (const key of rooms) this.weights[key] = lerp(this.start[key], Number(room === key), t);
     return changed;
   }

@@ -406,8 +406,8 @@ export function rack(paints: ReturnType<typeof hardwareMaterials>) {
 }
 
 export const cartridges = [
-  { slug: "fuzzbox", name: "FuzzBox", tag: "AUDIO PLAYER", color: "#52484d" },
-  { slug: "tapecut", name: "Tapecut", tag: "AUDIO STUDIO", color: "#b56828" },
+  { slug: "fuzzbox", name: "FuzzBox", tag: "ANDROID PLAYER", color: "#52484d" },
+  { slug: "tapecut", name: "Tapecut", tag: "WEB SAMPLER", color: "#b56828" },
   { slug: "workbook", name: "Workbook", tag: "LEARNING NETWORK", color: "#31733e" },
   { slug: "goeddy", name: "GoEddy", tag: "AI TUTOR", color: "#754886" },
 ] as const;

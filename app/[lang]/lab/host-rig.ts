@@ -428,14 +428,18 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // Settle into a shallower cross to read the résumé. The heel
           // follows the knee, then the toe rocks once before resting.
           const toe = .024 * Math.sin(Math.PI * smoothstep(phase, .53, .95));
-          if (reading) near([-.178,.432,.552],[-.005,.245,.564],1.54,[.13,.28 + toe,.532],.16,1,.15,0);
-          else near([-.136,.47,.54],[.022,.27,.559],1.54,[.161,.286,.541],.32,1,.15,0);
-          far([-.053,.311,.659],[-.075,.068,.514],1.29,[.04,.047,.51],.036,1,-.049);
-          // Point to the VCR or introduce the printed timeline with
-          // a shorter gesture. Relax the fingers as the hand settles.
-          const show = Math.sin(Math.PI * smoothstep(phase, .26, .975)) * (reading ? .79 : 1);
-          tip.set((reading ? -.366 : -.338) + .201 * show, .321 + .225 * show, .477 - .067 * show);
-          right(tip, .56 - .762 * show, .733 + .702 * show, .283 + .701 * show, 1.226 - 1.156 * show, .432 + .356 * show, 1, room);
+          if (reading) near([-.168,.453,.552],[-.005,.266,.564],1.54,[.13,.302 + toe,.532],.16,1,.15,0);
+          else near([-.132,.48,.54],[.022,.286,.559],1.54,[.161,.304,.541],.32,1,.15,0);
+          far([-.053,.325,.659],[-.075,.068,.514],1.29,[.04,.047,.51],.036,1,-.049);
+          // Rest the ring and little fingers on the leather return, with
+          // the index behind it. Uncurl to point at the VCR or timeline.
+          const show = Math.sin(Math.PI * smoothstep(phase, .26, .975));
+          const reach = reading ? .79 : 1;
+          tip.set(lerp(-.345, (reading ? -.366 : -.338) + .201 * reach, show),
+            lerp(.326, .321 + .225 * reach, show), lerp(.519, .477 - .067 * reach, show));
+          right(tip, lerp(1.32, .56 - .762 * reach, show), lerp(1.29, .733 + .702 * reach, show),
+            lerp(.526, .283 + .701 * reach, show), lerp(1.05, 1.226 - 1.156 * reach, show),
+            lerp(.323, .432 + .356 * reach, show), 1, room);
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.25 : -.268,.597,.14), 1.311, -.2, -.802, .833, .322, 1, room, 0, true);

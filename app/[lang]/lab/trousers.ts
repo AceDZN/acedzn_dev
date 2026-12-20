@@ -51,6 +51,22 @@ export function seatedTrousers(body: SkinnedMesh) {
     const slope = n.z * dx * folds * 2.9;
     n.x -= slope;
     n.y -= .125 * slope;
+    // Under tension the outside of the knee stays smooth. Let the
+    // extra fabric fan out from the bend towards the ankle and pocket.
+    const side = MathUtils.smoothstep(p.z, .54, .616) * Math.max(0, n.z);
+    if (side > 0) {
+      const bunch = (center: number, tilt: number, width: number, depth: number) => {
+        const d = (p.x - center + tilt * (p.y - .373)) / width;
+        const h = (p.y - .367) / .083;
+        const relief = side * depth * Math.exp(-d * d - h * h);
+        p.z -= relief;
+        n.x -= 2 * relief * d / width;
+        n.y -= 2 * relief * (d * tilt / width + h / .083);
+      };
+      bunch(-.096, .37, .012, .008);
+      bunch(-.055, .55, .017, .006);
+      bunch(-.159, -.33, .016, .009);
+    }
     p.applyMatrix4(skin.invert());
     const bx = position.getX(i), by = position.getY(i), bz = position.getZ(i);
     n.transformDirection(skin);

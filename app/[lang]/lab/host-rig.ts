@@ -1,0 +1,124 @@
+import { Euler, MathUtils, Quaternion, Vector3, type Object3D, type Vector2 } from "three";
+
+const { damp, smoothstep, lerp } = MathUtils;
+const torsoScale = 1.31;
+const handScale = 1.07;
+const palmDown = new Quaternion(-.5, .5, .5, -.5);
+const up = new Vector3(0, 1, 0);
+
+function bindArm(model: Object3D, side: "Right" | "Left") {
+  const bone = (name: string) => model.getObjectByName("mixamorig" + side + name)!;
+  const arm = bone("Arm");
+  const forearm = bone("ForeArm");
+  const hand = bone("Hand");
+  const fingers = ["Index", "Middle", "Ring", "Pinky"].map(name =>
+    [1, 2, 3, 4].map(index => bone("Hand" + name + index))
+  );
+  const right = side === "Right";
+  const upper = forearm.position.length();
+  const lower = hand.position.length();
+  const shoulder = new Vector3(), wrist = new Vector3(), elbow = new Vector3();
+  const aim = new Vector3(), bend = new Vector3();
+  const rotation = new Euler(), palm = new Quaternion(), parent = new Quaternion();
+
+  // Transport the seated pose's twist along the new bone direction. Both
+  // segments point along local Y, but the two arms have different rolls.
+  function align(segment: Object3D) {
+    const rest = segment.getWorldQuaternion(new Quaternion());
+    const direction = up.clone().applyQuaternion(rest);
+    return (to: Vector3) => {
+      segment.parent!.getWorldQuaternion(parent).invert();
+      segment.quaternion.setFromUnitVectors(direction, to.normalize())
+        .multiply(rest).premultiply(parent);
+    };
+  }
+  const orientUpper = align(arm);
+  const orientLower = align(forearm);
+
+  return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number) => {
+    palm.setFromEuler(rotation.set(pitch, yaw, roll, "YXZ")).multiply(palmDown);
+    for (let i = 0; i < fingers.length; i++) {
+      const [base, middle, tip] = fingers[i];
+      const amount = i === 0 ? .06 + .33 * point : curl + i * .045;
+      base.rotation.set(.12 + (i - 1) * .03, 0, -amount);
+      middle.rotation.set(0, 0, -amount * 1.35);
+      tip.rotation.set(0, 0, -amount * .62);
+    }
+    // Solve for the wrist given a precise contact on the pad of the index.
+    const index = fingers[0];
+    wrist.copy(index[3].position).multiplyScalar(.75);
+    for (let i = 2; i >= 0; i--) wrist.applyQuaternion(index[i].quaternion).add(index[i].position);
+    wrist.multiplyScalar(-handScale).applyQuaternion(palm).add(target);
+    arm.getWorldPosition(shoulder);
+    const distance = aim.subVectors(wrist, shoulder).length();
+    aim.normalize();
+    // The toy has very short arms. Keep its hands the same size and extend
+    // the sleeves only as needed, leaving a slight bend near full reach.
+    const scale = Math.max(1.38, distance / ((upper + lower) * .98));
+    arm.scale.setScalar(scale / torsoScale);
+    hand.scale.setScalar(handScale / scale);
+    const a = upper * scale, b = lower * scale;
+    const along = (distance * distance + a * a - b * b) / (2 * distance);
+    bend.set(right ? -1 + .36 * turn : 1 - .8 * turn, -1.33 - turn, lerp(-.08, right ? 1.32 : .08, turn));
+    bend.addScaledVector(aim, -aim.dot(bend)).normalize();
+    elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
+    orientUpper(elbow);
+    arm.rotateY(right ? -.38 - .48 * turn : .4);
+    orientLower(aim.multiplyScalar(distance).add(shoulder).sub(forearm.getWorldPosition(elbow)));
+    forearm.rotateY(right ? -.26 * turn : -.82 * turn);
+    hand.quaternion.copy(forearm.getWorldQuaternion(parent)).invert().multiply(palm);
+  };
+}
+
+export function bindHost(model: Object3D, initialPillar: number) {
+  const spine = model.getObjectByName("mixamorigSpine")!;
+  const neck = model.getObjectByName("mixamorigNeck")!;
+  const head = model.getObjectByName("mixamorigHead")!;
+  const face = model.getObjectByName("HeadMount")!;
+  const mount = face.quaternion.clone().invert();
+  const cheek = new Vector3();
+  const right = bindArm(model, "Right"), left = bindArm(model, "Left");
+  const parent = new Quaternion(), tilt = new Euler(), tip = new Vector3();
+  spine.scale.setScalar(torsoScale);
+  neck.scale.setScalar(.82 / torsoScale);
+  model.traverse(part => {
+    if (part.type === "Mesh" || part.type === "SkinnedMesh") part.castShadow = true;
+  });
+  let selection = initialPillar, lookX = 0, lookY = 0, elapsed = 0;
+  return {
+    model,
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number) {
+      const move = smoothstep(t, .04, .65);
+      const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
+      const reach = smoothstep(t, .58, .86);
+      const toggle = smoothstep(t, .86, .95);
+      elapsed += dt;
+      const idle = reduced ? 0 : Math.sin(elapsed * 1.68);
+      selection = reduced ? pillar : damp(selection, pillar, 10, dt);
+      const lift = Math.min(1, Math.abs(pillar - selection) * 3);
+      lookX = reduced ? 0 : damp(lookX, pointer.x * .15, 7, dt);
+      lookY = reduced ? 0 : damp(lookY, pointer.y * .10, 7, dt);
+      model.position.set(lerp(.022, -.154, move), -.007 + idle * .001, .082 + .032 * move);
+      model.rotation.y = lerp(-.17, .92, move);
+      head.quaternion.setFromEuler(tilt.set(
+        .066 - lookY + glance * .23 + lift * .12 + idle * .01,
+        lerp(-.07, .29, move) + lookX + .24 * glance,
+        lerp(-.145, -.21, move) + (egg ? .22 : 0), "YXZ",
+      )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
+
+
+      const pull = smoothstep(t, 0, .32);
+      const prep = smoothstep(t, .28, .67);
+      tip.set(
+        lerp(lerp(-.186 + .064 * selection, -.112, pull), .044, reach),
+        lerp(lerp(.397 + .048 * lift, .372, pull) + .075 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
+        lerp(lerp(.374, .29, pull), .312, reach),
+      );
+      const turn = smoothstep(t, 0, .72);
+      right(tip, lerp(.20, -.23, turn), lerp(-.24 + .15 * selection, 1.42, turn), .04 + turn, 1 - pull, .4 + .21 * prep, turn);
+      face.localToWorld(cheek.set(.098, .69, .088));
+      tip.set(.06 - move * .213, .321, .18).lerp(cheek, prep);
+      left(tip, lerp(.03, -1.69, prep), lerp(-1.23, -.47, prep), lerp(-.44, -1.19, prep), .45 + .55 * prep, .29 + .36 * prep, prep);
+    },
+  };
+}

@@ -23,6 +23,8 @@ export type AlexProps = {
   pose: (typeof poses)[number];
   paused?: boolean;
   blink?: number;
+  /** Optional procedural motion applied after the animation mixer. */
+  onPose?: (model: Object3D, dt: number) => void;
 };
 
 function bindCharacter(scene: Object3D, previousRig: boolean) {
@@ -118,7 +120,7 @@ function bindMotion(
   };
 }
 
-export function AlexCharacter({ previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink }: AlexProps) {
+export function AlexCharacter({ previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink, onPose }: AlexProps) {
   const { scene, animations } = useGLTF(previousRig
     ? "/Alex-figurine/alex-dynamic.glb"
     : "/Alex-figurine/alex-original-rig.glb");
@@ -155,6 +157,7 @@ export function AlexCharacter({ previousRig = false, outfit = defaultOutfit, exp
     const t = Math.min(elapsed, cycle);
     const closed = MathUtils.smoothstep(t, 0, 0.08) * (1 - MathUtils.smoothstep(t, 0.105, 0.22));
     rig.animate(expression, strength, closed, dt);
+    onPose?.(rig.model, dt);
   });
 
   return <primitive object={rig.model} />;

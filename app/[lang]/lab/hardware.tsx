@@ -178,9 +178,9 @@ function hardware() {
     const pivotZ = machine.position.z - (53 + 71 * rise) * machine.scale.z;
     const size = machine.scale.x * extend;
     shelf.visible = extend > 0;
-    shelf.position.set(machine.position.x - 26 * size,
+    shelf.position.set(machine.position.x - 28 * size,
       pivotY + 185 * cos * size, pivotZ + 185 * sin * size);
-    shelf.rotation.x = angle - .10;
+    shelf.rotation.x = angle - .163;
     shelf.scale.set(.933 * size, .87 * size, size);
 
     lift = damp(lift, hover === "load" ? 10 : 0, 16, dt);
@@ -230,7 +230,7 @@ function hardware() {
         shell.visible = extend > 0;
         const y = slot - 331;
         const click = Math.sin(Math.PI * smoothstep(p, .604 + .024 * i, .676 + .024 * i));
-        const depth = 5 - y * .1 - click * 6;
+        const depth = 5 - y * .163 - click * 6;
         shell.position.set(shelf.position.x,
           shelf.position.y + (y * cos - depth * sin) * size,
           shelf.position.z + (y * sin + depth * cos) * size);
@@ -254,13 +254,15 @@ function hardware() {
     finishes.print.map?.dispose();
     finishes.shade.map?.dispose();
   }
-  return { root, animate, hit, dispose };
+  return { root, animate, hit, dispose, applyMarks: finishes.applyMarks };
 }
 
 export function Hardware({ progress, pillar, egg, reduced, onLoad, onPillar, onEgg }: Props) {
   const model = useMemo(() => hardware(), []);
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<Hit>(null);
+  const invalidate = useThree(s => s.invalidate);
+  useEffect(() => model.applyMarks(invalidate), [model, invalidate]);
   useEffect(() => () => {
     canvas.style.removeProperty("cursor");
     model.dispose();

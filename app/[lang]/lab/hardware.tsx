@@ -62,12 +62,12 @@ function hardware() {
   panic.add(button.base, button.cap, button.cover);
   // A billboard cuts through the latch at an oblique camera angle.
   // Keep this glow parallel to the lens in the face of the cartridge bay.
-  const slotLight = new Mesh(new PlaneGeometry(155, 35), new MeshBasicMaterial({
+  const slotLight = new Mesh(new PlaneGeometry(177, 40), new MeshBasicMaterial({
     color: "#76ff29", map: glow, blending: AdditiveBlending, transparent: true,
     depthWrite: false, toneMapped: false,
   }));
   slotLight.position.set(4, 147, 41);
-  slotLight.material.color.multiplyScalar(2.8);
+  slotLight.material.color.multiplyScalar(3.8);
   slotLight.raycast = () => {};
   machine.add(console.base, console.handle, console.activity, slotLight, power, console.hood, console.intake);
   root.add(machine, controls, panic, shelf);
@@ -133,8 +133,8 @@ function hardware() {
     const travel = smoothstep(p, .18, .46);
     const settle = Math.sin(Math.PI * smoothstep(p, .46, .55));
     const unfold = smoothstep(p, .34, .56);
-    machine.position.set(lerp(-459, 157, travel) + 6 * settle, 0, 274 - 90 * unfold);
-    machine.rotation.y = lerp(.14, -.135, travel);
+    machine.position.set(lerp(-459, 159, travel) + 6 * settle, 0, 274 - 93 * unfold);
+    machine.rotation.y = lerp(.14, .04, travel);
     machine.scale.set(lerp(.57, 1, unfold), lerp(.4, 1, unfold), lerp(.6, 1, unfold));
 
     // Fold the hood down into the base as the console opens.
@@ -157,7 +157,7 @@ function hardware() {
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
     power.material.color.set(on > .5 ? "#7dff44" : "#ff9e45").multiplyScalar(4.2);
     slotLight.visible = console.activity.visible = on > .5;
-    power.scale.setScalar(39 * Math.abs(1 - 2 * closed) + 28 * Math.sin(Math.PI * on));
+    power.scale.setScalar((39 - 4 * on) * Math.abs(1 - 2 * closed) + 28 * Math.sin(Math.PI * on));
 
     // Swing the loaded magazine out of the rear of the case. The pivot
     // carries every cartridge so the labels never stretch as it opens.
@@ -166,11 +166,11 @@ function hardware() {
     const stop = Math.sin(Math.PI * smoothstep(p, .59, .67));
     const angle = -1.4 * (1 - rise) + .026 * stop;
     const cos = Math.cos(angle), sin = Math.sin(angle);
-    const pivotY = 54 * extend + 92 * rise;
-    const pivotZ = machine.position.z - (53 + 74 * rise) * machine.scale.z;
+    const pivotY = 54 * extend + 86 * rise;
+    const pivotZ = machine.position.z - (53 + 71 * rise) * machine.scale.z;
     const size = machine.scale.x * extend;
     shelf.visible = extend > 0;
-    shelf.position.set(machine.position.x - 38 * size,
+    shelf.position.set(machine.position.x - 26 * size,
       pivotY + 185 * cos * size, pivotZ + 185 * sin * size);
     shelf.rotation.x = angle - .10;
     shelf.scale.set(.933 * size, .87 * size, size);

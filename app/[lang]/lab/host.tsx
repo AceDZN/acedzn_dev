@@ -35,14 +35,14 @@ export function Host({ progress, pillar, egg, reduced }: HostProps) {
       />
       <group ref={watch}>
         <mesh receiveShadow>
-          <cylinderGeometry args={[.022, .026, .026, 32]} />
+          <cylinderGeometry args={[.027, .032, .024, 32]} />
           <meshStandardMaterial color="#29211c" roughness={.62} />
         </mesh>
-        <mesh position-x={-.023} rotation-z={Math.PI / 2}>
+        <mesh position-x={-.027} rotation-z={Math.PI / 2}>
           <cylinderGeometry args={[.018, .019, .009, 40]} />
           <meshStandardMaterial color="#e8bd83" roughness={.28} metalness={.84} />
         </mesh>
-        <mesh position-x={-.028} rotation-z={Math.PI / 2}>
+        <mesh position-x={-.032} rotation-z={Math.PI / 2}>
           <cylinderGeometry args={[.016, .0165, .002, 40]} />
           <meshStandardMaterial color="#0f1521" roughness={.14} metalness={.33} />
         </mesh>

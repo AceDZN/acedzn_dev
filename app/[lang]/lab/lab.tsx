@@ -27,7 +27,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   const [transition, setTransition] = useState(false);
   const [ejecting, setEjecting] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [desktop, setDesktop] = useState<boolean | null>(null);
+  const [mode, setMode] = useState<"mobile" | "poster" | "webgl" | null>(null);
   const [reduced, setReduced] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -42,7 +42,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   const onArrive = useCallback(() => setTransition(false), []);
   const onReady = useCallback(() => setReady(true), []);
   const onFail = useCallback(() => setFailed(true), []);
-  const live = desktop === true && !failed;
+  const live = mode === "webgl" && !failed;
   const transitioning = live && ready && transition && !reduced;
   const cv = `/${locale}/cv`;
 
@@ -55,9 +55,9 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
       // poster when the browser has disabled WebGL or offers software only.
       if (mouse.matches) {
         const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-        setDesktop(!!context);
+        setMode(context ? "webgl" : "poster");
         context?.getExtension("WEBGL_lose_context")?.loseContext();
-      } else setDesktop(false);
+      } else setMode("mobile");
       if (!mouse.matches) setReady(false);
       updateMotion();
       setMenu(false);
@@ -218,7 +218,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
             <Scene {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
           )}
-          {desktop === false && (book ? (
+          {mode === "mobile" && (book ? (
             <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית Workbook" : "Eject Workbook cartridge"}
               onClick={() => changeView(false)} />
           ) : (
@@ -240,7 +240,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
           <Workbook he={he} projects={projects} ejecting={ejecting} eject={() => changeView(false)} />
         )}
         {!book && (
-          <div className={styles.switches} data-live={desktop !== false && !failed}>
+          <div className={styles.switches} data-live={mode === null || live}>
             <h2>{he ? "מה אני עושה" : "What I do"}</h2>
             {pillars.map((item, i) => (
               <button key={item.title} aria-pressed={i === pillar} onClick={() => selectPillar(i)}>{item.title}</button>

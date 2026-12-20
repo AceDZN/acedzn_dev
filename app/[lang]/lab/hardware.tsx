@@ -6,7 +6,7 @@ import {
   AdditiveBlending, Group, MathUtils, Mesh, Sprite, SpriteMaterial,
 } from "three";
 
-import { alarm, cartridge, player, rack, switchBar } from "./hardware-model";
+import { alarm, cartridge, carriage, player, rack, switchBar } from "./hardware-model";
 import { hardwareMaterials } from "./hardware-finish";
 import { surface } from "./workshop-model";
 
@@ -64,9 +64,11 @@ function hardware() {
   slotLight.position.set(0, 154, 40);
   slotLight.scale.set(131, 21, 1);
   slotLight.material.color.set("#7bff36");
-  machine.add(console.base, console.handle, console.activity, slotLight, power);
+  machine.add(console.base, console.handle, console.activity, slotLight, power, console.hood, console.intake);
   root.add(machine, controls, panic, shelf);
   for (const cart of carts) root.add(cart.shell, cart.shadow);
+  const rails = carriage(finishes);
+  root.add(rails);
   root.traverse(part => {
     if (part instanceof Group) part.scale.setScalar(1);
     if (part instanceof Mesh && part.material === finishes.shade) part.raycast = () => {};
@@ -90,12 +92,8 @@ function hardware() {
 
   const { smoothstep, lerp, damp } = MathUtils;
   const badgeColor = ["#4c80ff", "#ff9b45", "#54ef84", "#db5aff"];
-  const arcs = [
-    { start: .01, end: .425, height: 397, hop: 38 },
-    { start: .06, end: .51, height: 327, hop: 56 },
-    { start: .173, end: .64, height: 302, hop: 58 },
-    { start: .108, end: .585, height: 257, hop: 44 },
-  ];
+  const slots = [397, 327, 0, 257];
+  const deployAt = .38;
   let lift = 0;
   let hinge = 0;
   let first = true;
@@ -116,52 +114,107 @@ function hardware() {
     button.cover.rotation.x = hinge;
     button.cap.position.y = damp(button.cap.position.y, egg && hinge < -1 ? -10 : 0, 18, dt);
 
-    const travel = smoothstep(p, .11, .66);
-    machine.position.set(lerp(-459, 157, travel), 0, lerp(274, 184, travel) + 170 * Math.sin(Math.PI * travel));
+    // The desktop is splitting under the player as it travels. Extend two
+    // rails across that gap before the carriage moves, then retract them.
+    const bridge = smoothstep(p, .03, .16) - smoothstep(p, .42, .6);
+    const span = 539 * p * bridge;
+    rails.visible = bridge > 0;
+    rails.position.set(93 - 156 * p - span * .5, 0, 273);
+    rails.scale.x = (span + 10) / 300;
+
+    const travel = smoothstep(p, .134, .46);
+    const settle = Math.sin(Math.PI * smoothstep(p, .46, .55));
+    const unfold = smoothstep(p, .34, .56);
+    machine.position.set(lerp(-459, 157, travel) + 6 * settle, 0, 274 - 90 * unfold);
     machine.rotation.y = lerp(.14, -.135, travel);
-    machine.scale.set(lerp(.57, 1, travel), lerp(.4, 1, travel), lerp(.6, 1, travel));
+    machine.scale.set(lerp(.57, 1, unfold), lerp(.4, 1, unfold), lerp(.6, 1, unfold));
+
+    // Fold the hood down into the base as the console opens.
+    const closed = 1 - smoothstep(p, .26, .425);
+    console.hood.visible = closed > 0;
+    console.hood.scale.y = closed;
+    const open = smoothstep(p, 0, .032) - smoothstep(p, .122, .18);
+    console.intake.visible = closed > 0;
+    console.intake.scale.y = closed;
+    console.intake.position.y = 42 * open;
+    console.base.visible = console.handle.visible = closed < 1;
+    console.base.scale.y = 1 - closed;
+    console.handle.position.y = 81 * (1 - closed);
+    console.handle.scale.setScalar(1 - closed);
+    if (closed > .5) power.position.set(112, 84 * closed, 111);
+    else power.position.set(49, 107 * (1 - closed), 104);
     const on = smoothstep(p, .86, .95);
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
     power.material.color.set(on > .5 ? "#7dff44" : "#ff9e45").multiplyScalar(4.2);
     slotLight.visible = console.activity.visible = on > .5;
-    power.scale.setScalar(39 + 28 * Math.sin(Math.PI * on));
+    power.scale.setScalar(39 * Math.abs(1 - 2 * closed) + 28 * Math.sin(Math.PI * on));
 
-    const rise = smoothstep(p, .05, .42);
+    // Keep the magazine keyed to the player, telescoping up out of its
+    // rear housing. Each tray locks a fraction later than the previous one.
+    const rise = smoothstep(p, deployAt, .625);
+    const stop = Math.sin(Math.PI * smoothstep(p, .625, .7));
+    const extension = rise + .018 * stop;
+    const mount = 40 * (1 - rise);
     shelf.visible = rise > 0;
-    shelf.position.set(119, 331 - (1 - rise) * 492, 57);
+    shelf.position.set(machine.position.x - 38 * machine.scale.x, mount + 331 * extension,
+      machine.position.z - 127 * machine.scale.z);
     shelf.rotation.x = -.10;
-    shelf.scale.set(.933, .87, 1);
+    shelf.scale.set(.933 * machine.scale.x, .87 * extension, machine.scale.z);
+
     lift = damp(lift, hover === "load" ? 10 : 0, 16, dt);
+    const launch = smoothstep(p, .024, .24);
     carts.forEach(({ shell, shadow }, i) => {
-      const workbook = i === 2;
-      const { start, end, height, hop } = arcs[i];
-      const t = smoothstep(p, start, end);
-      const fly = Math.sin(t * Math.PI);
       const x = -425 + i * 48;
       const z = 447 - i * 7;
-      const insert = smoothstep(p, .64, .78);
-      // A short compression and rebound when the cartridge hits its stop.
-      const latch = workbook ? .78 : end;
-      const impact = Math.sin(Math.PI * smoothstep(p, latch, latch + .068));
-      const depth = workbook ? 181 : 62 + (331 - height) * .1;
-      // Sweep across the desk before lifting, keeping Alex's face clear.
-      const across = smoothstep(t, .035, .175) * (1 - (1 - t) ** (i === 0 ? 4.5 : 2.35));
-      shell.position.set(
-        lerp(x, workbook ? 157 : 119, across),
-        lerp(14.7 + lift, height, t) + fly * hop - (workbook ? 113 * insert + impact * 3.5 : 0),
-        lerp(z, depth, t) + (workbook ? 148 : 126) * fly - (workbook ? 0 : impact * 6),
-      );
-      shell.rotation.set(
-        lerp(1.25, workbook ? 0 : -.10, t), lerp(Math.PI + .22, workbook ? -.135 : 0, t), 0, "YXZ",
-      );
-      shell.scale.set(
-        lerp(.29, workbook ? 1.07 : .98, t),
-        lerp(workbook ? .675 : .89, workbook ? 1.02 : .88, t),
-        lerp(.31, 1, t),
-      );
-      shadow.visible = t < .35;
+      const workbook = i === 2;
+      const feed = smoothstep(p, .009 + i * .012, .108 + i * .012);
+      const contact = workbook ? 1 - launch : 1 - feed;
+      shadow.visible = contact > 0;
       shadow.position.set(x, 0, z);
-      shadow.scale.setScalar(.57 * Math.max(0, 1 - t / .35));
+      shadow.scale.setScalar(.57 * contact);
+
+      if (workbook) {
+        // The chosen cartridge goes over the carriage, turning its label
+        // towards camera before the narrow, straight insertion stroke.
+        const across = smoothstep(p, .18, .55);
+        const flip = smoothstep(p, .202, .50);
+        const apex = Math.sin(Math.PI * across);
+        const align = smoothstep(p, .43, .642);
+        const insert = smoothstep(p, .641, .78);
+        const impact = Math.sin(Math.PI * smoothstep(p, .78, .845));
+        const grow = smoothstep(p, .24, .497);
+        const release = 14.7 + lift + 27 * smoothstep(p, .019, .069);
+        const arc = lerp(release, 302, smoothstep(p, .103, .56)) - 51 * apex;
+        shell.position.set(
+          lerp(x, 157, across) + 72 * apex,
+          arc - 23 * align - 90 * insert - impact * 3.5,
+          lerp(z, 181, align) + 89 * apex,
+        );
+        shell.rotation.set(
+          1.25 * (1 - flip), lerp(Math.PI + .22, -.135, flip), -.22 * apex, "YXZ",
+        );
+        shell.scale.set(lerp(.29, 1.07, grow), lerp(.675, 1.02, grow), lerp(.31, 1, grow));
+      } else if (p < deployAt) {
+        // Retract the remaining three into the low front of the player.
+        shell.visible = feed < 1;
+        const lane = i === 3 ? 1 : i - 1;
+        const enter = smoothstep(feed, 0, .52);
+        const slide = smoothstep(feed, .48, 1);
+        const level = lerp(14.7 + lift, 8, enter) + 6.7 * smoothstep(feed, .44, .63);
+        shell.position.set(lerp(x, -455 + 47 * lane, enter), level,
+          lerp(z, 396 - lane * 7, enter) - 154 * slide);
+        shadow.position.set(shell.position.x, 0, shell.position.z);
+        shell.rotation.set(1.25 + .32 * enter, Math.PI + .22 - .08 * enter, 0, "YXZ");
+        shell.scale.set(.29, .89, .31);
+      } else {
+        shell.visible = rise > 0;
+        const height = slots[i];
+        const click = Math.sin(Math.PI * smoothstep(p, .56 + .028 * i, .64 + .028 * i));
+        shell.position.set(shelf.position.x, mount + height * extension,
+          shelf.position.z + (5 + (331 - height) * .1) * machine.scale.z - click * 6);
+        shell.rotation.set(-.10, 0, 0, "YXZ");
+        shell.scale.set(.98 * machine.scale.x, .88 * extension, machine.scale.z);
+      }
     });
     first = false;
   }

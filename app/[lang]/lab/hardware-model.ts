@@ -38,7 +38,13 @@ export function switchBar(paints: Finishes) {
   a.box([0, 17, 0], [305, 14, 131], "#342e30", 4, "silk");
   a.box([0, 11, 0], [308, 1.4, 135], lightBrass, .6, "metal");
   a.box([0, 37, -29], [304, 34, 74], dark, 6, "silk");
-  a.box([0, 54, -29], [299, 2, 66], "#625858", 1, "metal");
+  a.box([0, 54, -29], [299, 2, 66], "#403b39", 1, "silk");
+  for (const x of [-64, 0, 64]) {
+    a.box([x, 55, -26], [4, 1.5, 53], "#292124", .7, "matte");
+    for (const z of [-47, -8]) {
+      a.at([x, 56, z], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 2.3));
+    }
+  }
   for (const x of [-144, 144]) {
     a.at([x, 55, -55], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 3));
     a.box([x * 1.05, 31, -29], [5, 38, 70], "#393235", 2, "silk");
@@ -58,7 +64,7 @@ export function switchBar(paints: Finishes) {
   });
   const levers = ["Web Developer", "Tech Leader", "EdTech Builder", "AI Tinkerer"].map((title, i) => {
     const x = (i - 1.5) * 64;
-    a.cylinder([x, 55, -35], 19, 2, black, "metal");
+    a.cylinder([x, 55, -35], 21, 3, black, "metal");
     a.cylinder([x, 58, -35], 17.5, 4, brass, "metal", undefined, 19);
     a.add(new TorusGeometry(15, 1.1, 6, 36), [x, 60, -35], steel, "metal", front);
     a.add(new TorusGeometry(11, 1, 6, 32), [x, 65, -35], lightBrass, "metal", front);
@@ -173,6 +179,37 @@ function housing(width: number, inset: number) {
   return geometry;
 }
 
+// The player starts folded, with a letterbox intake under its ivory hood.
+// The black shelf is set back inside so the cards disappear under the lip.
+function foldedPlayer(paints: Finishes) {
+  const a = new Assembly(paints);
+  const ivory = "#dfcebe";
+  a.shadow(0, 5, 438, 306, 1.1);
+  a.shadow(0, 76, 370, 136, 1.3);
+  a.box([0, 6, 6], [263, 10, 188], dark, 4, "silk");
+  a.box([0, 14, 8], [280, 9, 198], "#ad907a", 4, "silk");
+  a.box([0, 40, -42], [274, 51, 92], "#291d1f", 5, "matte");
+  for (const x of [-134, 134]) a.box([x, 39, 7], [11, 50, 198], ivory, 4, "silk");
+  a.box([0, 86, 6], [280, 51, 202], ivory, 9, "silk");
+  a.box([0, 112, 7], [276, 4, 197], "#5c4b48", 2, "silk");
+  a.box([0, 129, 7], [279, 31, 201], "#fae9d5", 12, "silk");
+  a.box([0, 145, -5], [222, 4, 138], "#ac9180", 2, "silk");
+  a.box([0, 148, -5], [217, 5, 133], ivory, 2, "silk");
+  a.box([0, 151, -15], [182, 5, 56], "#544646", 2, "silk");
+  a.box([0, 168, -15], [166, 39, 38], "#302829", 7, "silk");
+  a.box([0, 183, -15], [144, 12, 39], "#3d3636", 4, "silk");
+  a.box([112, 84, 107], [26, 12, 3], bronze, 1, "metal");
+  a.box([112, 84, 109], [22, 8, 2], "#ff9936", 1, "bulb");
+  a.box([88, 151, 47], [31, 6, 18], bronze, 2, "metal");
+  a.box([88, 153, 47], [26, 5, 13], "#ab4b30", 2, "silk");
+  const shutter = new Assembly(paints);
+  shutter.box([0, 41, 105], [257, 46, 6], "#bba491", 2, "silk");
+  for (const y of [27, 34, 41, 48, 55]) {
+    shutter.box([0, y, 108], [250, 2, 2], ivory, 1, "silk");
+  }
+  return { hood: a.build(), intake: shutter.build() };
+}
+
 export function player(paints: Finishes) {
   const a = new Assembly(paints);
   const bone = "#dfcbb1";
@@ -208,7 +245,7 @@ export function player(paints: Finishes) {
       for (const y of [-81, 81]) screw(a, [x, y, 1.2], 2.3);
     }
   });
-  a.box([0, 154, 31], [122, 22, 10], "#25492b", 3, "silk");
+  a.box([0, 154, 31], [122, 19, 10], "#25492b", 3, "silk");
   a.box([0, 154, 36], [46, 5, 1.5], "#171518", .7, "metal");
   a.at([0, 74, 100], [-.143, 0, 0], () => {
     a.box([0, 0, -1], [236, 97, 6], "#151111", 3, "metal");
@@ -233,14 +270,14 @@ export function player(paints: Finishes) {
     a.ball([49, 33, 2.5], 3.3, "#6b7925", "silk");
   });
   const activity = new Assembly(paints);
-  activity.box([0, 154, 37.8], [42, 3.5, 2], "#baff83", 1, "bulb");
+  activity.box([0, 154, 37.8], [42, 3.5, 2], "#deffa3", 1, "bulb");
   const toggle = new Assembly(paints);
   toggle.cylinder([0, 13, 0], 4.5, 27, brass, "metal", undefined, 3);
   toggle.cylinder([0, 20, 0], 5, 14, brass, "metal", undefined, 4);
   toggle.ball([0, 27, 0], 5, brass);
   const handle = toggle.build();
   handle.position.set(88, 81, 110);
-  return { base: a.build(), handle, activity: activity.build() };
+  return { base: a.build(), handle, activity: activity.build(), ...foldedPlayer(paints) };
 }
 
 export function rack(paints: Finishes) {
@@ -325,13 +362,13 @@ export function cartridge(paints: Finishes, index: number) {
     screw(a, [x, 13, -22], 2.1);
   }
   if (main) {
-    a.box([0, 34, 0], [102, 25, 42], "#34683b", 3, "silk");
+    a.box([0, 34, 0], [103, 25, 42], "#377740", 3, "silk");
     for (const x of [-54, 54]) {
       a.box([x, 38, 0], [2, 14, 41], "#1a311e", 1, "matte");
     }
   }
-  a.box([0, mid, 20], [126, main ? 55 : 48, 3], "#49342b", 1, "metal");
-  a.label([0, mid, 22], [124, main ? 53 : 46], [480, 174], c => {
+  a.box([0, mid, 20], [main ? 132 : 126, main ? 59 : 48, 3], "#49342b", 1, "metal");
+  a.label([0, mid, 22], [main ? 130 : 124, main ? 58 : 46], [480, 174], c => {
     const base = c.createLinearGradient(0, 0, 480, 174);
     base.addColorStop(0, "#c4b1a1");
     base.addColorStop(.48, "#f6eee6");
@@ -346,13 +383,22 @@ export function cartridge(paints: Finishes, index: number) {
       c.roundRect(0, 0, 157, 174, [14, 0, 0, 14]);
       c.fill();
     }
-    text(c, names[index], main ? 295 : 311, 73, main ? 66 : 70);
+    if (main) {
+      c.strokeStyle = black;
+      c.lineWidth = 1.4;
+      text(c, names[index], 295, 73, 66);
+      c.strokeText(names[index], 295, 73);
+    } else text(c, names[index], 311, 73, 70);
     text(c, tags[index], main ? 295 : 311, 130, 27);
     c.translate(main ? 20 : 34, 50);
     mark(c, index);
   });
   const back = ["#204fbe", "#dda11c", "#118550", "#8c48aa"][index];
   a.box([0, 0, -19], [151, height - 4, 6], back, 3, "silk");
+  for (const x of [-61, 61]) screw(a, [x, -height / 2 + 10, -25], 1.8);
+  for (const x of [-70, 70]) {
+    a.box([x, 1, -22], [5, height - 11, 2.5], back, 1, "silk");
+  }
   a.box([0, 0, -22], [137, height - 12, 3], back, 1.5, "silk");
   a.at([0, 1, -23.6], [0, Math.PI, 0], () => {
     a.label([0, 0, 0], [108, 56], [180, 96], c => {
@@ -375,4 +421,14 @@ export function cartridge(paints: Finishes, index: number) {
   const shadow = new Assembly(paints);
   shadow.shadow(0, 0, 250, 152, .4);
   return { shell: a.build(), shadow: shadow.build() };
+}
+
+export function carriage(paints: Finishes) {
+  const a = new Assembly(paints);
+  for (const z of [-38, 38]) {
+    a.box([0, -15, z], [300, 20, 23], dark, 4, "silk");
+    a.bar([-150, -6, z], [150, -6, z], 6, brass, "metal");
+    a.box([0, -15, z + 12], [300, 4, 1], steel, .5, "metal");
+  }
+  return a.build();
 }

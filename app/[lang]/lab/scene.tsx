@@ -46,12 +46,12 @@ function studioMap() {
       // curved details reflect distinct edges, even on brushed brass.
       const left = u > .83 && u < .971 && v > .435 && v < .84;
       const sash = Math.abs(u - .9) < .005 || Math.abs(v - .675) < .009;
-      const strip = u > .525 && u < .564 && v > .41 && v < .74;
+      const strip = u > .525 && u < .564 && v > .41 && v < .8;
       const skylight = v > .8 && v < .92 && u < .45;
       const practical = Math.abs(u - .274) < .046 && Math.abs(v - .61) < .142;
       const floor = Math.max(0, 1 - v * 2);
       const room = .067 + floor * .53;
-      const daylight = left && !sash ? 13 : strip ? 18 : skylight ? 5 : 0;
+      const daylight = left && !sash ? 13 : strip ? 21 : skylight ? 5.4 : 0;
       const amber = practical ? 22 : 0;
       const i = (y * w + x) * 4;
       pixels[i] = daylight * .95 + room + amber;
@@ -67,22 +67,23 @@ function studioMap() {
 }
 
 function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pillar" | "room"> & { progress: RefObject<number> }) {
-  // The shade comes into the foreground at the end of the camera move.
+  // Keep the warm edge light in Finish attached to the moving desk lamp.
   const practical = useRef<PointLight>(null);
   const key = useRef<PointLight>(null);
   useFrame(() => {
     if (room) {
-      practical.current!.position.set(-.68,.87,.026);
-      practical.current!.intensity = .122;
-      key.current!.position.set(-.35,.92,.71);
-      key.current!.intensity = .146;
+      practical.current!.position.set(-.74, .887, -.11);
+      practical.current!.intensity = .212;
+      key.current!.position.set(-.294, .67, .66);
+      key.current!.intensity = .293;
       return;
     }
     const p = progress.current;
     const lift = Math.sin(Math.PI * p);
     practical.current!.position.set(.505 - .874 * p, .727 + .34 * lift, -.045 + .034 * p);
     practical.current!.intensity = .094 + .056 * p;
-    key.current!.position.set(.212 + .103 * p, .703, .51 - .152 * p);
+    key.current!.intensity = .13;
+    key.current!.position.set(.172 + .113 * p, .687, .517 - .167 * p);
   });
   const map = useMemo(() => studioMap(), []);
   useEffect(() => () => map.dispose(), [map]);
@@ -90,22 +91,22 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
     <>
       <primitive object={map} attach="environment" />
       <color attach="background" args={["#f4ddca"]} />
-      <directionalLight position={[.65, .54, 1.6]} color="#f3f9ff" intensity={.45} />
-      <hemisphereLight args={["#d8e7ff", "#ffd2af", .305]} />
-      <directionalLight position={[-1.24, 1.89, .77]} intensity={3.28} color={egg ? "#ff4d29" : "#ffecde"}
+      <directionalLight position={[.65, .54, 1.6]} color={room ? "#fff0df" : "#f3f9ff"} intensity={.502} />
+      <hemisphereLight args={[room ? "#ffe7be" : "#d8e7ff", "#ffd2af", .29]} />
+      <directionalLight position={[-1.32, 2.28, .81]} intensity={2.76} color={egg ? "#ff4d29" : room ? "#ffd7aa" : "#fff3eb"}
         castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.00035} shadow-normalBias={.0014}
         shadow-camera-near={.1} shadow-camera-far={5}
         shadow-camera-left={-1} shadow-camera-right={1}
-        shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={8} />
-      <directionalLight position={[-.85, .59, -1.65]} color="#ffe3c7" intensity={room ? 8.4 : 5.9}
+        shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={11} />
+      <directionalLight position={[-.39, .045, -1.91]} color="#ffd8a3" intensity={room ? 2.42 : 2.64}
         castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0003} shadow-normalBias={.0015}
         shadow-camera-near={.1} shadow-camera-far={3}
         shadow-camera-left={-.86} shadow-camera-right={.86}
-        shadow-camera-top={1.1} shadow-camera-bottom={-.62} shadow-radius={6} />
-      <pointLight ref={key} intensity={.13} distance={.93} color="#fffbfb" />
-      <pointLight ref={practical} distance={.64} color="#ffcd94" />
+        shadow-camera-top={1.1} shadow-camera-bottom={-.62} shadow-radius={8} />
+      <pointLight ref={key} intensity={.13} distance={1.04} color={room ? "#ffebcb" : "#f7faff"} />
+      <pointLight name="deskLampLight" ref={practical} distance={.64} color="#ffcd94" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
-      <pointLight position={[-.43, .69, .22]} intensity={room ? .024 : .13} distance={.66} color="#ffbf8a" />
+      <pointLight position={[-.43, .69, .22]} intensity={room ? .009 : .108} distance={.66} color="#ffbf8a" />
     </>
   );
 }

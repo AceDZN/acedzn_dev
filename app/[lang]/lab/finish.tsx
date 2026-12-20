@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  DepthTexture, HalfFloatType, ShaderMaterial, Vector2, WebGLRenderTarget,
+  DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 
@@ -19,6 +19,8 @@ const ambient = `
 uniform sampler2D depth;
 uniform vec2 clip;
 uniform vec2 lens;
+uniform vec2 shift;
+uniform vec3 lamp;
 uniform vec2 stepSize;
 varying vec2 vUv;
 vec3 positionAt(vec2 uv) {
@@ -28,7 +30,7 @@ vec3 positionAt(vec2 uv) {
   ivec2 size = textureSize(depth, 0);
   ivec2 pixel = clamp(ivec2(uv * vec2(size) + .25), ivec2(0), size - 1);
   float z = clip.x / (clip.y - texelFetch(depth, pixel, 0).x);
-  vec2 center = (vec2(pixel) + .5) / vec2(size);
+  vec2 center = (vec2(pixel) + .5) / vec2(size) + shift;
   return vec3((center * 2. - 1.) * lens, -1.) * z;
 }
 void main() {
@@ -46,14 +48,29 @@ void main() {
   float occlusion = 0.;
   for (int i = 0; i < 20; ++i) {
     float t = (float(i) + 1.) / 20.;
-    vec2 offset = (.00135 + .065 * t * t) * ray / (-p.z * lens * 2.);
+    vec2 offset = (.00135 + .089 * t * t) * ray / (-p.z * lens * 2.);
     vec3 delta = positionAt(vUv + offset) - p;
     float r = length(delta);
     float contribution = max(0., dot(n,delta) / max(.0001, r) - .095);
-    occlusion += contribution * (1. - smoothstep(.008, .096, r));
+    occlusion += contribution * (1. - smoothstep(.016, .116, r));
     ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
   }
-  gl_FragColor = vec4(occlusion / 20., -p.z * .4, 0., 1.);
+  // Reuse the AO normals for grazing highlights from the moving lamp
+  // and window. Store the result in the spare blue channel.
+  vec3 view = normalize(-p);
+  float grazing = 1. - max(0., dot(view, n));
+  vec3 delta = lamp - p;
+  float lambert = max(0., dot(n, normalize(delta)));
+  float highlight = smoothstep(.237, .735, grazing);
+  float window = max(0., dot(n, normalize(vec3(-.9, .42, -.11))));
+  float rim = lambert * lambert * highlight
+    / (1. + 3.2 * dot(delta,delta));
+  float sky = window * highlight;
+  // Catch the sliver of warm window light at a discontinuity on the
+  // illuminated side, even where the nearby normal faces the camera.
+  float edge = smoothstep(.013, .118, max(left.z, -up.z));
+  sky = max(sky, edge * smoothstep(.04, .36, grazing));
+  gl_FragColor = vec4(occlusion / 20., -p.z * .4, rim + sky * sky * .44, 1.);
 }
 `;
 
@@ -67,21 +84,22 @@ uniform vec2 stepSize;
 void main() {
   float z = clip.x / (clip.y - texture2D(depth, vUv).x);
   vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
-  float sum = 0., weights = 0.;
+  vec2 sum = vec2(0.);
+  float weights = 0.;
   for(int i=-1; i<=1; ++i) {
     for(int j=-1; j<=1; ++j) {
       vec2 tap = uv + vec2(float(i), float(j)) * stepSize;
-      vec2 sampleRG = texture2D(shadows, tap).rg;
+      vec4 sampleAO = texture2D(shadows, tap);
       vec2 gap = (tap - vUv) / stepSize;
-      float w = (1. - smoothstep(.001, .012, abs(z * .4 - sampleRG.g))) / (1. + dot(gap,gap));
-      sum += sampleRG.r * w;
+      float w = (1. - smoothstep(.001, .012, abs(z * .4 - sampleAO.g))) / (1. + dot(gap,gap));
+      sum += sampleAO.rb * w;
       weights += w;
     }
   }
   vec4 sceneColor = texture2D(image, vUv);
   vec3 color = sceneColor.rgb;
   // Keep the desk and eyes sharp while softening the more distant shelves.
-  float blur = 2.67 * smoothstep(1.38, 1.84, z) + 7.5 * (1. - smoothstep(.32, .635, z));
+  float blur = 3.56 * smoothstep(1.4, 1.86, z) + 7.5 * (1. - smoothstep(.32, .635, z));
   if (blur > .01) {
     vec2 radius = stepSize * blur * .77;
     vec2 ray = vec2(1., 0.);
@@ -105,14 +123,21 @@ void main() {
           + texture2D(image, vUv + dy).rgb + texture2D(image, vUv - dy).rgb);
     color += clamp(.235 * (color - low), -.15 * color, .148 * color);
   }
-  color *= exp(-vec3(5.61, 6.3, 6.94) * sceneColor.a * sum / max(weights, .01));
+  vec2 light = sum / max(weights, .01);
+  float hero = 1. - smoothstep(1.36, 1.68, z);
+  float edge = light.g * (1. - .74 * smoothstep(.11, .86, color.r));
+  color += hero * edge * vec3(1.53, .737, .263);
+  color *= exp(-vec3(7.03, 7.67, 8.21) * sceneColor.a * light.r * mix(.53, 1., hero));
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.115);
   float peak = max(max(color.r, color.g), color.b);
   vec3 excess = max(vec3(0.), color - .64);
   color = min(color, .64) + .36 * excess / (.36 + excess);
   color *= 1. + .09 * smoothstep(.26,.85,peak);
-  color = pow(max(vec3(0.),color), vec3(1.105)) * vec3(1.091, 1.019, .983);
+  color = pow(max(vec3(0.),color), vec3(1.163)) * vec3(1.08, 1.033, 1.01);
+  // The warm grade can push one channel past white on brass and paper.
+  vec3 shoulder = max(color - .89, vec3(0.));
+  color = min(color, .89) + .122 * shoulder / (.122 + shoulder);
   vec2 pos = vUv - .5;
   color *= 1. - .40 * dot(pos, pos);
   gl_FragColor = vec4(color, 1.);
@@ -127,9 +152,13 @@ function buffers() {
   });
   const ao = new WebGLRenderTarget(1, 1, { depthBuffer: false });
   const size = new Vector2(), step = new Vector2(), lens = new Vector2(), clip = new Vector2();
+  const shift = new Vector2(), lamp = new Vector3();
   const shade = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: ambient,
-    uniforms: { stepSize: { value: step }, depth: { value: frame.depthTexture }, lens: { value: lens }, clip: { value: clip } },
+    uniforms: {
+      stepSize: { value: step }, depth: { value: frame.depthTexture }, clip: { value: clip },
+      lamp: { value: lamp }, shift: { value: shift }, lens: { value: lens },
+    },
   }));
   const finish = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: grade,
@@ -139,7 +168,7 @@ function buffers() {
     },
   }));
   return {
-    frame, ao, shade, finish, size, step, lens, clip,
+    frame, ao, shade, finish, size, step, lens, clip, shift, lamp,
     dispose() {
       frame.dispose();
       ao.dispose();
@@ -158,7 +187,7 @@ export function Finish() {
       gl.render(scene, camera);
       return;
     }
-    const { size, step, lens, clip, frame, ao, shade, finish } = target;
+    const { size, step, lens, clip, shift, lamp, frame, ao, shade, finish } = target;
     gl.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
     ao.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
@@ -168,6 +197,10 @@ export function Finish() {
     clip.set(camera.near * camera.far / (camera.far - camera.near), camera.far / (camera.far - camera.near));
     gl.setRenderTarget(frame);
     gl.render(scene, camera);
+    // Include the off-axis projection used to compose the portrait and console.
+    shift.set(projection[8] * .5, projection[9] * .5);
+    const practical = scene.getObjectByName("deskLampLight");
+    if (practical) lamp.setFromMatrixPosition(practical.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
     gl.setRenderTarget(ao);
     shade.render(gl);
     gl.setRenderTarget(null);

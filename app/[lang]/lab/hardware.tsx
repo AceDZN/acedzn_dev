@@ -7,7 +7,8 @@ import {
 } from "three";
 
 import { alarm, cartridge, player, rack, switchBar } from "./hardware-model";
-import { surface, workshopMaterials } from "./workshop-model";
+import { hardwareMaterials } from "./hardware-finish";
+import { surface } from "./workshop-model";
 
 type Props = {
   progress: RefObject<number>;
@@ -22,7 +23,7 @@ type Props = {
 type Hit = "load" | "egg" | number | null;
 
 function hardware() {
-  const finishes = workshopMaterials();
+  const finishes = hardwareMaterials();
   const board = switchBar(finishes);
   const button = alarm(finishes);
   const console = player(finishes);
@@ -49,7 +50,7 @@ function hardware() {
   }
   const status = light();
   const power = light();
-  power.position.set(49, 107, 109);
+  power.position.set(49, 107, 104);
 
   // Keep the entire mechanism in millimetres until the outermost group.
   const root = new Group();
@@ -60,8 +61,8 @@ function hardware() {
   controls.add(...board.levers);
   panic.add(button.base, button.cap, button.cover);
   const slotLight = light();
-  slotLight.position.set(0, 148, 52);
-  slotLight.scale.set(118, 29, 1);
+  slotLight.position.set(0, 154, 40);
+  slotLight.scale.set(131, 21, 1);
   slotLight.material.color.set("#7bff36");
   machine.add(console.base, console.handle, console.activity, slotLight, power);
   root.add(machine, controls, panic, shelf);
@@ -73,7 +74,8 @@ function hardware() {
   root.scale.setScalar(.001);
   root.position.y = .295;
   panic.rotation.y = -.12;
-  controls.position.set(-87, 0, 395);
+  controls.position.set(-89, 0, 395);
+  controls.rotation.y = .086;
 
   function hit(e: ThreeEvent<MouseEvent>): Hit {
     const assembly = e.object.parent;
@@ -89,17 +91,17 @@ function hardware() {
   const { smoothstep, lerp, damp } = MathUtils;
   const badgeColor = ["#4c80ff", "#ff9b45", "#54ef84", "#db5aff"];
   const arcs = [
-    { start: .01, end: .49, height: 409, hop: 117 },
-    { start: .05, end: .535, height: 337, hop: 80 },
-    { start: .12, end: .64, height: 312, hop: 136 },
-    { start: .083, end: .58, height: 265, hop: 53 },
+    { start: .01, end: .425, height: 397, hop: 38 },
+    { start: .06, end: .51, height: 327, hop: 56 },
+    { start: .173, end: .64, height: 302, hop: 58 },
+    { start: .108, end: .585, height: 257, hop: 44 },
   ];
   let lift = 0;
   let hinge = 0;
   let first = true;
   function animate(dt: number, p: number, active: number, egg: boolean, hover: Hit) {
     const clear = smoothstep(p, .02, .27);
-    controls.position.z = 395 + 360 * clear;
+    controls.position.z = 391 + 360 * clear;
     controls.visible = clear < 1;
     panic.position.set(400 + clear * 500, 0, 385);
     panic.visible = clear < 1;
@@ -107,7 +109,7 @@ function hardware() {
       const angle = active === i ? .41 : hover === i ? -.18 : -.41;
       stem.rotation.x = first ? angle : damp(stem.rotation.x, angle, 20, dt);
     });
-    status.position.set((active - 1.5) * 64, 20, 68);
+    status.position.set((active - 1.5) * 64, 19, 73);
     status.visible = active >= 0;
     status.material.color.set(badgeColor[active] ?? badgeColor[0]).multiplyScalar(4.1);
     hinge = damp(hinge, egg ? -1.72 : hover === "egg" ? -.38 : 0, 14, dt);
@@ -115,36 +117,45 @@ function hardware() {
     button.cap.position.y = damp(button.cap.position.y, egg && hinge < -1 ? -10 : 0, 18, dt);
 
     const travel = smoothstep(p, .11, .66);
-    machine.position.set(lerp(-444, 157, travel), 0, lerp(274, 184, travel) + 170 * Math.sin(Math.PI * travel));
-    machine.rotation.y = lerp(.11, -.135, travel);
+    machine.position.set(lerp(-459, 157, travel), 0, lerp(274, 184, travel) + 170 * Math.sin(Math.PI * travel));
+    machine.rotation.y = lerp(.14, -.135, travel);
     machine.scale.set(lerp(.57, 1, travel), lerp(.4, 1, travel), lerp(.6, 1, travel));
     const on = smoothstep(p, .86, .95);
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
     power.material.color.set(on > .5 ? "#7dff44" : "#ff9e45").multiplyScalar(4.2);
     slotLight.visible = console.activity.visible = on > .5;
-    power.scale.setScalar(54 + 24 * Math.sin(Math.PI * on));
+    power.scale.setScalar(39 + 28 * Math.sin(Math.PI * on));
 
     const rise = smoothstep(p, .05, .42);
     shelf.visible = rise > 0;
-    shelf.position.set(169, 340 - (1 - rise) * 492, 60);
-    shelf.scale.y = .89;
+    shelf.position.set(119, 331 - (1 - rise) * 492, 57);
+    shelf.rotation.x = -.10;
+    shelf.scale.set(.933, .87, 1);
     lift = damp(lift, hover === "load" ? 10 : 0, 16, dt);
     carts.forEach(({ shell, shadow }, i) => {
       const workbook = i === 2;
       const { start, end, height, hop } = arcs[i];
       const t = smoothstep(p, start, end);
       const fly = Math.sin(t * Math.PI);
-      const x = -423 + i * 48;
-      const z = 443 - i * 7;
+      const x = -425 + i * 48;
+      const z = 447 - i * 7;
       const insert = smoothstep(p, .64, .78);
-      const depth = workbook ? 181 : 63;
+      const depth = workbook ? 181 : 62 + (331 - height) * .1;
+      // Sweep across the desk before lifting, keeping Alex's face clear.
+      const across = smoothstep(t, .035, .175) * (1 - (1 - t) ** (i === 0 ? 4.5 : 2.35));
       shell.position.set(
-        lerp(x, workbook ? 157 : 169, t) + (workbook ? 78 : 0) * fly,
-        lerp((workbook ? 23 : 19) + lift, height, t) + fly * hop - (workbook ? 129 * insert : 0),
-        lerp(z, depth, t) + (workbook ? 226 : 185) * fly,
+        lerp(x, workbook ? 157 : 119, across),
+        lerp(14.7 + lift, height, t) + fly * hop - (workbook ? 113 * insert : 0),
+        lerp(z, depth, t) + (workbook ? 148 : 126) * fly,
       );
-      shell.rotation.set(lerp(-1.12, 0, t), lerp(Math.PI, workbook ? -.135 : 0, t), .09 * (1 - t));
-      shell.scale.set(lerp(.30, 1, t), lerp(.79, workbook ? 1 : .89, t), lerp(.31, 1, t));
+      shell.rotation.set(
+        lerp(1.25, workbook ? 0 : -.10, t), lerp(Math.PI + .22, workbook ? -.135 : 0, t), 0, "YXZ",
+      );
+      shell.scale.set(
+        lerp(.29, workbook ? 1.07 : .98, t),
+        lerp(workbook ? .675 : .89, workbook ? 1.02 : .88, t),
+        lerp(.31, 1, t),
+      );
       shadow.visible = t < .35;
       shadow.position.set(x, 0, z);
       shadow.scale.setScalar(.57 * Math.max(0, 1 - t / .35));

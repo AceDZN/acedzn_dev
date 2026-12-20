@@ -1,10 +1,10 @@
-import { LatheGeometry, MeshStandardMaterial, TorusGeometry, Vector2 } from "three";
+import { ExtrudeGeometry, Shape, LatheGeometry, MeshStandardMaterial, TorusGeometry, Vector2 } from "three";
 
 import { Assembly, type Point, workshopMaterials } from "./workshop-model";
 
 type Finishes = ReturnType<typeof workshopMaterials>;
 type Ink = CanvasRenderingContext2D;
-const brass = "#e8ad5d", lightBrass = "#ffd796", bronze = "#875132";
+const brass = "#d9a667", lightBrass = "#ffe2ac", bronze = "#875132";
 const black = "#19131a", dark = "#30282a", steel = "#e1d6c4";
 const front: Point = [Math.PI / 2, 0, 0];
 
@@ -30,12 +30,19 @@ function bezel(a: Assembly, p: Point, r: number) {
 
 export function switchBar(paints: Finishes) {
   const a = new Assembly(paints);
-  a.shadow(0, 0, 460, 195, 3.1);
+  a.shadow(0, 0, 460, 210, 3.1);
+  a.shadow(0, 27, 422, 157, 3.2);
   for (const x of [-110, 110]) a.shadow(x, 50, 156, 66, 2.8);
   a.box([0, 5, 0], [306, 8, 134], bronze, 4, "metal");
   a.box([0, 8, 0], [310, 7, 136], brass, 3, "metal");
-  a.box([0, 19, 0], [304, 20, 130], dark, 5, "silk");
-  a.box([0, 37, -29], [304, 35, 72], "#40383b", 6, "silk");
+  a.box([0, 17, 0], [305, 14, 131], "#342e30", 4, "silk");
+  a.box([0, 11, 0], [308, 1.4, 135], lightBrass, .6, "metal");
+  a.box([0, 37, -29], [304, 34, 74], dark, 6, "silk");
+  a.box([0, 54, -29], [299, 2, 66], "#625858", 1, "metal");
+  for (const x of [-144, 144]) {
+    a.at([x, 55, -55], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 3));
+    a.box([x * 1.05, 31, -29], [5, 38, 70], "#393235", 2, "silk");
+  }
   for (const x of [-147, 147]) {
     for (const z of [-61, 61]) {
       a.cylinder([x, 6, z], 10, 11, brass, "metal");
@@ -43,7 +50,8 @@ export function switchBar(paints: Finishes) {
     }
   }
   a.at([0, 41, 31], [-1.16, 0, 0], () => {
-    a.box([0, 0, -8], [304, 78, 16], "#493e3a", 5, "silk");
+    a.box([0, -2, -5], [305, 81, 11], "#403a3b", 4, "silk");
+    a.box([0, -40, -1], [298, 2, 2], steel, 1, "metal");
     for (const x of [-145, 145]) {
       for (const y of [-26, 26]) screw(a, [x, y, .2], 3);
     }
@@ -52,30 +60,35 @@ export function switchBar(paints: Finishes) {
     const x = (i - 1.5) * 64;
     a.cylinder([x, 55, -35], 19, 2, black, "metal");
     a.cylinder([x, 58, -35], 17.5, 4, brass, "metal", undefined, 19);
+    a.add(new TorusGeometry(15, 1.1, 6, 36), [x, 60, -35], steel, "metal", front);
+    a.add(new TorusGeometry(11, 1, 6, 32), [x, 65, -35], lightBrass, "metal", front);
     a.cylinder([x, 62, -35], 12, 6, brass, "metal", undefined, 14);
     a.cylinder([x, 65, -35], 10, 3, black, "metal");
     a.ball([x, 68, -35], 9, steel);
-    bezel(a, [x, 20, 66], 4.3);
+    bezel(a, [x, 19, 66], 4.3);
+    a.ball([x, 19, 65.4], 4, "#69646a", "silk");
 
     const lever = new Assembly(paints);
-    lever.cylinder([0, 18, 0], 4.8, 30, steel, "metal", undefined, 2.5);
-    lever.ball([0, 35, 0], 7.3, steel);
+    const profile = [[3, 0], [3, 8], [3.4, 14], [5, 27], [7, 33], [7, 36], [6, 39], [4, 41], [0, 42]];
+    lever.add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 32), [0, 0, 0], steel, "metal");
+    lever.add(new TorusGeometry(3.3, .75, 6, 20), [0, 9, 0], brass, "metal", front);
     const stem = lever.build();
     stem.position.set(x, 70, -35);
 
-    a.at([x, 42, 32], [-1.16, 0, 0], () => {
+    a.at([x, 43, 32], [-1.16, 0, 0], () => {
       a.box([0, 0, 0], [61, 54, 4], "#402114", 2, "metal");
       a.box([0, 0, 1], [60, 53, 4], "#e9c399", 2, "metal");
       const [line1, line2] = title.split(" ");
       a.label([0, 0, 3.1], [55, 49], [216, 168], c => {
         const g = c.createLinearGradient(0, 0, 216, 168);
-        g.addColorStop(0, "#ecc49a");
-        g.addColorStop(.35, "#fff1d9");
-        g.addColorStop(1, "#ddb78c");
+        g.addColorStop(0, "#ba9d85");
+        g.addColorStop(.35, "#d4bda5");
+        g.addColorStop(1, "#b29475");
         c.fillStyle = g;
         c.fillRect(0, 0, 216, 168);
-        text(c, line1, 108, 49, 42);
-        text(c, line2, 108, 115, 40);
+        c.translate(108, 0); c.scale(.85, 1);
+        text(c, line1, 0, 49, 44);
+        text(c, line2, 0, 115, 42);
       });
       for (const side of [-1, 1]) screw(a, [side * 26, side * 23, 3.3], 1.7);
     });
@@ -112,10 +125,10 @@ export function alarm(paints: Finishes) {
   b.cylinder([0, 40, 0], 20, 16, "#630f14", "silk");
   const profile = [[18, 43], [25, 43], [26, 45], [26, 54], [25, 57], [23, 59], [20, 60], [0, 61]];
   const cap = new LatheGeometry(profile.map(([x, y]) => new Vector2(x, y)), 48);
-  b.add(cap, [0, 0, 0], "#ee0010", "silk");
+  b.add(cap, [0, 0, 0], "#b60412", "silk");
   for (let i = 0; i < 40; i++) {
     const theta = Math.PI * i / 20;
-    b.cylinder([26 * Math.sin(theta), 49, 26 * Math.cos(theta)], .25, 7, "#a10d16", "silk");
+    b.cylinder([26 * Math.sin(theta), 49, 26 * Math.cos(theta)], .25, 7, "#6b0912", "silk");
   }
   const shield = new Assembly(paints);
   const acrylic = new MeshStandardMaterial({
@@ -143,54 +156,86 @@ export function alarm(paints: Finishes) {
   return { base: a.build(), cap: b.build(), cover };
 }
 
+// An extruded housing joins the slanted top deck and tilted front panel
+// without the square seam a stack of separate boxes would leave behind.
+function housing(width: number, inset: number) {
+  const outline = new Shape();
+  outline.moveTo(-102, 13);
+  outline.lineTo(-87, 116);
+  outline.lineTo(88, 174);
+  outline.lineTo(88, 13);
+  outline.closePath();
+  const geometry = new ExtrudeGeometry(outline, {
+    depth: width, bevelSize: 4 - inset, bevelThickness: 4 - inset, bevelSegments: 5,
+  });
+  geometry.rotateY(Math.PI / 2);
+  geometry.translate(-width / 2, 0, 0);
+  return geometry;
+}
+
 export function player(paints: Finishes) {
   const a = new Assembly(paints);
-  a.shadow(0, 0, 417, 298, 3.05);
-  a.shadow(0, 77, 378, 91, 2.7);
-  a.box([0, 9, 0], [252, 16, 174], black, 6, "silk");
-  a.box([0, 17, 0], [271, 12, 191], "#8b6651", 5, "metal");
-  a.label([0, 16, 96], [80, 8], [292, 30], c => {
-    text(c, "3 D    E N G I N E E R I N G    L A B", 146, 16, 16, "#f1dac6");
+  const bone = "#dfcbb1";
+  a.shadow(0, 0, 424, 298, 3.05);
+  a.shadow(0, 77, 382, 115, 2.7);
+  a.box([0, 5, 4], [255, 8, 177], black, 3, "silk");
+  a.box([0, 11, 7], [274, 10, 197], "#a48064", 4, "metal");
+  a.box([0, 18, 7], [279, 17, 199], bone, 4, "silk");
+  a.box([60, 18, 107], [109, 12, 2], "#bcab99", .8, "silk");
+  a.label([60, 18, 108.1], [103, 11], [312, 36], c => {
+    text(c, "3 D   E N G I N E E R I N G   L A B", 156, 20, 18);
   });
-  a.box([0, 72, 0], [272, 108, 190], "#efd6bd", 12, "silk");
-  for (let i = -3; i <= 3; i++)
-    a.box([135.8, 59, -6 + 13 * i], [2, 58, 6], "#5c4130", 1, "metal");
-  a.at([0, 152, -3], [-1.32, 0, 0], () => {
-    a.box([0, 2, -32], [272, 186, 63], "#efd6bd", 13, "silk");
-    a.box([0, 0, -3], [235, 168, 7], "#997969", 3, "metal");
-    a.box([0, 0, -2], [229, 162, 8], "#514143", 4, "silk");
-    a.box([0, -1, 2], [194, 76, 3], bronze, 1.5, "metal");
-    a.box([0, -1, 4], [190, 71, 4], black, 2, "matte");
-    a.box([0, -1, 6], [170, 53, 2], "#0b0809", 1);
-    for (const x of [-104, 104]) {
-      for (const y of [-70, 70]) screw(a, [x, y, 2.5], 3.3);
-    }
-    a.box([0, -54, 4], [65, 16, 3], black, 1.5, "silk");
-    a.box([0, -54, 5.5], [51, 7, 2], "#161219", .9, "silk");
-  });
-  a.box([0, 74, 96], [240, 97, 7], "#a2856e", 3.5, "metal");
-  a.box([0, 74, 98], [234, 92, 7], "#393032", 3.5, "silk");
-  a.label([-47, 96, 101.7], [89, 25], [360, 102], c => {
-    text(c, "AceDZN", 180, 55, 83, "#fff0dc");
-  });
-  a.box([88, 81, 103], [33, 70, 6], brass, 3, "metal");
-  bezel(a, [88, 81, 106], 10);
-  a.ball([88, 81, 108], 7, steel);
-  a.label([88, 105, 106.2], [21, 10], [96, 42], c => {
-    text(c, "ON", 48, 22, 39);
-  });
-  a.label([88, 56, 106.2], [23, 10], [96, 42], c => {
-    text(c, "OFF", 48, 22, 37);
-  });
-  bezel(a, [49, 107, 102], 6);
-  for (const x of [-109, 109]) {
-    for (const y of [37, 110]) screw(a, [x, y, 102], 2.5);
+  a.add(housing(240, 1), [0, 0, 0], dark, "silk");
+  for (const side of [-1, 1]) {
+    a.add(housing(13, 0), [125 * side, 0, 0], bone, "silk");
+    a.add(housing(6, 2), [133 * side, 0, 0], "#373034", "silk");
+    a.at([137.8 * side, 0, 0], [0, side * Math.PI / 2, 0], () => {
+      for (let i = -3; i <= 3; i++) {
+        a.box([i * 9, 84, 1], [4.5, 44, 1], "#171215", .5, "matte");
+      }
+      for (const x of [-76, 76]) {
+        for (const y of [32, 109]) screw(a, [x, y, 1], 2.5);
+      }
+    });
   }
-  for (let x = 0; x < 7; x++) a.box([-93 + 7 * x, 46, 102], [2.8, 10, 2], black, 1);
+  a.at([0, 151, -3], [-1.25, 0, 0], () => {
+    a.box([0, 0, -1], [233, 184, 4], "#5f5655", 2, "silk");
+    a.box([0, 0, .3], [211, 99, 3], "#2a1d1a", 1.5, "metal");
+    a.box([0, 0, 1], [209, 97, 3], "#86736e", 1.5, "metal");
+    a.box([0, 0, 1.6], [190, 78, 4], "#231d1c", 2, "silk");
+    a.box([0, 0, 3.2], [184, 73, 1], "#070507", .5);
+    for (const x of [-108, 108]) {
+      for (const y of [-81, 81]) screw(a, [x, y, 1.2], 2.3);
+    }
+  });
+  a.box([0, 154, 31], [122, 22, 10], "#25492b", 3, "silk");
+  a.box([0, 154, 36], [46, 5, 1.5], "#171518", .7, "metal");
+  a.at([0, 74, 100], [-.143, 0, 0], () => {
+    a.box([0, 0, -1], [236, 97, 6], "#151111", 3, "metal");
+    a.box([0, 0, .4], [233, 96, 5], "#3c3538", 2.5, "silk");
+    a.label([-74, 28, 3.1], [64, 21], [256, 84], c => {
+      text(c, "AceDZN", 128, 45, 62, "#f4e9db");
+    });
+    a.box([88, 7, 4], [36, 45, 6], "#513223", 3, "metal");
+    a.box([88, 7, 6], [34, 43, 6], brass, 3, "metal");
+    for (const x of [75, 101]) {
+      for (const y of [-10, 24]) screw(a, [x, y, 9], 1.8);
+    }
+    a.label([88, 37, 3], [38, 10], [152, 40], c => {
+      text(c, "POWER", 76, 23, 36, "#f4e9db");
+    });
+    a.label([88, -26, 3], [50, 10], [200, 40], c => {
+      text(c, "OFF     ON", 100, 22, 35, "#f4e9db");
+    });
+    bezel(a, [88, 7, 9], 10);
+    a.ball([88, 7, 10], 7, steel);
+    bezel(a, [49, 33, 3], 5);
+    a.ball([49, 33, 2.5], 3.3, "#6b7925", "silk");
+  });
   const activity = new Assembly(paints);
-  activity.box([0, 145, 50.85], [51, 3, 7], "#a3ff66", 1, "bulb", [.25, 0, 0]);
+  activity.box([0, 154, 37.8], [42, 3.5, 2], "#baff83", 1, "bulb");
   const toggle = new Assembly(paints);
-  toggle.cylinder([0, 13, 0], 4, 27, brass, "metal", undefined, 3);
+  toggle.cylinder([0, 13, 0], 4.5, 27, brass, "metal", undefined, 3);
   toggle.cylinder([0, 20, 0], 5, 14, brass, "metal", undefined, 4);
   toggle.ball([0, 27, 0], 5, brass);
   const handle = toggle.build();
@@ -200,23 +245,49 @@ export function player(paints: Finishes) {
 
 export function rack(paints: Finishes) {
   const a = new Assembly(paints);
-  a.box([0, -17, -36], [216, 305, 25], dark, 10, "silk");
-  a.box([0, -168, -36], [208, 68, 20], dark, 7, "silk");
-  a.box([0, 0, -21], [188, 259, 9], black, 4, "matte");
+  a.box([0, -23, -39], [213, 318, 22], dark, 10, "silk");
+  a.box([0, -165, -36], [206, 68, 20], dark, 7, "silk");
+  a.box([0, 0, -22], [188, 259, 9], black, 4, "matte");
+  a.box([0, 128, -8], [205, 20, 69], "#453b3c", 6, "silk");
   for (const side of [-1, 1]) {
-    a.box([104 * side, 0, -5], [16, 273, 80], "#48363a", 7, "silk");
-    a.box([104 * side, 0, 33], [15, 272, 7], brass, 3, "metal");
-    for (const y of [-125, 125]) screw(a, [104 * side, y, 37], 3);
+    a.box([101 * side, 0, -5], [16, 278, 80], "#362d2c", 7, "silk");
+    a.box([101 * side, 0, 33], [11, 276, 7], brass, 3, "metal");
+    for (const y of [-125, 125]) screw(a, [101 * side, y, 37], 2.5);
     a.box([side * 94, -171, -9], [22, 84, 32], dark, 5, "metal");
+    for (const y of [-125, -44, 37]) {
+      a.bar([side * 95, y, 24], [side * 71, y, 24], 6, brass, "metal");
+    }
+    for (const y of [-85, -4, 77]) {
+      a.bar([side * 97, y, 15], [side * 80, y, 15], 5, brass, "metal");
+    }
   }
-  for (const y of [-125, -44, 37, 118]) {
-    a.box([0, y, -1], [195, 10, 63], bronze, 5, "metal");
-    a.bar([-98, y, 29], [98, y, 29], 5, brass);
+  for (const y of [-125, -44, 37]) {
+    a.box([0, y, -5], [195, 10, 52], "#261e20", 5, "silk");
   }
+  // Small enamel pins on the side record earlier employers in Alex's CV.
+  a.box([144, -30, -7], [78, 269, 26], "#d5b89a", 10, "silk");
+  for (const x of [118, 169]) {
+    for (const y of [-147, 91]) screw(a, [x, y, 6.2], 4);
+  }
+  a.box([144, 55, 5], [58, 46, 5], "#b79d81", 2, "silk");
+  a.label([144, 55, 8], [55, 40], [182, 135], c => {
+    text(c, "PAST", 91, 47, 38);
+    text(c, "WORK", 91, 91, 38);
+  });
+  ["Magisto", "Wibbitz", "Initial"].forEach((name, i) => {
+    const y = 0 - 51 * i;
+    a.box([144, y, 7], [63, 45, 7], bronze, 3, "metal");
+    a.box([144, y, 9], [61, 43, 7], "#ead9cc", 3, "silk");
+    a.label([144, y, 13.5], [58, 31], [228, 122], c => {
+      text(c, ["▶", "W", "★"][i], 39, 65, 52, ["#439519", "#044ea1", "#ce8027"][i]);
+      text(c, name, 139, 64, 39);
+    });
+    for (const side of [-1, 1]) screw(a, [144 + side * 25, y + side * 16, 13], 2);
+  });
   return a.build();
 }
 
-const colors = ["#2258dd", "#e99224", "#21aa54", "#863ba7"];
+const colors = ["#544b50", "#cc8a41", "#327644", "#704589"];
 const names = ["FuzzBox", "Tapecut", "Workbook", "GoEddy"];
 const tags = ["AUDIO PLAYER", "CASSETTE EDITOR", "LEARNING NETWORK", "VOICE AGENT"];
 
@@ -234,7 +305,7 @@ function mark(c: Ink, index: number) {
       c.fillStyle = "#ffde9e"; c.beginPath(); c.arc(x, 33, 9, 0, Math.PI * 2); c.fill();
     }
   } else {
-    c.fillStyle = index === 3 ? "#c94381" : dark;
+    c.fillStyle = index === 3 ? "#f084ad" : "#fce8d1";
     const levels = index === 3 ? [12, 33, 68, 49, 25, 42, 18] : [9, 17, 29, 42, 47, 55, 66];
     levels.forEach((h, i) => c.fillRect(i * 13, index === 3 ? (68 - h) / 2 : 68 - h, 9, h));
   }
@@ -245,30 +316,45 @@ export function cartridge(paints: Finishes, index: number) {
   const color = colors[index];
   const main = index === 2;
   const height = main ? 91 : 68;
-  const mid = main ? 10 : 4;
-  a.box([0, 0, 0], [158, height, 40], color, 9, "silk");
+  const mid = main ? 0 : 4;
+  a.box([0, 0, 0], [158, height, 40], color, 11, "silk");
   a.box([0, 0, 0], [159, height + .4, 2], "#23192d", .8, "silk");
   for (const x of [-68, 68]) {
     a.box([x, 2, 0], [10, height - 6, 42], color, 3, "silk");
     screw(a, [x, height / 2 - 12, 21], 2.1);
     screw(a, [x, 13, -22], 2.1);
   }
-  a.box([0, mid, 20], [126, 47, 3], "#846e58", 1, "metal");
-  a.label([0, mid, 22], [124, 45], [480, 174], c => {
+  if (main) {
+    a.box([0, 34, 0], [102, 25, 42], "#34683b", 3, "silk");
+    for (const x of [-54, 54]) {
+      a.box([x, 38, 0], [2, 14, 41], "#1a311e", 1, "matte");
+    }
+  }
+  a.box([0, mid, 20], [126, main ? 55 : 48, 3], "#49342b", 1, "metal");
+  a.label([0, mid, 22], [124, main ? 53 : 46], [480, 174], c => {
     const base = c.createLinearGradient(0, 0, 480, 174);
-    base.addColorStop(0, "#e4cebd");
-    base.addColorStop(.48, "#fff6ea");
+    base.addColorStop(0, "#c4b1a1");
+    base.addColorStop(.48, "#f6eee6");
     base.addColorStop(1, "#e4d5c7");
     c.fillStyle = base;
     c.beginPath();
     c.roundRect(0, 0, 480, 174, 16);
     c.fill();
-    text(c, names[index], 295, 73, main ? 64 : 69);
-    text(c, tags[index], 295, 130, 27);
-    c.translate(20, 50);
+    if (!main) {
+      c.fillStyle = ["#595354", "#e8c186", "", "#6d4b80"][index];
+      c.beginPath();
+      c.roundRect(0, 0, 157, 174, [14, 0, 0, 14]);
+      c.fill();
+    }
+    text(c, names[index], main ? 295 : 311, 73, main ? 66 : 70);
+    text(c, tags[index], main ? 295 : 311, 130, 27);
+    c.translate(main ? 20 : 34, 50);
     mark(c, index);
   });
-  a.at([0, 1, -20.6], [0, Math.PI, 0], () => {
+  const back = ["#204fbe", "#dda11c", "#118550", "#8c48aa"][index];
+  a.box([0, 0, -19], [151, height - 4, 6], back, 3, "silk");
+  a.box([0, 0, -22], [137, height - 12, 3], back, 1.5, "silk");
+  a.at([0, 1, -23.6], [0, Math.PI, 0], () => {
     a.label([0, 0, 0], [108, 56], [180, 96], c => {
       if (index === 0) text(c, "</>", 90, 48, 70, "white");
       if (index === 1) {
@@ -276,8 +362,8 @@ export function cartridge(paints: Finishes, index: number) {
         c.fill(new Path2D("M20 36L90 8L160 36L90 63ZM48 53L90 70L132 53L132 71Q90 96 48 71Z M149 42H155V80H149Z"));
       }
       if (index === 2) {
-        c.translate(45, 12);
-        mark(c, index);
+        c.strokeStyle = "white"; c.lineWidth = 6;
+        c.stroke(new Path2D("M26 41L88 18L155 41L88 63ZM27 52L88 75L154 52M27 63L88 86L154 63"));
       }
       if (index === 3) text(c, "✦", 90, 53, 90, "white");
     });

@@ -48,6 +48,14 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     deskItems.position.set(0, 307 * (1 - deskItems.scale.y), 54);
   }
 
+  if (notes) {
+    // The far shoe rests on the cutting mat with its heel on the desk.
+    part(a => {
+      a.shadow(0, 0, 208, 86, 307.6);
+      a.shadow(42, 0, 134, 91, 310.7);
+    }, [phone ? -278 : -342, 0, 250]);
+  }
+  let paintPortrait: ReturnType<typeof pass>;
   const papers: Group[] = [];
   const marks: Group[] = [];
   let button: Group, cover: Group, stick: Group;
@@ -86,7 +94,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       a.bar([0, 0, 0], [0, 0, 27], 7, brass, "metal");
       a.ball([0, 0, 29], 9, "#ffc044", "metal");
     }, [0, 0, 15], lever);
-    part(pass, [phone ? -145 : -153, 311, 373]);
+    const badge = part(a => { paintPortrait = pass(a); }, [phone ? -152 : -134, 312, 361]);
+    badge.scale.setScalar(phone ? 1.11 : 1.17);
   }
 
   function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null) {
@@ -117,7 +126,18 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     textures.forEach(t => t.dispose());
     materials.forEach(m => m.dispose());
   }
-  return { root, animate, dispose };
+  function loadPortrait(invalidate: () => void) {
+    if (!paintPortrait) return;
+    const image = new Image();
+    image.onload = () => {
+      paintPortrait?.(image);
+      paints.print.map!.needsUpdate = true;
+      invalidate();
+    };
+    image.src = "/alex-figurine-hero.png";
+    return () => { image.onload = null; };
+  }
+  return { root, animate, dispose, loadPortrait };
 }
 
 function action(event: ThreeEvent<MouseEvent>) {
@@ -134,6 +154,7 @@ export function Signal({ room, selection, portraitMode, reduced, onAction, egg, 
   const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
     [room, portraitMode, email, titles]);
   const invalidate = useThree(s => s.invalidate);
+  useEffect(() => model.loadPortrait(invalidate), [model, invalidate]);
   useEffect(() => () => {
     canvas.style.removeProperty("cursor");
     model.dispose();

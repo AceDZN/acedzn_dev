@@ -73,8 +73,8 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
     if (room) {
       practical.current!.position.set(-.63,.85,-.06);
       practical.current!.intensity = .045;
-      key.current!.position.set(-.13,.89,.67);
-      key.current!.intensity = .14;
+      key.current!.position.set(-.35,.92,.71);
+      key.current!.intensity = .19;
       return;
     }
     const p = progress.current;
@@ -104,7 +104,7 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
       <pointLight ref={key} intensity={.13} distance={.93} color="#fffbfb" />
       <pointLight ref={practical} distance={.64} color="#ffcd94" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
-      <pointLight position={[-.43, .69, .22]} intensity={.13} distance={.66} color="#ffb773" />
+      <pointLight position={[-.43, .69, .22]} intensity={room ? .048 : .13} distance={.66} color="#ffbf8a" />
     </>
   );
 }
@@ -146,11 +146,12 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     if (room) {
       entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
       const ease = (1 - entrance.current) ** 3;
-      const height = portraitMode ? .96 : Math.max(.90, 1.74 / aspect);
+      const height = portraitMode ? room === "contact" ? .894 : .96 : Math.max(.90, 1.74 / aspect);
       camera.position.set(.095 * ease,.55 + .024 * ease,1.5 + .13 * ease);
-      camera.lookAt(0,.55 - (height - .90) * (portraitMode ? 0 : .38),0);
+      // Keep the desk at the lower edge on squarer laptop screens.
+      camera.lookAt(0,.55 + (height - .90) * (portraitMode ? 0 : .24),0);
       camera.fov = 2 * Math.atan(height / 3) * 180 / Math.PI;
-      if (portraitMode) camera.setViewOffset(1340,960,-173,0,1340,960);
+      if (portraitMode) camera.setViewOffset(1340,960, room === "contact" ? -205 : -173,0,1340,960);
       camera.updateProjectionMatrix();
       if (++frames.current === 3) onReady();
       if (frames.current < 3) state.invalidate();

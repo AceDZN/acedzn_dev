@@ -134,9 +134,9 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     }
     orientUpper(elbow);
-    arm.rotateY(room ? (right ? -.83 : .19) : right ? -.58 - .95 * turn : .07);
+    arm.rotateY(room ? (right ? -.83 : waving ? .72 : .19) : right ? -.58 - .95 * turn : .07);
     orientLower(wrist.sub(forearm.getWorldPosition(elbow)));
-    forearm.rotateY(room ? (right ? .56 : -.71) : right ? .43 + .56 * turn : -.32 - .6 * turn);
+    forearm.rotateY(room ? (right ? .56 : waving ? -.05 : -.71) : right ? .43 + .56 * turn : -.32 - .6 * turn);
     hand.quaternion.copy(forearm.getWorldQuaternion(parent)).invert().multiply(palm);
   };
 }
@@ -232,7 +232,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
         spine.quaternion.copy(restSpine);
         spine.scale.setScalar(scale);
         neck.scale.setScalar(headSize / scale);
-        head.position.y = .119;
+        head.position.y = standing ? .119 : .091;
         supportShoulder.position.copy(shoulderRest);
         model.rotation.set(.06, standing ? .146 : notes ? .59 : contact ? .638 : .74, standing ? -.174 : notes ? -.254 : contact ? -.333 : -.173, "ZXY");
         model.position.set(0, 0, 0);
@@ -252,15 +252,15 @@ export function bindHost(model: Object3D, initialPillar: number) {
           right(tip.set(-.468,.497,.157), .935, .56, .599, .51, .318, 1, room, 0, true);
         } else if (notes) {
           near([-.485,.395,.339],[-.368,.291,.547],1.12,[-.311,.242,.586],.2);
-          far([-.38,.495,.185],[-.356,.366,.254],1.09,[-.266,.327,.278],.16);
+          far([-.38,.495,.185],[-.356,.374,.254],1.09,[-.266,.335,.278],.16);
           right(tip.set(-.385,.354,.395), .69, .442, .68, .82, .32, 1, room);
         } else if (contact) {
           near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
           far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
           right(tip.set(-.369,.315,.345), .867, .236, .149, 1.11, .478, 1, room);
         } else {
-          near([-.204,.449,.523],[-.024,.27,.537],1.64,[.127,.285,.524],.355,1,.75);
-          far([-.223,.343,.495],[-.216,.115,.558],1.57,[.044,.076,.468],.12);
+          near([-.208,.486,.525],[-.019,.277,.54],1.51,[.127,.292,.532],.429,1,.58);
+          far([-.209,.388,.518],[-.216,.115,.558],1.57,[.044,.076,.468],.12);
           right(tip.set(-.428,.283,.411), .726, .122, .079, 1.37, .59, 1, room);
         }
         if (standing) {
@@ -271,7 +271,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
           const wave = reduced ? 0 : .27 * Math.sin(phase * 9) * (1 - smoothstep(phase, .9, 2.1));
           left(tip.set(-.308 - wave * .145, .747 - .03 * surprise, .19), 0, 0, 0, 0, 0, 1, room, wave);
         } else {
-          face.localToWorld(cheek.set(.047, .587, .116));
+          face.localToWorld(cheek.set(.048, .616, .099));
           left(cheek, -.705, -1.313, -.205, 1.704, .799, 1, room);
         }
         if (watch) {

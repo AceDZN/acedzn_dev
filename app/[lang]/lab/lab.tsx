@@ -365,9 +365,9 @@ function TouchTargets({ room, he, selection, onAction }: {
     : room === "resume"
       ? [[he ? "הורדת PDF" : "Download PDF", 0, 74, 54, 39, 50]]
       : room === "contact" ? [
-        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 67, 29, 28, 26],
-        [he ? "הכפתור האדום" : "Red button", 1, 76, 61, 16, 22],
-        [he ? "מספר הסוכנים" : "Toggle agents", 2, 58, 58, 16, 21],
+        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 70, 26, 30, 28],
+        [he ? "הכפתור האדום" : "Red button", 1, 79, 62, 16, 22],
+        [he ? "מספר הסוכנים" : "Toggle agents", 2, 62, 59, 17, 21],
       ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
         .map((title, i) => [title, i, 56 + 25 * (i % 2), 24 + 24 * Math.floor(i / 2), 22, 21]);
   return targets.map(([label, index, x, y, w, h]) => (

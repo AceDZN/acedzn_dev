@@ -113,7 +113,8 @@ export function pass(a: Assembly) {
     a.box([-140 - 12 * i, 16, -23 - 5 * i], [11, 24, 8], tint, 1, "matte", [0, -.4, .31]);
   }
   a.shadow(28, 9, 371, 175, 1);
-  a.at([44, 26, 8], [-1.04, -.16, .08], () => {
+  let paintPortrait: ((image: HTMLImageElement) => void) | undefined;
+  a.at([44, 34, 0], [-.925, -.095, .078], () => {
     a.box([0, 0, 0], [203, 92, 8], "#bc987d", 4, "metal");
     a.box([0, 0, 3], [195, 85, 5], "#e4ccac", 2);
     a.box([0, 46, 5], [21, 19, 15], brass, 4, "metal");
@@ -123,10 +124,23 @@ export function pass(a: Assembly) {
       c.font = "bold 39px Arial"; c.fillStyle = graphite;
       c.fillText("ALEX", 131, 54); c.fillText("SINDALOVSKY", 131, 101, 322);
       c.font = "bold 32px Arial"; c.fillText("VP R&D", 131, 163);
+      // Capture this rectangle in the shared print atlas while the
+      // assembly is being drawn. Only Contact loads the portrait.
+      const panel = c.getTransform();
+      paintPortrait = image => {
+        c.save();
+        c.setTransform(panel);
+        c.fillStyle = "#ffecd5";
+        c.fillRect(6, 9, 120, 172);
+        c.drawImage(image, image.width * .324, image.height * .03,
+          image.width * .342, image.height * .61, 7, 12, 119, 166);
+        c.restore();
+      };
       ["#ae22cb", "#4044cb", "#139787"].forEach((color, i) => {
         c.fillStyle = color; c.fill(new Path2D("M19 " + (56 + 27 * i) + "l45 20 45 -20v20l-45 20 -45 -20z"));
         c.fill(new Path2D("M" + (321 + i * 43) + " 190l41 -46h45l-41 46z"));
       });
     });
   });
+  return paintPortrait;
 }

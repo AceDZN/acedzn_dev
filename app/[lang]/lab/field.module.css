@@ -1,7 +1,7 @@
 .contact, .notes {
   position: absolute;
   top: 5%;
-  right: 1.1%;
+  right: max(1.1%, 50vw - 85svh);
   width: calc(var(--unit) * 33.5);
   max-height: 92%;
   overflow: auto;
@@ -146,7 +146,7 @@
 .launch button:last-child[aria-pressed=true] { background: #ffc660; }
 .notes {
   top: 5.5%;
-  right: .15%;
+  right: max(.15%, 50vw - 86svh);
   width: calc(var(--unit) * 39.5);
   padding: .35em .76em 1em;
   text-shadow: 0 0 1em #fff9;

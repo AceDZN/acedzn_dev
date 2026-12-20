@@ -3,10 +3,14 @@ import type { Room } from "./rooms";
 
 export function Seat({ room }: { room: Room }) {
   if (room === "notes") return (
-    <group position={[-.638,.278,.082]}>
+    <group position={[-.643,.291,.24]}>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[.141,.14,.037,48]} />
+        <cylinderGeometry args={[.17,.176,.046,48]} />
         <meshStandardMaterial color="#38231d" roughness={.47} />
+      </mesh>
+      <mesh position-y={-.031} receiveShadow>
+        <cylinderGeometry args={[.165,.159,.017,48]} />
+        <meshStandardMaterial color="#996137" roughness={.35} metalness={.62} />
       </mesh>
       {[-1,1].map(side => (
         <mesh key={side} position={[.103 * side,-.178,0]} rotation-z={.11 * side}>
@@ -21,6 +25,10 @@ export function Seat({ room }: { room: Room }) {
       <RoundedBox args={[.465,.106,.47]} radius={.048} castShadow receiveShadow>
         <meshStandardMaterial color="#292126" roughness={.52} />
       </RoundedBox>
+      <mesh position={[0,-.198,0]} castShadow>
+        <cylinderGeometry args={[.047,.04,.31,24]} />
+        <meshStandardMaterial color="#473633" metalness={.56} />
+      </mesh>
       {room !== "contact" && (
         <>
           <RoundedBox args={[.49,.35,.145]} radius={.043} position={[0,.159,-.131]} rotation-x={-.17} castShadow receiveShadow>

@@ -7,8 +7,6 @@ export function openPalm(model: Object3D) {
   const body = model.getObjectByName("Body") as SkinnedMesh;
   const source = model.getObjectByName("WavingHand") as SkinnedMesh;
   const left = model.getObjectByName("mixamorigLeftHand")!;
-  const right = source.skeleton.bones.findIndex(bone => bone.name === "mixamorigRightHand");
-  const frame = source.skeleton.boneInverses[right];
   const saved = body.geometry.index!;
   const kept = [];
   const boundary = new Set<number>();
@@ -50,72 +48,10 @@ export function openPalm(model: Object3D) {
   positions.needsUpdate = joints.needsUpdate = weights.needsUpdate = true;
   body.geometry.setIndex(kept);
 
-  const geometry = source.geometry.clone();
-  const { position, skinIndex, skinWeight } = geometry.attributes;
-  const index = geometry.index!;
-  const point = new Vector3();
-  const palm = new Vector3(0, 1, 0);
-  const angle = source.skeleton.bones.map(({ name }) =>
-    name.includes("Thumb") ? .802 : name.includes("Index") ? .106 :
-      name.includes("Middle") ? .042 : name.includes("Ring") ? -.087 :
-        name.includes("Pinky") ? -.231 : 0);
-  for (let i = 0; i < position.count; i++) {
-    point.fromBufferAttribute(position, i).applyMatrix4(frame);
-    point.z *= -1;
-    point.applyAxisAngle(palm, -.46);
-    let rotation = 0;
-    for (let j = 0; j < 4; j++) {
-      rotation += angle[skinIndex.getComponent(i, j)] * skinWeight.getComponent(i, j);
-    }
-    const splay = MathUtils.smoothstep(point.y, .057, .095);
-    const thumb = MathUtils.smoothstep(rotation, .19, .73);
-    point.z += rotation * (point.y - .052) * splay * (1 - thumb);
-    point.z += .014 * thumb * MathUtils.smoothstep(point.y, .043, .073);
-    point.x -= .004 * thumb;
-    point.z *= 1.085;
-    point.y += .001 * MathUtils.smoothstep(rotation, .12, .68);
-    point.y -= .014 * (1 - MathUtils.smoothstep(point.y, .001, .022));
-    position.setXYZ(i, point.x, point.y, point.z);
-  }
-  // Discard the triangles that connected the thumb to the index finger
-  // in the closed pose, reversing winding for the reflected hand.
-  const surface = [];
-  function bridged(a: number, b: number) {
-    return Math.abs(position.getZ(a) - position.getZ(b)) > .011;
-  }
-  for (let i = 0; i < index.count; i += 3) {
-    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
-    if (!bridged(a, b) && !bridged(b, c) && !bridged(c, a)) surface.push(c, b, a);
-  }
-  // Relax the new edges so the thumbnail and the index meet the palm
-  // smoothly even while the hand tilts away from the visitor.
-  const neighborhood = new Map<number, number[]>();
-  for (let i = 0; i < surface.length; i += 3) {
-    for (let j = 0; j < 3; j++) {
-      const v = surface[i + j];
-      if (position.getZ(v) < .01 || position.getY(v) > .085) continue;
-      const adjacent = neighborhood.get(v) ?? [];
-      adjacent.push(surface[i + (j + 1) % 3], surface[i + (j + 2) % 3]);
-      neighborhood.set(v, adjacent);
-    }
-  }
-  const center = new Vector3();
-  for (let pass = 0; pass < 4; pass++) {
-    for (const [v, adjacent] of neighborhood) {
-      center.set(0, 0, 0);
-      for (const n of adjacent) center.add(point.fromBufferAttribute(position, n));
-      center.divideScalar(adjacent.length).lerp(point.fromBufferAttribute(position, v), .31);
-      position.setXYZ(v, center.x, center.y, center.z);
-    }
-  }
-  geometry.setIndex(surface);
-  geometry.deleteAttribute("skinIndex");
-  geometry.deleteAttribute("skinWeight");
-  geometry.deleteAttribute("normal");
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
+  const geometry = sculptPalm(source);
   const material = (source.material as MeshStandardMaterial).clone();
   material.color.setRGB(.85, .925, .88);
+  material.emissive.setRGB(.028, .011, .004);
   const openHand = new Mesh(geometry, material);
   openHand.castShadow = openHand.receiveShadow = true;
   left.add(openHand);
@@ -127,4 +63,147 @@ export function openPalm(model: Object3D) {
     positions.needsUpdate = joints.needsUpdate = weights.needsUpdate = true;
     body.geometry.setIndex(saved);
   };
+}
+
+// Wrist-local metres. X faces the viewer, Y the fingertips and Z the thumb.
+function sculptPalm(source: SkinnedMesh) {
+  const right = source.skeleton.bones.findIndex(bone => bone.name === "mixamorigRightHand");
+  const frame = source.skeleton.boneInverses[right];
+  const geometry = source.geometry.clone();
+  const { position, skinIndex, skinWeight, color } = geometry.attributes;
+  const index = geometry.index!;
+  const point = new Vector3();
+  const palm = new Vector3(0, 1, 0);
+
+  // Each digit fans from the knuckles. Use the original influences to
+  // interpolate the angle along the skin between fingers.
+  const fingers = [
+    { name: "Index", angle: .14, tip: .114, center: .023 },
+    { name: "Middle", angle: .032, tip: .13, center: -.002 },
+    { name: "Ring", angle: -.05, tip: .121, center: -.021 },
+    { name: "Pinky", angle: -.118, tip: .107, center: -.037 },
+  ];
+  const digits = source.skeleton.bones.map(bone => fingers.find(f => bone.name.includes(f.name)));
+  const angle = source.skeleton.bones.map(({ name }, i) =>
+    name.includes("Thumb") ? .802 : digits[i]?.angle ?? 0);
+  const { smoothstep } = MathUtils;
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i).applyMatrix4(frame);
+    point.z *= -1;
+    point.applyAxisAngle(palm, -.46);
+    let rotation = 0;
+    for (let j = 0; j < 4; j++) {
+      rotation += angle[skinIndex.getComponent(i, j)] * skinWeight.getComponent(i, j);
+    }
+    const { x, y, z } = point;
+    const thumb = smoothstep(rotation, .16, .69);
+    const extended = smoothstep(y, .034, .073) * (1 - thumb);
+    const arc = Math.max(0, y - .049);
+    point.z += rotation * arc * extended;
+    point.x -= .03 * arc * extended;
+    point.y += (.001 * extended) * smoothstep(y, .058, .122);
+    point.z *= 1.023;
+
+    // Swing the thumb from its base, keeping the web connected.
+    const base = smoothstep(y, .025, .061);
+    const spread = .489 * base * thumb;
+    const dy = y - .041;
+    const dz = z - .027;
+    point.z += (Math.cos(spread) - 1) * dz + Math.sin(spread) * dy;
+    point.y += (Math.cos(spread) - 1) * dy - Math.sin(spread) * dz;
+    point.x -= .004 * base * thumb;
+    const distal = base * thumb * smoothstep(y, .043, .075);
+    point.z += distal * (.001 + .403 * (point.z - .046));
+    point.y += distal * (.001 + .270 * (point.y - .068));
+    point.x += .002 * distal;
+    point.z -= .0032 * distal * smoothstep(y, .073, .091);
+
+    // Lower the web between the fingers. Restore the pads and two
+    // shallow joint creases on the palm side only.
+    const webbing = smoothstep(y, .042, .091) * (1 - smoothstep(y, .095, .127));
+    point.y -= .007 * webbing * (1 - thumb);
+    point.y -= .002 * smoothstep(y, .069, .100) * (1 - thumb);
+    const digit = digits[skinIndex.getX(i)];
+    if (digit) {
+      const { tip, center } = digit;
+      const roll = smoothstep(y, .083, .11);
+      const pad = smoothstep(x, 0, .01);
+      const crease = Math.min(Math.abs(point.y - tip * .74), Math.abs(point.y - tip * .865));
+      const fold = pad * (1 - smoothstep(crease, .0002, .0028));
+      color.setXYZ(i,
+        color.getX(i) * (1 - .12 * fold),
+        color.getY(i) * (1 - .22 * fold),
+        color.getZ(i) * (1 - .22 * fold));
+      point.x -= .00042 * fold;
+      point.z += .2 * roll * (point.z - center);
+      if (digit.name === "Pinky") point.y += .005 * smoothstep(y, .079, .102);
+    }
+
+    // Cup the palm and draw the thumb-index web into a continuous arc.
+    point.x += .002 * (1 - smoothstep(y, .055, .092)) * smoothstep(x, .003, .014) * (1 - thumb);
+    const web = Math.exp(-(((y - .069) / .012) ** 2) - ((z - .018) / .011) ** 2 - ((x - .01) / .011) ** 2);
+    point.y -= .008 * web;
+    point.z += .004 * web;
+    point.z *= 1 - .122 * smoothstep(y, .009, .043) * (1 - smoothstep(y, .053, .085));
+    point.y -= .007 * smoothstep(y, .078, .117) * smoothstep(rotation, .08, .118) * (1 - thumb);
+    const joint = smoothstep(y, .075, .105);
+    point.x += (.002 * joint - .0032 * smoothstep(x, .001, .015)) * (1 - thumb);
+
+    // Round the heel and taper it into the wrist below the watch.
+    const heel = smoothstep(y, -.012, .019) * (1 - smoothstep(y, .017, .053));
+    point.y -= heel * (.009 + .003 * Math.cos(z * 142));
+    point.x += heel * .002 * smoothstep(x, .002, .011);
+    point.z *= 1 + .044 * heel;
+    point.z *= 1 - .041 * smoothstep(y, .051, .100);
+    point.y -= .002 * smoothstep(y, .026, .085);
+    const seam = 1 - smoothstep(y, -.004, .018);
+    point.x *= 1 + .28 * seam;
+    point.z *= 1 + .28 * seam;
+    point.y -= .014 * (1 - smoothstep(y, .001, .022));
+    position.setXYZ(i, point.x, point.y, point.z);
+  }
+  // Reverse winding for the reflected hand.
+  const surface = [];
+  for (let i = 0; i < index.count; i += 3) {
+    surface.push(index.getX(i + 2), index.getX(i + 1), index.getX(i));
+  }
+  // Smooth the stretched palm in place. Limit relaxation at the fingertips
+  // to retain the creases, and keep the wrist rim fixed under the watch.
+  const neighborhood = new Map<number, number[]>();
+  for (let i = 0; i < surface.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const v = surface[i + j];
+      if (position.getY(v) < 0) continue;
+      const adjacent = neighborhood.get(v) ?? [];
+      adjacent.push(surface[i + (j + 1) % 3], surface[i + (j + 2) % 3]);
+      neighborhood.set(v, adjacent);
+    }
+  }
+  const center = new Vector3();
+  for (let pass = 0; pass < 12; pass++) {
+    for (const [v, adjacent] of neighborhood) {
+      if (pass >= 3 && position.getY(v) > .084) continue;
+      center.set(0, 0, 0);
+      for (const n of adjacent) center.add(point.fromBufferAttribute(position, n));
+      center.divideScalar(adjacent.length).lerp(point.fromBufferAttribute(position, v), .31);
+      position.setXYZ(v, center.x, center.y, center.z);
+    }
+  }
+  geometry.setIndex(surface);
+  geometry.deleteAttribute("skinIndex");
+  geometry.deleteAttribute("skinWeight");
+  geometry.deleteAttribute("normal");
+  geometry.computeVertexNormals();
+  // The folded knuckles baked into the original mesh leave hard pockets
+  // of shadow. Soften the palm-facing side as the fingers fan open.
+  const { normal } = geometry.attributes;
+  const front = new Vector3(1, 0, 0);
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(normal, i);
+    const pad = smoothstep(point.x, .1, .74) * (1 - smoothstep(Math.abs(position.getY(i) - .062), .008, .028));
+    point.lerp(front, .56 * pad).normalize();
+    normal.setXYZ(i, point.x, point.y, point.z);
+  }
+  geometry.computeBoundingSphere();
+  return geometry;
 }

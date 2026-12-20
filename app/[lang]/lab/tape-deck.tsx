@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
   Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2,
 } from "three";
 import { Assembly, randomStream, surface as texture, type Point, workshopMaterials } from "./workshop-model";
 import { cuttingMat } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
-import { cvSlip, receipt, reel, tube } from "./tape-art";
+import { cvSlip, reel, roller, tube } from "./tape-art";
 
 type Props = {
   room: "archive" | "resume";
@@ -202,6 +202,7 @@ function build(room: Props["room"], mobile: boolean) {
   const equipment = new Assembly(finish);
   const root = new Group();
   const moving = new Group();
+  let advance: ReturnType<typeof roller> | undefined;
   root.scale.setScalar(.001);
   root.position.y = .307;
   const archive = room === "archive";
@@ -230,8 +231,10 @@ function build(room: Props["room"], mobile: boolean) {
     printer(equipment);
     surface.at(mobile ? [-62, 294, -15] : [719, 325, -139], [-.19,-.49,-.14], () => clipboard(surface, mobile));
     const paper = new Assembly(finish);
-    paper.label([0, 0, 0], [161, 249], [387, 600], cvSlip, undefined, false, receipt());
+    paper.label([0, 0, 0], [161, 249], [387, 600], cvSlip, undefined, false, new PlaneGeometry(161, 249, 1, 40));
     const slip = paper.build();
+    advance = roller((slip.children[0] as Mesh).geometry);
+    advance(1);
     slip.scale.setScalar(1);
     moving.add(slip);
     moving.position.set(0, 173, -29);
@@ -271,7 +274,7 @@ function build(room: Props["room"], mobile: boolean) {
       // Retract and advance the paper in short steps, like a thermal printer.
       const feed = MathUtils.smoothstep(t, .18, .84);
       const length = 1 - .94 * (MathUtils.smoothstep(t, 0, .16) - feed);
-      moving.scale.y = length + Math.sin(feed * Math.PI * 32) * .007;
+      advance?.(length + Math.sin(feed * Math.PI * 32) * .007);
     }
   }
   return { root, machine, moving, dispose, animate };
@@ -282,7 +285,13 @@ export function TapeDeck({room, selection, portraitMode, reduced, onAction}: Pro
   const last = useRef(selection);
   const elapsed = useRef(1);
   const archive = room === "archive";
-  useEffect(() => () => model.dispose(), [model]);
+  const canvas = useThree(state => state.gl.domElement);
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => () => {
+    canvas.style.removeProperty("cursor");
+    model.dispose();
+  }, [canvas, model]);
+  useEffect(() => { invalidate(); }, [selection, model, invalidate]);
   useFrame((_, dt) => {
     if (last.current !== selection) {
       elapsed.current = 0;
@@ -292,10 +301,19 @@ export function TapeDeck({room, selection, portraitMode, reduced, onAction}: Pro
     model.animate(t, selection);
   });
 
+  function hit(event: ThreeEvent<MouseEvent>) {
+    return event.object.parent === model.machine || event.object.parent?.parent === model.moving;
+  }
+
   return (
     <primitive object={model.root}
-      onClick={(event: import("@react-three/fiber").ThreeEvent<MouseEvent>) => {
-        if (event.object.parent === model.machine || event.object.parent?.parent === model.moving) {
+      onPointerMove={(event: ThreeEvent<PointerEvent>) => {
+        event.stopPropagation();
+        canvas.style.setProperty("cursor", hit(event) ? "pointer" : "");
+      }}
+      onPointerOut={() => canvas.style.removeProperty("cursor")}
+      onClick={(event: ThreeEvent<MouseEvent>) => {
+        if (hit(event)) {
           event.stopPropagation();
           onAction(archive ? (selection + 1) % 3 : 0);
         }

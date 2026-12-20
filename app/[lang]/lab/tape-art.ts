@@ -1,4 +1,4 @@
-import { PlaneGeometry } from "three";
+import { type BufferGeometry, PlaneGeometry } from "three";
 import { randomStream } from "./workshop-model";
 
 // Build the phosphor side of the tube with bowed edges and a convex surface.
@@ -97,16 +97,25 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
   for (let i = 0; i < 500; i += 5) c.fillRect(0, i, 640, 1.6);
 }
 
-export function receipt() {
-  const plane = new PlaneGeometry(161, 249, 1, 40);
-  const pos = plane.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const t = pos.getY(i) + 124.5;
-    const angle = Math.max(t - 149, 0) / 57;
-    pos.setXYZ(i, pos.getX(i), Math.min(t, 149) + 57 * Math.sin(angle), 57 * (Math.cos(angle) - 1));
-  }
-  plane.computeVertexNormals();
-  return plane;
+// Keep the printed characters at a fixed scale. As the roller turns, the
+// exposed part of each strip travels up the guide and curls over its top.
+export function roller(geometry: BufferGeometry) {
+  const { position, normal } = geometry.attributes;
+  const rows = Float32Array.from({length: position.count}, (_, i) => position.getY(i) + 124.5);
+  let previous = -1;
+  return (fraction: number) => {
+    if (fraction === previous) return;
+    previous = fraction;
+    const offset = (1 - fraction) * 249;
+    for (let i = 0; i < position.count; i++) {
+      const t = Math.max(0, rows[i] - offset);
+      const angle = Math.max(t - 149, 0) / 57;
+      position.setY(i, Math.min(t, 149) + 57 * Math.sin(angle));
+      position.setZ(i, 57 * (Math.cos(angle) - 1));
+      normal.setXYZ(i, 0, Math.sin(angle), Math.cos(angle));
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+  };
 }
 
 export function cvSlip(c: CanvasRenderingContext2D) {

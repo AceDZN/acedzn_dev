@@ -46,13 +46,17 @@ void main() {
   float rotation = 6.283185 * fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
   vec2 ray = vec2(cos(rotation), sin(rotation));
   float occlusion = 0.;
+  // Nearby geometry on the window side cuts more light than the
+  // same obstruction on the fill side. Reuse the spiral samples.
+  vec3 key = normalize(vec3(-.58, 1., .36));
   for (int i = 0; i < 20; ++i) {
     float t = (float(i) + 1.) / 20.;
     vec2 offset = (.00135 + .089 * t * t) * ray / (-p.z * lens * 2.);
     vec3 delta = positionAt(vUv + offset) - p;
     float r = length(delta);
-    float contribution = max(0., dot(n,delta) / max(.0001, r) - .095);
-    occlusion += contribution * (1. - smoothstep(.016, .116, r));
+    float contribution = max(0., dot(n,delta) / max(.0001, r) - .076);
+    float blocker = smoothstep(.35, .93, dot(key, delta) / max(.0001, r));
+    occlusion += contribution * (1. - smoothstep(.016, .116, r)) * (.94 + .42 * blocker);
     ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
   }
   // Reuse the AO normals for grazing highlights from the moving lamp
@@ -121,20 +125,20 @@ void main() {
     vec2 dy = vec2(0., stepSize.y * 1.65);
     vec3 low = .25 * (texture2D(image, vUv + dx).rgb + texture2D(image, vUv - dx).rgb
           + texture2D(image, vUv + dy).rgb + texture2D(image, vUv - dy).rgb);
-    color += clamp(.235 * (color - low), -.15 * color, .148 * color);
+    color += clamp(.16 * (color - low), -.15 * color, .148 * color);
   }
   vec2 light = sum / max(weights, .01);
   float hero = 1. - smoothstep(1.36, 1.68, z);
   float edge = light.g * (1. - .74 * smoothstep(.11, .86, color.r));
-  color += hero * edge * vec3(1.72, .969, .436);
-  color *= exp(-vec3(7.41, 8.04, 8.69) * sceneColor.a * light.r * mix(.53, 1., hero));
+  color += hero * edge * vec3(1.26, .77, .42);
+  color *= exp(-vec3(7.29, 8.14, 8.98) * sceneColor.a * light.r * mix(.53, 1., hero));
   // Roll off hot metal highlights and bring out detail in the darker finishes.
-  color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.115);
+  color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.089);
   float peak = max(max(color.r, color.g), color.b);
   vec3 excess = max(vec3(0.), color - .64);
   color = min(color, .64) + .36 * excess / (.36 + excess);
   color *= 1. + .09 * smoothstep(.26,.85,peak);
-  color = pow(max(vec3(0.),color), vec3(1.158)) * vec3(1.073, 1.043, 1.023);
+  color = pow(max(vec3(0.),color), vec3(1.14)) * vec3(1.073, 1.043, 1.023);
   // The warm grade can push one channel past white on brass and paper.
   vec3 shoulder = max(color - .89, vec3(0.));
   color = min(color, .89) + .122 * shoulder / (.122 + shoulder);

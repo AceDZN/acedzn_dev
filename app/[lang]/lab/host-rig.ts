@@ -94,7 +94,11 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     arm.getWorldPosition(shoulder);
     const width = room ? size * (standing ? 1.55 : right ? 1.46 : 1.49) : lerp(1.33,1.39,turn);
     arm.scale.setScalar(width / trunk.scale.y);
-    hand.scale.setScalar(handScale / width);
+    // Give the resting forearm volume all the way to the wrist. Keep
+    // the dimensions of the palm independent of the forearm taper.
+    const fullness = room && right && !standing ? 1.125 : 1;
+    forearm.scale.setScalar(fullness);
+    hand.scale.setScalar(handScale / (width * fullness));
     if (room) {
       // Rest each elbow against its support in the set. Preserve wrist
       // targets as the shoulders move with the head and the breath.
@@ -110,7 +114,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       } else if (right) elbow.set(-.533,.62,.14);
       else elbow.set(room === "archive" ? -.193 : -.155, room === "archive" ? .75 : .77, .114);
       forearm.position.set(0, elbow.distanceTo(shoulder) / width, 0);
-      hand.position.set(0, elbow.distanceTo(wrist) / width, 0);
+      hand.position.set(0, elbow.distanceTo(wrist) / (width * fullness), 0);
       elbow.sub(shoulder);
     } else {
       const distance = aim.subVectors(wrist, shoulder).length();
@@ -273,7 +277,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
   return {
     model,
     attention: attention.pose,
-    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1) {
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1, phase = 1) {
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
@@ -292,6 +296,12 @@ export function bindHost(model: Object3D, initialPillar: number) {
       const { yaw, pitch, roll: lean } = attention.pose;
       if (room) {
         const notes = room === "notes", contact = room === "contact";
+        // Lead the mechanism into view. The printer gets a quick lean
+        // over the page, the monitor a look to the right, and the board
+        // a little upward tilt. The elbow stays planted while the chin moves.
+        const follow = Math.sin(Math.PI * smoothstep(phase, .29, .99));
+        const inspect = room === "resume" ? 1 : notes ? -.48 : .54;
+        const turn = follow * (contact ? -.06 : notes ? .085 : .15);
         const standing = portraitMode && !notes && !contact;
         const scale = standing ? 1.04 : notes ? 1.42 : contact ? 1.98 : 2.06;
         const headSize = standing ? .454 : notes ? .515 : contact ? .663 : .758;
@@ -302,22 +312,26 @@ export function bindHost(model: Object3D, initialPillar: number) {
         head.position.y = standing ? .119 : .091;
         supportShoulder.position.copy(shoulderRest);
         model.rotation.set(.06, standing ? .146 : notes ? .59 : contact ? .638 : .74, standing ? -.174 : notes ? -.254 : contact ? -.333 : -.173, "ZXY");
+        model.rotateY(turn * .64);
+        model.rotateZ(-turn * .34);
         model.position.set(0, 0, 0);
         head.getWorldPosition(tip);
         anchor.set(notes ? -.574 : contact ? -.528 : -.429, notes ? .692 : contact ? .728 : .706, .028);
         if (standing) anchor.set(-.366,.79,.111);
-        anchor.y += .002 * idle;
+        anchor.y += .002 * idle - .022 * follow * inspect;
+        anchor.x += .228 * turn;
+        anchor.z += .023 * follow;
         model.position.copy(anchor).sub(tip);
         // Sit forward on the cushion and preserve the head anchor by
         // offsetting the lumbar joint in its parent's local frame.
         if (!standing && !notes && !contact) {
-          correction.set(.099, -.051, .266);
+          correction.set(.117, -.054, .313);
           model.position.add(correction);
           spine.parent!.getWorldQuaternion(parent).invert();
           spine.position.sub(correction.applyQuaternion(parent));
         }
-        head.quaternion.setFromEuler(tilt.set(-.071 + pitch,
-          .52 + yaw, -.295 + lean + surprise * .24, "YXZ",
+        head.quaternion.setFromEuler(tilt.set(-.071 + pitch + .13 * inspect * follow,
+          .52 + yaw + turn, -.295 + lean + surprise * .24 + .087 * follow, "YXZ",
         )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
         if (standing) {
           // The portrait is a full-length mini figure resting against the monitor.
@@ -329,15 +343,20 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // on the desk and the toe reaches across the raised mat.
           near([-.501,.391,.378],[-.367,.28,.558],1.13,[-.313,.229,.617],.2,1,-.36);
           far([-.38,.495,.185],[-.356,.369,.254],1.09,[-.277,.308,.278],.16);
-          right(tip.set(-.409,.36,.403), .964, .457, -.575, 1.5, .586, 1, room);
+          right(tip.set(-.409,.36,.403), .715, .888, -.257, 1.7, .563, 1, room);
         } else if (contact) {
-          near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
-          far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-          right(tip.set(-.39,.301,.31), .947, .36, -.47, 1.65, .572, 1, room);
+          if (portraitMode) {
+            near([-.523,.449,.391],[-.386,.357,.495],1.49,[-.264,.375,.53],.15);
+            far([-.352,.215,.192],[-.253,.067,.238],1.45,[-.063,.018,.282],.14);
+          } else {
+            near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
+            far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
+          }
+          right(tip.set(-.39,.301,.31), .684, .922, -.22, 1.7, .494, 1, room);
         } else {
-          near([-.142,.463,.543],[.022,.269,.56],1.65,[.16,.287,.547],.23,1,.09);
-          far([-.104,.288,.625],[-.13,.068,.515],1.50,[.04,.047,.51],.036,1,-.049);
-          right(tip.set(-.384,.307,.453), .996, .217, -.771, 1.25, .368, 1, room);
+          near([-.136,.47,.54],[.022,.27,.559],1.54,[.161,.286,.541],.32,1,.15);
+          far([-.053,.311,.659],[-.075,.068,.514],1.29,[.04,.047,.51],.036,1,-.049);
+          right(tip.set(-.384,.307,.453), .709, .385, -.336, 1.7, .556, 1, room);
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.215 : -.173,.593,.238), 1.18, -.17, -.053, .58, .179, 1, room, 0, true);

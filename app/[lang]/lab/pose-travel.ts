@@ -30,13 +30,21 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   const wrist = model.getObjectByName("mixamorigLeftHand")!;
   const forearm = wrist.parent!;
   const from = new Vector3(), to = new Vector3(), delta = new Vector3();
-  const right = model.getObjectByName("mixamorigRightForeArm")!;
+  const hand = model.getObjectByName("mixamorigRightHand")!;
   const axis = new Vector3(0, 0, 1);
   const parent = new Quaternion(), rotation = new Quaternion();
   let serial = travel.serial, blended = false;
   let palm: (() => void) | undefined;
   let cloth: ReturnType<typeof seatedTrousers> | undefined;
   let weight = 0, startWeight = 0, watchSize = 1;
+  function swing(hand: Object3D, angle: number) {
+    const elbow = hand.parent!;
+    hand.getWorldQuaternion(rotation);
+    axis.set(0,0,1).applyQuaternion(elbow.parent!.getWorldQuaternion(parent).invert());
+    elbow.rotateOnWorldAxis(axis, angle);
+    hand.quaternion.copy(elbow.getWorldQuaternion(parent).invert()).multiply(rotation);
+  }
+
   return {
     before(watch: Object3D | null) {
       if (serial !== travel.serial) {
@@ -93,15 +101,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // greeting away from the cheek, keeping the watch on the radius.
       const arc = Math.sin(t * Math.PI);
       const wave = 4 * travel.weights.contact * (1 - travel.weights.contact);
-      function swing(elbow: Object3D, angle: number) {
-        const hand = elbow.getObjectByName(elbow.name.replace("ForeArm", "Hand"))!;
-        hand.getWorldQuaternion(rotation);
-        axis.set(0,0,1).applyQuaternion(elbow.parent!.getWorldQuaternion(parent).invert());
-        elbow.rotateOnWorldAxis(axis, angle);
-        hand.quaternion.copy(elbow.getWorldQuaternion(parent).invert()).multiply(rotation);
-      }
-      swing(right, .39 * arc);
-      swing(forearm, -.47 * wave);
+      const sameSeat = startWeight * Number(seated);
+      swing(hand, (.376 - .31 * sameSeat) * arc);
+      swing(wrist, -.47 * wave);
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);

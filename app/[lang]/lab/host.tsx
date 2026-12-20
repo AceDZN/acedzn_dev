@@ -3,7 +3,7 @@
 import { bindPoseTravel } from "./pose-travel";
 import type { Travel } from "./travel";
 import { useEffect, useRef, type RefObject } from "react";
-import type { Group, Mesh, Object3D } from "three";
+import { MathUtils, type Group, type Mesh, type Object3D } from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { AlexRig } from "@/components/alex-character";
@@ -47,7 +47,9 @@ function expression(model: Object3D) {
   const mouth = model.getObjectByName("MouthInterior") as Mesh;
   const brow = face.morphTargetDictionary!;
   const features = face.morphTargetInfluences!;
-  return (p: number, still: boolean, startled: boolean, interest: number) => {
+  const lips = mouth.morphTargetInfluences!;
+  const lipShape = mouth.morphTargetDictionary!;
+  return (p: number, still: boolean, startled: boolean, interest: number, room: Room | undefined, phase: number) => {
     // Demand rendering has no idle frames for the rig’s smile to settle.
     if (still) {
       for (const mesh of [face, mouth]) {
@@ -57,11 +59,23 @@ function expression(model: Object3D) {
         if ("Scared" in morphs) weights[morphs.Scared] = startled ? .95 : 0;
       }
     }
+    if (!still && !startled && room) {
+      // A focused look at the incoming machine. Use the same blend on
+      // both surfaces of the mouth to keep the lip seam closed.
+      const inspect = room === "contact" ? 0 : Math.sin(Math.PI * MathUtils.smoothstep(phase, .18, .96));
+      const curious = Math.min(.41, .27 * inspect + .14 * interest);
+      lips[lipShape.Smile] = features[brow.Smile] *= 1 - curious * .73;
+      lips[lipShape.Curious] = features[brow.Curious] = curious;
+      if (room === "contact") {
+        const wink = MathUtils.smoothstep(phase, .43, .51) - MathUtils.smoothstep(phase, .55, .655);
+        features[brow.BlinkRight] = Math.max(wink, features[brow.BlinkRight]);
+      }
+    }
     const smile = features[brow.Smile];
     const glance = Math.max(interest, Math.sin(Math.PI * p));
     const open = smile * (.046 + .017 * p - .039 * glance);
     features[brow.JawOpen] = open;
-    mouth.morphTargetInfluences![mouth.morphTargetDictionary!.JawOpen] = open;
+    lips[lipShape.JawOpen] = open;
     const eyesOpen = 1 - Math.max(features[brow.BlinkLeft], features[brow.BlinkRight]);
     features[brow.BrowLeft] = (.245 + .29 * glance) * smile * eyesOpen;
     features[brow.BrowRight] = (.26 + .09 * glance) * smile * eyesOpen;
@@ -109,9 +123,9 @@ export function Host({ asset, travel, progress, swapPower, pillar, egg, reduced,
               },
             };
           }
-          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current);
+          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase);
           actor.current.move.after(room, !!portraitMode, watch.current);
-          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest);
+          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel.phase);
         }}
       />
       <group ref={watch}>

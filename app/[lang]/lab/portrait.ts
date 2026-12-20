@@ -53,6 +53,19 @@ function fitSleeves(body: SkinnedMesh) {
       position.setXYZ(i, point.x, point.y, point.z);
     }
   }
+  // Keep a soft pad of tissue around the point of the elbow when
+  // the wrist comes up to the cheek. Ease out of the upper-arm weights
+  // a little sooner than the straight reference pose does.
+  const elbow = body.skeleton.bones.findIndex(b => b.name === "mixamorigLeftForeArm");
+  const upper = body.skeleton.bones.findIndex(b => b.name === "mixamorigLeftArm");
+  for (let i = 0; i < position.count; i++) {
+    if (skinIndex.getX(i) !== elbow && skinIndex.getX(i) !== upper) continue;
+    point.fromBufferAttribute(position, i).applyMatrix4(body.skeleton.boneInverses[elbow]);
+    if (point.y < -.039 || point.y > .024) continue;
+    const fraction = MathUtils.smoothstep(point.y, -.039, -.001);
+    skinIndex.setXYZW(i, elbow, upper, 0, 0);
+    skinWeight.setXYZW(i, fraction, 1 - fraction, 0, 0);
+  }
 }
 
 // Store a local occlusion weight in the opaque pass's unused alpha.

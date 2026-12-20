@@ -7,13 +7,13 @@ export function seatedTrousers(body: SkinnedMesh) {
   // detailHand already created a private copy of this mesh's geometry.
   // Capture the displacement once in the fully seated pose. Blending the
   // sparse offsets in bind space leaves the animated skeleton in control.
-  const { skinIndex, skinWeight, position } = body.geometry.attributes;
+  const { skinIndex, skinWeight, position, normal } = body.geometry.attributes;
   const offsets: number[] = [];
   const { bones, boneInverses } = body.skeleton;
   const thigh = bones.findIndex(b => b.name === "mixamorigRightUpLeg");
   const shin = bones.findIndex(b => b.name === "mixamorigRightLeg");
   const skin = new Matrix4();
-  const p = new Vector3();
+  const p = new Vector3(), n = new Vector3();
   body.updateWorldMatrix(true, false);
   const transforms = bones.map((bone, i) => {
     bone.updateWorldMatrix(true, false);
@@ -29,28 +29,51 @@ export function seatedTrousers(body: SkinnedMesh) {
       for (let k = 0; k < 16; k++) skin.elements[k] += weight * matrix.elements[k];
     }
     p.fromBufferAttribute(position, i).applyMatrix4(skin);
-    const x = (p.x + .159) / .088;
+    const x = (p.x + .155) / .089;
     const y = 1 - MathUtils.smoothstep(p.y, .359, .455);
     const fill = Math.exp(-x * x) * y;
-    if (fill < .001) continue;
-    p.y -= .087 * fill;
-    p.x += .039 * fill;
-    p.z += .044 * fill;
+    const crown = MathUtils.smoothstep(p.y, .36, .475);
+    if (fill + crown < .001) continue;
+    // Gather the crown over the kneecap and taper into the shin.
+    p.x -= .21 * (p.x + .099) * crown;
+    p.x -= .03 * MathUtils.smoothstep(p.x, -.163, -.064) * MathUtils.smoothstep(p.y, .298, .394);
+    p.y -= .005 * crown * MathUtils.smoothstep(p.x, -.154, -.108);
+    p.y -= .112 * fill;
+    p.x += .045 * fill;
+    p.z += .045 * fill;
+    // Recess a diagonal fold on the outer surface where thigh meets
+    // calf. Tip the normals along its slope to catch the desk light.
+    const dx = (p.x + .125 + .125 * (p.y - .384)) / .020;
+    const folds = Math.exp(-dx * dx) * MathUtils.smoothstep(p.z, .508, .594)
+      * (1 - MathUtils.smoothstep(p.y, .366, .405));
+    p.z -= .014 * folds;
+    n.fromBufferAttribute(normal, i).transformDirection(skin);
+    const slope = n.z * dx * folds * 2.9;
+    n.x -= slope;
+    n.y -= .125 * slope;
     p.applyMatrix4(skin.invert());
     const bx = position.getX(i), by = position.getY(i), bz = position.getZ(i);
-    offsets.push(i, bx, by, bz, p.x - bx, p.y - by, p.z - bz);
+    n.transformDirection(skin);
+    const nx = normal.getX(i), ny = normal.getY(i), nz = normal.getZ(i);
+    offsets.push(i, bx, by, bz, p.x - bx, p.y - by, p.z - bz, nx, ny, nz, n.x - nx, n.y - ny, n.z - nz);
   }
   let previous = 0;
   function update(weight: number) {
     if (weight === previous) return;
     previous = weight;
-    for (let j = 0; j < offsets.length; j += 7) {
+    for (let j = 0; j < offsets.length; j += 13) {
       position.setXYZ(offsets[j],
         offsets[j + 1] + weight * offsets[j + 4],
         offsets[j + 2] + weight * offsets[j + 5],
         offsets[j + 3] + weight * offsets[j + 6],
       );
+      normal.setXYZ(offsets[j],
+        offsets[j + 7] + weight * offsets[j + 10],
+        offsets[j + 8] + weight * offsets[j + 11],
+        offsets[j + 9] + weight * offsets[j + 12],
+      );
     }
+    normal.needsUpdate = true;
     position.needsUpdate = true;
   }
   update(1);

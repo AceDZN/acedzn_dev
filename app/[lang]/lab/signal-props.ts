@@ -1,0 +1,176 @@
+import { CylinderGeometry, EdgesGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector3 } from "three";
+import { Assembly, randomStream, surface, type Point } from "./workshop-model";
+
+export const brass = "#e5aa54", graphite = "#292326", espresso = "#54443f";
+export const front: Point = [Math.PI / 2, 0, 0];
+
+export function screw(a: Assembly, x: number, y: number, z: number, r = 5) {
+  a.cylinder([x, y, z], r + 1, 2, "#1b1010", "silk", front);
+  a.cylinder([x, y, z + 1], r, 3, brass, "metal", front);
+  for (const sign of [-1, 1]) a.box([x, y, z + 2.5], [r * 1.4, .21 * r, .4], "#372016", 0, "matte", [0, 0, sign * .785]);
+}
+
+export function aerial(a: Assembly, x: number, y: number, z: number, slim: boolean) {
+  a.at([x, y, z], [0, 0, slim ? -.084 : 0], () => {
+    const r = slim ? 6 : 12;
+    a.cylinder([0, 7, 0], 1.7 * r, 16, graphite, "metal");
+    a.cylinder([0, 20, 0], 1.38 * r, 20, espresso, "metal");
+    a.cylinder([0, 30, 0], 1.4 * r, 2, brass, "metal");
+    a.cylinder([0, 62, 0], r, 67, graphite, "metal");
+    a.ball([0, 95, 0], r, graphite);
+  });
+}
+
+function radio(a: Assembly) {
+  a.shadow(0, 0, 300, 208, .9);
+  a.shadow(0, 5, 244, 145, 1);
+  for (const x of [-54, 54]) for (const z of [-43, 43]) a.cylinder([x, 6, z], 12, 12, graphite, "silk");
+  a.box([0, 74, 0], [166, 131, 122], "#776259", 13, "metal");
+  a.box([0, 74, 29], [168, 133, 3], graphite, 2);
+  a.box([0, 74, 55], [168, 133, 23], "#ac9480", 9, "metal");
+  a.box([0, 74, 67], [159, 124, 4], "#68534a", 4, "silk");
+  a.box([7, 97, 69], [105, 55, 8], brass, 4, "metal");
+  a.box([7, 97, 72], [101, 51, 7], "#181719", 3, "silk");
+  for (let i = 0; i < 7; i++) a.cylinder([-64, 32 + i * 14, 70], 3.4, 3, graphite, "metal", front);
+  for (let i = 0; i < 10; i++) a.box([83, 37 + i * 8, 0], [1, 3, 54], graphite, .5);
+  for (const x of [-30, 42]) {
+    a.cylinder([x, 45, 70], 17, 6, graphite, "silk", front);
+    a.cylinder([x, 45, 76], 15, 12, "#dcac78", "metal", front);
+    a.cylinder([x, 45, 83], 12, 3, "#57483d", "metal", front);
+  }
+  for (const y of [44, 56]) a.box([7, y, 71], [16, 6, 5], "#94786a", 1, "metal");
+  for (const x of [-3, 17]) a.ball([x, 27, 71], 3, "#ffca51", "bulb");
+  aerial(a, 52, 140, 12, true);
+  a.label([7, 97, 76], [96, 45], [288, 135], c => {
+    c.fillStyle = "#18200b"; c.fillRect(0, 0, 288, 135);
+    c.fillStyle = c.shadowColor = "#b4ff06"; c.shadowBlur = 12;
+    c.fillRect(13, 67, 262, 3);
+    [8, 24, 84, 20, 8, 30, 67, 103, 52, 26, 8, 21, 9].forEach((h, i) => c.fillRect(22 + i * 20, 68 - h / 2, 6, h));
+  }, undefined, true);
+}
+
+export function stationery(a: Assembly, portrait: boolean, notes: boolean) {
+  const x = notes ? (portrait ? 189 : -71) : -306;
+  const z = notes ? 148 : 42;
+  if (notes) a.at([portrait ? 353 : 117, 307, 153], [0, -.27, 0], () => radio(a));
+  if (!notes && portrait) return;
+  a.at([x, 307, z], [0, notes ? .08 : -.08, 0], () => {
+    a.shadow(0, 0, 204, 174, .8);
+    a.shadow(0, 0, 153, 122, 1);
+    const silver = "#e0c4ae";
+    a.cylinder([0, 58, 0], 54, 114, silver, "metal");
+    a.cylinder([0, 116, 0], 51, 1, "#392621", "silk");
+    a.add(new TorusGeometry(53, 2.5, 8, 42), [0, 115, 0], silver, "metal", front);
+    const handle = a.add(new TorusGeometry(27, 6, 10, 32), [notes ? -62 : 62, 61, 0], silver, "metal");
+    handle.scale.y = 1.27;
+    a.label([0, 59, 0], [92, 20], [230, 60], c => {
+      c.font = "900 48px Arial"; c.textAlign = "center"; c.fillText("AceDZN", 115, 47, 211);
+    }, undefined, false, new CylinderGeometry(54.4, 54.4, 20, 32, 1, true, -.87, 1.74));
+  });
+}
+
+export function pinboard(a: Assembly) {
+  const random = randomStream();
+  const cork = surface(768, 526, c => {
+    c.fillStyle = "#a6632f"; c.fillRect(0, 0, 768, 526);
+    const flakes = ["#743e2577", "#ffca8a99", "#76391688", "#f2915088", "#f8c8825e"];
+    for (let i = 0; i < 45000; i++) {
+      const x = random() * 768, y = random() * 526;
+      c.fillStyle = flakes[i % 5];
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y - 5); c.lineTo(x + 7 * random(), y + 3); c.fill();
+    }
+    c.shadowColor = "#291000"; c.shadowBlur = 23; c.shadowOffsetY = 10;
+    c.fillStyle = "#683414";
+    for (const x of [90, 406]) for (const y of [60, 289]) c.fillRect(x, y, 286, 183);
+  });
+  a.box([0, 0, 0], [720, 548, 22], espresso, 6);
+  a.add(new PlaneGeometry(687, 513), [0, 0, 12], "#fff", new MeshStandardMaterial({ map: cork, roughness: .89 }));
+  const grain = surface(512, 32, c => {
+    c.fillStyle = "#cb9264"; c.fillRect(0, 0, 512, 32);
+    for (let i = 0; i < 650; i++) {
+      c.fillStyle = i % 2 ? "#6d391520" : "#f6d6be29";
+      c.fillRect(random() * 565 - 53, random() * 32, random() * 95, .9);
+    }
+  });
+  const oak = new MeshStandardMaterial({ map: grain, roughness: .67 });
+  for (const side of [-1, 1]) {
+    a.box([side * 343, 0, 8], [548, 34, 41], "#fff", 4, oak, [0, 0, Math.PI / 2]);
+    a.box([0, side * 257, 8], [656, 34, 41], "#fff", 4, oak);
+    a.box([side * 326, 0, 19], [5, 486, 8], "#87471f", 1);
+    a.box([0, side * 240, 19], [655, 5, 8], "#87471f", 1);
+  }
+}
+
+export const tags = ["#842ad3", "#f39605", "#0b9a64", "#2052ce"];
+
+export function note(a: Assembly, title: string, i: number) {
+  a.box([0, 0, 0], [276, 182, 4], "#e9cfaf", 1);
+  a.label([0, 0, 2.25], [275, 181], [496, 328], c => {
+    c.fillStyle = "#fff3da"; c.fillRect(0, 0, 496, 328);
+    const random = randomStream();
+    c.fillStyle = "#93561622";
+    for (let k = 0; k < 5100; k++) c.fillRect(496 * random(), 328 * random(), 2, .8);
+    c.fillStyle = tags[i];
+    c.fill(new Path2D("M0 92L92 0H0Z"));
+    c.font = "bold 49px Arial";
+    c.fillStyle = c.strokeStyle = "#181415";
+    c.lineWidth = 5; c.lineJoin = c.lineCap = "round";
+    const lines = title === "Procedural IK in R3F" ? ["Procedural", "IK in R3F"] : title.split(" ");
+    lines.slice(0, 3).forEach((word, j) => c.fillText(word, 34, (i === 2 ? 120 : 165) + 52 * (j - (lines.length - 1) / 2) + 14, 282));
+    if (i === 0) {
+      for (const y of [116, 142, 168]) c.stroke(new Path2D("M339 " + y + "l59 32 59 -32 -59 -32z"));
+    } else if (i === 1) {
+      for (let j = 0; j < 4; j++) {
+        c.beginPath(); c.ellipse(400, 92 + 12 * j, 31, 12, 0, 0, Math.PI); c.stroke();
+      }
+      c.stroke(new Path2D("M369 92v36M431 92v36M400 140v68M400 161l-49 25v28M400 161l49 25v28"));
+      c.beginPath(); c.ellipse(400, 92, 31, 12, 0, 0, 2 * Math.PI); c.stroke();
+      for (let j = 0; j < 3; j++) c.stroke(new Path2D("M" + (351 + j * 49) + " 215l18 10v20l-18 10 -18 -10v-20z"));
+    } else if (i === 2) {
+      for (const x of [140, 255, 370]) {
+        c.beginPath(); c.roundRect(x, 215, 70, 50, 7); c.stroke();
+        if (x < 370) c.stroke(new Path2D("M" + (x + 79) + " 240h25l-7 -7m7 7l-7 7"));
+      }
+    } else {
+      c.stroke(new Path2D("M283 261L336 231L365 145L441 96"));
+      c.fillStyle = "#fff3da";
+      for (const [x, y] of [[283, 261], [336, 231], [365, 145], [441, 96]]) {
+        c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); c.stroke();
+      }
+      c.setLineDash([9, 10]); c.stroke(new Path2D("M452 119Q498 216 390 247"));
+    }
+  });
+  a.cylinder([0, 79, 6], 9, 12, espresso, "metal", front);
+  a.ball([0, 79, 13], 13, brass);
+  a.ball([0, 79, 17], 10, "#ffd282");
+}
+
+export function fabrication(a: Assembly) {
+  a.box([0, 0, 0], [525, 22, 201], "#a06a42", 4, "silk");
+  a.box([-54, 40, 0], [239, 60, 155], graphite, 7, "silk");
+  a.box([-54, 103, 12], [170, 12, 148], espresso, 3, "metal");
+  a.box([-54, 110, 14], [156, 3, 134], "#ffae37", 1, "bulb");
+  for (const x of [-198, 90]) {
+    a.box([x, 159, 0], [33, 300, 114], graphite, 4, "silk");
+    for (const dx of [-7, 7]) a.cylinder([x + dx, 159, 64], 5, 300, "#a79e8c", "metal");
+    a.box([x, 32, 0], [48, 45, 159], graphite, 3, "silk");
+  }
+  a.box([-54, 306, 0], [381, 19, 186], "#a9764b", 4, "silk");
+  a.box([-54, 249, 0], [241, 30, 92], graphite, 4, "silk");
+  a.box([-54, 229, 3], [64, 12, 27], "#ffe8ab", 2, "bulb");
+  const solid = new IcosahedronGeometry(55);
+  const wire = new EdgesGeometry(solid);
+  const vertices = wire.getAttribute("position");
+  const point = new Vector3();
+  const at = (i: number): Point => {
+    point.fromBufferAttribute(vertices, i);
+    return [point.x - 54, point.y + 160, point.z + 12];
+  };
+  for (let i = 0; i < vertices.count; i += 2) a.bar(at(i), at(i + 1), 2.8, "#ffcd76", "bulb");
+  wire.dispose(); solid.dispose();
+  for (const y of [54, 130]) {
+    a.box([177, y, 8], [125, 76, 108], espresso, 4, "silk");
+    a.box([177, y, 67], [75, 27, 5], brass, 2, "metal");
+    a.box([177, y, 70], [64, 15, 3], "#edcb94", 1);
+  }
+}

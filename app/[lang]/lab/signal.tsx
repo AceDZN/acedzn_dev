@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
+import { Assembly, workshopMaterials, type Point } from "./workshop-model";
+import { cuttingMat } from "./workshop-room";
+import { fountainPen } from "./workshop-props";
+import { brass, fabrication, note, pinboard, stationery, tags } from "./signal-props";
+import { base, display, guard, housing, keycap, pass, selector } from "./signal-device";
+
+type Props = {
+  room: "notes" | "contact";
+  selection: number;
+  portraitMode: boolean;
+  reduced: boolean;
+  onAction: (index: number) => void;
+  egg: boolean;
+  email: string;
+  titles: string[];
+};
+
+function assemble(notes: boolean, phone: boolean, email: string, titles: string[]) {
+  const paints = workshopMaterials();
+  const root = new Group();
+  root.scale.setScalar(.001);
+
+  function part(make: (a: Assembly) => void, at: Point, parent = root, action?: number) {
+    const a = new Assembly(paints);
+    make(a);
+    const group = a.build();
+    group.scale.setScalar(1);
+    group.position.set(...at);
+    parent.add(group);
+    if (action !== undefined) group.userData.action = action;
+    return group;
+  }
+
+  const mat = part(cuttingMat, notes ? [phone ? -9 : -155, 12, 39] : [-11, 12, 74]);
+  mat.scale.x = notes ? .6 : 1;
+  mat.rotation.y = notes ? -.06 : .04;
+  const pen = part(fountainPen, notes ? [phone ? 59 : -105, 12, 301] : [phone ? 227 : 115, 12, 349]);
+  pen.rotation.y = notes || phone ? .45 : -.49;
+  part(a => stationery(a, phone, notes), [0, 0, 0]);
+
+  const papers: Group[] = [];
+  const marks: Group[] = [];
+  let button: Group, cover: Group, stick: Group;
+
+  if (notes) {
+    const board = part(pinboard, [phone ? 60 : -147, 685, -34]);
+    board.rotation.set(.013, -.04, .015);
+    board.scale.setScalar(phone ? 1.06 : .89);
+    titles.slice(0, 4).forEach((title, i) => {
+      const target: Point = [i % 2 ? 160 : -138, i < 2 ? 107 : -108, 24];
+      const paper = part(a => note(a, title, i), target, board, i);
+      paper.rotation.z = [.007, -.012, -.018, .008][i];
+      papers.push(paper);
+      marks.push(part(a => a.box([0, 0, 0], [86, 5, 1], tags[i], .5, "bulb"), [-72, -68, 3], paper));
+    });
+  } else {
+    if (!phone) part(fabrication, [-127, 627, -267]);
+    const unit = part(a => housing(a, phone), phone ? [69, 307, 31] : [-27, 307, 21]);
+    unit.rotation.y = phone ? -.26 : -.19;
+    if (phone) unit.scale.setScalar(1.059);
+    const screen = part(a => display(a, email, phone), phone ? [0, 415, 29] : [-78, 174, 116], unit, 0);
+    screen.rotation.x = -.127;
+    if (phone) screen.scale.set(1.33, 1.85, 1);
+    const key = part(base, [126, 119, 121], unit, 1);
+    key.rotation.x = -.127;
+    button = part(keycap, [0, 20, 36], key);
+    cover = part(guard, [0, 84, 14], key);
+    const lever = part(selector, phone ? [-52, 164, 132] : [-65, 60, 129], unit, 2);
+    lever.rotation.x = -.127;
+    stick = part(a => {
+      a.bar([0, 0, 0], [0, 0, 27], 7, brass, "metal");
+      a.ball([0, 0, 29], 9, "#ffc044", "metal");
+    }, [0, 0, 15], lever);
+    part(pass, [phone ? -145 : -153, 311, 373]);
+  }
+
+  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null) {
+    const ease = (value: number, goal: number) => reduced ? goal : MathUtils.damp(value, goal, 14, dt);
+    if (notes) {
+      papers.forEach((card, i) => {
+        card.position.z = ease(card.position.z, 24 + (i === hover ? 13 : i === selected ? 5 : 0));
+        marks[i].scale.x = ease(marks[i].scale.x, i === selected ? 1 : 0);
+        marks[i].visible = marks[i].scale.x > .01;
+      });
+    } else {
+      stick.rotation.y = ease(stick.rotation.y, selected ? .67 : -.67);
+      cover.rotation.x = ease(cover.rotation.x, egg ? -1.8 : hover === 1 ? -1.47 : -1.19);
+      button.position.z = ease(button.position.z, egg ? 26 : 37);
+    }
+  }
+  function dispose() {
+    const textures = new Set<Texture>();
+    const materials = new Set<Material>();
+    root.traverse(o => {
+      if (o instanceof Mesh) {
+        o.geometry.dispose();
+        materials.add(o.material);
+        if (o.material.map) textures.add(o.material.map);
+      }
+    });
+    textures.forEach(t => t.dispose());
+    materials.forEach(m => m.dispose());
+  }
+  return { root, animate, dispose };
+}
+
+function action(event: ThreeEvent<MouseEvent>) {
+  for (let o = event.object; o; o = o.parent!) {
+    if (typeof o.userData.action === "number") return o.userData.action as number;
+    if (o === event.eventObject) break;
+  }
+  return null;
+}
+
+export function Signal({ room, selection, portraitMode, reduced, onAction, egg, email, titles }: Props) {
+  const canvas = useThree(s => s.gl.domElement);
+  const hover = useRef<number | null>(null);
+  const titleList = JSON.stringify(titles);
+  const model = useMemo(() => assemble(room === "notes", portraitMode, email, JSON.parse(titleList)),
+    [room, portraitMode, email, titleList]);
+  const invalidate = useThree(s => s.invalidate);
+  useEffect(() => () => {
+    canvas.style.removeProperty("cursor");
+    model.dispose();
+  }, [canvas, model]);
+  useEffect(() => { invalidate(); }, [selection, egg, model, invalidate]);
+  useFrame((_, dt) => model.animate(dt, reduced, selection, egg, hover.current));
+  return <primitive object={model.root}
+    onPointerMove={(event: ThreeEvent<PointerEvent>) => {
+      hover.current = action(event);
+      canvas.style.setProperty("cursor", hover.current === null ? "" : "pointer");
+    }}
+    onPointerOut={() => {
+      hover.current = null;
+      canvas.style.removeProperty("cursor");
+    }}
+    onClick={(event: ThreeEvent<MouseEvent>) => {
+      const hit = action(event);
+      if (hit !== null) {
+        event.stopPropagation();
+        onAction(hit);
+      }
+    }}
+  />;
+}

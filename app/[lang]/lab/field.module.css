@@ -215,7 +215,7 @@
     position: relative;
     inset: auto;
     width: 100%;
-    padding: 2.9cqw 4cqw;
+    padding: 2cqw 4cqw;
     font-size: max(12px, 3.19cqw);
     background: var(--paper);
     border-radius: 0;
@@ -225,34 +225,60 @@
     max-height: none;
   }
   .contact .label, .contact br, .form label svg { display: none; }
-  .contact h1, .notes h1 { font-size: 8.65cqw; margin: 0 0 .3em; }
-  .contact > p { font-size: 3.43cqw; }
-  .form { gap: .42em; }
-  .form textarea { height: 3.2em; }
-  .contact :is(input,textarea) { font-size: max(16px, 3.8cqw); padding-inline: .8em; }
-  .social { margin: .89em 0; font-size: 3.68cqw; justify-content: space-between; gap: 2cqw; }
-  .social button { height: 3em; background: #290fea; color: white; }
-  .social > div { gap: 1.38cqw; padding-left: 1.2em; }
-  .social > div a { height: 10cqw; width: 10cqw; background: white; }
+  .contact h1, .notes h1 { font-size: 8.65cqw; margin: 0 0 .13em; }
+  .contact > :is(h1,p) { padding-inline-start: 1cqw; }
+  .contact > p { font-size: max(13px, 3.27cqw); max-width: 23em; }
+  .contact:dir(rtl) > p { text-wrap: balance; }
+  /* The wrapping labels keep the space between fields tappable. */
+  .form { gap: 0; }
+  .form label { padding-block: 2px; }
+  .contact :is(input,textarea) {
+    font-size: max(16px, 3.8cqw);
+    padding: .24em .74em;
+    height: 2em;
+    border-radius: .38em;
+    border-color: #37261e65;
+  }
+  .contact :is(input,textarea)::placeholder { color: #514942; }
+  .contact textarea { height: 3em; }
+  .social { margin: .7em 0 .54em; font-size: 3.56cqw; gap: 2cqw; }
+  .social button { height: max(38px, 2.75em); background: #1538eb; color: white; }
+  .social > div { gap: 1.38cqw; padding-left: 2cqw; }
+  .social > div a { height: 10cqw; width: 10cqw; background: #fff6; border-color: #26140f36; }
   .social > div a:nth-child(2) { color: #0475af; }
   .social > div a:nth-child(4) { color: #e00; }
-  .form button { height: 2.72em; background: #4f16bf; font-size: 1.14em; }
-  .launch { padding: .68em; }
+  .form button { height: max(38px, 2.55em); background: #4f16bf; font-size: 1.14em; }
+  .launch { padding: .22em .75em; margin-top: .45em; justify-content: space-between; background: #dab99d22; }
+  .launch button { min-height: 32px; }
+  .launch button:first-child { flex: 1; }
+  .launch button span { padding-inline-start: 1em; border-inline-start: 1px solid #46201452; }
+  .launch i { margin-inline-start: .55em; background: #e5b468; box-shadow: 0 .15em #875841, 0 .26em .23em #60290f70; }
+  .launch i::before { background: radial-gradient(at 35% 20%,#ff9387,#ff2116 40%,#db190b); }
+  .launch button:last-child { min-width: 32px; }
+  .notes { padding-block: 1cqw; }
   .notes .label span:first-child { display: inline; }
   .notes .label span:last-child { display: none; }
-  .notes .label { margin-bottom: .8em; }
+  .notes .label { margin-bottom: .34em; font-size: .7em; }
   .notes .label::after { content: ""; height: 1px; background: #382319; flex: 1; }
   .notes > :is(h1,.label,p) { padding-inline: 0; }
   .notes .list[data-expanded=false]:not(:focus-within) { position: static; clip-path: none; width: auto; height: auto; }
-  .list { margin-top: .64em; gap: .2em; }
-  .list button { padding: .41em 1.22em; min-height: 28px; }
-  .notes h1 { font-size: 7.65cqw; margin-bottom: .13em; }
-  .notes .card { margin-top: .8em; }
-  .meta { margin: .45em 0; }
-  .card p { margin-top: .4em; }
-  .card { padding: 2cqw; font-size: max(11.5px, 3.15cqw); margin-bottom: 1cqw; }
-  .flow { font-size: max(9px, 2.54cqw); padding: .8em; }
-  .flow button { gap: .28em; }
+  .notes > p { font-size: max(12px, 2.97cqw); max-width: 28em; text-wrap: pretty; }
+  .list { margin-top: .42em; gap: 2px; }
+  .list button { padding-block: .28em; padding-inline: 1.22em .5em; min-height: 28px; gap: 1em; }
+  .list button svg:first-child { width: 1.6em; }
+  .list button[aria-pressed=true] { color: inherit; background: #e9deff; }
+  .list button[aria-pressed=true] svg { color: #491bb5; }
+  .notes h1 { font-size: 7.65cqw; margin-bottom: .08em; }
+  .notes .card { margin-top: .49em; }
+  .meta { margin: .18em 0; }
+  .card p { margin: .35em .35em 0; font-size: max(12px, 2.74cqw); }
+  .card { padding: 1.2cqw 2cqw; font-size: max(11.5px, 3.15cqw); }
+  .flow { font-size: max(9px, 2.4cqw); margin-inline: 1cqw; padding: .26em 1em; }
+  .flow div { gap: 1px; }
+  .flow > div:last-child { gap: .67em; }
+  .flow button { gap: .28em; min-height: 24px; }
+  .flow > svg { inset: .26em 1em; height: calc(100% - .52em); }
+  .top > :is(a,button) { min-height: 24px; min-width: 24px; }
   .top h2 { font-size: 1.32em; }
 }
 

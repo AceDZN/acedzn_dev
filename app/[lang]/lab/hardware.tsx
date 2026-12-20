@@ -99,9 +99,9 @@ function hardware() {
   const badgeColor = ["#4c80ff", "#ff9b45", "#54ef84", "#db5aff"];
   // Share the same mechanical stops on the way back out. The slide
   // reaches the top as the magazine settles, then locks before power.
-  const deployAt = .30;
-  const uprightAt = .643;
-  const presentedAt = .711;
+  const deployAt = .27;
+  const uprightAt = .686;
+  const presentedAt = .742;
   const seatedAt = .815;
   const powerAt = .86;
   // Workbook takes the centre lane once Tapecut clears the intake.
@@ -169,8 +169,8 @@ function hardware() {
 
     // Swing the loaded magazine out of the rear of the case. The pivot
     // carries every cartridge so the labels never stretch as it opens.
-    const extend = smoothstep(p, deployAt, .443);
-    const rise = smoothstep(p, .33, uprightAt);
+    const extend = smoothstep(p, deployAt, .432);
+    const rise = smoothstep(p, .292, uprightAt);
     const stop = Math.sin(Math.PI * smoothstep(p, uprightAt, presentedAt));
     const angle = -1.4 * (1 - rise) + .026 * stop;
     const cos = Math.cos(angle), sin = Math.sin(angle);

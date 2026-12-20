@@ -123,9 +123,12 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     }
     const end = Number(book);
     t.current = reduced ? end : MathUtils.clamp(t.current + Math.sign(end - t.current) * Math.min(dt, .08) / 2.32, 0, 1);
-    // Each mechanism eases its own stroke. Keep the middle of the camera
-    // move close to linear so those movements have time to read.
-    const p = progress.current = .63 * t.current + .37 * MathUtils.smoothstep(t.current, 0, 1);
+    // Ease twice so the camera slows during the magazine lift. Keeping a
+    // linear component lets it coast through the midpoint in both directions.
+    const { smoothstep } = MathUtils;
+    const p = progress.current = .64 * t.current + .12 * (
+      smoothstep(t.current, 0, 1) + smoothstep(t.current, 0, .5) + smoothstep(t.current, .5, 1)
+    );
     if (props.transitioning && (book ? p >= .9 : p <= .17)) props.onArrive();
     const camera = state.camera as PerspectiveCamera;
     const aspect = state.size.width / state.size.height;

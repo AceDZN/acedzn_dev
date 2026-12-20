@@ -97,6 +97,8 @@ type Props = {
 
 export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, network }: Props) {
   const he = locale === "he";
+  const roomNames = he ? ["ארכיון","קורות חיים","רשימות","צרו קשר"] : ["Archive","Resume","Notes","Contact"];
+  const [preview, setPreview] = useState<Room>();
   const [room, setRoom] = useState<Room>();
   const [evening, setEvening] = useState(false);
   const [tuning, setTuning] = useState(0);
@@ -244,6 +246,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (book && slug === activeProject) return;
     cue("click");
     location.hash = slug;
+  }
+
+  function visit(to: Room) {
+    cue("click");
+    location.hash = to;
   }
 
   function onEmployer(index: number) {
@@ -405,9 +412,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <button aria-current={!room && !book ? "page" : undefined} onClick={() => changeView(false)}>{he ? "אודות" : "About"}</button>
           <button aria-current={book ? "page" : undefined} onClick={() => changeView(true)}>{he ? "פרויקטים" : "Projects"}</button>
           {rooms.map((key,i) => (
-            <a key={key} href={`#${key}`} aria-current={room === key ? "page" : undefined}
+            <a key={key} data-preview={preview === key} href={`#${key}`} aria-current={room === key ? "page" : undefined}
               onClick={() => { setMenu(false); if (room !== key) cue("click"); }}>
-              {(he ? ["ארכיון","קורות חיים","רשימות","צרו קשר"] : ["Archive","Resume","Notes","Contact"])[i]}
+              {roomNames[i]}
             </a>
           ))}
           <div>{controls}</div>
@@ -441,7 +448,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </section>}
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
-            <Scene evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
+            <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
               onLoad={() => changeView(true)} onEgg={surprise} />
           )}
@@ -474,6 +481,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                     onClick={() => selectPillar(i)} />
                 ))}
               </div>
+              {rooms.map((to, i) => <a key={to} href={`#${to}`} aria-label={roomNames[i]}
+                onClick={() => cue("click")} className={styles.deskLink} />)}
               <button className={styles.alarm} aria-label={he ? "הכפתור האדום" : "Red button"}
                 onClick={surprise} />
             </>

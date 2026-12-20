@@ -47,7 +47,7 @@
   transform: scaleX(0);
   transition: transform .18s;
 }
-.bar nav > :is([aria-current],a:hover,button:hover)::after { transform: scaleX(1); }
+.bar nav > :is([aria-current],a:hover,button:hover,[data-preview=true])::after { transform: scaleX(1); }
 .tools { gap: 1.24vw; font-size: .9em; }
 .tools > a:first-of-type { padding: .4em 1.3vw; border-inline: 1px solid #27160848; font-weight: 600; }
 .tools button { font-size: 1.15em; }
@@ -379,6 +379,12 @@
      Keep the levers centered on their row of indicator lamps. */
   .console, .levers, .alarm, .cartridge { display: block; position: absolute; }
   .console { left: 0; top: 43%; width: 25%; height: 21%; }
+  .deskLink { position: absolute; border-radius: .35em; min-height: 44px; }
+  .deskLink:active { background-color: #ffefbf40; }
+  .deskLink[href="#archive"] { left: 4%; top: 14%; width: 31%; height: 25%; }
+  .deskLink[href="#resume"] { left: 70%; top: 46%; width: 14%; height: 16%; }
+  .deskLink[href="#notes"] { left: 65%; top: 65%; width: 19%; height: 26%; }
+  .deskLink[href="#contact"] { left: 84%; top: 40%; width: 16%; height: 20%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }
   .badge { left: 83.8%; width: 10.5%; height: 7.3%; }

@@ -7,6 +7,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { originalRig } from "@/components/alex-character";
 import { frameReceiver } from "./receiver-camera";
+import { DeskLinks, type DeskActions } from "./desk-links";
 import { Travel } from "./travel";
 import { FootShadow, Seat } from "./seat";
 import { Host } from "./host";
@@ -20,7 +21,7 @@ import { Incident } from "./incident";
 import { Signal } from "./signal";
 import { rooms, titles, type Room, type RoomState } from "./rooms";
 
-type SceneProps = RoomState & {
+type SceneProps = RoomState & DeskActions & {
   book: boolean;
   playing: boolean;
   tuning: number;
@@ -170,7 +171,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
   const active = station === room;
   const bench = useRef(0);
   const away = useRef(0);
-  const previous = useRef(0);
+  const previous = useRef({ offset: 0, x: 0, z: 0 });
   const serial = useRef(-1);
   const reveal = useRef(1);
   useFrame(() => {
@@ -180,27 +181,39 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     }
     if (active) bench.current = props.progress.current;
     const phase = travel.phase;
+    const distance = station === "resume" ? 1.12 : station ? 1.49 : 1.79;
     if (serial.current !== travel.serial) {
-      previous.current = active && serial.current < 0 ? 1 : away.current;
+      // On reversal inherit the actual position, including the recoil
+      // and depth of the rail, instead of replaying from an end stop.
+      const offset = active && serial.current < 0 ? 1 : away.current;
+      previous.current.offset = offset;
+      previous.current.x = offset === 1 ? distance : gear.current!.position.x;
+      previous.current.z = offset === 1 ? 0 : gear.current!.position.z;
       serial.current = travel.serial;
     }
-    // The outgoing trolley clears the desk before the replacement
-    // reaches it. Ease the brake and give the loaded trolley a small recoil.
-    const land = station === "notes" ? .581 : station === "resume" ? .69 : .642;
-    // The printer lands farther right, leaving the outgoing object room to
-    // linger until the lens is already tracking across the writing surface.
-    const retire = room === "resume" ? .199 : .104;
-    const slide = active ? MathUtils.smoothstep(phase, .127, land) : MathUtils.smoothstep(phase, retire, .514);
+    // Move the incoming trolley along the back rail while the departing
+    // one rolls towards the front. Leave room for the arm to clear the deck.
+    const land = station === "notes" ? .548 : station === "resume" ? .598 : .577;
+    const retire = room === "resume" ? .218 : .142;
+    const slide = active ? MathUtils.smoothstep(phase, .075, land) : MathUtils.smoothstep(phase, retire, .551);
     const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, land - .02, land + .124)) : 0;
-    const offset = away.current = MathUtils.lerp(previous.current, active ? 0 : 1, slide);
+    const offset = away.current = MathUtils.lerp(previous.current.offset, active ? 0 : 1, slide);
     const group = gear.current!;
     group.visible = offset < 1;
-    group.position.x = offset * (station === "resume" ? 1.12 : station ? 1.49 : 1.79) - .012 * settle;
+    group.position.x = MathUtils.lerp(previous.current.x, active ? 0 : distance, slide) - .012 * settle;
     group.rotation.y = offset * (station === "archive" ? -.26 : .18);
+    const cross = 4 * slide * (1 - slide) * Math.abs(previous.current.offset - Number(!active));
+    const depth = active ? station === "contact" ? .048 : -.078 : .09;
+    group.position.z = (1 - slide) * previous.current.z + cross * depth;
+    if (station === "resume" && active) {
+      // Present the clipboard closer to the lens before it hinges upright.
+      const offer = MathUtils.smoothstep(phase, .263, .498) * (1 - MathUtils.smoothstep(phase, .498, .787));
+      group.position.x -= .356 * previous.current.offset * offer;
+    }
     reveal.current = active ? phase : 1;
   }, -1);
   return <>
-    {!station && <Workshop toggle={props.onLamp} shown={shown} progress={bench} away={away} />}
+    {!station && <Workshop travel={travel} toggle={props.onLamp} shown={shown} progress={bench} away={away} />}
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} progress={bench} />}
       {(station === "contact" || station === "notes") &&
@@ -240,7 +253,8 @@ function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrai
   useFrame(() => {
     const weight = travel.weights[room] + (room === "archive" ? travel.weights.resume : 0);
     // Keep a cushion beneath Alex while the next seat slides in.
-    const support = MathUtils.smoothstep(weight, .018, .41);
+    // Lower the backrest before the left leaf returns to the main desk.
+    const support = MathUtils.smoothstep(weight, .018, .41) * MathUtils.smoothstep(travel.wide, .58, .91);
     chair.current!.position.y = -.69 * (1 - support);
     chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) + .13 * (1 - weight);
   });
@@ -354,6 +368,8 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   return (
     <>
+      {!room && !book && !props.transitioning &&
+        <DeskLinks travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
       <Studio dusk={dusk} travel={travel} room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
       <Stations dusk={dusk} {...props} {...{ travel, progress, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}

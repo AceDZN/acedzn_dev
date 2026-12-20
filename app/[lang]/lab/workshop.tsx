@@ -4,6 +4,7 @@ import { useMemo, useEffect, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
+import type { Travel } from "./travel";
 import { LampSwitch } from "./lamp-switch";
 import { archive, fountainPen, tools } from "./workshop-props";
 import { chair, cuttingMat, deskLamp, desktop, pothos, shelf, wallFurniture, walnut } from "./workshop-room";
@@ -49,7 +50,7 @@ function makeWorkshop() {
 
   return {
     groups, lamp,
-    move(t: number, away: number) {
+    move(t: number, away: number, wide: number) {
       wall.position.x = -.006 - 1.405 * t;
       ledge.position.x = 12 + 483 * t;
       right.position.x = .436 * t;
@@ -84,17 +85,19 @@ function makeWorkshop() {
       foreground.visible = t > .35;
       // Split the curved desk along its seam. The lamp lifts clear
       // before the next worktop comes in from the right.
-      wall.position.y = .98 * away;
-      left.position.x -= 1.6 * away;
-      benchLeft.position.x -= 1600 * away;
+      wall.position.y = .98 * MathUtils.smoothstep(away, .31, 1);
+      const retract = MathUtils.smoothstep(away, .115, 1);
+      left.position.x -= 1.6 * retract;
+      benchLeft.position.x -= 1600 * retract;
       right.position.x += 1.45 * away;
-      benchRight.position.x += 1450 * away;
+      benchRight.position.x += 1450 * MathUtils.smoothstep(away, .23, 1);
       mat.position.x += 1450 * away;
       pen.position.x += 1450 * away;
-      lamp.position.y += 970 * away;
+      // Pass overhead while the mirror-image shade clears the rear wall.
+      lamp.position.y += 970 * Math.max(away, MathUtils.smoothstep(wide, .018, .39));
       contact.position.x += 1450 * away;
       foreground.position.y -= 780 * away;
-      seat.position.y = -.72 * away;
+      seat.position.y = -.72 * Math.max(retract, MathUtils.smoothstep(wide, .12, .38));
     },
     dispose() {
       const textures = new Set<Texture>();
@@ -112,10 +115,10 @@ function makeWorkshop() {
   };
 }
 
-export function Workshop({ progress, away, shown, toggle }: { toggle: () => void; shown: boolean; progress: RefObject<number>; away: RefObject<number> }) {
+export function Workshop({ progress, away, shown, toggle, travel }: { travel: Travel; toggle: () => void; shown: boolean; progress: RefObject<number>; away: RefObject<number> }) {
   const workshop = useMemo(() => makeWorkshop(), []);
   useEffect(() => () => workshop.dispose(), [workshop]);
-  useFrame(() => { if (shown) workshop.move(progress.current, away.current); });
+  useFrame(() => { if (shown) workshop.move(progress.current, away.current, travel.wide); });
   if (!shown) return null;
   return <>
     {workshop.groups.map(group => <primitive key={group.uuid} object={group} />)}

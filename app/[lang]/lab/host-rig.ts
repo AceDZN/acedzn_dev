@@ -70,7 +70,10 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       thenar.rotation.set(.784, .123, .092);
       thumbMiddle.rotation.set(.121, 0, .114);
     }
-    // Keep resting fingers together so their pads follow the sloping thigh.
+    // Ease open the fingers over the leather return. Keep the two
+    // contact pads planted as the index and middle fingers relax.
+    const drape = resting && (room === "archive" || room === "resume")
+      ? smoothstep(point, .25, 1.05) : 0;
     const support = !right && !waving && !standing ? turn : 0;
     const curlStep = resting ? (room === "contact" ? -.01 : .019) : .045;
     for (let i = 0; i < fingers.length; i++) {
@@ -79,6 +82,13 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       base.rotation.set(waving ? -.111 * (i - 1) : resting ? .05 - (i - 1) * .012 : .12 + (i - 1) * .03, 0, -amount);
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
+      if (drape) {
+        base.rotation.x += (.077 - .039 * i) * drape;
+        if (i === 1) {
+          middle.rotation.z += .108 * drape;
+          tip.rotation.z += .04 * drape;
+        }
+      }
       // Let the knuckles carry the cheek. Distribute the bend across
       // the fingers so the little finger curls in beneath the others.
       if (support) {
@@ -138,7 +148,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         else {
           // Sweep the forearm from a planted elbow. A fingertip target
           // here would drive the wrist backwards as the palm rotates.
-          elbow.set(portrait ? -.355 : -.343, portrait ? .429 : .35, portrait ? .109 : .125);
+          elbow.set(portrait ? -.355 : -.343, portrait ? .429 : .331, portrait ? .109 : .125);
           wrist.copy(target).sub(elbow).applyAxisAngle(aim.set(0, 0, 1), wave).add(elbow);
         }
       } else if (!standing) {

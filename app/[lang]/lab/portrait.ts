@@ -344,14 +344,18 @@ export function portrait(model: Object3D, gaze: Vector2) {
   lips.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
       float lip = smoothstep(.15,.56,diffuseColor.r);
-      outgoingLight += lip * vec3(.404,.113,.099);
+      // Ease the vermilion into the surrounding skin. Lighting stays
+      // directional at the lip border and in the corners of the smile.
+      float border = smoothstep(.30,.40,diffuseColor.g / max(diffuseColor.r,.001));
+      outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.09,1.06,1.12), .32 * lip);
+      outgoingLight += lip * mix(vec3(.045,.019,.016), vec3(.17,.025,.025), border);
       #include <opaque_fragment>
-      gl_FragColor.a = 1. - .665 * lip;
+      gl_FragColor.a = 1. - .46 * lip;
     `);
   };
   const portrait = model.getObjectByName("Face") as Mesh;
   const sculpt = portrait.material = (portrait.material as MeshStandardMaterial).clone();
-  sculpt.roughness = .645;
+  sculpt.roughness = crown.roughness;
   sculpt.normalScale.multiplyScalar(.38);
   const teeth = model.getObjectByName("UpperTeeth") as Mesh;
   const ivory = teeth.material = (teeth.material as MeshStandardMaterial).clone();
@@ -384,6 +388,11 @@ export function portrait(model: Object3D, gaze: Vector2) {
       "#include <begin_vertex>", "#include <begin_vertex>\nportraitPoint = position;");
     shader.fragmentShader = "uniform vec2 gaze; varying vec3 portraitPoint;\n" + shader.fragmentShader.replace(
       "#include <opaque_fragment>", `
+        // The facial blend shapes stop at the temples and jaw. Fade the
+        // portrait lighting and occlusion into the unmodified scalp there.
+        vec3 baseLight = outgoingLight;
+        float faceMix = smoothstep(-.036,.055,portraitPoint.z)
+          * (1. - smoothstep(.948,.992,portraitPoint.y));
         vec2 local = portraitPoint.xy - vec2(portraitPoint.x < 0. ? -.117 : .112, .854);
         float iris = (1. - smoothstep(.022, .035, length(local)))
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
@@ -428,10 +437,32 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float sclera = lid * (1. - smoothstep(.028,.155,diffuseColor.r - diffuseColor.b));
         outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.22,1.18,1.17), .704 * sclera);
         outgoingLight = mix(outgoingLight, lens, .97 * iris);
+        outgoingLight = mix(baseLight, outgoingLight, faceMix);
         #include <opaque_fragment>
-        gl_FragColor.a = .54 - .399 * socket;
+        gl_FragColor.a = mix(1.,.54 - .399 * socket,faceMix);
       `);
   };
+  // Turn up the sides of the brim above the ears. Both layers must
+  // follow the same curve in hat space despite different bind scales.
+  const brim = ["PrintedCanvas", "HatLining"].map(name => {
+    const layer = model.getObjectByName(name) as Mesh;
+    const original = layer.geometry;
+    const local = layer.geometry = original.clone();
+    const position = local.attributes.position;
+    const point = new Vector3();
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(layer.matrix);
+      const turn = MathUtils.smoothstep(Math.abs(point.x), .081, .15)
+        * (1 - .73 * MathUtils.smoothstep(Math.abs(point.x), .137, .201))
+        * (1 - MathUtils.smoothstep(Math.abs(point.z + .03), .016, .178))
+        * (1 - MathUtils.smoothstep(point.y, .009, .118));
+      position.setY(i, position.getY(i) + .018 * turn / layer.scale.y);
+    }
+    return () => {
+      layer.geometry = original;
+      local.dispose();
+    };
+  });
   const hat = material("PrintedCanvas");
   const canvas = hat.onBeforeCompile.bind(hat);
   hat.roughness = .72;
@@ -452,6 +483,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
   };
   return () => {
     unbind();
+    for (const restore of brim) restore();
     detail.dispose();
     skin.dispose();
     sculpt.dispose();

@@ -72,10 +72,10 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
   const key = useRef<PointLight>(null);
   useFrame(() => {
     if (room) {
-      practical.current!.position.set(-.63,.85,-.06);
-      practical.current!.intensity = .045;
+      practical.current!.position.set(-.68,.87,.026);
+      practical.current!.intensity = .122;
       key.current!.position.set(-.35,.92,.71);
-      key.current!.intensity = .19;
+      key.current!.intensity = .146;
       return;
     }
     const p = progress.current;
@@ -97,7 +97,7 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
         shadow-camera-near={.1} shadow-camera-far={5}
         shadow-camera-left={-1} shadow-camera-right={1}
         shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={8} />
-      <directionalLight position={[-.85, .59, -1.65]} color="#ffe3c7" intensity={5.9}
+      <directionalLight position={[-.85, .59, -1.65]} color="#ffe3c7" intensity={room ? 8.4 : 5.9}
         castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0003} shadow-normalBias={.0015}
         shadow-camera-near={.1} shadow-camera-far={3}
         shadow-camera-left={-.86} shadow-camera-right={.86}
@@ -105,7 +105,7 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
       <pointLight ref={key} intensity={.13} distance={.93} color="#fffbfb" />
       <pointLight ref={practical} distance={.64} color="#ffcd94" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
-      <pointLight position={[-.43, .69, .22]} intensity={room ? .048 : .13} distance={.66} color="#ffbf8a" />
+      <pointLight position={[-.43, .69, .22]} intensity={room ? .024 : .13} distance={.66} color="#ffbf8a" />
     </>
   );
 }

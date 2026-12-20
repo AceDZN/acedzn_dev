@@ -103,8 +103,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         if (right) elbow.set(-.609,.493,.288);
         else elbow.set(-.355 - .034 * wave,.429,.039);
       } else if (!standing) {
-        if (right) elbow.set(-.638,.449,.264);
-        else elbow.set(-.196,.379,.172);
+        if (right) elbow.set(-.623,.478,.238);
+        else elbow.set(-.183,.349,.186);
       } else if (right) elbow.set(-.533,.62,.14);
       else elbow.set(room === "archive" ? -.193 : -.155, room === "archive" ? .75 : .77, .114);
       forearm.position.set(0, elbow.distanceTo(shoulder) / width, 0);
@@ -241,6 +241,14 @@ export function bindHost(model: Object3D, initialPillar: number) {
         if (standing) anchor.set(-.366,.79,.111);
         anchor.y += .002 * idle;
         model.position.copy(anchor).sub(tip);
+        // Sit forward on the cushion and preserve the head anchor by
+        // offsetting the lumbar joint in its parent's local frame.
+        if (!standing && !notes && !contact) {
+          correction.set(.018, -.013, .179);
+          model.position.add(correction);
+          spine.parent!.getWorldQuaternion(parent).invert();
+          spine.position.sub(correction.applyQuaternion(parent));
+        }
         const glance = lift * (choice % 2 ? .27 : .12);
         head.quaternion.setFromEuler(tilt.set(-.071 - lookY + idle * .009 + glance,
           .52 + lookX + glance, -.295 + surprise * .24, "YXZ",
@@ -259,11 +267,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (contact) {
           near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
           far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-          right(tip.set(-.369,.315,.345), .867, .236, .149, 1.11, .478, 1, room);
+          right(tip.set(-.369,.315,.345), .802, .236, .175, 1.69, .762, 1, room);
         } else {
-          near([-.208,.486,.525],[-.019,.277,.54],1.51,[.127,.292,.532],.429,1,.58);
-          far([-.209,.388,.518],[-.216,.115,.558],1.57,[.044,.076,.468],.12);
-          right(tip.set(-.428,.283,.411), .726, .122, .079, 1.37, .59, 1, room);
+          near([-.18,.462,.55],[.052,.283,.551],1.466,[.18,.306,.538],.49,1,.47);
+          far([-.203,.33,.461],[-.175,.086,.553],1.52,[.04,.048,.47],.036,1,-.049);
+          right(tip.set(-.417,.310,.469), .935, .17, -.649, 1.79, .516, 1, room);
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.215 : -.173,.593,.238), 1.18, -.17, -.053, .58, .179, 1, room, 0, true);

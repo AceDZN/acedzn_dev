@@ -40,7 +40,7 @@ export function Seat({ room }: { room: Room }) {
           <RoundedBox args={[.49,.35,.145]} radius={.043} position={[0,.159,-.131]} rotation-x={-.17} castShadow receiveShadow>
             <meshStandardMaterial color="#30282a" roughness={.48} />
           </RoundedBox>
-          <RoundedBox args={[.118,.279,.399]} radius={.039} position={[-.175,.132,.109]} castShadow receiveShadow>
+          <RoundedBox args={[.108,.279,.321]} radius={.039} position={[-.149,.163,.064]} castShadow receiveShadow>
             <meshStandardMaterial color="#302629" roughness={.45} />
           </RoundedBox>
         </>

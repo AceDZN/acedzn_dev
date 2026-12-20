@@ -21,14 +21,8 @@ TinyTap
 https://static.tinytap.com/media/images/icons/iPhone-6_180x180.png
 App icon linked by https://www.tinytap.com/
 
-Wibbitz
-https://mma.prnewswire.com/media/589088/Wibbitz_Logo.jpg
-Blue player emblem cropped from the 2017 Wibbitz press logo.
+Wibbitz, Magisto, Initial Rewards, Modlin Online Services, H.L.C. High Logic Computing and CreoScitex
+Logo artwork supplied by Alex Sindalovsky. The Modlin symbol uses the first letter of the supplied wordmark. The CreoScitex symbol uses the two colored arcs above the wordmark.
 
-Magisto
-https://commons.wikimedia.org/wiki/File:MagistoLogo.png
-Original artwork credited to Maisto on Wikimedia Commons. Symbol cropped from the 2016 logo, resized and converted to indexed PNG. The resulting Magisto asset retains the Creative Commons Attribution-ShareAlike 4.0 International license.
-https://creativecommons.org/licenses/by-sa/4.0/
-
-Initial Rewards
-The company is identified by its name. No verified logo file was available.
+AceDesigns
+Alex's AceDZN emblem, also used in the site header.

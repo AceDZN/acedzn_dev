@@ -6,6 +6,7 @@ import { Color, DataTexture, type DirectionalLight, type HemisphereLight, Equire
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { originalRig } from "@/components/alex-character";
+import { frameReceiver } from "./receiver-camera";
 import { Travel } from "./travel";
 import { FootShadow, Seat } from "./seat";
 import { Host } from "./host";
@@ -21,6 +22,7 @@ import { rooms, titles, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & {
   book: boolean;
+  playing: boolean;
   slip?: string;
   reduced: boolean;
   pillar: number;
@@ -185,7 +187,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       {(station === "contact" || station === "notes") &&
         <Signal room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
+        <TapeDeck playing={props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }
@@ -233,6 +235,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const [travel] = useState(() => new Travel(room));
   const progress = useRef(Number(room || book ? 1 : 0));
   const entrance = useRef(0);
+  const zoom = useRef(0);
   const swapPowerRef = useRef(1);
   const gl = useThree(s => s.gl);
   const t = useRef(Number(book));
@@ -262,6 +265,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     const camera = state.camera as PerspectiveCamera;
     const aspect = state.size.width / state.size.height;
     if (travel.advance(camera, room, reduced, dt)) {
+      zoom.current = 0;
       t.current = Number(book);
       progress.current = room ? 1 : t.current;
       entrance.current = 1;
@@ -280,6 +284,12 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       camera.fov = 2 * Math.atan(height / 3) * 180 / Math.PI;
       if (portraitMode) camera.setViewOffset(1340,960, phoneDesk ? -246 : -173,0,1340,960);
       else if (camera.view?.enabled) camera.clearViewOffset();
+      if (room === "archive") {
+        const target = Number(props.playing);
+        zoom.current = reduced ? target : MathUtils.clamp(
+          zoom.current + Math.sign(target - zoom.current) * Math.min(dt, .06) / .738, 0, 1);
+        if (zoom.current) frameReceiver(camera, state.size.width, state.size.height, zoom.current);
+      }
       camera.updateProjectionMatrix();
       travel.frame(camera, state.size.width, state.size.height);
       if (++frames.current === 3) onReady();

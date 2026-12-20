@@ -1,3 +1,4 @@
+import { reels } from "./reels";
 import { type BufferGeometry, PlaneGeometry } from "three";
 import { randomStream } from "./workshop-model";
 
@@ -101,7 +102,7 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
     ["#56449d", "#ffb793", "#21204f"],
     ["#553325", "#ffb344", "#391d11"],
     ["#0e7760", "#8de6a5", "#0a3037"],
-  ][index];
+  ][index % 3];
   const g = c.createLinearGradient(300, 110, 470, 460);
   g.addColorStop(0, sky);
   g.addColorStop(.62, horizon);
@@ -127,11 +128,13 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
   c.font = "bold italic 34px Arial";
   c.fillText("AceDesigns", 66, 94);
   c.font = "bold italic 58px Arial";
-  titles[index].slice(0, 3).forEach((line, i) => c.fillText(line, 47, 212 + i * 57));
+  const lines = titles[index]?.slice(0, 3) ?? reels[index].title.split(" ");
+  if (index > 2) c.font = "bold italic 49px Arial";
+  lines.slice(0, 3).forEach((line, i) => c.fillText(line, 47, 212 + i * 57, 398));
   c.font = "30px Arial";
-  c.fillText(titles[index][3], 49, 380);
+  c.fillText(titles[index]?.[3] ?? reels[index].time, 49, 380);
   for (let i = 0; i < 3; i++) {
-    c.fillStyle = index === i ? "#fff" : "#ffffff80";
+    c.fillStyle = index % 3 === i ? "#fff" : "#ffffff80";
     c.fillRect(358 + i * 80, 76, 56, 10);
     c.beginPath(); c.arc(495 + i * 22, 438, 5, 0, Math.PI * 2); c.fill();
   }

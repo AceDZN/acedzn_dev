@@ -390,18 +390,12 @@ export function rack(paints: ReturnType<typeof hardwareMaterials>) {
       text(c, "PAST", 91, 47, 36);
       text(c, "WORK", 91, 91, 36);
     });
-    ["Magisto", "Wibbitz", "Initial Rewards"].forEach((name, i) => {
+    ["magisto", "wibbitz", "initial-rewards"].forEach((name, i) => {
       const y = 27 - 52 * i;
       a.box([0, y, 14], [66, 46, 9], "#604332", 4, "metal");
       a.box([0, y, 17], [64, 44, 9], "#efd6b9", 4, "silk");
       a.label([0, y, 22], [60, 32], [228, 122], c => {
-        if (i < 2) {
-          paints.mark(c, name.toLowerCase(), 6, 29, 67, 67);
-          text(c, name, 145, 64, 36);
-        } else {
-          text(c, "Initial", 114, 40, 41);
-          text(c, "Rewards", 114, 82, 36);
-        }
+        paints.mark(c, name, 61, 8, 106, 106);
       });
       for (const side of [-24, 24]) for (const corner of [-16, 16]) {
         screw(a, [side, y + corner, 21.4], 2.35);

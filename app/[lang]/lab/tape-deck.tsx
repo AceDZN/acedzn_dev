@@ -8,10 +8,13 @@ import {
 import { Assembly, randomStream, surface as texture, type Point, workshopMaterials } from "./workshop-model";
 import { cuttingMat } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
+import { reels } from "./reels";
+import { tv } from "./receiver-camera";
 import { cvSlip, reel, roller, tube } from "./tape-art";
 
 type Props = {
   shown: boolean;
+  playing: boolean;
   slip?: string;
   room: "archive" | "resume";
   selection: number;
@@ -101,7 +104,7 @@ function cassette(a: Assembly, title: string, tag: string) {
 }
 
 // The glass keeps its curvature even while the signal rolls and loses sync.
-// Only the three phosphor faces use the lit finish on this print sheet.
+// The lit finish is reserved for the tube.
 function tracking(finish: ReturnType<typeof workshopMaterials>) {
   const phase = { value: 1 };
   finish.lit.onBeforeCompile = shader => {
@@ -148,22 +151,23 @@ function transport(machine: Group, finish: ReturnType<typeof workshopMaterials>)
   const tape = shell.build();
   tape.scale.set(.665, .69, .86);
   machine.add(flap, tape);
-  const labels = [
-    ["Brand & Web Promotion Reel", "#814196"],
-    ["HLC Video Intro", "#da6710"],
-    ["Initial Rewards", "#358154"],
-  ].map(([title, tag]) => {
-    const label = new Assembly(finish);
-    label.label([9, 0, 68], [258, 32], [516, 64], c => {
-      c.fillStyle = "#fff0d5"; c.beginPath(); c.roundRect(0, 0, 516, 64, 6); c.fill();
-      c.fillStyle = tag; c.fillRect(478, 0, 29, 64);
-      c.fillStyle = ink; c.font = "italic bold 42px Arial";
-      c.fillText(title, 16, 48, 448);
-    });
-    const [spine] = label.build().children;
-    tape.add(spine);
-    return spine;
-  });
+  // One small reusable texture instead of an atlas tile per upload.
+  const spine = texture(516, 64, () => {});
+  const c = spine.image.getContext("2d")!;
+  const paper = new Mesh(new PlaneGeometry(258, 32), new MeshStandardMaterial({ map: spine, roughness: .8 }));
+  paper.position.set(9, 0, 68);
+  tape.add(paper);
+  let labeled = -1;
+  function print(selection: number) {
+    if (selection === labeled) return;
+    labeled = selection;
+    c.fillStyle = "#fff0d5"; c.fillRect(0, 0, 516, 64);
+    c.fillStyle = ["#814196", "#da6710", "#358154"][selection % 3];
+    c.fillRect(478, 0, 29, 64);
+    c.fillStyle = ink; c.font = "italic bold 42px Arial";
+    c.fillText(reels[selection].title, 16, 48, 448);
+    spine.needsUpdate = true;
+  }
 
   let playing = 0;
   return (t: number, selection: number, entering: boolean) => {
@@ -178,7 +182,7 @@ function transport(machine: Group, finish: ReturnType<typeof workshopMaterials>)
     tape.visible = out > draw;
     tape.position.set(57, 93, -32 + 116 * (out - draw) + 4 * catchTape);
     tape.rotation.x = .035 * catchTape;
-    for (let i = 0; i < labels.length; i++) labels[i].visible = i === selection;
+    if (tape.visible) print(selection);
     return playing;
   };
 }
@@ -306,19 +310,29 @@ function build(room: Props["room"], mobile: boolean) {
     surface.at(archive ? [370, 0, 238] : [641, 9, 310], [0, -.21, 0], () => coffee(surface));
   }
 
+  let updatePicture: ((index: number) => void) | undefined;
   if (archive) {
     equipment.at([0, 311, 0], [0,0,0], () => television(equipment, mobile));
     surface.at(mobile ? [134, 19, 319] : [110, 19, 301], [0,-.14,0], () => cassette(surface, "Global loyalty   2014–2016", "#358154"));
     surface.at(mobile ? [139, 57, 314] : [104, 57, 296], [0,-.099,0], () => cassette(surface, "AceDesigns   2013–2014", "#814196"));
     surface.shadow(mobile ? 134 : 103, 310, 467, 258, .9);
     moving.position.set(0, 311, 34);
-    for (let i = 0; i < 3; i++) {
-      const image = new Assembly(finish);
-      image.label([0, 0, 0], [315, 249], [640, 500], c => reel(c, i), undefined, true, tube());
-      const frame = image.build();
-      frame.scale.setScalar(1);
-      moving.add(frame);
-    }
+    const image = texture(640, 500, c => reel(c, 0));
+    const glass = tube();
+    const face = finish.lit;
+    face.map = image;
+    face.vertexColors = false;
+    moving.add(new Mesh(glass, face));
+    let channel = 0;
+    updatePicture = index => {
+      if (channel === index) return;
+      const context = image.image.getContext("2d")!;
+      context.save();
+      reel(context, index);
+      context.restore();
+      channel = index;
+      image.needsUpdate = true;
+    };
   } else {
     printer(equipment);
     const stand = new Assembly(finish);
@@ -362,10 +376,10 @@ function build(room: Props["room"], mobile: boolean) {
   machine.add(moving);
   const loadTape = archive && !mobile ? transport(machine, finish) : undefined;
   machine.position.set(...(archive
-    ? mobile ? [-40, 0, 43] : [16, 0, -111]
+    ? mobile ? [-40, 0, 43] : [tv.x * 1000, 0, tv.z * 1000]
     : mobile ? [104, 0, 127] : [618, 0, 42]) as Point);
-  machine.rotation.y = archive ? -.32 : -.56;
-  machine.scale.setScalar(archive ? (mobile ? 1.107 : 1.126) : mobile ? 1.122 : 1.035);
+  machine.rotation.y = archive ? tv.yaw : -.56;
+  machine.scale.setScalar(archive ? (mobile ? 1.107 : tv.scale) : mobile ? 1.122 : 1.035);
   surface.shadow(machine.position.x, machine.position.z - 54, 682, 341, .5);
   const desk = surface.build();
   desk.scale.setScalar(1);
@@ -380,17 +394,20 @@ function build(room: Props["room"], mobile: boolean) {
         child.material.dispose();
       }
     });
+    if (archive) finish.lit.map?.dispose();
     finish.print.map?.dispose();
     finish.shade.map?.dispose();
     for (const material of Object.values(finish)) if (typeof material !== "function") material.dispose();
   }
-  function animate(t: number, selection: number, entry: number, title?: string) {
+  function animate(t: number, selection: number, entry: number, title?: string, playing = false) {
     if (archive) {
       // Turn the glass to the viewer as the VCR hits the end stop.
       const tune = MathUtils.smoothstep(entry, .48, .88);
-      machine.rotation.y = -.32 - .49 * (1 - tune) + .046 * Math.sin(tune * Math.PI);
+      machine.rotation.y = tv.yaw - .49 * (1 - tune) + .046 * Math.sin(tune * Math.PI);
       const picture = loadTape?.(t, selection, entry < 1) ?? selection;
-      for (let i = 0; i < moving.children.length; i++) moving.children[i].visible = i === picture;
+      updatePicture?.(picture);
+      // Fade the title card behind the player, including the curved edges.
+      finish.lit.color.setScalar(playing ? 1 - MathUtils.smoothstep(t, .36, .67) : 1);
       if (mobile) moving.scale.y = .012 + .988 * MathUtils.smoothstep(t, 0, .28);
     } else {
       if (t >= .16) print?.(title);
@@ -405,9 +422,9 @@ function build(room: Props["room"], mobile: boolean) {
   return { root, machine, moving, dispose, animate };
 }
 
-export function TapeDeck({room, slip, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
+export function TapeDeck({room, playing, slip, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
   const model = useMemo(() => build(room, portraitMode), [room, portraitMode]);
-  const last = useRef({ selection, slip });
+  const last = useRef({ selection, slip, playing });
   const elapsed = useRef(1);
   const archive = room === "archive";
   const canvas = useThree(state => state.gl.domElement);
@@ -416,27 +433,29 @@ export function TapeDeck({room, slip, selection, portraitMode, reduced, shown, r
     canvas.style.removeProperty("cursor");
     model.dispose();
   }, [canvas, model]);
-  useEffect(() => { invalidate(); }, [selection, model, invalidate]);
+  useEffect(() => { invalidate(); }, [selection, playing, model, invalidate]);
   useFrame((_, dt) => {
     if (!shown) return;
     const vcr = archive && !portraitMode;
-    if (last.current.selection !== selection || (!archive && last.current.slip !== slip)) {
+    const pick = archive ? selection % reels.length : selection;
+    if (last.current.selection !== pick || (vcr && playing !== last.current.playing) || (!archive && last.current.slip !== slip)) {
       // Retarget a half-loaded tape at its current depth rather than snapping it back.
       const at = elapsed.current;
       const reverse = MathUtils.mapLinear(at, .46, .73, .3, .05);
       elapsed.current = vcr && at < .73 ? Math.min(at, .3, reverse) : 0;
-      last.current.selection = selection;
+      last.current.playing = playing;
+      last.current.selection = pick;
       last.current.slip = slip;
     }
     const t = elapsed.current = reduced ? 1 : Math.min(elapsed.current + dt, 1);
     const entry = reveal.current;
     const arrival = vcr ? MathUtils.clamp((entry - .37) / .62, 0, 1)
       : archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
-    model.animate(Math.min(t, arrival), selection, entry, slip);
+    model.animate(Math.min(t, arrival), pick, entry, slip, playing);
   });
 
   function hit(event: ThreeEvent<MouseEvent>) {
-    return event.object.parent === model.machine || event.object.parent?.parent === model.moving ||
+    return event.object.parent === model.machine || event.object.parent === model.moving ||
       (archive && event.object.parent?.parent === model.machine);
   }
 
@@ -451,7 +470,18 @@ export function TapeDeck({room, slip, selection, portraitMode, reduced, shown, r
       onClick={(event: ThreeEvent<MouseEvent>) => {
         if (hit(event)) {
           event.stopPropagation();
-          onAction(archive ? (selection + 1) % 3 : 0);
+          if (!archive) return onAction(0);
+          const p = model.machine.worldToLocal(event.point.clone());
+          // Map the two channel dials and physical transport keys.
+          const next = (selection + 1) % reels.length;
+          const previous = (selection + reels.length - 1) % reels.length;
+          if (p.x > 173 && p.y > 207) return onAction(p.y > 278 ? next : previous);
+          if (p.y < 79) {
+            if (p.x < 2) return onAction(previous);
+            if (p.x < 58) return onAction(-1);
+            if (p.x > 114) return onAction(next);
+          }
+          onAction(selection);
         }
       }}
     />

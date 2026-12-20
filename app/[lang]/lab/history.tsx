@@ -1,61 +1,34 @@
-import { ArrowRight, CalendarDays, CassetteTape, CodeXml, Download, FileText, Sparkles, ExternalLink, Play, Printer, Users, X } from "lucide-react";
+import { ArrowRight, CalendarDays, CodeXml, Download, FileText, Sparkles, Printer, Users, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Cv } from "@/lib/cv";
 import s from "./history.module.css";
 
-const videos = [
-  ["0GPpTL6USac", "Brand & Web Promotion Reel", "קידום ומיתוג עסקים ברשת", "2013–2014"],
-  ["uSia0JrfraI", "HLC Video Intro", "פתיח וידאו לחברת HLC", "2014"],
-  ["_y8X4fxyNC8", "Initial Rewards", "אתר הגרלות לחברת Initial Rewards", "2015–2016"],
-];
-
 type Actions = { he: boolean; selection: number; onAction: (index: number) => void };
 
-export function Archive({he, selection, onAction}: Actions) {
-  const modal = useRef<HTMLDialogElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [id, title, hebrew] = videos[selection];
-  return (
-    <article className={s.archive}>
-      <div className={s.ribbon}><CassetteTape />{he ? "ארכיון" : "Archive"}</div>
-      <h1 id="room-heading" tabIndex={-1}>{he ? "קפסולת זמן." : <>Time<br/> capsule.</>}</h1>
-      <p>{he ? "יותר מ־20 שנות יצירה ברשת." : "20+ years of building for the web."}</p>
-      <div className={s.inscription}>{he ? "פרויקטים נבחרים בעיצוב אתרים, מיתוג ווידאו מתקופת AceDesigns." :
-        "A selection of my early websites, branding and video work from the AceDesigns years."}</div>
-      <div className={s.tapes}>
-        {videos.map(([key, en, local, period], i) => (
-          <button key={key} onClick={() => {
-            onAction(i);
-            setPlaying(true);
-            modal.current?.showModal();
-          }} data-selected={i === selection} aria-haspopup="dialog">
-            <span><Play fill="currentColor" /></span>
-            <strong>{he ? local : en}</strong>
-            <small dir="ltr">{period}</small><Play className={s.play} fill="currentColor" />
-          </button>
-        ))}
-      </div>
-      <a className={s.blue} href="https://www.youtube.com/@AceDZN/videos" target="_blank" rel="noreferrer">
-        {he ? "לארכיון ביוטיוב" : "View YouTube archive"} <ArrowRight />
-      </a>
-      <dialog ref={modal} className={s.dialog} onClose={() => setPlaying(false)} aria-label={he ? hebrew : title}>
-        <header><b>{he ? hebrew : title}</b>
-          <button aria-label={he ? "סגירה" : "Close"} onClick={() => modal.current?.close()}><X /></button>
-        </header>
-        {playing && <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title}
-          allowFullScreen allow="autoplay; encrypted-media; picture-in-picture" />}
-        <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">
-          {he ? "פתיחה ביוטיוב" : "Open on YouTube"} <ExternalLink />
-        </a>
-      </dialog>
-    </article>
-  );
+// The slug order matches the indexed controls on the cartridge rack.
+export const employers = [
+  "tinytap", "workbook", "wibbitz", "magisto", "initial-rewards",
+  "modlin", "acedesigns", "hlc", "creoscitex",
+];
+const recentCount = 5;
+
+function Mark({ index, expanded }: { index: number; expanded?: boolean }) {
+  const name = employers[index];
+  const src = expanded && name === "modlin" ? "/lab/marks/modlin-logo.webp" : name === "acedesigns" ? "/AceDZN_Logo.svg" : `/lab/marks/${name}.png`;
+  return <i aria-hidden="true" data-brand={name} style={{ backgroundImage: `url("${src}")` }} />;
 }
 
-const marks = ["tinytap","workbook","wibbitz","magisto"];
-
 export function resumeItems(cv: Cv) {
-  const roles = cv.experience.slice(0, 5);
+  const roles = [
+    ...cv.experience.map(({ company, roles: [current] }) => ({
+      company, title: current.title, start: current.start.slice(-4), end: current.end === "Present" ? current.end : current.end.slice(-4),
+      description: current.highlights[0],
+    })),
+    ...cv.earlier.map(({ company, title, period }) => {
+      const [start, end] = period.split("-");
+      return { company, title, start, end, description: `${title} · ${start}–${end}` };
+    }),
+  ];
   const skills = cv.skills.filter(skill => skill.label !== "AI Platforms");
   return { roles, skills };
 }
@@ -65,6 +38,13 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
 }) {
   const { roles, skills } = resumeItems(cv);
   const label = he ? "היום" : "Present";
+  const timeline = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(detail !== undefined && detail >= recentCount && detail < roles.length);
+  const earlier = detail !== undefined && detail < roles.length ? detail >= recentCount : past;
+  const first = earlier ? recentCount : 0;
+  const other = earlier ? 0 : recentCount;
+  const visible = roles.slice(first, earlier ? undefined : recentCount);
+  const range = earlier ? (he ? "תפקידים אחרונים" : "Recent roles") : (he ? "תפקידים קודמים" : "Earlier roles");
   return (
     <>
       <article className={s.resume}>
@@ -76,20 +56,35 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
           <span><Users/><b dir="ltr">10+ {he ? "שנות" : "years"}</b>{he ? "ניהול צוותים" : "leadership experience"}</span>
         </div>
         <div className={s.ribbon}>{he ? "ניסיון מקצועי" : "Career timeline"}</div>
-        <div className={s.timeline} dir="ltr">
-          {roles.map(({company,roles:[role]}, i) => (
-            <button key={company} onClick={()=>setDetail(detail === i ? undefined : i)} aria-expanded={detail === i}>
-              {marks[i] && <i style={{ backgroundImage: `url("/lab/marks/${marks[i]}.png")` }} />}
-              <span><b>{company.split(" (החוברת)")[0]}</b>{role.title}</span>
-              <small>{role.start.slice(-4)} – {role.end === "Present" ? label : role.end.slice(-4)}</small>
-            </button>
-          ))}
+        <div className={s.timeline} ref={timeline} dir="ltr" id="career-timeline">
+          {visible.map(({ company, title, start, end }, index) => {
+            const i = first + index;
+            return (
+              <button key={company} onClick={() => {
+                setPast(earlier);
+                setDetail(detail === i ? undefined : i);
+              }} aria-expanded={detail === i}>
+                <Mark index={i} />
+                <span><b>{company.split(" (החוברת)")[0]}</b>{title}</span>
+                <small>{start} – {end === "Present" ? label : end}</small>
+              </button>
+            );
+          })}
         </div>
+        <button className={s.range} aria-controls="career-timeline" onClick={event => {
+          setPast(!earlier);
+          if (detail !== undefined) setDetail(undefined);
+          if (!event.detail) requestAnimationFrame(() => timeline.current?.querySelector("button")?.focus());
+        }}>
+          <span>{employers.slice(other, earlier ? recentCount : undefined).map((name, i) =>
+            <Mark key={name} index={other + i} />)}</span>
+          {range}<ArrowRight/>
+        </button>
         <div className={s.ribbon}>{he ? "מיומנויות" : "Skills"}</div>
         <div className={s.skills}>
           <b>{he ? "מיומנויות" : "Skills"}</b>
-          {skills.map(({label},i) => <button key={label} aria-expanded={detail === i+5}
-            onClick={()=>setDetail(detail === i+5 ? undefined : i+5)}>{i === 0 ? <Users /> : i === 1 ? <Sparkles /> : <CodeXml />}{label}</button>)}
+          {skills.map(({label},i) => <button key={label} aria-expanded={detail === i + roles.length}
+            onClick={()=>setDetail(detail === i + roles.length ? undefined : i + roles.length)}>{i === 0 ? <Users /> : i === 1 ? <Sparkles /> : <CodeXml />}{label}</button>)}
         </div>
         <div className={s.actions}>
           <button className={s.blue} onClick={()=>onAction(0)}><Download/>{he ? "הורדת PDF" : "Download PDF"}</button>
@@ -97,9 +92,12 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
         </div>
         {detail !== undefined && (
           <aside key={detail} className={s.detail} dir="ltr" aria-live="polite">
-            <button onClick={()=>setDetail(undefined)} aria-label={he ? "סגירה" : "Close"}><X/></button>
-            <b>{roles[detail]?.company ?? skills[detail-5].label}</b>
-            <p>{roles[detail]?.roles[0].highlights[0] ?? skills[detail-5].items.join(" · ")}</p>
+            <button onClick={() => {
+              setPast(earlier);
+              setDetail(undefined);
+            }} aria-label={he ? "סגירה" : "Close"}><X/></button>
+            <b>{roles[detail] && <Mark index={detail} expanded />}{roles[detail]?.company ?? skills[detail - roles.length].label}</b>
+            <p>{roles[detail]?.description ?? skills[detail - roles.length].items.join(" · ")}</p>
             <a href={he ? "/he/cv" : "/en/cv"}>{he ? "קורות חיים מלאים" : "Full resume"} <ArrowRight/></a>
           </aside>
         )}

@@ -29,8 +29,8 @@ function studioMap() {
       const u = x / w, v = y / h;
       const softbox = v > .42 && v < .77 && ((u > .08 && u < .23) || (u > .65 && u < .72));
       const strip = v > .35 && v < .79 && (Math.abs(u - .93) < .02 || Math.abs(u - .52) < .025);
-      const l = softbox ? 4.6 : strip ? 16 : v < .46 ? .44 : .16;
-      pixels.set([l, l * (v < .46 ? .63 : .91), l * (v < .46 ? .33 : .83), 1], (y * w + x) * 4);
+      const l = softbox ? 6.5 : strip ? 24 : v < .46 ? .15 : .09;
+      pixels.set([l, l * (v < .46 ? .71 : .96), l * (v < .46 ? .48 : 1), 1], (y * w + x) * 4);
     }
   }
   const map = new DataTexture(pixels, w, h, RGBAFormat, FloatType);
@@ -46,14 +46,19 @@ function Studio({ egg, pillar }: Pick<SceneProps, "egg" | "pillar">) {
     <>
       <primitive object={map} attach="environment" />
       <color attach="background" args={["#f4ddca"]} />
-      <directionalLight position={[.42, .16, 1.6]} color="#fff6ec" intensity={.96} />
-      <hemisphereLight args={["#fffbf7", "#ffdab7", .7]} />
-      <directionalLight position={[-1.38, 1.47, 1.6]} intensity={2.27} color={egg ? "#ff4d29" : "#ffebda"}
+      <directionalLight position={[.32, .18, 1.6]} color="#f3f9ff" intensity={.82} />
+      <hemisphereLight args={["#d8e7ff", "#ffdfca", .44]} />
+      <directionalLight position={[-1.75, 1.45, 1.08]} intensity={3.31} color={egg ? "#ff4d29" : "#fff2e7"}
         castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.00035} shadow-normalBias={.0014}
         shadow-camera-near={.1} shadow-camera-far={5}
         shadow-camera-left={-1} shadow-camera-right={1}
-        shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={6} />
-      <directionalLight position={[.88, .68, -.95]} color="#ffd1a0" intensity={3.4} />
+        shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={5} />
+      <directionalLight position={[-.7, .555, -1.32]} color="#ffdfbc" intensity={4.1}
+        castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0003} shadow-normalBias={.0015}
+        shadow-camera-near={.1} shadow-camera-far={3}
+        shadow-camera-left={-.86} shadow-camera-right={.86}
+        shadow-camera-top={1.1} shadow-camera-bottom={-.62} shadow-radius={6} />
+      <pointLight position={[.49, .69, .18]} distance={.8} intensity={.16} color="#ffd399" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
       <pointLight position={[-.43, .69, .22]} intensity={.13} distance={.66} color="#ffb773" />
     </>
@@ -66,6 +71,7 @@ function Workbench(props: SceneProps) {
   const gl = useThree(s => s.gl);
   const t = useRef(Number(book));
   const frames = useRef(0);
+  const sample = useRef({ seconds: 0, count: 0 });
   useEffect(() => {
     const canvas = gl.domElement;
     canvas.addEventListener("webglcontextlost", onFail);
@@ -73,16 +79,32 @@ function Workbench(props: SceneProps) {
   }, [gl, onFail]);
 
   useFrame((state, dt) => {
+    // Bound the multisampled HDR buffers on high-density and ultrawide displays.
+    // Only lower resolution after a full second of consistently slow frames.
+    const rate = sample.current;
+    const { dpr } = state.viewport;
+    const limit = Math.sqrt(3_300_000 / (state.size.width * state.size.height));
+    if (dpr > limit + .01) state.setDpr(limit);
+    if (!reduced && frames.current > 12 && dt < .2) {
+      rate.seconds += dt;
+      rate.count++;
+      if (rate.seconds >= 1) {
+        if (rate.count / rate.seconds < 46 && dpr > .86) state.setDpr(Math.max(.85, dpr * .8));
+        rate.count = rate.seconds = 0;
+      }
+    }
     const end = Number(book);
     t.current = reduced ? end : MathUtils.clamp(t.current + Math.sign(end - t.current) * Math.min(dt, .08) / 2.2, 0, 1);
     const p = progress.current = MathUtils.smootherstep(t.current, 0, 1);
     const camera = state.camera as PerspectiveCamera;
     const aspect = state.size.width / state.size.height;
-    const height = .74 - .037 * p;
+    const height = .729 - .078 * p;
     const z = 1.32 - .08 * p + .065 * Math.sin(p * Math.PI);
-    const x = .268 * p;
-    camera.position.set(x, .565 - .008 * p + .06 * Math.sin(Math.PI * p), z);
-    camera.lookAt(x, .49 + .035 * p, 0);
+    const x = .605 * p;
+    camera.position.set(x, .565 + .054 * p + .06 * Math.sin(Math.PI * p), z);
+    // Lift the composition on squarer screens so the desk fills the lower edge.
+    const lift = Math.max(0, 1.88 / aspect - 1);
+    camera.lookAt(.238 * p, .488 + .018 * p + .19 * lift, 0);
     const fov = 2 * Math.atan(height * Math.max(1, 1.88 / aspect) / (2 * z)) * 180 / Math.PI;
     if (fov !== camera.fov) {
       camera.fov = fov;
@@ -112,11 +134,13 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
 export default function Scene(props: SceneProps) {
   return (
     <Fallback onFail={props.onFail}>
-      <Canvas frameloop={props.reduced ? "demand" : "always"} scene={{ environmentIntensity: .28 }} flat shadows="percentage" dpr={[1, 1.5]} camera={{ near: .02, far: 6 }}
-        gl={{ antialias: true, alpha: false }}>
-        <Suspense fallback={null}>
-          <Workbench {...props} />
-        </Suspense>
+      <Canvas frameloop={props.reduced ? "demand" : "always"} scene={{ environmentIntensity: .20 }} flat shadows="percentage" dpr={[1, 1.5]} camera={{ near: .02, far: 6 }}
+        gl={{ antialias: false, alpha: false }}>
+        <Fallback onFail={props.onFail}>
+          <Suspense fallback={null}>
+            <Workbench {...props} />
+          </Suspense>
+        </Fallback>
       </Canvas>
     </Fallback>
   );

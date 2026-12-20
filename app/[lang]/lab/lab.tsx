@@ -45,10 +45,17 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   useEffect(() => {
     const mouse = window.matchMedia("(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => setReduced(motion.matches);
     const update = () => {
-      setDesktop(mouse.matches);
+      // React Three Fiber creates its renderer asynchronously. Stay on the
+      // poster when the browser has disabled WebGL or offers software only.
+      if (mouse.matches) {
+        const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+        setDesktop(!!context);
+        context?.getExtension("WEBGL_lose_context")?.loseContext();
+      } else setDesktop(false);
       if (!mouse.matches) setReady(false);
-      setReduced(motion.matches);
+      updateMotion();
       setMenu(false);
     };
     const sync = (event?: Event) => {
@@ -62,11 +69,11 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
     update();
     window.addEventListener("hashchange", sync);
     mouse.addEventListener("change", update);
-    motion.addEventListener("change", update);
+    motion.addEventListener("change", updateMotion);
     return () => {
       window.removeEventListener("hashchange", sync);
       mouse.removeEventListener("change", update);
-      motion.removeEventListener("change", update);
+      motion.removeEventListener("change", updateMotion);
       void audio.current?.close();
     };
   }, []);

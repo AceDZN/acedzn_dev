@@ -1,4 +1,4 @@
-import { MathUtils, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
+import { Bone, MathUtils, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
 import { detailHand } from "./hand";
 import { randomStream, surface } from "./workshop-model";
 
@@ -68,6 +68,27 @@ function fitSleeves(body: SkinnedMesh) {
   }
 }
 
+// Isolate the arm's longitudinal skin scale from the joint hierarchy.
+// Matching the solved length along the whole limb keeps the last few rows
+// of skin at the wrist and elbow from folding over each other.
+function segmentSkin(body: SkinnedMesh) {
+  const { bones } = body.skeleton;
+  const restore: (() => void)[] = [];
+  for (const side of ["Right", "Left"]) for (const segment of ["Arm", "ForeArm"]) {
+    const i = bones.findIndex(b => b.name === "mixamorig" + side + segment);
+    const joint = bones[i];
+    const shape = new Bone();
+    shape.name = side + segment + "Skin";
+    joint.add(shape);
+    bones[i] = shape;
+    restore.push(() => {
+      bones[i] = joint;
+      shape.removeFromParent();
+    });
+  }
+  return () => { for (const reset of restore) reset(); };
+}
+
 // Store a local occlusion weight in the opaque pass's unused alpha.
 // The short beard otherwise leaves striped screen-space shadows across
 // the neck. Use a single broad key and jaw shadow across both meshes.
@@ -88,6 +109,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
   const material = (name: string) => (model.getObjectByName(name) as Mesh).material as MeshStandardMaterial;
   const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh, model);
   fitSleeves(model.getObjectByName("Body") as SkinnedMesh);
+  const unbind = segmentSkin(model.getObjectByName("Body") as SkinnedMesh);
   const cotton = material("Body");
   cotton.color.setRGB(.78, .81, .835);
   cotton.roughness = .82;
@@ -321,6 +343,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
     `);
   };
   return () => {
+    unbind();
     detail.dispose();
     skin.dispose();
     sculpt.dispose();

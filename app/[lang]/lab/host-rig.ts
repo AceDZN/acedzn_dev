@@ -16,6 +16,14 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     [1, 2, 3, 4].map(index => bone("Hand" + name + index))
   );
   const right = side === "Right";
+  const thumb = right ? [
+    new Euler(.201, .653, -.642),
+    new Euler(.235, -.275, -.185),
+    new Euler(.025, 0, .006),
+  ].map((angle, i) => {
+    const joint = bone("HandThumb" + (i + 1));
+    return { joint, rest: joint.quaternion.clone(), grip: new Quaternion().setFromEuler(angle) };
+  }) : [];
   const upper = forearm.position.length();
   const lower = hand.position.length();
   const elbowRest = forearm.position.clone(), wristRest = hand.position.clone();
@@ -47,6 +55,19 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
     }
+    // Oppose the thumb and let the index curl around the selected cap.
+    // Open the grip before the console arrives, restoring the seated thumb.
+    if (right) {
+      const pinch = 1 - smoothstep(turn, 0, .21);
+      if (pinch > 0) {
+        const [base, middle, tip] = fingers[0];
+        base.rotation.x = lerp(base.rotation.x, .171, pinch);
+        base.rotation.z = lerp(base.rotation.z, -.603, pinch);
+        middle.rotation.z = lerp(middle.rotation.z, -.734, pinch);
+        tip.rotation.z = lerp(tip.rotation.z, -.325, pinch);
+      }
+      for (const { joint, rest, grip } of thumb) joint.quaternion.slerpQuaternions(rest, grip, pinch);
+    }
     // Solve for the wrist given a precise contact on the pad of the index.
     const index = fingers[0];
     wrist.copy(index[3].position).multiplyScalar(.75);
@@ -58,7 +79,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // The toy has short arms. Size the hands for the lens and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
     const length = right ? 1.1 : lerp(1.46, 1.81, turn * turn);
-    const extension = right ? lerp(.973, .915, turn * turn) : .98;
+    const extension = right ? lerp(.968, .915, turn * turn) : .98;
     const scale = Math.max(length, distance / ((upper + lower) * extension));
     const width = right ? 1.49 : 1.5;
     arm.scale.setScalar(width / torsoScale);
@@ -69,7 +90,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // Project the preferred bend direction onto that circle to avoid flips.
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
-    if (right) bend.set(lerp(-.897, -.01, turn), lerp(-.422, -1, turn), lerp(.31, .215, turn));
+    if (right) bend.set(lerp(-.897, -.01, turn), lerp(-.298, -1, turn), lerp(.31, .215, turn));
     else bend.set(lerp(.91, 1.31, turn), lerp(-1.18, -1, turn), lerp(.531, .19, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
@@ -106,17 +127,17 @@ function bindKnee(model: Object3D) {
     // The knee clears the left edge first, then the shoe turns across the desk.
     const swing = Math.sin(weight * Math.PI);
     thigh.parent!.getWorldQuaternion(parent).invert();
-    goal.set(.190 * weight - .112 * swing, -.155 * weight, .432 * weight + .112 * swing);
+    goal.set(.218 * weight - .112 * swing, -.15 * weight, .444 * weight + .112 * swing);
     thigh.position.copy(seat).add(goal.applyQuaternion(parent));
-    thigh.scale.setScalar(1 + .795 * weight);
+    thigh.scale.setScalar(1 + .914 * weight);
     // The broad fold at the knee should not enlarge the ankle or shoe.
-    shin.scale.setScalar((1 + .03 * weight) / thigh.scale.y);
-    shin.position.y = .139 + .098 * weight;
-    foot.position.y = .139 + .018 * weight;
-    aim(thigh, .399, .593, .085, weight);
-    thigh.rotateY(.58 * weight);
-    aim(shin, .153, -.141, -.018, weight);
-    shin.rotateY(-.57 * weight);
+    shin.scale.setScalar((1 + .067 * weight) / thigh.scale.y);
+    shin.position.y = .139 + .087 * weight;
+    foot.position.y = .139 + .011 * weight;
+    aim(thigh, .399, .584, .095, weight);
+    thigh.rotateY(.45 * weight);
+    aim(shin, .159, -.146, -.008, weight);
+    shin.rotateY(-.29 * weight);
     aim(foot, .105, .031, -.018, weight);
     foot.rotateY(.22 * weight);
     foot.scale.setScalar(1 - .3 * weight);
@@ -167,7 +188,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
         lerp(.57, .584, move) + idle * .001 + .009 * glance,
         lerp(.055, .077, move) - .023 * glance,
       ).sub(tip);
-      leg(smoothstep(t, .5, .9));
+      leg(smoothstep(t, .416, .924));
       head.quaternion.setFromEuler(tilt.set(
         lerp(-.094, -.1, move) - lookY + glance * .23 + lift * .12 + idle * .01,
         lerp(.169, .918, move) + lookX + .24 * glance,
@@ -178,27 +199,27 @@ export function bindHost(model: Object3D, initialPillar: number) {
       // Pinch the 14 mm cap and lift to clear the bank.
       const pull = smoothstep(t, 0, .32);
       const support = smoothstep(t, .19, .57);
-      // The power toggle pivots on the player, which is yawed by -.135.
+      // The power toggle pivots on the player, which is yawed by .04.
       // Follow the cap in world space with the pad against its left side.
       const angle = toggle - .5;
       const depth = .027 * Math.cos(angle);
       tip.set(
-        lerp(lerp(-.185 + .06395 * selection, -.095, pull), .231 - depth * Math.sin(.135), reach),
-        lerp(lerp(.3668 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .374 + .027 * Math.sin(angle), reach),
-        lerp(lerp(.386 - .00575 * selection, .274 - .045 * glance, pull), .3102 + depth * Math.cos(.135), reach),
+        lerp(lerp(-.1971 + .06376 * selection, -.095, pull), .2529 + depth * Math.sin(.04), reach),
+        lerp(lerp(.384 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .374 + .027 * Math.sin(angle), reach),
+        lerp(lerp(.391 - .0055 * selection, .274 - .045 * glance, pull), .2928 + depth * Math.cos(.04), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(.236, -.45, turn), lerp(-.488 + .05 * selection, 1.161, turn),
-        lerp(.365, .93, turn), 1.244 * (1 - pull) + 1.023 * reach, lerp(.629, 1.014, support), turn,
+        tip, lerp(-.033, -.45, turn), lerp(-.66, 1.161, turn),
+        lerp(.21, .93, turn), 1.244 * (1 - pull) + 1.023 * reach, lerp(.6, 1.014, support), turn,
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
-      face.localToWorld(cheek.set(.043, .587, .11));
+      face.localToWorld(cheek.set(.048, .597, .098));
       tip.set(-.057 - move * .155, .332 + .051 * glance, .169).lerp(cheek, support);
       left(
-        tip, lerp(-.067, -.739, support), lerp(-1.28, -1.35, support),
-        lerp(-.423, -.095, support), lerp(.56, 1.72, support), lerp(.52, .677, support), support,
+        tip, lerp(-.067, -.576, support), lerp(-1.28, -1.35, support),
+        lerp(-.423, -.095, support), lerp(.56, 1.775, support), lerp(.52, .679, support), support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);

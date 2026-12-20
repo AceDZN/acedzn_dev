@@ -52,10 +52,11 @@ export function portrait(model: Object3D) {
         float along = p.y + .1 * p.z;
         float around = 35. * atan(p.z - 10., x - 62.);
         float outside = smoothstep(60.,90.,x) * cloth;
-        float seam = abs(around - 18. + 1.6 * sin(.067 * along));
-        vec2 panel = abs(vec2(around + 9., along - 211.)) - vec2(23.,33.);
+        float seam = abs(around - 5. + 1.6 * sin(.067 * along));
+        vec2 panel = abs(vec2(around + 13., along - 161.)) - vec2(16.,14.);
         float border = max(panel.x, panel.y);
-        float flap = max(panel.x - 1., abs(along - 237. + .11 * abs(around + 9.)) - 7.);
+        float flap = max(panel.x - 1., abs(along - 168. + .11 * abs(around + 13.)) - 4.);
+        float pleat = (1. - smoothstep(.1,1.5,abs(around + 12.))) * (1. - smoothstep(8.,11.,abs(along-156.)));
         float piping = min(seam, min(abs(border), abs(flap)));
         float threadLine = 1. - smoothstep(.15,.62,abs(piping - 1.6));
         float tack = .45 + .55 * sin(2.5 * (along + around));
@@ -63,39 +64,40 @@ export function portrait(model: Object3D) {
         float welting = 1. - smoothstep(.12,1.1,piping);
         float crease = .57 * sin(.31 * along + 2.4 * sin(.056 * around));
         crease *= exp(-.002 * (along - 149.) * (along - 149.));
-        float ridge = outside * (.72 * pocket - .58 * welting + .31 * tack * threadLine + crease);
-        diffuseColor.rgb *= 1. + cloth * vec3(1.42, 1.04, 1.2);
-        diffuseColor.rgb *= 1. + outside * (.09 * pocket - .42 * welting + .21 * threadLine * tack);
+        float ridge = outside * (.265 * pocket - .3 * pleat - .45 * welting + .31 * tack * threadLine + crease);
+        vec3 twill = vec3(.363,.198,.099) * (.95 + .7 * (diffuseColor.r - .15));
+        diffuseColor.rgb = mix(diffuseColor.rgb, twill, cloth);
+        diffuseColor.rgb *= 1. + outside * (.034 * pocket - .33 * welting + .21 * threadLine * tack);
 
         // Sleeve cuff, armhole stitching and soft gathers radiating from
         // the underarm. Preserve the ink on the centre of the chest.
         float sleeve = smoothstep(65.,99.,x) * shirt;
         float axilla = .63 * (x - 97.) - .77 * (p.y - 541.);
         float across = .77 * (x - 97.) + .63 * (p.y - 541.);
-        float yoke = 7.7 + .24 * across + .006 * p.z * p.z;
+        float yoke = -5.2 + .24 * across + .006 * p.z * p.z;
         float wrinkle = sin(.38 * axilla + .113 * across + sin(.115 * p.z));
         float rolls = sin(.21 * axilla + .08 * p.z + sin(.22 * across));
         float gathered = exp(-.0009 * (across + 6.) * (across + 6.));
         float armpit = exp(-.0012 * (p.y - 485.) * (p.y - 485.));
-        float stitch = min(abs(axilla - yoke),abs(axilla - 53.));
+        float stitch = min(abs(axilla - yoke),abs(axilla - 63.));
         float joinLine = 1. - smoothstep(.15,1.7,stitch);
         float needle = (1. - smoothstep(.14,.68,abs(stitch - 2.))) * step(.35,fract(.34 * (across + p.z)));
-        float folds = (wrinkle * .55 + rolls * .55) * (.27 + .73 * gathered);
+        float folds = (wrinkle * .69 + rolls * .73) * (.27 + .73 * gathered);
         ridge += sleeve * (folds - .9 * joinLine + .28 * needle);
         ridge += .68 * shirt * armpit * smoothstep(45.,70.,x) * sin(p.y * .33 + p.x * .085 - .12 * p.z);
         diffuseColor.rgb *= 1. + .31 * ridge + sleeve * (.24 * needle - .18 * joinLine);
-        diffuseColor.rgb *= 1. + (shirt + cloth) * (.087 * thread + .15 * nap);
+        diffuseColor.rgb *= 1. + (shirt + cloth) * (.116 * thread + .22 * nap);
         float wrist = smoothstep(194.,217., -p.x);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.54, .235, .1), wrist);
         float arm = smoothstep(112.,154.,x) * smoothstep(.05,.15,warm) * smoothstep(361.,400.,p.y);
         vec2 armUV = vec2(.68 * x - .74 * p.y, .74 * x + .68 * p.y + .57 * p.z);
         vec3 fuzz = texture2D(skinDetail, armUV / 85.).rgb;
         diffuseColor.rgb *= mix(vec3(1.), fuzz * 1.024 + .074 * nap, arm);
-        roughnessFactor += cloth * .19 - shirt * .05 - .065 * smoothstep(135.,174.,x);
+        roughnessFactor = mix(roughnessFactor, .94, cloth + shirt) - .065 * smoothstep(135.,174.,x);
       `)
       .replace("#include <normal_fragment_maps>", `
         #include <normal_fragment_maps>
-        normal = normalize(mix(normal, nonPerturbedNormal, wrist));
+        normal = normalize(mix(normal, nonPerturbedNormal, max(wrist, .53 * cloth)));
         vec2 slope = clamp(vec2(dFdx(ridge),dFdy(ridge)),vec2(-.24),vec2(.24));
         normal = normalize(normal - vec3(slope, 0.) * 1.55);
       `)
@@ -115,9 +117,14 @@ export function portrait(model: Object3D) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.53,.221,.098), neck * smoothstep(-.4,.6,collarEdge));
       `)
       .replace("#include <opaque_fragment>", `
+        // Broad diffuse bounce softens the baked-in folds at the knee.
+        float grazing = 1. - max(0., dot(normal, normalize(vViewPosition)));
+        vec3 bounce = diffuseColor.rgb * vec3(1.34,1.265,1.15);
+        outgoingLight = mix(outgoingLight, bounce, cloth * .34);
+        outgoingLight += (shirt * .028 + cloth * .063) * grazing * grazing * vec3(1.,.86,.74);
         float exposed = smoothstep(.08,.16,warm) * smoothstep(361., 385., p.y);
-        vec3 skin = diffuseColor.rgb * vec3(1.08, 1.04, 1.02);
-        outgoingLight = mix(outgoingLight, skin, .22 * exposed);
+        vec3 skin = diffuseColor.rgb * vec3(1.01, 1.12, 1.14);
+        outgoingLight = mix(outgoingLight, skin, .275 * exposed);
         #include <opaque_fragment>
       `);
   };

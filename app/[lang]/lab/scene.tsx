@@ -415,7 +415,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       <Host switches={switches} travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
-      <Finish />
+      <Finish travel={travel} />
     </>
   );
 }

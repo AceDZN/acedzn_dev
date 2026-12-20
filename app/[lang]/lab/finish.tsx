@@ -4,6 +4,7 @@ import {
   DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import type { Travel } from "./travel";
 
 const vertexShader = `
 varying vec2 vUv;
@@ -85,6 +86,7 @@ uniform sampler2D depth;
 uniform vec2 clip;
 uniform sampler2D shadows;
 uniform vec2 stepSize;
+uniform float library;
 void main() {
   float z = clip.x / (clip.y - texture2D(depth, vUv).x);
   vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
@@ -102,8 +104,9 @@ void main() {
   }
   vec4 sceneColor = texture2D(image, vUv);
   vec3 color = sceneColor.rgb;
-  // Keep the desk and eyes sharp while softening the more distant shelves.
-  float blur = 3.56 * smoothstep(1.4, 1.86, z) + 8.7 * (1. - smoothstep(.38, .689, z));
+  // The two wide library shots need a deeper field for the CRT and drawings.
+  float farBlur = mix(3.56, 1.12, library) * smoothstep(1.4, 1.86, z);
+  float blur = farBlur + 8.7 * (1. - smoothstep(.38, .689, z));
   if (blur > .01) {
     vec2 radius = stepSize * blur * .77;
     vec2 ray = vec2(1., 0.);
@@ -164,15 +167,19 @@ function buffers() {
       lamp: { value: lamp }, shift: { value: shift }, lens: { value: lens },
     },
   }));
+  const library = { value: 0 };
   const finish = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: grade,
     uniforms: {
       depth: { value: frame.depthTexture }, clip: { value: clip },
-      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step },
+      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library,
     },
   }));
   return {
     frame, ao, shade, finish, size, step, lens, clip, shift, lamp,
+    setLibraryFocus(weight: number) {
+      library.value = weight;
+    },
     dispose() {
       frame.dispose();
       ao.dispose();
@@ -183,7 +190,7 @@ function buffers() {
   };
 }
 
-export function Finish() {
+export function Finish({ travel }: { travel: Travel }) {
   const target = useMemo(() => buffers(), []);
   useEffect(() => () => target.dispose(), [target]);
   useFrame(({ gl, scene, camera }) => {
@@ -192,6 +199,7 @@ export function Finish() {
       return;
     }
     const { size, step, lens, clip, shift, lamp, frame, ao, shade, finish } = target;
+    target.setLibraryFocus(travel.weights.archive + travel.weights.resume);
     gl.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
     ao.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));

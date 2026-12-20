@@ -223,19 +223,31 @@ function clipboard(a: Assembly, list: boolean) {
       });
       return;
     }
-    for (let i = 0; i < 19; i++) {
-      c.strokeStyle = i % 3 ? "#57290816" : "#7839124d";
-      c.strokeRect(17, 31 + 19 * i, 490, 1); c.strokeRect(38 + 24 * i, 12, 1, 407);
+    const shade = c.createLinearGradient(0, 0, 0, 440);
+    shade.addColorStop(0, "#ae8265");
+    shade.addColorStop(.22, "#f4deca");
+    shade.addColorStop(.72, "#f7e6d6");
+    shade.addColorStop(1, "#c29b81");
+    c.fillStyle = shade;
+    c.fillRect(0, 0, 524, 724);
+    for (let i = 0; i < 21; i++) {
+      c.fillStyle = i % 4 ? "#613e332c" : "#63322966";
+      c.fillRect(22, 20 + 24 * i, 480, 2);
+      c.fillRect(22 + 24 * i, 20, 2, 480);
     }
-    c.lineWidth = 3.5; c.strokeStyle = "#392016";
-    for (const y of [100, 214]) {
-      c.beginPath();
-      c.moveTo(156, y+55); c.lineTo(257, y); c.lineTo(359, y+55);
-      c.lineTo(257, y+111); c.closePath(); c.stroke();
-    }
-    for (const [x,y] of [[156,155],[257,100],[359,155],[257,211]]) {
-      c.beginPath(); c.moveTo(x,y); c.lineTo(x,y+114); c.stroke();
-    }
+    // Dimension lines and hidden edges on an isometric construction drawing.
+    c.strokeStyle = "#402829";
+    c.lineWidth = 2;
+    c.stroke(new Path2D("M80 92H262 M80 316H262 M94 78V332 M85 101L103 83 M85 325L103 307"));
+    c.fillStyle = "#402829";
+    c.font = "bold 21px monospace";
+    c.fillText("112", 45, 211);
+    c.lineWidth = 3;
+    c.setLineDash([10, 7]);
+    c.stroke(new Path2D("M165 260L262 204L359 260 M262 92V204"));
+    c.setLineDash([]);
+    c.lineWidth = 5;
+    c.stroke(new Path2D("M262 92L359 148V260L262 316L165 260V148Z M165 148L262 204L359 148 M262 204V316"));
   });
   a.box([0, 266, 31], [83, 92, 24], amber, 11, "metal");
   a.add(new TorusGeometry(21, 10, 12, 32), [0, 325, 31], amber, "metal");

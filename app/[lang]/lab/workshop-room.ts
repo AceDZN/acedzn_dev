@@ -66,20 +66,19 @@ export function desktop(a: Assembly, left: boolean, finish: MeshPhysicalMaterial
   if (left) {
     outline.moveTo(-1500, 370);
     outline.lineTo(-293, 370);
-    outline.lineTo(-293, -128);
-    outline.bezierCurveTo(-293, -190, -195, -144, -195, -200);
-    outline.lineTo(-195, -315);
-    outline.bezierCurveTo(-195, -423, 173, -447, 173, -510);
+    outline.lineTo(-293, -99);
+    outline.bezierCurveTo(-293, -156, 3, -130, 5, -168);
+    outline.bezierCurveTo(12, -255, 38, -248, 88, -300);
+    outline.bezierCurveTo(177, -392, 382, -467, 425, -510);
     outline.lineTo(-1500, -510);
   } else {
-    // A curved return supports the forearm while leaving a sweep for the knee.
+    // The leaves share a curved seam. As the left leaf slides out,
+    // the knee passes in front of the exposed edge of the right leaf.
     outline.moveTo(180, 370);
-    outline.lineTo(180, -77);
-    outline.quadraticCurveTo(180, -168, 89, -168);
-    outline.lineTo(-80, -168);
-    outline.quadraticCurveTo(-185, -168, -185, -226);
-    outline.lineTo(-185, -315);
-    outline.bezierCurveTo(-185, -412, 183, -436, 183, -510);
+    outline.lineTo(180, -45);
+    outline.bezierCurveTo(180, -126, 12, -87, 15, -168);
+    outline.bezierCurveTo(22, -255, 48, -248, 98, -300);
+    outline.bezierCurveTo(187, -392, 392, -467, 435, -510);
     outline.lineTo(1600, -510);
     outline.lineTo(1600, 370);
   }
@@ -95,17 +94,18 @@ export function desktop(a: Assembly, left: boolean, finish: MeshPhysicalMaterial
   a.add(geo, [0, 249, 0], "#fff", finish, [-Math.PI / 2, 0, 0]);
 }
 
-export function room(a: Assembly) {
+export function room(a: Assembly, wide = false) {
   // Bright plaster with indirect light falling away towards the table.
   const plaster = surface(1024, 512, c => {
-    const light = c.createRadialGradient(360, 232, 24, 360, 232, 430);
+    const center = wide ? 558 : 360;
+    const light = c.createRadialGradient(center, 232, 24, center, 232, wide ? 580 : 430);
     light.addColorStop(0, "#fff0e5");
     light.addColorStop(.45, "#f4d9c4");
     light.addColorStop(.84, "#debfab");
     light.addColorStop(1, "#b18a70");
     c.fillStyle = light;
     c.fillRect(0, 0, 1024, 512);
-    const shade = c.createLinearGradient(0, 276, 0, 377);
+    const shade = c.createLinearGradient(0, wide ? 309 : 276, 0, wide ? 404 : 377);
     shade.addColorStop(0, "#70331c00");
     shade.addColorStop(.6, "#6f44318e");
     shade.addColorStop(1, "#432719c4");

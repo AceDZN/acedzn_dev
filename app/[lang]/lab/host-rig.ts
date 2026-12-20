@@ -64,6 +64,12 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       base.rotation.set(waving ? -.236 * (i - 1) : .12 + (i - 1) * .03, 0, -amount);
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
+      // Let the index arc over the toggle, with more of the bend
+      // at its middle joint so the palm stays in line with the wrist.
+      if (right && !room && i === 0) {
+        base.rotation.z += .095 * turn;
+        middle.rotation.z -= .095 * turn;
+      }
     }
     // Oppose the thumb and let the index curl around the selected cap.
     // Open the grip before the console arrives, restoring the seated thumb.
@@ -89,7 +95,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // The toy has short arms. Size the hands for the lens and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
     const length = room ? size * (right ? 1.95 : 2.1) : right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.82, turn * turn);
-    const extension = right ? lerp(.968, room ? .889 : .911, turn * turn) : .98;
+    const extension = right ? lerp(.968, room ? .889 : .933, turn * turn) : .98;
     const reach = distance / ((upper + lower) * extension);
     // Ease through the minimum arm length so the elbow doesn't snap
     // into a bend when the wrist comes back toward the shoulder.
@@ -284,7 +290,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       spine.quaternion.copy(restSpine);
       spine.scale.setScalar(torsoScale);
       neck.scale.setScalar(lerp(.735, .694, move) / torsoScale);
-      head.position.y = lerp(.078, .125, move);
+      head.position.y = lerp(.078, .083, move);
       model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.58, move), lerp(-.076, -.45, move), "ZXY");
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);

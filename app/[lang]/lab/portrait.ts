@@ -55,6 +55,14 @@ function fitSleeves(body: SkinnedMesh) {
   }
 }
 
+// Store a local occlusion weight in the opaque pass's unused alpha.
+// The short beard otherwise leaves striped screen-space shadows across
+// the neck. Use a single broad key and jaw shadow across both meshes.
+const neckLight = `
+  float key = smoothstep(-.8,.8,dot(normal,normalize(vec3(-.87,.35,.33))));
+  vec3 neckLight = vec3(.492,.198,.082) * (.64 + .61 * key);
+`;
+
 // Costume adjustments for the seated pose and the close lens.
 export function portrait(model: Object3D) {
   const material = (name: string) => (model.getObjectByName(name) as Mesh).material as MeshStandardMaterial;
@@ -171,9 +179,11 @@ export function portrait(model: Object3D) {
         float side = smoothstep(-.15,.72,dot(normal,normalize(vec3(-1.,.47,-.23))));
         outgoingLight += (exposed * vec3(.32,.15,.071) + bareCotton * vec3(.102,.064,.037))
           * side * (.09 + .91 * grazing);
-        float softEdge = neckMask * smoothstep(-.4,.6,collarEdge);
-        outgoingLight = mix(outgoingLight, vec3(.478,.212,.097), softEdge * .58);
+        float softEdge = neck * smoothstep(-.4,.6,collarEdge);
+        ${neckLight}
+        outgoingLight = mix(outgoingLight, neckLight, softEdge);
         #include <opaque_fragment>
+        gl_FragColor.a = 1. - .85 * softEdge;
       `);
   };
   // Blend the small neck insert into the open collar. The two materials
@@ -182,9 +192,10 @@ export function portrait(model: Object3D) {
   const throat = neck.material = (neck.material as MeshStandardMaterial).clone();
   throat.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
-      float jaw = smoothstep(.09, .48, diffuseColor.r);
-      outgoingLight = mix(outgoingLight, vec3(.478,.212,.097), jaw * .54);
+      ${neckLight}
+      outgoingLight = neckLight;
       #include <opaque_fragment>
+      gl_FragColor.a = .15;
     `);
   };
   const portrait = model.getObjectByName("Face") as Mesh;

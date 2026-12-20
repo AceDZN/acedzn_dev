@@ -66,7 +66,7 @@ function makeWorkshop() {
       // Move both leaves together until the player crosses the join.
       // The archive rides the left leaf as it clears Alex's turning knee.
       benchRight.position.x = -156 * t;
-      benchLeft.position.x = benchRight.position.x - 539 * MathUtils.smoothstep(t, .31, .7);
+      benchLeft.position.x = benchRight.position.x - 539 * MathUtils.smoothstep(t, .16, .62);
       left.position.x = -.023 + benchLeft.position.x * .001;
       mat.position.set(turn * 466, 0, 39 + turn * 194);
       mat.rotation.y = .105 * turn;

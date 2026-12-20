@@ -90,49 +90,48 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     for (let i = 2; i >= 0; i--) wrist.applyQuaternion(index[i].quaternion).add(index[i].position);
     wrist.multiplyScalar(-handScale).applyQuaternion(palm).add(target);
     arm.getWorldPosition(shoulder);
-    const distance = aim.subVectors(wrist, shoulder).length();
-    aim.normalize();
-    // The toy has short arms. Size the hands for the lens and extend
-    // the sleeves only as needed, leaving a slight bend near full reach.
-    const length = room ? size * (right ? 1.95 : 2.1) : right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.82, turn * turn);
-    const extension = right ? lerp(.968, room ? .889 : .933, turn * turn) : .98;
-    const reach = distance / ((upper + lower) * extension);
-    // Ease through the minimum arm length so the elbow doesn't snap
-    // into a bend when the wrist comes back toward the shoulder.
-    const blend = right ? Math.max(0, .055 - Math.abs(length - reach)) : 0;
-    const scale = Math.max(length, reach) + blend * blend / .22;
     const width = room ? size * 1.35 : 1.29;
     arm.scale.setScalar(width / trunk.scale.y);
-    forearm.position.copy(elbowRest).multiplyScalar(scale / width);
-    hand.position.copy(wristRest).multiplyScalar(scale / width);
     hand.scale.setScalar(handScale / width);
-    // The elbow lies on a circle around the shoulder-to-wrist axis.
-    // Project the preferred bend direction onto that circle to avoid flips.
-    const a = upper * scale, b = lower * scale;
-    const along = (distance * distance + a * a - b * b) / (2 * distance);
-    if (standing) bend.set(right ? -.8 : 1., right ? -.4 : 1.34, .22);
-    else if (room && right) bend.set(-.81, room === "archive" || room === "resume" ? -.2 : -.79, .47);
-    else if (room) bend.set(.59, -1, .42);
-    else if (right) bend.set(lerp(-.897, -.27, turn), lerp(-.298, -1, turn), lerp(.31, .83, turn) + .39 * Math.sin(turn * Math.PI));
-    else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
-    bend.addScaledVector(aim, -aim.dot(bend)).normalize();
-    elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
-    if (room && (room !== "contact" || right)) {
-      // Rest the upper arm on the leading edge of the case, with a
-      // shorter foreshortened forearm over its front.
+    if (room) {
+      // Rest each elbow against its support in the set. Preserve wrist
+      // targets as the shoulders move with the head and the breath.
       if (room === "notes") {
         if (right) elbow.set(-.593,.454,.247);
         else elbow.set(-.409,.471,.133);
-      } else if (room === "contact") elbow.set(-.589,.473,.267);
-      else if (!standing) {
+      } else if (room === "contact") {
+        if (right) elbow.set(-.609,.493,.288);
+        else elbow.set(-.355 - .034 * wave,.429,.039);
+      } else if (!standing) {
         if (right) elbow.set(-.638,.449,.264);
         else elbow.set(-.196,.379,.172);
-      }
-      else if (right) elbow.set(-.533,.62,.14);
+      } else if (right) elbow.set(-.533,.62,.14);
       else elbow.set(room === "archive" ? -.21 : -.17, room === "archive" ? .744 : .778, .11);
-      forearm.position.y = elbow.distanceTo(shoulder) / width;
-      hand.position.y = elbow.distanceTo(wrist) / width;
+      forearm.position.set(0, elbow.distanceTo(shoulder) / width, 0);
+      hand.position.set(0, elbow.distanceTo(wrist) / width, 0);
       elbow.sub(shoulder);
+    } else {
+      const distance = aim.subVectors(wrist, shoulder).length();
+      aim.normalize();
+      // The toy has short arms. Size the hands for the lens and extend
+      // the sleeves only as needed, leaving a slight bend near full reach.
+      const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.82, turn * turn);
+      const extension = right ? lerp(.968, .933, turn * turn) : .98;
+      const reach = distance / ((upper + lower) * extension);
+      // Ease through the minimum arm length so the elbow doesn't snap
+      // into a bend when the wrist comes back toward the shoulder.
+      const blend = right ? Math.max(0, .055 - Math.abs(length - reach)) : 0;
+      const scale = Math.max(length, reach) + blend * blend / .22;
+      forearm.position.copy(elbowRest).multiplyScalar(scale / width);
+      hand.position.copy(wristRest).multiplyScalar(scale / width);
+      // The elbow lies on a circle around the shoulder-to-wrist axis.
+      // Project the preferred bend direction onto that circle to avoid flips.
+      const a = upper * scale, b = lower * scale;
+      const along = (distance * distance + a * a - b * b) / (2 * distance);
+      if (right) bend.set(lerp(-.897, -.27, turn), lerp(-.298, -1, turn), lerp(.31, .83, turn) + .39 * Math.sin(turn * Math.PI));
+      else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
+      bend.addScaledVector(aim, -aim.dot(bend)).normalize();
+      elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     }
     orientUpper(elbow);
     arm.rotateY(room ? (right ? -.83 : .19) : right ? -.58 - .95 * turn : .07);
@@ -258,7 +257,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (contact) {
           near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
           far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-          right(tip.set(-.371,.316,.334), .69, .442, .68, .72, .35, 1, room);
+          right(tip.set(-.369,.315,.345), .867, .236, .149, 1.11, .478, 1, room);
         } else {
           near([-.204,.449,.523],[-.024,.27,.537],1.64,[.127,.285,.524],.355,1,.75);
           far([-.223,.343,.495],[-.216,.115,.558],1.57,[.044,.076,.468],.12);

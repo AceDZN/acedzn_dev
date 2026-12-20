@@ -10,6 +10,7 @@ import type { Room } from "./rooms";
 import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
 import { Watch } from "./watch";
+import { openPalm } from "./wave";
 import { FootShadow, Seat } from "./seat";
 import { ponytail } from "./ponytail";
 
@@ -93,6 +94,7 @@ export function Host({ asset, progress, pillar, egg, reduced, room, portraitMode
             actor.current?.dispose();
             const bound = bindHost(model, pillar);
             const disposePortrait = portrait(model);
+            const disposePalm = room === "contact" ? openPalm(model) : undefined;
             const hair = ponytail();
             model.getObjectByName("HeadMount")!.add(hair);
             actor.current = {
@@ -102,6 +104,7 @@ export function Host({ asset, progress, pillar, egg, reduced, room, portraitMode
                 hair.removeFromParent();
                 hair.geometry.dispose();
                 hair.material.dispose();
+                disposePalm?.();
                 disposePortrait();
               },
             };

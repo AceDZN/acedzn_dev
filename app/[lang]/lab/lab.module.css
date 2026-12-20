@@ -500,6 +500,11 @@
 @media (prefers-reduced-motion: reduce) {
   .lab *, .lab *::after { animation: none !important; transition: none !important; }
 }
+/* The shared social links have their own delayed inline motion. Keep them
+   aligned with the email control while the panel moves as a group. */
+@media (prefers-reduced-motion: reduce), (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
+  .lab[data-room=contact] .stage a[target="_blank"] { transform: none !important; }
+}
 
 .lab[data-project=goeddy] { --project-wide: url("/lab/goeddy-wide.webp"); --project-phone: url("/lab/goeddy.webp"); }
 .lab[data-project=tapecut] { --project-wide: url("/lab/tapecut-wide.webp"); --project-phone: url("/lab/tapecut.webp"); }

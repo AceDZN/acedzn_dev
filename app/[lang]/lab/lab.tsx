@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
 import { ProjectPanel, type LabProject } from "./projects";
 import { duration } from "./incident-timing";
@@ -16,6 +16,59 @@ import styles from "./lab.module.css";
 
 const employers = ["tinytap", "workbook", "wibbitz", "magisto", "initial-rewards"];
 const Scene = dynamic(() => import("./scene"), { ssr: false });
+const views = ["about", "projects", ...rooms] as const;
+
+// Start after the hash change has committed the new panel, before its first
+// paint. Keep the camera independent so a second navigation can interrupt it.
+function enterView(root: HTMLElement, direction: number, mobile: boolean, live: boolean) {
+  const stage = root.querySelector("." + styles.stage)!;
+  const visual = stage.querySelector<HTMLElement>("." + styles.visual)!;
+  const panel = stage.querySelector(":scope > :is(article,section):not([inert])");
+  const animations: Animation[] = [];
+  const ease = "cubic-bezier(.2,.78,.2,1)";
+  let unlock: number | undefined;
+  if (live) {
+    // The prop hit areas travel with the camera until it rounds the corner.
+    visual.inert = true;
+    unlock = window.setTimeout(() => { visual.inert = false; }, 850);
+  } else {
+    // Carry the touch targets along with the pre-rendered image.
+    animations.push(visual.animate([
+      { opacity: .48, transform: `translateX(${direction * 1.5}%) scale(.96)` },
+      { opacity: 1, transform: "none" },
+    ], { duration: 390, easing: ease }));
+  }
+  if (panel) {
+    const hinge = direction > 0 ? "left center" : "right center";
+    const start = mobile ? "translateY(18px)" :
+      `perspective(1300px) translateX(${direction * 18}%) rotateY(${direction * 21}deg)`;
+    animations.push(panel.animate([
+      { opacity: 0, transform: start, transformOrigin: hinge },
+      { opacity: 1, transform: "none", transformOrigin: hinge },
+    ], { delay: live ? 420 : 55, duration: live ? 620 : 360, easing: ease, fill: "backwards" }));
+
+    // Cascade the top-level controls and the social links as a group.
+    // Leave the nested demos and dialogs to manage their own interactions.
+    const controls = panel.querySelectorAll(
+      ":scope > :is(div,form) > :is(button,a,label), :scope > :is(a,article), :scope > div > div:has(> a[target=_blank])",
+    );
+    let index = 0;
+    for (const control of controls) {
+      if (!mobile && control.parentElement?.dataset.expanded === "false") continue;
+      const delay = live ? 640 + Math.min(185, index * 34) : 130 + Math.min(100, index * 22);
+      animations.push(control.animate([
+        { opacity: 0, pointerEvents: "none", transform: live ? "perspective(650px) translateY(14px) rotateX(-18deg)" : "translateY(8px)" },
+        { opacity: 1, pointerEvents: "auto", transform: "none" },
+      ], { duration: live ? 285 : 215, delay, easing: ease, fill: "backwards" }));
+      index++;
+    }
+  }
+  return () => {
+    window.clearTimeout(unlock);
+    visual.inert = false;
+    for (const animation of animations) animation.cancel();
+  };
+}
 
 type Props = {
   font: string;
@@ -55,12 +108,25 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const explore = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const onArrive = useCallback(() => setTransition(false), []);
   const onReady = useCallback(() => setReady(true), []);
   const onFail = useCallback(() => setFailed(true), []);
   const live = mode === "webgl" && !failed;
   const transitioning = live && ready && transition && !reduced;
   const cv = `/${locale}/cv`;
+
+  useLayoutEffect(() => {
+    if (!mode || !stage.current) return;
+    const previous = lastView.current;
+    const next = room ?? (book ? "projects" : "about");
+    lastView.current = next;
+    if (!previous || previous === next || reduced) return;
+    // The 3D workbench already choreographs About ↔ Projects and ejection.
+    if (live && !room && (previous === "about" || previous === "projects")) return;
+    const direction = Math.sign(views.indexOf(next) - views.indexOf(previous));
+    return enterView(stage.current, he ? -direction : direction, mode === "mobile", live);
+  }, [book, he, live, mode, reduced, room]);
 
   useEffect(() => {
     const mouse = window.matchMedia("(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)");
@@ -86,13 +152,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       const companyIndex = employers.indexOf(company);
       setEmployer(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
       if (panel) setActiveProject(slug);
-      const currentRoom = stage.current?.dataset.room;
-      if (event && currentRoom !== nextRoom && !motion.matches) {
-        stage.current?.querySelector("." + styles.stage)?.animate(
-          [{ opacity: .3, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }],
-          { duration: 420, easing: "ease-out" },
-        );
-      }
       setRoom(nextRoom);
       setCopied("");
       setRepaired(false);

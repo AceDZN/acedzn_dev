@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type RefObject } from "react";
+import type { Group } from "three";
 import { useThree } from "@react-three/fiber";
 import { AlexCharacter } from "@/components/alex-character";
 import { bindHost } from "./host-rig";
@@ -16,19 +17,36 @@ type HostProps = {
 
 export function Host({ progress, pillar, egg, reduced }: HostProps) {
   const actor = useRef<ReturnType<typeof bindHost> | null>(null);
+  const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
   return (
-    <AlexCharacter
-      outfit={outfit}
-      pose="Sitting"
-      expression={egg ? "Scared" : "Smile"}
-      strength={egg ? .95 : .84}
-      paused={reduced}
-      hat="Bucket"
-      onPose={(model, dt) => {
-        if (actor.current?.model !== model) actor.current = bindHost(model, pillar);
-        actor.current.update(progress.current, pillar, pointer, egg, reduced, dt);
-      }}
-    />
+    <>
+      <AlexCharacter
+        outfit={outfit}
+        pose="Sitting"
+        expression={egg ? "Scared" : "Smile"}
+        strength={egg ? .95 : .84}
+        paused={reduced}
+        hat="Bucket"
+        onPose={(model, dt) => {
+          if (actor.current?.model !== model) actor.current = bindHost(model, pillar);
+          actor.current.update(progress.current, pillar, pointer, egg, reduced, dt, watch.current);
+        }}
+      />
+      <group ref={watch}>
+        <mesh receiveShadow>
+          <cylinderGeometry args={[.022, .026, .026, 32]} />
+          <meshStandardMaterial color="#29211c" roughness={.62} />
+        </mesh>
+        <mesh position-x={-.023} rotation-z={Math.PI / 2}>
+          <cylinderGeometry args={[.018, .019, .009, 40]} />
+          <meshStandardMaterial color="#e8bd83" roughness={.28} metalness={.84} />
+        </mesh>
+        <mesh position-x={-.028} rotation-z={Math.PI / 2}>
+          <cylinderGeometry args={[.016, .0165, .002, 40]} />
+          <meshStandardMaterial color="#0f1521" roughness={.14} metalness={.33} />
+        </mesh>
+      </group>
+    </>
   );
 }

@@ -54,12 +54,12 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has very short arms. Keep its hands the same size and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const scale = Math.max(1.38, distance / ((upper + lower) * .98));
+    const scale = Math.max(right ? 1.38 : lerp(1.2, 1.47, turn * turn), distance / ((upper + lower) * .98));
     arm.scale.setScalar(scale / torsoScale);
     hand.scale.setScalar(handScale / scale);
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
-    bend.set(right ? -1 + .36 * turn : 1 - .8 * turn, -1.33 - turn, lerp(-.08, right ? 1.32 : .08, turn));
+    bend.set(right ? -1 + .36 * turn : .15, -1.33 - turn, lerp(-.08, right ? 1.32 : .08, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     orientUpper(elbow);
@@ -77,17 +77,19 @@ export function bindHost(model: Object3D, initialPillar: number) {
   const face = model.getObjectByName("HeadMount")!;
   const mount = face.quaternion.clone().invert();
   const cheek = new Vector3();
+  const forearm = model.getObjectByName("mixamorigLeftForeArm")!;
+  const wrist = model.getObjectByName("mixamorigLeftHand")!;
   const right = bindArm(model, "Right"), left = bindArm(model, "Left");
   const parent = new Quaternion(), tilt = new Euler(), tip = new Vector3();
   spine.scale.setScalar(torsoScale);
-  neck.scale.setScalar(.82 / torsoScale);
+
   model.traverse(part => {
-    if (part.type === "Mesh" || part.type === "SkinnedMesh") part.castShadow = true;
+    if (part.type === "Mesh" || part.type === "SkinnedMesh") part.castShadow = part.receiveShadow = true;
   });
   let selection = initialPillar, lookX = 0, lookY = 0, elapsed = 0;
   return {
     model,
-    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number) {
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null) {
       const move = smoothstep(t, .04, .65);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
@@ -98,27 +100,36 @@ export function bindHost(model: Object3D, initialPillar: number) {
       const lift = Math.min(1, Math.abs(pillar - selection) * 3);
       lookX = reduced ? 0 : damp(lookX, pointer.x * .15, 7, dt);
       lookY = reduced ? 0 : damp(lookY, pointer.y * .10, 7, dt);
-      model.position.set(lerp(.022, -.154, move), -.007 + idle * .001, .082 + .032 * move);
-      model.rotation.y = lerp(-.17, .92, move);
+      neck.scale.setScalar(lerp(.82, .751, move) / torsoScale);
+      model.position.set(lerp(.022, -.126, move), -.007 + idle * .001 + .012 * move, .082 + .023 * move);
+      model.rotation.y = lerp(-.22, .85, move);
       head.quaternion.setFromEuler(tilt.set(
-        .066 - lookY + glance * .23 + lift * .12 + idle * .01,
-        lerp(-.07, .29, move) + lookX + .24 * glance,
-        lerp(-.145, -.21, move) + (egg ? .22 : 0), "YXZ",
+        .025 - lookY + glance * .23 + lift * .12 + idle * .01,
+        lerp(-.07, .27, move) + lookX + .24 * glance,
+        lerp(-.15, -.255, move) + (egg ? .22 : 0), "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
 
       const pull = smoothstep(t, 0, .32);
       const prep = smoothstep(t, .28, .67);
       tip.set(
-        lerp(lerp(-.186 + .064 * selection, -.112, pull), .044, reach),
+        lerp(lerp(-.186 + .064 * selection, -.112, pull), .046, reach),
         lerp(lerp(.397 + .048 * lift, .372, pull) + .075 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
-        lerp(lerp(.374, .29, pull), .312, reach),
+        lerp(lerp(.374, .236, pull), .285 + .027 * Math.cos(toggle - .5), reach),
       );
       const turn = smoothstep(t, 0, .72);
-      right(tip, lerp(.20, -.23, turn), lerp(-.24 + .15 * selection, 1.42, turn), .04 + turn, 1 - pull, .4 + .21 * prep, turn);
-      face.localToWorld(cheek.set(.098, .69, .088));
-      tip.set(.06 - move * .213, .321, .18).lerp(cheek, prep);
-      left(tip, lerp(.03, -1.69, prep), lerp(-1.23, -.47, prep), lerp(-.44, -1.19, prep), .45 + .55 * prep, .29 + .36 * prep, prep);
+      right(tip, lerp(.105, -.23, turn), lerp(-.24 + .15 * selection, 1.42, turn), .04 + turn, 1 - pull, .4 + .21 * prep, turn);
+      face.localToWorld(cheek.set(.084, .673, .109));
+      tip.set(.012 - move * .155, .318 + .051 * glance, .18).lerp(cheek, prep);
+      const tuck = Math.sin(prep * Math.PI);
+      tip.x -= .073 * tuck;
+      tip.z += .066 * tuck;
+      left(tip, lerp(.03, -1.69, prep), lerp(-1.23, -.69, prep), lerp(-.44, -1.07, prep), .45 + .55 * prep, .29 + .36 * prep, prep);
+      if (watch) {
+        wrist.getWorldPosition(watch.position);
+        forearm.getWorldQuaternion(watch.quaternion);
+        watch.translateY(-.014);
+      }
     },
   };
 }

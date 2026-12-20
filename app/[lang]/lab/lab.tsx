@@ -1,0 +1,211 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Image from "next/image";
+import { ArrowRight, ArrowUpRight, Download, Menu, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { playSound } from "./sound";
+import { Workbook, type ProjectLink } from "./workbook";
+import styles from "./lab.module.css";
+
+const Scene = dynamic(() => import("./scene"), { ssr: false });
+
+type Props = {
+  font: string;
+  locale: "en" | "he";
+  pdf: string;
+  contact: string;
+  title: string;
+  bio: string;
+  pillars: { title: string; description: string }[];
+  projects: ProjectLink[];
+};
+
+export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects }: Props) {
+  const he = locale === "he";
+  const [book, setBook] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [desktop, setDesktop] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [pillar, setPillar] = useState<number | null>(null);
+  const [egg, setEgg] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const explore = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const onReady = useCallback(() => setReady(true), []);
+  const onFail = useCallback(() => setFailed(true), []);
+  const live = desktop && !failed;
+  const cv = `/${locale}/cv`;
+
+  useEffect(() => {
+    const mouse = window.matchMedia("(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      setDesktop(mouse.matches);
+      if (!mouse.matches) setReady(false);
+      setReduced(motion.matches);
+      setMenu(false);
+    };
+    const sync = () => {
+      setBook(location.hash === "#workbook");
+      setMenu(false);
+      setEgg(false);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    sync();
+    update();
+    window.addEventListener("hashchange", sync);
+    mouse.addEventListener("change", update);
+    motion.addEventListener("change", update);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      mouse.removeEventListener("change", update);
+      motion.removeEventListener("change", update);
+      void audio.current?.close();
+    };
+  }, []);
+
+  function cue(name: Parameters<typeof playSound>[1]) {
+    if (sound && audio.current) playSound(audio.current, name);
+  }
+
+  function toggleSound() {
+    if (!sound) {
+      const ctx = audio.current ??= new AudioContext();
+      void ctx.resume();
+      playSound(ctx, "click");
+    } else {
+      void audio.current?.suspend();
+    }
+    setSound(!sound);
+  }
+
+  function changeView(next: boolean) {
+    setMenu(false);
+    if (next === book) return;
+    cue("click");
+    location.hash = next ? "workbook" : "about";
+  }
+
+  useEffect(() => {
+    if (!book && !egg) return;
+    const timer = window.setTimeout(() => {
+      if (egg) setEgg(false);
+      else if (audio.current?.state === "running") playSound(audio.current, "boot");
+    }, egg ? 2600 : reduced || !live ? 80 : 1650);
+    return () => clearTimeout(timer);
+  }, [egg, book, live, reduced]);
+
+  useEffect(() => {
+    const focus = window.setTimeout(() => {
+      if (book) document.getElementById("workbook-heading")?.focus({ preventScroll: true });
+      else if (location.hash === "#about") explore.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => clearTimeout(focus);
+  }, [book]);
+
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (menu) {
+        setMenu(false);
+        menuToggle.current?.focus();
+      } else if (book) location.hash = "about";
+      else {
+        setEgg(false);
+        setPillar(null);
+      }
+    }
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [menu, book]);
+
+  function selectPillar(index: number) {
+    cue("click");
+    setPillar(index === pillar ? null : index);
+  }
+
+  function surprise() {
+    if (book || egg) return;
+    cue("alarm");
+    setEgg(true);
+  }
+
+  const controls = (
+    <>
+      <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
+        {sound ? <Volume2 /> : <VolumeX />}
+      </button>
+      <a href={`/${he ? "en" : "he"}/lab${book ? "#workbook" : ""}`} dir="ltr"
+        aria-label={he ? "English" : "עברית"}>EN · HE</a>
+    </>
+  );
+
+  return (
+    <div className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
+      data-book={book} data-ready={live && ready} data-egg={egg}
+      onPointerDown={(e) => {
+        if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
+      }}>
+      <header className={styles.bar}>
+        <button className={styles.brand} dir="ltr" onClick={() => changeView(false)}>
+          <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" />AceDZN
+        </button>
+        <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
+          <button aria-current={!book ? "page" : undefined} onClick={() => changeView(false)}>{he ? "אודות" : "About"}</button>
+          <button aria-current={book ? "page" : undefined} onClick={() => changeView(true)}>{he ? "פרויקטים" : "Projects"}</button>
+          <a href="https://www.youtube.com/@AceDZN" target="_blank" rel="noopener noreferrer">{he ? "ארכיון" : "Archive"}</a>
+          <a href={cv}>{he ? "קורות חיים" : "Resume"}</a>
+          <a href={`/${locale}/blog`}>{he ? "רשימות" : "Notes"}</a>
+          <a href={`mailto:${contact}`}>{he ? "צרו קשר" : "Contact"}</a>
+          <div>{controls}</div>
+        </nav>
+        <div className={styles.tools}>
+          {controls}
+          <a className={styles.cv} href={cv}>
+            <span>{he ? "קורות חיים" : "Plain resume"}</span>
+            <span>CV <ArrowUpRight /></span>
+          </a>
+          <button aria-label={he ? "תפריט" : "Menu"} aria-controls="lab-nav" ref={menuToggle}
+            aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+        </div>
+      </header>
+      <div className={styles.stage}>
+        {!book && (
+          <section className={styles.intro}>
+            <h1>{title}</h1>
+            <p aria-live="polite">{pillar === null ? bio : <><strong>{pillars[pillar].title}</strong><br />{pillars[pillar].description}</>}</p>
+            <div><b>{he ? "אלכס סינדלובסקי" : "Alex Sindalovsky"}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
+            <div className={styles.actions}>
+              <button className={styles.primary} ref={explore} data-explore onClick={() => changeView(true)}>
+                {he ? "למעבדה" : "Explore the lab"}<ArrowRight />
+              </button>
+              <a href={pdf} download><Download />{he ? "הורדת קו״ח" : "Download CV"}</a>
+            </div>
+          </section>
+        )}
+        <div className={styles.visual} dir="ltr" aria-hidden="true">
+          {live && (
+            <Scene {...{ book, reduced, egg, onReady, onFail }}
+              pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
+          )}
+        </div>
+        {book ? <Workbook he={he} projects={projects} eject={() => changeView(false)} /> : (
+          <div className={styles.switches} data-live={live && ready}>
+            {pillars.map((item, i) => (
+              <button key={item.title} aria-pressed={i === pillar} onClick={() => selectPillar(i)}>{item.title}</button>
+            ))}
+            <button onClick={surprise}>{he ? "לא ללחוץ" : "Do not push"}</button>
+          </div>
+        )}
+        {egg && <div role="status" className={styles.incident}>
+          {he ? "אופס. שחזרתי את הגרסה הקודמת." : "Oops. Rolled back to the last good build."}
+        </div>}
+      </div>
+    </div>
+  );
+}

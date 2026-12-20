@@ -106,13 +106,16 @@ export function selector(a: Assembly) {
   });
 }
 
-export function pass(a: Assembly) {
-  const strap = a.add(new TorusGeometry(89, 6, 8, 64), [-53, 15, -62], "#292120", "silk", front);
-  strap.scale.set(1.53, .55, 2.7);
+export function strapLoop(a: Assembly) {
+  const strap = a.add(new TorusGeometry(89, 6, 8, 64), [-53, 15, -95], "#292120", "silk", front);
+  strap.scale.set(1.53, .49, 2.7);
   for (const [i, tint] of ["#48b499", "#8527ad", "#ef9a10"].entries()) {
-    a.box([-140 - 12 * i, 16, -23 - 5 * i], [11, 24, 8], tint, 1, "matte", [0, -.4, .31]);
+    a.box([-140 - 12 * i, 16, -57 - 5 * i], [11, 24, 8], tint, 1, "matte", [0, -.4, .31]);
   }
-  a.shadow(28, 9, 371, 175, 1);
+  a.bar([48, 16, -68], [40, 66, -42], 5, brass, "metal");
+}
+
+export function pass(a: Assembly) {
   let paintPortrait: ((image: HTMLImageElement) => void) | undefined;
   a.at([44, 34, 0], [-.925, -.095, .078], () => {
     a.box([0, 0, 0], [203, 92, 8], "#bc987d", 4, "metal");

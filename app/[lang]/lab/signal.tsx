@@ -7,7 +7,7 @@ import { Assembly, workshopMaterials, type Point } from "./workshop-model";
 import { cuttingMat } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
 import { brass, engineeringPrint, fabrication, note, pinboard, stationery, tags } from "./signal-props";
-import { base, display, guard, housing, keycap, pass, selector } from "./signal-device";
+import { base, display, guard, housing, keycap, pass, selector, strapLoop } from "./signal-device";
 
 type Props = {
   room: "notes" | "contact";
@@ -55,6 +55,10 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       a.shadow(42, 0, 134, 91, 310.7);
     }, [phone ? -278 : -342, 0, 250]);
   }
+  const tag = new Group(), loop = new Group(), clip = new Group();
+  const tether = { held: false, lift: 0, slide: 0 };
+  let angle = 0, speed = 0, swing = 0, spin = 0;
+
   let paintPortrait: ReturnType<typeof pass>;
   const papers: Group[] = [];
   const marks: Group[] = [];
@@ -88,14 +92,24 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     key.rotation.x = -.127;
     button = part(keycap, [0, 20, 36], key);
     cover = part(guard, [0, 84, 14], key);
-    const lever = part(selector, phone ? [-52, 164, 132] : [-65, 60, 129], unit, 2);
+    const lever = part(selector, phone ? [-52, 164, 132] : [-65, 72, 128], unit, 2);
     lever.rotation.x = -.127;
     stick = part(a => {
       a.bar([0, 0, 0], [0, 0, 27], 7, brass, "metal");
       a.ball([0, 0, 29], 9, "#ffc044", "metal");
     }, [0, 0, 15], lever);
-    const badge = part(a => { paintPortrait = pass(a); }, [phone ? -152 : -134, 312, 361]);
-    badge.scale.setScalar(phone ? 1.11 : 1.17);
+    // The loop rolls up from its far edge. The badge pivots independently
+    // at the brass eyelet, with the contact shadow left on the cutting mat.
+    tag.position.set(phone ? -152 : -144, 312, phone ? 361 : 389);
+    tag.scale.setScalar(phone ? 1.11 : 1.08);
+    root.add(tag);
+    part(a => a.shadow(28, 9, 371, 175, 1), [0, 0, 0], tag);
+    tag.add(loop);
+    loop.position.set(-191, 0, -95);
+    part(strapLoop, [191, 0, 95], loop);
+    loop.add(clip);
+    clip.position.set(231, 66, 53);
+    part(a => { paintPortrait = pass(a); }, [-40, -66, 42], clip, 3);
   }
 
   function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null) {
@@ -108,6 +122,30 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         marks[i].visible = marks[i].scale.x > .01;
       });
     } else {
+      // Substep the spring so a slow frame cannot launch the badge.
+      // The cloth loses most of its energy each time it hits the desk.
+      if (!reduced && (tether.held || angle || swing || speed || spin)) {
+        const steps = Math.max(1, Math.ceil(Math.min(.08, dt) * 120));
+        const h = Math.min(.08, dt) / steps;
+        for (let i = 0; i < steps; i++) {
+          speed += h * (tether.held ? 325 * (tether.lift - angle) - 28 * speed : -42 * Math.cos(angle) - 4 * speed);
+          angle = Math.min(1.12, angle + h * speed);
+          if (angle <= 0) {
+            angle = 0;
+            speed = speed < -1 ? -.24 * speed : 0;
+          }
+          spin += h * (125 * ((tether.held ? tether.slide : 0) - swing) - 9 * spin);
+          swing += h * spin;
+        }
+        if (!tether.held && Math.abs(spin) + Math.abs(swing) < .002) swing = spin = 0;
+        loop.rotation.z = angle;
+        clip.rotation.order = "ZXY";
+        clip.rotation.z = -angle + swing * Math.min(1, 2 * angle);
+        clip.rotation.x = .69 * angle;
+      } else if (reduced) {
+        angle = speed = swing = spin = 0;
+        loop.rotation.z = clip.rotation.z = clip.rotation.x = 0;
+      }
       stick.rotation.y = ease(stick.rotation.y, selected ? .67 : -.67);
       cover.rotation.x = ease(cover.rotation.x, egg ? -1.8 : hover === 1 ? -1.56 : -1.39);
       button.position.z = ease(button.position.z, egg ? 26 : 37);
@@ -137,7 +175,12 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     image.src = "/alex-figurine-hero.png";
     return () => { image.onload = null; };
   }
-  return { root, animate, dispose, loadPortrait };
+  function pull(held: boolean, lift = 0, slide = 0) {
+    tether.held = held;
+    tether.lift = lift;
+    tether.slide = slide;
+  }
+  return { root, animate, dispose, loadPortrait, pull };
 }
 
 function action(event: ThreeEvent<MouseEvent>) {
@@ -154,6 +197,39 @@ export function Signal({ room, selection, portraitMode, reduced, onAction, egg, 
   const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
     [room, portraitMode, email, titles]);
   const invalidate = useThree(s => s.invalidate);
+  const drag = useRef<(() => void) | null>(null);
+  useEffect(() => () => drag.current?.(), [model, reduced]);
+
+  function liftBadge(event: ThreeEvent<PointerEvent>) {
+    if (reduced || !event.isPrimary || event.button !== 0 || action(event) !== 3 || drag.current) return;
+    event.stopPropagation();
+    const { clientX, clientY, pointerId } = event;
+    const scale = 900 / canvas.clientHeight;
+    model.pull(true, .19);
+    canvas.style.setProperty("cursor", "grabbing");
+    canvas.setPointerCapture(pointerId);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    function release() {
+      listeners.abort();
+      model.pull(false);
+      drag.current = null;
+      canvas.style.removeProperty("cursor");
+      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+    }
+    drag.current = release;
+    canvas.addEventListener("pointermove", e => {
+      if (e.pointerId !== pointerId) return;
+      model.pull(true,
+        MathUtils.clamp((clientY - e.clientY) * scale / 255, .06, 1.1),
+        MathUtils.clamp((e.clientX - clientX) * scale / 240, -.48, .48),
+      );
+    }, { signal });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+      canvas.addEventListener(type, e => { if (e.pointerId === pointerId) release(); }, { signal });
+    }
+    window.addEventListener("blur", release, { signal });
+  }
   useEffect(() => model.loadPortrait(invalidate), [model, invalidate]);
   useEffect(() => () => {
     canvas.style.removeProperty("cursor");
@@ -162,19 +238,22 @@ export function Signal({ room, selection, portraitMode, reduced, onAction, egg, 
   useEffect(() => { invalidate(); }, [selection, egg, model, invalidate]);
   useFrame((_, dt) => model.animate(dt, reduced, selection, egg, hover.current));
   return <primitive object={model.root}
+    onPointerDown={liftBadge}
     onPointerMove={(event: ThreeEvent<PointerEvent>) => {
       // Stop before the backing board or the console shell clears the hit.
       event.stopPropagation();
+      if (drag.current) return;
       hover.current = action(event);
-      canvas.style.setProperty("cursor", hover.current === null ? "" : "pointer");
+      canvas.style.setProperty("cursor", hover.current === 3 ? (reduced ? "" : "grab") : hover.current === null ? "" : "pointer");
     }}
     onPointerOut={() => {
+      if (drag.current) return;
       hover.current = null;
       canvas.style.removeProperty("cursor");
     }}
     onClick={(event: ThreeEvent<MouseEvent>) => {
       const hit = action(event);
-      if (hit !== null) {
+      if (hit !== null && hit !== 3) {
         event.stopPropagation();
         onAction(hit);
       }

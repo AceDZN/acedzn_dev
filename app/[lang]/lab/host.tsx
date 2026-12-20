@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import type { Group } from "three";
+import type { Group, Mesh, Object3D } from "three";
 import { useThree } from "@react-three/fiber";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { AlexRig } from "@/components/alex-character";
@@ -32,11 +32,41 @@ type HostProps = {
   reduced: boolean;
 };
 
+// Blend the same smile into the face and inner lip. Preserve the rig's
+// blink, surprise and damping while he glances down at the reader.
+function expression(model: Object3D) {
+  const face = model.getObjectByName("Face") as Mesh;
+  const mouth = model.getObjectByName("MouthInterior") as Mesh;
+  const brow = face.morphTargetDictionary!;
+  const features = face.morphTargetInfluences!;
+  return (p: number, still: boolean, startled: boolean) => {
+    // Demand rendering has no idle frames for the rig’s smile to settle.
+    if (still) {
+      for (const mesh of [face, mouth]) {
+        const morphs = mesh.morphTargetDictionary!;
+        const weights = mesh.morphTargetInfluences!;
+        if ("Smile" in morphs) weights[morphs.Smile] = startled ? 0 : 1.215;
+        if ("Scared" in morphs) weights[morphs.Scared] = startled ? .95 : 0;
+      }
+    }
+    const smile = features[brow.Smile];
+    const glance = Math.sin(Math.PI * p);
+    const open = smile * (.046 + .017 * p - .039 * glance);
+    features[brow.JawOpen] = open;
+    mouth.morphTargetInfluences![mouth.morphTargetDictionary!.JawOpen] = open;
+    features[brow.BrowLeft] = (.12 + .38 * glance) * smile;
+    features[brow.BrowRight] = .17 * smile;
+  };
+}
+
 export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
-  const actor = useRef<(ReturnType<typeof bindHost> & { dispose: () => void }) | null>(null);
+  const actor = useRef<(ReturnType<typeof bindHost> & { dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
-  useEffect(() => () => actor.current?.dispose(), []);
+  useEffect(() => () => {
+    actor.current?.dispose();
+    actor.current = null;
+  }, []);
   return (
     <>
       <AlexRig
@@ -45,7 +75,7 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
         shirtArt={screenPrint}
         pose="Sitting"
         expression={egg ? "Scared" : "Smile"}
-        strength={egg ? .95 : 1}
+        strength={egg ? .95 : 1.215}
         paused={reduced}
         hat="Bucket"
         onPose={(model, dt) => {
@@ -57,6 +87,7 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
             model.getObjectByName("HeadMount")!.add(hair);
             actor.current = {
               ...bound,
+              animate: expression(model),
               dispose() {
                 hair.removeFromParent();
                 hair.geometry.dispose();
@@ -65,6 +96,7 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
               },
             };
           }
+          actor.current.animate(progress.current, reduced, egg);
           actor.current.update(progress.current, pillar, pointer, egg, reduced, dt, watch.current);
         }}
       />

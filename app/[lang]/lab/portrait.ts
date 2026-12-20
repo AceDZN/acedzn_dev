@@ -25,10 +25,10 @@ function forearmDetail() {
 // Costume adjustments for the seated pose and the close lens.
 export function portrait(model: Object3D) {
   const material = (name: string) => (model.getObjectByName(name) as Mesh).material as MeshStandardMaterial;
-  const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh);
+  const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh, model);
   const cotton = material("Body");
-  cotton.color.setRGB(.69, .84, .88);
-  cotton.roughness = .66;
+  cotton.color.setRGB(.755, .79, .78);
+  cotton.roughness = .82;
   // Use bind-space coordinates so the weave and seams travel with the cloth.
   // In the close-up the ribbed neckline follows the flared neck opening.
   const detail = forearmDetail();
@@ -64,7 +64,7 @@ export function portrait(model: Object3D) {
         float crease = .57 * sin(.31 * along + 2.4 * sin(.056 * around));
         crease *= exp(-.002 * (along - 149.) * (along - 149.));
         float ridge = outside * (.72 * pocket - .58 * welting + .31 * tack * threadLine + crease);
-        diffuseColor.rgb *= 1. + cloth * vec3(.96, .82, .78);
+        diffuseColor.rgb *= 1. + cloth * vec3(1.42, 1.04, 1.2);
         diffuseColor.rgb *= 1. + outside * (.09 * pocket - .42 * welting + .21 * threadLine * tack);
 
         // Sleeve cuff, armhole stitching and soft gathers radiating from
@@ -95,6 +95,7 @@ export function portrait(model: Object3D) {
       `)
       .replace("#include <normal_fragment_maps>", `
         #include <normal_fragment_maps>
+        normal = normalize(mix(normal, nonPerturbedNormal, wrist));
         vec2 slope = clamp(vec2(dFdx(ridge),dFdy(ridge)),vec2(-.24),vec2(.24));
         normal = normalize(normal - vec3(slope, 0.) * 1.55);
       `)
@@ -122,10 +123,19 @@ export function portrait(model: Object3D) {
   };
   const portrait = model.getObjectByName("Face") as Mesh;
   const sculpt = portrait.material = (portrait.material as MeshStandardMaterial).clone();
-  sculpt.roughness = .465;
+  sculpt.roughness = .52;
   const teeth = model.getObjectByName("UpperTeeth") as Mesh;
   const ivory = teeth.material = (teeth.material as MeshStandardMaterial).clone();
-  ivory.emissive.setRGB(.208, .172, .133);
+  ivory.emissive.setRGB(.325, .29, .25);
+  ivory.roughness = .35;
+  // Keep the interproximal edges in shade even in the strong fill light.
+  ivory.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+      float edge = 1. - smoothstep(.2, .67, max(0., dot(normal, normalize(vViewPosition))));
+      outgoingLight *= 1. - .59 * edge;
+      #include <opaque_fragment>
+    `);
+  };
   // Catchlight confined to the blue irises, so it disappears on blink.
   sculpt.onBeforeCompile = shader => {
     shader.vertexShader = "varying vec3 portraitPoint;\n" + shader.vertexShader.replace(
@@ -136,21 +146,30 @@ export function portrait(model: Object3D) {
         float iris = (1. - smoothstep(.022, .035, length(local)))
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
         float skin = smoothstep(.015,.22,diffuseColor.r - diffuseColor.b);
-        vec3 scattering = diffuseColor.rgb * vec3(1.55, 1.4, 1.35);
-        outgoingLight = mix(outgoingLight, scattering, skin * .32);
+        vec3 scattering = diffuseColor.rgb * vec3(1.19, 1.18, 1.41);
+        outgoingLight = mix(outgoingLight, scattering, skin * .34);
         // A broad window reflected in the cheek and on the lip of the nose.
         vec3 windowHalf = normalize(normalize(vViewPosition) + normalize(vec3(-.44,.53,1.)));
         float sheen = pow(max(0., dot(normal, windowHalf)), 58.);
-        outgoingLight += skin * vec3(.155,.098,.064) * sheen;
+        outgoingLight += skin * vec3(.069,.068,.064) * sheen;
+        float lip = 1. - smoothstep(.018,.045, length((portraitPoint.xy - vec2(0., .586)) * vec2(.32, 1.)));
+        outgoingLight *= mix(vec3(1.), vec3(1.1,.92,1.), lip);
+        // Broken stubble and a peach undertone on the beard line.
+        vec2 grainUV = portraitPoint.xy * vec2(450.,270.) + portraitPoint.z * 98.;
+        float grain = fract(52.982 * fract(dot(floor(grainUV),vec2(.06711,.00584))));
+        float beard = 1. - smoothstep(.055,.108,abs(portraitPoint.x));
+        beard *= 1. - smoothstep(.49,.568,portraitPoint.y);
+        outgoingLight *= mix(vec3(1.), vec3(.984,.931,1.057), skin) * (1. + .091 * (grain-.5) * skin);
+        outgoingLight *= 1. + beard * .65 * (grain - .4);
         float r = length(local);
         float pupil = 1. - smoothstep(.009, .013, r);
         float ring = 1. - smoothstep(.019, .023, r);
-        vec3 blue = vec3(.016, .108, .234) + smoothstep(-.002, .019, -local.y) * vec3(.052,.146,.253);
+        vec3 blue = vec3(.01, .078, .17) + smoothstep(-.002, .019, -local.y) * vec3(.041,.118,.203);
         vec3 reflection = vec3(1.5, 1.7, 2.) * (1. - smoothstep(.0019, .0053, distance(local,vec2(-.005,.005))));
         vec3 lens = mix(vec3(.004,.01,.019), blue, ring * (1. - pupil)) + reflection;
         outgoingLight = mix(outgoingLight, lens, .94 * iris);
         float lid = (1. - smoothstep(.016,.037,abs(local.y))) * (1. - smoothstep(.045,.066,abs(local.x)));
-        outgoingLight *= 1. + .73 * lid * (1. - iris);
+        outgoingLight *= 1. + .48 * lid * (1. - iris);
         #include <opaque_fragment>
       `);
   };

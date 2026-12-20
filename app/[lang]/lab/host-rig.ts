@@ -38,7 +38,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const orientLower = align(forearm);
 
   return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number) => {
-    const handScale = right ? lerp(1.18, 1.04, turn) : 1.139;
+    const handScale = right ? lerp(1.18, 1.122, turn) : 1.139;
     palm.setFromEuler(rotation.set(pitch, yaw, roll, "YXZ")).multiply(palmDown);
     for (let i = 0; i < fingers.length; i++) {
       const [base, middle, tip] = fingers[i];
@@ -57,8 +57,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has short arms. Size the hands for the lens and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const length = right ? 1.1 : lerp(1.46, 2.02, turn * turn);
-    const extension = right ? lerp(.973, .909, turn * turn) : .98;
+    const length = right ? 1.1 : lerp(1.46, 1.81, turn * turn);
+    const extension = right ? lerp(.973, .915, turn * turn) : .98;
     const scale = Math.max(length, distance / ((upper + lower) * extension));
     const width = right ? 1.49 : 1.5;
     arm.scale.setScalar(width / torsoScale);
@@ -70,7 +70,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
     if (right) bend.set(lerp(-.897, -.01, turn), lerp(-.422, -1, turn), lerp(.31, .215, turn));
-    else bend.set(lerp(.91, .8, turn), lerp(-1.18, -1, turn), lerp(.531, .35, turn));
+    else bend.set(lerp(.91, 1.31, turn), lerp(-1.18, -1, turn), lerp(.531, .19, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     orientUpper(elbow);
@@ -106,16 +106,16 @@ function bindKnee(model: Object3D) {
     // The knee clears the left edge first, then the shoe turns across the desk.
     const swing = Math.sin(weight * Math.PI);
     thigh.parent!.getWorldQuaternion(parent).invert();
-    goal.set(.21 * weight - .112 * swing, -.185 * weight, .437 * weight + .112 * swing);
+    goal.set(.190 * weight - .112 * swing, -.155 * weight, .432 * weight + .112 * swing);
     thigh.position.copy(seat).add(goal.applyQuaternion(parent));
-    thigh.scale.setScalar(1 + 1.01 * weight);
+    thigh.scale.setScalar(1 + .795 * weight);
     // The broad fold at the knee should not enlarge the ankle or shoe.
     shin.scale.setScalar((1 + .03 * weight) / thigh.scale.y);
-    shin.position.y = .139 + .101 * weight;
+    shin.position.y = .139 + .098 * weight;
     foot.position.y = .139 + .018 * weight;
-    aim(thigh, .399, .539, .096, weight);
+    aim(thigh, .399, .593, .085, weight);
     thigh.rotateY(.58 * weight);
-    aim(shin, .124, -.15, -.02, weight);
+    aim(shin, .153, -.141, -.018, weight);
     shin.rotateY(-.57 * weight);
     aim(foot, .105, .031, -.018, weight);
     foot.rotateY(.22 * weight);
@@ -159,11 +159,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
       // Keep the head on its camera path as the chest rolls under it.
       neck.scale.setScalar(lerp(.735, .657, move) / torsoScale);
       head.position.y = lerp(.078, .108, move);
-      model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.228, move), lerp(-.076, -.59, move), "ZXY");
+      model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.36, move), lerp(-.076, -.57, move), "ZXY");
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);
       model.position.set(
-        lerp(.027, -.167, move) - .042 * glance,
+        lerp(.027, -.16, move) - .042 * glance,
         lerp(.57, .584, move) + idle * .001 + .009 * glance,
         lerp(.055, .077, move) - .023 * glance,
       ).sub(tip);
@@ -171,7 +171,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       head.quaternion.setFromEuler(tilt.set(
         lerp(-.094, -.1, move) - lookY + glance * .23 + lift * .12 + idle * .01,
         lerp(.169, .918, move) + lookX + .24 * glance,
-        lerp(-.219, -.358, move) + surprise * .22, "YXZ",
+        lerp(-.219, -.315, move) + surprise * .22, "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
       // The 64 mm pitch of the angled switch bank has both X and Z components.
@@ -183,22 +183,22 @@ export function bindHost(model: Object3D, initialPillar: number) {
       const angle = toggle - .5;
       const depth = .027 * Math.cos(angle);
       tip.set(
-        lerp(lerp(-.185 + .06395 * selection, -.095, pull), .2306 - depth * Math.sin(.135), reach),
+        lerp(lerp(-.185 + .06395 * selection, -.095, pull), .231 - depth * Math.sin(.135), reach),
         lerp(lerp(.3668 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .374 + .027 * Math.sin(angle), reach),
         lerp(lerp(.386 - .00575 * selection, .274 - .045 * glance, pull), .3102 + depth * Math.cos(.135), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(.236, -.45, turn), lerp(-.488 + .05 * selection, 1.06, turn),
-        lerp(.365, .93, turn), 1.244 * (1 - pull) + 1.164 * reach, lerp(.629, .89, support), turn,
+        tip, lerp(.236, -.45, turn), lerp(-.488 + .05 * selection, 1.161, turn),
+        lerp(.365, .93, turn), 1.244 * (1 - pull) + 1.023 * reach, lerp(.629, 1.014, support), turn,
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
-      face.localToWorld(cheek.set(.05, .613, .109));
+      face.localToWorld(cheek.set(.043, .587, .11));
       tip.set(-.057 - move * .155, .332 + .051 * glance, .169).lerp(cheek, support);
       left(
-        tip, lerp(-.067, -.594, support), lerp(-1.28, -1.35, support),
-        lerp(-.423, -.095, support), lerp(.56, 1.51, support), lerp(.52, .677, support), support,
+        tip, lerp(-.067, -.739, support), lerp(-1.28, -1.35, support),
+        lerp(-.423, -.095, support), lerp(.56, 1.72, support), lerp(.52, .677, support), support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);

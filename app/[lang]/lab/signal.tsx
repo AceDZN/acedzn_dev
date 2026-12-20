@@ -147,7 +147,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         card.position.z = ease(card.position.z, 24 + (i === hover ? 13 : i === selected ? 5 : 0));
         card.rotation.x = ease(card.rotation.x, i === hover ? -.095 : i === selected ? -.044 : 0);
         marks[i].scale.x = ease(marks[i].scale.x, i === selected ? 1 : 0);
-        marks[i].visible = marks[i].scale.x > .01;
+        marks[i].visible = !phone && marks[i].scale.x > .01;
       });
     } else {
       // A short tug on the lanyard when the trolley brakes. Let the

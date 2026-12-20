@@ -550,3 +550,76 @@
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .repair { position: fixed; left: 50%; bottom: max(1em,env(safe-area-inset-bottom)); width: max-content; max-width: 95%; }
 }
+
+/* Phone interactions follow the projection of the pre-rendered equipment.
+   Only the little patch of curved CRT glass changes between reels. */
+.visual:has(.previous) { overflow: clip; }
+.previous, .channel, .feed, .agents, .underline {
+  position: absolute;
+  pointer-events: none;
+}
+.previous {
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  background-size: cover;
+  box-shadow: 0 .25em 1em #21170945;
+}
+.channel {
+  left: 42.8571%;
+  top: 23.6908%;
+  width: 31.6964%;
+  height: 38.9027%;
+  background-size: 100% 100%;
+}
+.channel::after {
+  content: "";
+  position: absolute;
+  inset: 5% 6%;
+  border-radius: 11%;
+  background: linear-gradient(#9ca6ff00, #ecedffdb, #8189fe00);
+  opacity: 0;
+}
+.agents {
+  left: 53.6%;
+  top: 61%;
+  width: 6.04%;
+  height: 5.17%;
+  background: #bcff4f;
+  transform: rotate(7deg);
+  mix-blend-mode: multiply;
+  border-radius: .43cqw;
+}
+.agents[data-team=true] { transform: translate(104%, 18%) rotate(7deg); }
+.underline {
+  width: 7%;
+  height: .51cqw;
+  transform-origin: left center;
+  border-radius: 1em;
+}
+.feed {
+  left: 66%;
+  top: 57.6%;
+  width: 14%;
+  height: 8%;
+  border-radius: 20%;
+  background: linear-gradient(transparent, #bfff7ac7, transparent);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .channel::after { animation: scan .41s ease-out; }
+  .feed { animation: feed .56s steps(8); }
+  .agents { transition: transform .19s cubic-bezier(.21,.81,.28,1.19); }
+  .underline { animation: mark .25s ease-out; }
+}
+@keyframes scan {
+  from { opacity: 1; transform: scaleY(.02); }
+  40% { opacity: .83; transform: scaleY(.78); }
+  to { opacity: 0; transform: scaleY(1); }
+}
+@keyframes feed {
+  from { opacity: 0; transform: translateY(65%); }
+  25% { opacity: .84; }
+  to { opacity: 0; transform: translateY(-165%); }
+}
+@keyframes mark { from { transform: scaleX(0); } }

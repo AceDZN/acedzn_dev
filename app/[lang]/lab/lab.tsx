@@ -27,16 +27,25 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   const animations: Animation[] = [];
   const ease = "cubic-bezier(.2,.78,.2,1)";
   let unlock: number | undefined;
+  const previous = visual.querySelector<HTMLElement>("." + styles.previous);
   if (live) {
     // The prop hit areas travel with the camera until it rounds the corner.
     visual.inert = true;
     unlock = window.setTimeout(() => { visual.inert = false; }, 850);
   } else {
-    // Carry the touch targets along with the pre-rendered image.
+    // Hold the decoded poster across the change. Slide the old image
+    // aside like a print, keeping the incoming controls on their own layer.
+    if (previous?.style.backgroundImage) {
+      animations.push(previous.animate([
+        { opacity: 1, transform: "none" },
+        { opacity: 1, offset: .17 },
+        { opacity: 0, transform: `translateX(${-direction * 86}%) rotate(${-direction * 6}deg)` },
+      ], { duration: 396, easing: "cubic-bezier(.47,0,.25,1)" }));
+    }
     animations.push(visual.animate([
-      { opacity: .48, transform: `translateX(${direction * 1.5}%) scale(.96)` },
-      { opacity: 1, transform: "none" },
-    ], { duration: 390, easing: ease }));
+      { transform: `translateX(${direction * 2.7}%) scale(.948)` },
+      { transform: "none" },
+    ], { duration: 440, easing: ease }));
   }
   if (panel) {
     // Keep the labels behind the swinging board until its right edge clears them.
@@ -163,6 +172,14 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       const panel = projects.some(project => slug === project.slug);
       const nextRoom = rooms.find(key => key === slug);
       const companyIndex = employers.indexOf(company);
+      if (event && !mouse.matches && !motion.matches) {
+        const previous = stage.current?.querySelector<HTMLElement>("." + styles.previous);
+        if (previous?.parentElement) {
+          const photo = getComputedStyle(previous.parentElement);
+          previous.style.backgroundImage = photo.backgroundImage;
+          previous.style.backgroundPosition = photo.backgroundPosition;
+        }
+      }
       setDetail(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
       if (panel) setActiveProject(slug);
       setRoom(nextRoom);
@@ -390,6 +407,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               pillar={pillar ?? 0} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
               onLoad={() => changeView(true)} onEgg={surprise} />
           )}
+          {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
           {room && mode === "mobile" && (
             <TouchTargets {...{room, he, selection, onAction}} />
           )}
@@ -470,17 +488,29 @@ function TouchTargets({ room, he, selection, onAction }: {
   onAction: (index: number) => void;
 }) {
   const targets: [string, number, number, number, number, number][] = room === "archive"
-    ? [[he ? "הקלטת הבאה" : "Next tape", (selection + 1) % 3, 65, 42, 41, 52]]
+    ? [[he ? "הקלטת הבאה" : "Next tape", (selection + 1) % 3, 62, 49, 42, 61]]
     : room === "resume"
-      ? [[he ? "הורדת PDF" : "Download PDF", 0, 77, 54, 39, 54]]
+      ? [[he ? "הורדת PDF" : "Download PDF", 0, 76, 62, 35, 60]]
       : room === "contact" ? [
-        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 76, 26, 31, 33],
-        [he ? "הכפתור האדום" : "Red button", 1, 78, 62, 15, 22],
-        [he ? "מספר הסוכנים" : "Toggle agents", 2, 62, 58, 16, 18],
+        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 76, 32, 34, 33],
+        [he ? "הכפתור האדום" : "Red button", 1, 79, 69, 17, 24],
+        [he ? "מספר הסוכנים" : "Toggle agents", 2, 60, 64, 17, 20],
       ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
-        .map((title, i) => [title, i, 56 + 25 * (i % 2), 24 + 24 * Math.floor(i / 2), 22, 21]);
-  return targets.map(([label, index, x, y, w, h]) => (
-    <button key={label} className={styles.touchTarget} aria-label={label} onClick={() => onAction(index)}
-      style={{ left: x + "%", top: y + "%", width: w + "%", height: h + "%" }} />
-  ));
+        .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 25.1 + 26.6 * Math.floor(i / 2), 22, 22]);
+  return <>
+    {room === "archive" && <span key={selection} className={styles.channel} aria-hidden="true"
+      style={{ backgroundImage: selection ? `url(/lab/reel-${selection}.webp)` : undefined }} />}
+    {room === "resume" && selection > 0 && <span key={selection} className={styles.feed} aria-hidden="true" />}
+    {room === "contact" && <span className={styles.agents} data-team={selection === 1} aria-hidden="true" />}
+    {room === "notes" && <span key={selection} className={styles.underline} aria-hidden="true" style={{
+      left: (47.3 + 23.6 * (selection % 2)) + "%",
+      top: (33.8 + 26.6 * Math.floor(selection / 2)) + "%",
+      backgroundColor: ["#842ad3", "#f39605", "#0b9a64", "#2052ce"][selection],
+    }} />}
+    {targets.map(([label, index, x, y, w, h]) => (
+      <button key={label} className={styles.touchTarget} aria-label={label} onClick={() => onAction(index)}
+        aria-pressed={room === "notes" ? index === selection : room === "contact" && index === 2 ? selection === 1 : undefined}
+        style={{ left: x + "%", top: y + "%", width: w + "%", height: h + "%" }} />
+    ))}
+  </>;
 }

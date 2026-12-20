@@ -111,7 +111,7 @@ export function phoneSelector(a: Assembly) {
     c.fillStyle = "#fff4dc"; c.font = "bold 25px Arial"; c.fillText("A G E N T S", 24, 30);
   });
   a.box([0, -7, 0], [156, 50, 14], "#ecd3b4", 6, "silk");
-  a.box([-36, -7, 9], [73, 45, 4], "#a6e25a", 2, "silk");
+  // The actual selection lamp on the portrait is drawn by the touch control.
   a.label([0, -7, 12], [140, 42], [280, 84], c => {
     c.fillStyle = "#211717"; c.font = "bold 52px Arial";
     c.fillText("x1", 45, 63); c.fillText("x4", 180, 63);

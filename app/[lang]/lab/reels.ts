@@ -1,6 +1,6 @@
 // Project periods supplied by Alex. A video's upload date can be years
 // later. Keep the channel snapshot local so browsing loads no embeds.
-type Tape = { id: string; title: string; he: string; time: string; mark?: string };
+type Tape = { id: string; title: string; he: string; time: string; mark?: string; youtubeOnly?: boolean };
 
 type Section = { label: string; he?: string; color: string; tapes: Tape[] };
 
@@ -40,11 +40,12 @@ export const periods: Section[] = [
 ];
 
 // Public videos from youtube.com/@Bikoreshet, grouped by programme.
+// Some titles play on YouTube but report unavailable in the embedded player.
 const programmes: Section[] = [
   { label: "News", he: "חדשות", color: "#6627b1", tapes: [
     { id: "ga4jgnYXZ1U", title: "Bikoreshet News · Pilot", he: "חדשות ביקורשת · פיילוט", time: "6:58" },
     { id: "jV_21ViWx1A", title: "Foldable phones & robot bees", he: "טלפונים מתקפלים ודבורים חשמליות", time: "6:46" },
-    { id: "tgPPfXiCwco", title: "Pokémon & autonomous flight", he: "פוקימון ומסוק אוטונומי", time: "7:15" },
+    { id: "tgPPfXiCwco", youtubeOnly: true, title: "Pokémon & autonomous flight", he: "פוקימון ומסוק אוטונומי", time: "7:15" },
     { id: "ihEXknbvMzQ", title: "Mobile World Congress", he: "תערוכת המובייל בברצלונה", time: "9:59" },
     { id: "GGcdBW9eiIw", title: "Game In Festival", he: "פסטיבל גיים אין", time: "2:53" },
   ] },
@@ -67,11 +68,11 @@ const programmes: Section[] = [
     { id: "9_o0PMrQPnA", title: "Kodi · Manual setup", he: "התקנה ידנית של קודי", time: "46:35" },
   ] },
   { label: "Fortnite", he: "פורטנייט", color: "#2c51af", tapes: [
-    { id: "Bo8zp41zoDs", title: "Marshmello · Festivus", he: "ההופעה של מרשמלו", time: "10:22" },
+    { id: "Bo8zp41zoDs", youtubeOnly: true, title: "Marshmello · Festivus", he: "ההופעה של מרשמלו", time: "10:22" },
     { id: "BkIHE0E9VU4", title: "The Ice King arrives", he: "מלך הקרח מגיע", time: "2:25" },
-    { id: "Ir56RVtqhD8", title: "J Balvin · Afterlife Party", he: "ההופעה של ג׳יי באלווין", time: "39:02" },
-    { id: "jyicF3gDgnA", title: "Galactus · Devourer of Worlds", he: "גלקטוס זולל העולמות", time: "13:04" },
-    { id: "TWz1-Y3ctjs", title: "Ariana Grande · Rift Tour", he: "מופע אריאנה גרנדה", time: "15:58" },
+    { id: "Ir56RVtqhD8", youtubeOnly: true, title: "J Balvin · Afterlife Party", he: "ההופעה של ג׳יי באלווין", time: "39:02" },
+    { id: "jyicF3gDgnA", youtubeOnly: true, title: "Galactus · Devourer of Worlds", he: "גלקטוס זולל העולמות", time: "13:04" },
+    { id: "TWz1-Y3ctjs", youtubeOnly: true, title: "Ariana Grande · Rift Tour", he: "מופע אריאנה גרנדה", time: "15:58" },
     { id: "b-Y0cBm3VfI", title: "The End · Chapter 2", he: "הסוף · פרק 2", time: "14:29" },
     { id: "ln3nn1_ME7c", title: "Collision", he: "אירוע סוף העונה", time: "22:35" },
   ] },

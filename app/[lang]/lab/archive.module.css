@@ -231,3 +231,29 @@
   .rack button[data-selected=true] { box-shadow: var(--relief); }
   .rack button .play { flex: none; }
 }
+.external { flex: none; width: 1.2em; }
+.watch {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 96%;
+  height: 94%;
+  gap: 1em;
+  color: #fff;
+  text-align: center;
+  padding: 8%;
+  font-weight: 670;
+  font-size: clamp(16px, 5cqw, 28px);
+  border-radius: 8%;
+  background: repeating-linear-gradient(#07071733 0 1px,transparent 1px 4px), radial-gradient(ellipse at top,#533489,#12102e);
+}
+.watch span {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  font-size: .84em;
+  border-radius: .6em;
+  padding: .65em .95em;
+  color: #27181b;
+  background: #ffe6b6;
+}

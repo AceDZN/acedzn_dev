@@ -87,7 +87,7 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
         const step = next.offsetTop - top.offsetTop;
         if (step) setPage({ offset, first: Math.min(tapes.length - 3, Math.max(0, Math.round(rack.scrollTop / step))) });
       }} role="group" aria-label={second ? he ? "שידורי ביקורשת" : "Bikoreshet videos" : he ? "סרטוני פרויקטים" : "Project tapes"}>
-        {tapes.map(({id, title, he: local, time, period, color, mark}, i) => (
+        {tapes.map(({id, title, he: local, time, period, color, mark, youtubeOnly}, i) => (
           <button key={id} style={{ "--stripe": color } as CSSProperties} title={`${he ? local : title} · ${time}`} data-selected={selected === i} aria-pressed={playing && selected === i} onClick={() => play(offset + i)}
             onKeyDown={event => {
               const target = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: tapes.length - 1 };
@@ -100,7 +100,9 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
             <span aria-hidden="true" data-cover={!second && i === 0 ? 0 : mark === "hlc" ? 1 : mark === "initial-rewards" ? 2 : undefined}>{mark ? <i style={{ backgroundImage: `url(/lab/marks/${mark}.png)` }} /> :
               i === 0 ? <Play fill="currentColor" /> : <b dir="ltr">{String(i+1).padStart(2, "0")}</b>}</span>
             <strong>{he ? local : title}</strong>
-            <small dir="ltr">{second ? time : period}</small><Play className={a.play} fill="currentColor" />
+            <small dir="ltr">{second ? time : period}</small>
+            {youtubeOnly ? <ExternalLink className={a.external} aria-label={he ? "לצפייה ביוטיוב" : "Watch on YouTube"} /> :
+              <Play className={a.play} fill="currentColor" />}
           </button>
         ))}
       </div>
@@ -114,7 +116,8 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
 // The native embed sits inside the glass. Leave the player's controls,
 // captions and full-screen mode intact. Unmount on eject or navigation.
 export function Receiver({ he, selection, play, stop, live }: Deck & { stop: () => void; live: boolean }) {
-  const { id, title, he: local, period } = reels[selection];
+  const { id, title, he: local, period, youtubeOnly } = reels[selection];
+  const watch = `https://www.youtube.com/watch?v=${id}`;
   const label = he ? local : title;
   const player = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -123,12 +126,17 @@ export function Receiver({ he, selection, play, stop, live }: Deck & { stop: () 
   return (
     <aside className={a.receiver} ref={player} data-live={live} aria-label={he ? "נגן וידאו" : "CRT player"}>
       <div className={a.glass}>
-        <iframe key={id} src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`}
-          title={label} allowFullScreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" />
+        {youtubeOnly ? (
+          <a className={a.watch} href={watch} target="_blank" rel="noreferrer">
+            <bdi>{label}</bdi>
+            <span>{he ? "לצפייה ביוטיוב" : "Watch on YouTube"} <ExternalLink /></span>
+          </a>
+        ) : <iframe key={id} src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`}
+          title={label} allowFullScreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" />}
       </div>
       <div className={a.transport} dir="ltr">
         <button aria-label={he ? "הקלטת הקודמת" : "Previous tape"} onClick={() => play(stepTape(selection, -1))}><SkipBack /></button>
-        <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer"
+        <a href={watch} target="_blank" rel="noreferrer"
           aria-label={(he ? "פתיחה ביוטיוב · " : "Open on YouTube · ") + label}>
           <small>{period}</small><bdi aria-live="polite">{label}</bdi><ExternalLink />
         </a>

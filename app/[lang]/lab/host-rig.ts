@@ -149,18 +149,32 @@ function bindSeatedLeg(model: Object3D, side: "Right" | "Left") {
     bone.quaternion.copy(world.premultiply(rotation).premultiply(parent));
     return length;
   }
-  const target = new Vector3();
-  return (knee: number[], ankle: number[], width: number, toe: number[], twist: number) => {
+  const target = new Vector3(), start = new Vector3();
+  const length = shin.position.y, calf = shoe.position.y;
+  const toeJoint = shoe.getObjectByName("mixamorig" + side + "ToeBase")!;
+  return (knee: number[], ankle: number[], width: number, toe: number[], twist: number, weight = 1, roll = 0) => {
     thigh.quaternion.copy(rest[0]);
     shin.quaternion.copy(rest[1]);
     shoe.quaternion.copy(rest[2]);
-    thigh.scale.setScalar(width);
-    shin.scale.setScalar(.88);
-    shin.position.y = aim(thigh, target.fromArray(knee)) / width;
-    shoe.position.y = aim(shin, target.fromArray(ankle)) / (width * .88);
-    shoe.scale.setScalar(.81);
-    aim(shoe, target.fromArray(toe));
-    shoe.rotateY(twist);
+    shin.position.y = length;
+    shoe.position.y = calf;
+    thigh.scale.setScalar(1);
+    shin.scale.setScalar(1);
+    shoe.scale.setScalar(1);
+    if (!weight) return;
+    const thighScale = lerp(1, width, weight);
+    const shinScale = lerp(1, .88, weight);
+    const kneePoint = shin.getWorldPosition(start).lerp(target.fromArray(knee), weight);
+    thigh.scale.setScalar(thighScale);
+    shin.position.y = aim(thigh, kneePoint) / thighScale;
+    thigh.rotateY(roll * weight);
+    const anklePoint = shoe.getWorldPosition(start).lerp(target.fromArray(ankle), weight);
+    shin.scale.setScalar(shinScale);
+    shoe.position.y = aim(shin, anklePoint) / (thighScale * shinScale);
+    const toePoint = toeJoint.getWorldPosition(start).lerp(target.fromArray(toe), weight);
+    shoe.scale.setScalar(lerp(1, .81, weight));
+    aim(shoe, toePoint);
+    shoe.rotateY(twist * weight);
   };
 }
 
@@ -282,6 +296,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
       model.position.copy(anchor).sub(tip);
       // Rotate and widen the upper body around the chin, keeping the
       // pelvis on its seated path and both hand targets in world space.
+      // Settle into the back of the chair as the torso leans forward.
+      const settle = smoothstep(t, .45, .87);
+      model.position.x -= .047 * settle;
+      model.position.y -= .049 * settle;
+      model.position.z += .063 * settle;
       spine.getWorldQuaternion(roll);
       spine.parent!.getWorldQuaternion(parent).invert();
       spine.quaternion.setFromEuler(tilt.set(.048 * move, -.008 * move, -.088 * move, "ZXY"))
@@ -293,8 +312,14 @@ export function bindHost(model: Object3D, initialPillar: number) {
       supportShoulder.parent!.getWorldQuaternion(parent).invert();
       correction.set(.05, -.052, .029).applyQuaternion(parent);
       supportShoulder.position.copy(shoulderRest).addScaledVector(correction, move / spine.scale.y);
-      // Keep the hips attached to the seat. The knees turn with the
-      // pelvis below the worktop throughout the camera move.
+      // Keep both femurs anchored to the pelvis. Fold the nearer knee
+      // towards the camera before the foot swings over the farther thigh.
+      const fold = smoothstep(t, .46, .94);
+      const arc = Math.sin(fold * Math.PI);
+      near([-.012 - .119 * arc,.381,.43 + .068 * arc],
+        [.148 - .128 * arc,.316 - .076 * arc,.535 + .099 * arc], 1.275,
+        [.269 - .128 * arc,.335 - .08 * arc,.538 + .095 * arc], .566, fold, -.47);
+      far([-.179,.201,.179],[-.132,.028,.172],1.32,[.023,.017,.153],.17,fold);
 
       head.quaternion.setFromEuler(tilt.set(
         lerp(-.094, -.1, move) - lookY + glance * .23 + lift * .12 + idle * .01,

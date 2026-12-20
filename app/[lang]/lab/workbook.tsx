@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Wrench } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Layers } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./lab.module.css";
@@ -16,9 +16,9 @@ function Mark() {
 }
 
 const exercises = [
-  { question: "מה ההפך מחם?", choices: ["קר", "גדול", "גבוה"], answer: "קר" },
-  { question: "מה ההפך מאור?", choices: ["יום", "חושך", "שמש"], answer: "חושך" },
-  { question: "מה ההפך מגבוה?", choices: ["רחוק", "קרוב", "נמוך"], answer: "נמוך" },
+  { question: "מה ההפך מחם?", choices: ["קר", "גדול", "גבוה", "חזק"], answer: "קר" },
+  { question: "מה ההפך מאור?", choices: ["יום", "חושך", "שמש", "אוויר"], answer: "חושך" },
+  { question: "מה ההפך מגבוה?", choices: ["רחוק", "קרוב", "נמוך", "צר"], answer: "נמוך" },
 ];
 
 function Lesson({ he }: { he: boolean }) {
@@ -30,7 +30,11 @@ function Lesson({ he }: { he: boolean }) {
     <div className={styles.laptop} dir="ltr">
       <div className={styles.screen}>
         <div className={styles.lessonBrand}><Mark /> Workbook</div>
-        <span>{he ? "מילים הפוכות" : "Opposites"}　{index + 1} / {exercises.length}</span>
+        <div className={styles.progress}>
+          <b>{he ? "מילים הפוכות" : "Everyday Hebrew"}</b>
+          <span>{index + 1} / {exercises.length}</span>
+          <progress value={index + 1} max={exercises.length} aria-label={he ? "התקדמות" : "Lesson progress"} />
+        </div>
         <div className={styles.lessons}>
           {exercises.map((item, i) => (
             <button key={item.answer} aria-pressed={index === i}
@@ -74,7 +78,7 @@ export function Workbook({ he, projects, eject }: {
   const metrics = [
     [BookOpen, "1,100", he ? "יחידות לימוד" : "lesson modules"],
     [FileText, "800+", he ? "דפי תרגול" : "practice pages"],
-    [Wrench, "23", he ? "כלי MCP" : "MCP tools"],
+    [Layers, "23", he ? "כלי MCP" : "MCP tools"],
   ] as const;
   return (
     <article className={styles.book} aria-labelledby="workbook-heading">
@@ -92,7 +96,7 @@ export function Workbook({ he, projects, eject }: {
       <h1 id="workbook-heading" dir="ltr" tabIndex={-1}><Mark />Workbook</h1>
       <h2>{he ? "רשת למידה דרך משחק" : "A playful learning network"}</h2>
       <p>{he ? "בניתי את החוברת כדי לחבר בין שיעורים בעברית, משחקים ותרגול בעזרת בינה מלאכותית." :
-        "I built Workbook for Hebrew speakers to learn through games, interactive lessons and AI-powered practice."}</p>
+        "I built Workbook for Israeli middle schoolers to learn through interactive lessons, games and AI-generated practice."}</p>
       <div className={styles.showcase}>
         <Lesson he={he} />
         <dl>

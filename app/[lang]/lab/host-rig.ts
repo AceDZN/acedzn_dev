@@ -111,10 +111,15 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
-    if (standing && !right) {
+    if (standing || (room === "notes") || (room === "contact" && right)) {
       // Rest the upper arm on the leading edge of the case, with a
       // shorter foreshortened forearm over its front.
-      elbow.set(room === "archive" ? -.223 : -.179, room === "archive" ? .818 : .808, .116);
+      if (room === "notes") {
+        if (right) elbow.set(-.593,.454,.247);
+        else elbow.set(-.409,.471,.133);
+      } else if (room === "contact") elbow.set(-.589,.473,.267);
+      else if (right) elbow.set(-.525,.579,.122);
+      else elbow.set(room === "archive" ? -.212 : -.163, room === "archive" ? .788 : .775, .086);
       forearm.position.y = elbow.distanceTo(shoulder) / width;
       hand.position.y = elbow.distanceTo(wrist) / width;
       elbow.sub(shoulder);
@@ -198,7 +203,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       if (room) {
         const notes = room === "notes", contact = room === "contact";
         const standing = portraitMode && !notes && !contact;
-        const scale = standing ? 1.19 : notes ? 1.42 : contact ? 1.98 : 2.06;
+        const scale = standing ? 1.28 : notes ? 1.42 : contact ? 1.98 : 2.06;
         const headSize = standing ? .454 : notes ? .515 : contact ? .663 : .758;
         spine.position.copy(seatSpine);
         spine.quaternion.copy(restSpine);
@@ -206,11 +211,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
         neck.scale.setScalar(headSize / scale);
         head.position.y = .119;
         supportShoulder.position.copy(shoulderRest);
-        model.rotation.set(.06, standing ? .33 : notes ? .59 : contact ? .638 : .74, standing ? -.212 : notes ? -.254 : contact ? -.333 : -.173, "ZXY");
+        model.rotation.set(.06, standing ? .33 : notes ? .59 : contact ? .638 : .74, standing ? -.091 : notes ? -.254 : contact ? -.333 : -.173, "ZXY");
         model.position.set(0, 0, 0);
         head.getWorldPosition(tip);
         anchor.set(notes ? -.574 : contact ? -.528 : -.429, notes ? .692 : contact ? .728 : .706, .028);
-        if (standing) anchor.set(-.357,.789,.166);
+        if (standing) anchor.set(-.366,.79,.111);
         anchor.y += .002 * idle;
         model.position.copy(anchor).sub(tip);
         const glance = lift * (choice % 2 ? .27 : .12);
@@ -219,29 +224,29 @@ export function bindHost(model: Object3D, initialPillar: number) {
         )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
         if (standing) {
           // The portrait is a full-length mini figure resting against the monitor.
-          near([-.445,.453,.277],[-.418,.358,.271],.87,[-.414,.312,.349],.12);
-          far([-.397,.446,.203],[-.463,.364,.227],.88,[-.447,.314,.278],.06);
-          right(tip.set(-.478,.509,.22), .8, .414, .38, .51, .34, 1, room, 0, true);
+          near([-.435,.462,.185],[-.418,.358,.271],.87,[-.414,.312,.349],.12);
+          far([-.367,.447,.132],[-.463,.364,.227],.88,[-.447,.314,.278],.06);
+          right(tip.set(-.468,.511,.192), .8, .414, .38, .51, .34, 1, room, 0, true);
         } else if (notes) {
-          near([-.49,.404,.348],[-.376,.282,.517],1.12,[-.311,.242,.586],.2);
-          far([-.379,.509,.177],[-.356,.339,.254],1.09,[-.266,.317,.278],.16);
+          near([-.485,.395,.339],[-.368,.291,.547],1.12,[-.311,.242,.586],.2);
+          far([-.38,.495,.185],[-.356,.366,.254],1.09,[-.266,.327,.278],.16);
           right(tip.set(-.385,.354,.395), .69, .442, .68, .82, .32, 1, room);
         } else if (contact) {
           near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
-          far([-.264,.243,.212],[-.204,.092,.348],1.45,[-.066,.064,.422],.14);
+          far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
           right(tip.set(-.371,.316,.334), .69, .442, .68, .72, .35, 1, room);
         } else {
           near([-.144,.462,.535],[-.012,.246,.548],1.59,[.137,.255,.548],-.12);
-          far([-.154,.31,.577],[-.155,.012,.546],1.48,[.044,.025,.368],.12);
+          far([-.27,.223,.599],[-.219,.026,.594],1.48,[.044,.025,.368],.12);
           right(tip.set(-.391,.293,.427), .724, .48, .49, .725, .287, 1, room);
         }
         if (standing) {
-          left(tip.set(room === "archive" ? -.236 : -.198,.612,.217), .86, -.273, -.398, .58, .179, 1, room, 0, true);
+          left(tip.set(room === "archive" ? -.258 : -.237,.592,.222), .86, -.273, -.398, .58, .179, 1, room, 0, true);
         } else if (contact) {
           // A greeting on arrival, followed by an occasional smaller wave.
           const phase = elapsed % 9;
           const wave = reduced ? 0 : .27 * Math.sin(phase * 9) * (1 - smoothstep(phase, .9, 2.1));
-          left(tip.set(-.309 - wave * .135, .749 - .03 * surprise, .19), 0, 0, 0, 0, 0, 1, room, wave);
+          left(tip.set(-.308 - wave * .145, .747 - .03 * surprise, .19), 0, 0, 0, 0, 0, 1, room, wave);
         } else {
           face.localToWorld(cheek.set(.047, .587, .116));
           left(cheek, -.705, -1.313, -.205, 1.704, .799, 1, room);

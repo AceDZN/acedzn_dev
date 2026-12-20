@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, Volume
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
 import { Workbook, type ProjectLink } from "./workbook";
+import { rooms, type Room } from "./rooms";
 import styles from "./lab.module.css";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
@@ -23,6 +24,8 @@ type Props = {
 
 export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects }: Props) {
   const he = locale === "he";
+  const [room, setRoom] = useState<Room>();
+  const [selection, setSelection] = useState(0);
   const [book, setBook] = useState(false);
   const [transition, setTransition] = useState(false);
   const [ejecting, setEjecting] = useState(false);
@@ -65,7 +68,10 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
     let exitTimer: number;
     const sync = (event?: Event) => {
       const panel = location.hash === "#workbook";
-      const animate = !!event && !motion.matches && stage.current?.dataset.ready === "true";
+      const nextRoom = rooms.find(key => location.hash === "#" + key);
+      setRoom(nextRoom);
+      setSelection(0);
+      const animate = !nextRoom && !stage.current?.dataset.room && !!event && !motion.matches && stage.current?.dataset.ready === "true";
       const exit = animate && !panel && stage.current?.dataset.book === "true";
       window.clearTimeout(exitTimer);
       setEjecting(exit);
@@ -107,7 +113,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
 
   function changeView(next: boolean) {
     setMenu(false);
-    if (next === book) return;
+    if (!room && next === book) return;
     cue(next ? "click" : "eject");
     location.hash = next ? "workbook" : "about";
   }
@@ -124,11 +130,12 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   useEffect(() => {
     if (transitioning) return;
     const focus = window.setTimeout(() => {
-      if (book) document.getElementById("workbook-heading")?.focus({ preventScroll: true });
+      if (room) document.getElementById("room-heading")?.focus({ preventScroll: true });
+      else if (book) document.getElementById("workbook-heading")?.focus({ preventScroll: true });
       else if (location.hash === "#about") explore.current?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [book, transitioning]);
+  }, [room, book, transitioning]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -136,7 +143,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
       if (menu) {
         setMenu(false);
         menuToggle.current?.focus();
-      } else if (book) location.hash = "about";
+      } else if (room || book) location.hash = "about";
       else {
         setEgg(false);
         setPillar(null);
@@ -144,7 +151,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book]);
+  }, [menu, book, room]);
 
   function selectPillar(index: number) {
     cue("click");
@@ -162,14 +169,14 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
       <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
-      <a href={`/${he ? "en" : "he"}/lab${book ? "#workbook" : ""}`} dir="ltr"
+      <a href={`/${he ? "en" : "he"}/lab${room ? "#" + room : book ? "#workbook" : ""}`} dir="ltr"
         aria-label={he ? "English" : "עברית"}>EN · HE</a>
     </>
   );
 
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
-      data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
+      data-room={room} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
@@ -178,12 +185,14 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
           <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" />AceDZN
         </button>
         <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
-          <button aria-current={!book ? "page" : undefined} onClick={() => changeView(false)}>{he ? "אודות" : "About"}</button>
+          <button aria-current={!room && !book ? "page" : undefined} onClick={() => changeView(false)}>{he ? "אודות" : "About"}</button>
           <button aria-current={book ? "page" : undefined} onClick={() => changeView(true)}>{he ? "פרויקטים" : "Projects"}</button>
-          <a href="https://www.youtube.com/@AceDZN" target="_blank" rel="noopener noreferrer">{he ? "ארכיון" : "Archive"}</a>
-          <a href={cv}>{he ? "קורות חיים" : "Resume"}</a>
-          <a href={`/${locale}/blog`}>{he ? "רשימות" : "Notes"}</a>
-          <a href={`mailto:${contact}`}>{he ? "צרו קשר" : "Contact"}</a>
+          {rooms.map((key,i) => (
+            <a key={key} href={`#${key}`} aria-current={room === key ? "page" : undefined}
+              onClick={() => { setMenu(false); if (room !== key) cue("click"); }}>
+              {(he ? ["ארכיון","קורות חיים","רשימות","צרו קשר"] : ["Archive","Resume","Notes","Contact"])[i]}
+            </a>
+          ))}
           <div>{controls}</div>
         </nav>
         <div className={styles.tools}>
@@ -197,7 +206,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
         </div>
       </header>
       <div className={styles.stage}>
-        <section className={styles.intro} inert={book || transitioning}>
+        {!room && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
             <p aria-live="polite">
               <span className={pillar !== null ? styles.mobileBio : undefined}>{bio}</span>
@@ -212,13 +221,13 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
               </button>
               <a href={pdf} download><Download />{he ? "הורדת קו״ח" : "Download CV"}</a>
             </div>
-        </section>
+        </section>}
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
-            <Scene {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
+            <Scene room={room} email={contact} selection={selection} onAction={setSelection} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
           )}
-          {mode === "mobile" && (book ? (
+          {!room && mode === "mobile" && (book ? (
             <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית Workbook" : "Eject Workbook cartridge"}
               onClick={() => changeView(false)} />
           ) : (
@@ -239,7 +248,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
         {((book && !transitioning) || ejecting) && (
           <Workbook he={he} projects={projects} ejecting={ejecting} eject={() => changeView(false)} />
         )}
-        {!book && (
+        {!room && !book && (
           <div className={styles.switches} data-live={mode === null || live}>
             <h2>{he ? "מה אני עושה" : "What I do"}</h2>
             {pillars.map((item, i) => (

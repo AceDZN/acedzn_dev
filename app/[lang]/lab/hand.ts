@@ -57,10 +57,8 @@ function blendWrist(mesh: SkinnedMesh, palm: boolean) {
 // The separate pointing hand has vertex colors and no UVs. Measure its
 // fingertips in wrist space before skinning so details follow every curl.
 export function detailHand(hand: SkinnedMesh, model: Object3D) {
-  const band = model.getObjectByName("Bracelet")!;
-  const originalBand = band.visible;
   const originalSkin = hand.material;
-  band.visible = false;
+
   const releaseHand = blendWrist(hand, true);
   const releaseArm = blendWrist(model.getObjectByName("Body") as SkinnedMesh, false);
   const skin = hand.material = (originalSkin as MeshStandardMaterial).clone();
@@ -113,7 +111,6 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       skin.dispose();
       releaseArm();
       releaseHand();
-      band.visible = originalBand;
       hand.material = originalSkin;
     },
   };

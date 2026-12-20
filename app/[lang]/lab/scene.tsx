@@ -11,7 +11,12 @@ import { Finish } from "./finish";
 import { Workshop } from "./workshop";
 import { Hardware } from "./hardware";
 
-type SceneProps = {
+import { TapeDeck } from "./tape-deck";
+import { Backdrop } from "./backdrop";
+import { Signal } from "./signal";
+import { titles, type RoomState } from "./rooms";
+
+type SceneProps = RoomState & {
   book: boolean;
   reduced: boolean;
   pillar: number;
@@ -56,11 +61,18 @@ function studioMap() {
   return map;
 }
 
-function Studio({ egg, pillar, progress }: Pick<SceneProps, "egg" | "pillar"> & { progress: RefObject<number> }) {
+function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pillar" | "room"> & { progress: RefObject<number> }) {
   // The shade comes into the foreground at the end of the camera move.
   const practical = useRef<PointLight>(null);
   const key = useRef<PointLight>(null);
   useFrame(() => {
+    if (room) {
+      practical.current!.position.set(-.63,.85,-.06);
+      practical.current!.intensity = .045;
+      key.current!.position.set(-.13,.89,.67);
+      key.current!.intensity = .14;
+      return;
+    }
     const p = progress.current;
     const lift = Math.sin(Math.PI * p);
     practical.current!.position.set(.505 - .874 * p, .727 + .34 * lift, -.045 + .034 * p);
@@ -95,7 +107,10 @@ function Studio({ egg, pillar, progress }: Pick<SceneProps, "egg" | "pillar"> & 
 
 function Workbench(props: SceneProps & { asset: GLTF }) {
   const { book, reduced, onReady, onFail } = props;
-  const progress = useRef(Number(book));
+  const { room, selection } = props;
+  const portraitMode = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("portrait");
+  const progress = useRef(Number(room || book ? 1 : 0));
+  const entrance = useRef(0);
   const gl = useThree(s => s.gl);
   const t = useRef(Number(book));
   const frames = useRef(0);
@@ -121,6 +136,22 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
         rate.count = rate.seconds = 0;
       }
     }
+    const camera = state.camera as PerspectiveCamera;
+    const aspect = state.size.width / state.size.height;
+    if (room) {
+      entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
+      const ease = (1 - entrance.current) ** 3;
+      const height = portraitMode ? .96 : Math.max(.90, 1.74 / aspect);
+      camera.position.set(.095 * ease,.55 + .024 * ease,1.5 + .13 * ease);
+      camera.lookAt(0,.55 - (height - .90) * (portraitMode ? 0 : .38),0);
+      camera.fov = 2 * Math.atan(height / 3) * 180 / Math.PI;
+      if (portraitMode) camera.setViewOffset(1340,960,-173,0,1340,960);
+      camera.updateProjectionMatrix();
+      if (++frames.current === 3) onReady();
+      if (frames.current < 3) state.invalidate();
+      return;
+    }
+    if (camera.view?.enabled) camera.clearViewOffset();
     const end = Number(book);
     t.current = reduced ? end : MathUtils.clamp(t.current + Math.sign(end - t.current) * Math.min(dt, .08) / 2.32, 0, 1);
     // Ease twice so the camera slows during the magazine lift. Keeping a
@@ -130,8 +161,6 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       smoothstep(t.current, 0, 1) + smoothstep(t.current, 0, .5) + smoothstep(t.current, .5, 1)
     );
     if (props.transitioning && (book ? p >= .9 : p <= .17)) props.onArrive();
-    const camera = state.camera as PerspectiveCamera;
-    const aspect = state.size.width / state.size.height;
     const height = .729 - .078 * p;
     const z = 1.32 - .08 * p + .065 * Math.sin(p * Math.PI);
     const x = .605 * p;
@@ -149,10 +178,18 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   return (
     <>
-      <Studio progress={progress} egg={props.egg} pillar={props.pillar} />
-      <Workshop progress={progress} />
-      <Hardware {...props} progress={progress} />
-      <Host {...props} progress={progress} />
+      <Studio room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
+      {room ? <>
+        <Backdrop view={room} portraitMode={portraitMode} />
+        {(room === "contact" || room === "notes") &&
+          <Signal {...{room, selection, portraitMode, reduced, titles}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        {(room === "archive" || room === "resume") &&
+          <TapeDeck {...{room, selection, portraitMode, reduced}} onAction={props.onAction} />}
+      </> : <>
+        <Workshop progress={progress} />
+        <Hardware {...props} progress={progress} />
+      </>}
+      <Host {...props} portraitMode={portraitMode} progress={progress} />
       <Finish />
     </>
   );
@@ -192,7 +229,7 @@ export default function Scene(props: SceneProps) {
     <Fallback onFail={props.onFail}>
       <Canvas frameloop={props.reduced ? "demand" : "always"} scene={{ environmentIntensity: .235 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
         gl={{ antialias: false, alpha: false }}>
-        <Workbench {...props} asset={asset} />
+        <Workbench key={props.room ?? "bench"} {...props} asset={asset} />
       </Canvas>
     </Fallback>
   );

@@ -37,9 +37,18 @@ function fitSleeves(body: SkinnedMesh) {
       point.fromBufferAttribute(position, i).applyMatrix4(toArm);
       const weight = MathUtils.smoothstep(point.y, .008, .052)
         * (1 - MathUtils.smoothstep(point.y, .056, .102)) * skinWeight.getX(i);
-      point.y += (side === "Right" ? .017 : .008) * weight;
-      point.x *= 1 + .12 * weight;
-      point.z *= 1 + .12 * weight;
+      // Taper the upper arm under the rolled sleeve. The original toy
+      // has a short hinge which pinches when the arm reaches across the desk.
+      if (side === "Right" && point.y > .042) {
+        const radius = Math.hypot(point.x,point.z);
+        const taper = MathUtils.smoothstep(point.y,.042,.057) * (1 - MathUtils.smoothstep(point.y,.067,.098));
+        const ratio = MathUtils.lerp(1, .024 / Math.max(radius,.001), taper * .74);
+        point.x *= ratio;
+        point.z *= ratio;
+      }
+      point.y += (side === "Right" ? .008 : .006) * weight;
+      point.x *= 1 + .04 * weight;
+      point.z *= 1 + .04 * weight;
       point.applyMatrix4(fromArm);
       position.setXYZ(i, point.x, point.y, point.z);
     }

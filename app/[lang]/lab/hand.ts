@@ -130,6 +130,10 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float fold = min(transverse, thenar + max(0.,palm.y - 57.));
       float crease = inside * (1. - smoothstep(.1, 1.5, fold))
         * (1. - smoothstep(16., 28., abs(palm.z))) * smoothstep(11., 25., palm.y);
+      // The original hand is painted in a pinch. Soften that baked
+      // shadow as the thumb opens and let the moving lights model it.
+      float pad = inside * smoothstep(18., 38., palm.y) * (1. - smoothstep(55., 78., palm.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.523,.222,.117), .67 * pad);
       diffuseColor.rgb *= 1. - vec3(.084,.146,.175) * crease;
       diffuseColor.rgb *= 1. + .063 * (grain - .5) - .115 * lines;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.705,.315,.211), plate) * (1. - .235 * edge);
@@ -147,11 +151,12 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       // hand turns toward the viewer, leaving the backs of the fingers matte.
       outgoingLight += vec3(.144,.063,.027) * inside * smoothstep(6.,30.,palm.y)
         * smoothstep(.05,.9,normal.z) * (1. - .25 * crease);
+      outgoingLight = mix(outgoingLight, vec3(.745,.326,.145) * (1. - .16 * crease), .41 * pad);
       outgoingLight += .098 * bounceWeight * vec3(1.,.7,.44)
         * pow(max(0.,dot(normal,normalize(vec3(-.5,.73,.54)))),5.);
       outgoingLight *= 1. - .145 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
       #include <opaque_fragment>
-      gl_FragColor.a = .54;
+      gl_FragColor.a = .54 - .22 * pad;
     `);
   };
   return {

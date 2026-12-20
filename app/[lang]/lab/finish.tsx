@@ -19,6 +19,7 @@ const ambient = `
 uniform sampler2D depth;
 uniform vec2 clip;
 uniform vec2 lens;
+uniform vec2 stepSize;
 varying vec2 vUv;
 vec3 positionAt(vec2 uv) {
   float z = clip.x / (clip.y - texture2D(depth, uv).x);
@@ -26,55 +27,76 @@ vec3 positionAt(vec2 uv) {
 }
 void main() {
   vec3 p = positionAt(vUv);
-  vec3 n = normalize(cross(dFdx(p), dFdy(p)));
+  // Always build the tangent on the same side of a silhouette as the
+  // centre pixel. Quad derivatives include the wall behind the brim.
+  vec2 dx = vec2(stepSize.x, 0.);
+  vec2 dy = vec2(0., stepSize.y);
+  vec3 left = p - positionAt(vUv - dx), right = positionAt(vUv + dx) - p;
+  vec3 down = p - positionAt(vUv - dy), up = positionAt(vUv + dy) - p;
+  vec3 n = normalize(cross(abs(left.z) < abs(right.z) ? left : right,
+                           abs(down.z) < abs(up.z) ? down : up));
   float rotation = 6.283185 * fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
   vec2 ray = vec2(cos(rotation), sin(rotation));
   float occlusion = 0.;
-  for (int i = 0; i < 16; ++i) {
-    float t = (float(i) + 1.) / 16.;
-    vec2 offset = (.001 + .042 * t * t) * ray / (-p.z * lens * 2.);
+  for (int i = 0; i < 20; ++i) {
+    float t = (float(i) + 1.) / 20.;
+    vec2 offset = (.00135 + .065 * t * t) * ray / (-p.z * lens * 2.);
     vec3 delta = positionAt(vUv + offset) - p;
     float r = length(delta);
     float contribution = max(0., dot(n,delta) / max(.0001, r) - .095);
-    occlusion += contribution * (1. - smoothstep(.005, .075, r));
+    occlusion += contribution * (1. - smoothstep(.008, .096, r));
     ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
   }
-  gl_FragColor = vec4(occlusion / 16., -p.z * .4, 0., 1.);
+  gl_FragColor = vec4(occlusion / 20., -p.z * .4, 0., 1.);
 }
 `;
 
 const grade = `
 varying vec2 vUv;
 uniform sampler2D image;
+uniform sampler2D depth;
+uniform vec2 clip;
 uniform sampler2D shadows;
 uniform vec2 stepSize;
 void main() {
-  vec2 center = texture2D(shadows, vUv).rg;
+  float z = clip.x / (clip.y - texture2D(depth, vUv).x);
+  vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
   float sum = 0., weights = 0.;
   for(int i=-1; i<=1; ++i) {
     for(int j=-1; j<=1; ++j) {
-      vec2 sampleRG = texture2D(shadows, vUv + vec2(float(i), float(j)) * stepSize).rg;
-      float w = 1. - smoothstep(.001, .018, abs(center.g - sampleRG.g));
+      vec2 tap = uv + vec2(float(i), float(j)) * stepSize;
+      vec2 sampleRG = texture2D(shadows, tap).rg;
+      vec2 gap = (tap - vUv) / stepSize;
+      float w = (1. - smoothstep(.001, .012, abs(z * .4 - sampleRG.g))) / (1. + dot(gap,gap));
       sum += sampleRG.r * w;
       weights += w;
     }
   }
   vec3 color = texture2D(image, vUv).rgb;
   // Keep the desk and eyes sharp while softening the more distant shelves.
-  float blur = smoothstep(.53, .74, center.g) + 2.8 * (1. - smoothstep(.215,.315,center.g));
+  float blur = smoothstep(1.48, 1.97, z) + 4.9 * (1. - smoothstep(.29, .615, z));
   if (blur > .01) {
-    vec2 d = stepSize * blur * .75;
-    color = color * .2 + .2 * (texture2D(image, vUv + d).rgb + texture2D(image, vUv - d).rgb
-      + texture2D(image, vUv + vec2(-d.x,d.y)).rgb + texture2D(image, vUv + vec2(d.x,-d.y)).rgb);
+    vec2 radius = stepSize * blur * .77;
+    vec2 ray = vec2(1., 0.);
+    float taps = 1.;
+    for (int i = 0; i < 12; i++) {
+      vec2 tap = vUv + radius * ray * sqrt((float(i) + 1.) / 12.);
+      float d = clip.x / (clip.y - texture2D(depth, tap).x);
+      float w = smoothstep(-.08, 0., d-z);
+      color += texture2D(image, tap).rgb * w;
+      taps += w;
+      ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
+    }
+    color /= taps;
   }
-  color *= exp(-vec3(4.0, 4.3, 4.6) * sum / weights);
+  color *= exp(-vec3(4.7, 5.28, 5.87) * sum / max(weights, .01));
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.065);
   float peak = max(max(color.r, color.g), color.b);
   vec3 excess = max(vec3(0.), color - .64);
   color = min(color, .64) + .36 * excess / (.36 + excess);
   color *= 1. + .09 * smoothstep(.26,.85,peak);
-  color = pow(max(vec3(0.),color), vec3(1.12)) * vec3(1.09, 1.045, .987);
+  color = pow(max(vec3(0.),color), vec3(1.09)) * vec3(1.066, 1.019, .977);
   vec2 pos = vUv - .5;
   color *= 1. - .40 * dot(pos, pos);
   gl_FragColor = vec4(color, 1.);
@@ -91,11 +113,14 @@ function buffers() {
   const size = new Vector2(), step = new Vector2(), lens = new Vector2(), clip = new Vector2();
   const shade = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: ambient,
-    uniforms: { depth: { value: frame.depthTexture }, lens: { value: lens }, clip: { value: clip } },
+    uniforms: { stepSize: { value: step }, depth: { value: frame.depthTexture }, lens: { value: lens }, clip: { value: clip } },
   }));
   const finish = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: grade,
-    uniforms: { image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step } },
+    uniforms: {
+      depth: { value: frame.depthTexture }, clip: { value: clip },
+      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step },
+    },
   }));
   return {
     frame, ao, shade, finish, size, step, lens, clip,

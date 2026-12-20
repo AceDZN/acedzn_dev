@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial,
-  MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Shape, TorusGeometry, Vector2, Vector3,
+  AdditiveBlending, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial,
+  MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Shape, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { Assembly, randomStream, surface, type Point } from "./workshop-model";
 
@@ -30,9 +30,9 @@ export function walnut() {
         const level = sin(u / 62 + x / 410) * 6 + 9 * sin(v / 17) - 17 * seam ** 5
           + rays - 41 * knot ** 3 + 20 * (random() - .5);
         const i = 4 * (y * w + x);
-        values[i] = 198 + level;
-        values[i + 1] = 150 + level;
-        values[i + 2] = 111 + level * .84;
+        values[i] = 178 + level;
+        values[i + 1] = 125 + level;
+        values[i + 2] = 86 + level * .84;
         values[i + 3] = 255;
       }
     }
@@ -54,8 +54,8 @@ export function walnut() {
   wood.repeat.set(2.6, 1);
   wood.offset.x = -.8;
   return new MeshPhysicalMaterial({
-    map: wood, roughness: .61, bumpMap: wood, bumpScale: .00035,
-    clearcoat: .23, clearcoatRoughness: .53, envMapIntensity: .33,
+    map: wood, roughness: .64, bumpMap: wood, bumpScale: .00023,
+    clearcoat: .14, clearcoatRoughness: .54, envMapIntensity: .33,
   });
 }
 
@@ -339,57 +339,81 @@ function badge(a: Assembly) {
 }
 
 // Fold each blade about its central rib, curling the tip towards the ground.
-function leaf(a: Assembly, stem: Vector3, end: Vector3, width: number, tint: string, twist: number) {
-  const geometry = new PlaneGeometry(1, 1, 6, 10);
+function leaf(a: Assembly, surface: MeshStandardMaterial, stem: Vector3, end: Vector3,
+  width: number, tint: string, twist: number) {
+  // Cup the blades about a curved midrib, with a pair of lobes at the stem.
+  const geometry = new PlaneGeometry(1, 1, 8, 10);
   const pos = geometry.getAttribute("position");
   const axis = end.clone().sub(stem).normalize();
   const side = new Vector3(-axis.y, axis.x, 0).normalize().applyAxisAngle(axis, twist);
-  const normal = side.clone().cross(axis);
+  const normal = axis.clone().cross(side);
   const color = new Color(tint);
   const colors: number[] = [];
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i) * 2, v = .5 - pos.getY(i);
-    const taper = Math.pow(Math.max(0, Math.sin(Math.PI * v)), .65) * (1.54 - v);
-    const p = stem.clone().lerp(end, v).addScaledVector(side, width * u * taper)
-      .addScaledVector(normal, width * Math.abs(u) * taper * .37);
-    p.y += width * Math.sin(v * Math.PI);
+    const span = Math.abs(u);
+    const taper = Math.sqrt(Math.max(0, Math.sin(Math.PI * v))) * (1.9 - 1.83 * v);
+    const p = stem.clone().lerp(end, v)
+      .addScaledVector(side, width * u * taper)
+      .addScaledVector(axis, -width * taper * span * .48 * (1 - v))
+      .addScaledVector(normal, width * taper * (.62 - .56 * span ** 2 + .19 * span + .28 * u * (v - .5)));
+    p.y += width * .58 * Math.sin(v * Math.PI);
     pos.setXYZ(i, p.x, p.y, p.z);
-    const gain = (.52 + v * .76) * (u ? 1 + .09 * Math.sin(27 * v - Math.abs(u) * 3) : 1.42);
+    const gain = (.78 + v * .63) * (1 - span * .15);
     colors.push(color.r * gain, color.g * gain, color.b * gain);
   }
   geometry.computeVertexNormals();
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  a.add(geometry, [0, 0, 0], "#fff", "silk");
+  a.add(geometry, [0, 0, 0], "#fff", surface);
 }
 
 export function pothos(a: Assembly, trailing: boolean) {
   const random = randomStream();
-  const green = ["#4d6409", "#767410", "#384912", "#596c0f", "#738518"];
+  const green = ["#617611", "#797710", "#415a15", "#52630b", "#7a8b1d"];
+  const veins = surface(96, 160, c => {
+    c.fillStyle = "#e4e6c0";
+    c.fillRect(0, 0, 96, 160);
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i < 6; i++) {
+        c.strokeStyle = "#fffed493";
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(48, i * 20);
+        c.quadraticCurveTo(48 + sign * 38, i * 20 + 4, 48 + sign * 48, i * 20 + 35);
+        c.stroke();
+      }
+    }
+    c.fillStyle = "#ffffdf";
+    c.fillRect(46, 0, 4, 160);
+  });
+  const blade = new MeshStandardMaterial({ map: veins, roughness: .47, vertexColors: true, side: DoubleSide });
   a.cylinder([0, 34, 0], 47, 68, "#a2613f", "silk", undefined, 32);
   a.cylinder([0, 63, 0], 50, 14, "#c98158", "matte");
   a.cylinder([0, 70, 0], 46, 2, "#361c0d");
   for (let i = 0; i < 7; i++) {
-    let stem = new Vector3(0, 69, 0);
+    const path = [new Vector3(0, 69, 0)];
     const angle = i * 2.4;
-    const height = 58 + random() * 68;
-    const radius = 55 + random() * 43;
-    const n = trailing && i < 3 ? [4, 6, 10][i] : 4;
+    const height = 68 + random() * 63;
+    const radius = 46 + random() * 34;
+    const down = trailing && i < 3;
+    const n = down ? [5, 7, 12][i] : 4;
+    if (down) path.push(new Vector3(-43, 89, 50));
     for (let j = 0; j < n; j++) {
-      const down = trailing && i < 3;
+      const phase = angle + j * .82;
       const end = down
-        ? new Vector3(-70 + Math.cos(j * .75 + angle) * 15 - i * 65, 63 - j * (21 + i * 6), 78 + i * 25 + 23 * Math.sin(j))
+        ? new Vector3(-65 - i * 47 - j * 4 + Math.cos(phase) * 18, 69 - j * (21 + i * 4), 87 + i * 19 + 16 * Math.sin(phase))
         : new Vector3(radius * Math.cos(angle) * (j + 1) / 3, 69 + height * (j + 1) / 4, radius * Math.sin(angle) * (j + 1) / 3);
-      a.bar(stem.toArray(), end.toArray(), 1.1, green[i % 5]);
+      path.push(end);
       const sign = j % 2 ? -1 : 1;
-      const tip = end.clone().add(new Vector3(sign * (21 + random() * 26), -18 - random() * 38, 12 + random() * 24));
-      leaf(a, end, tip, 10 + random() * 9, green[(i + j) % 5], random() * 1.4 - .7);
-      stem = end;
+      const tip = end.clone().add(new Vector3(sign * (14 + random() * 27), -15 - random() * 37, 9 + random() * 24));
+      leaf(a, blade, end, tip, (down ? 10 : 13) + random() * 6, green[(i + j) % 5], random() * 1.7 - .85);
     }
+    a.add(new TubeGeometry(new CatmullRomCurve3(path), n * 4, 1.25, 5), [0, 0, 0], green[i % 5]);
   }
 }
 
 function taskLight(a: Assembly) {
-  a.at([0, -8, 0], [.1, 0, .024], () => lampHead(a));
+  a.at([-10, -3, 0], [-.013, 0, -.035], () => lampHead(a));
 }
 
 function lampHead(a: Assembly) {
@@ -409,7 +433,12 @@ function lampHead(a: Assembly) {
   }
   a.cylinder([35, 110, 0], 19, 31, dark, "silk", forward);
   a.cylinder([35, 110, 17], 14, 12, brass, "metal", forward);
-  a.cylinder([35, 110, 25], 8, 5, "#995223", "metal", forward);
+  a.cylinder([35, 110, 25], 8.2, 5, "#995223", "metal", forward);
+  a.cylinder([35, 110, 28], 6.7, 2, "#ecd09f", "metal", forward);
+  a.box([35, 110, 29], [9, 1.6, .6], dark, 0, "matte", [0, 0, .67]);
+  const cable = [[0, 136], [5, 154], [29, 160], [51, 145], [61, 121], [137, 96], [225, 81]];
+  a.add(new TubeGeometry(new CatmullRomCurve3(cable.map(([x, y]) => new Vector3(x, y, -6))),
+    44, 3.1, 6), [0, 0, 0], "#211e1e", "silk");
   for (const t of [.18, .25, .81]) {
     for (const sign of [-1, 1]) {
       const start: Point = [32 + t * 190, 110 + sign * 8 - 46 * t, 1 - t * 13];
@@ -420,10 +449,16 @@ function lampHead(a: Assembly) {
   a.cylinder([222, 64, 5], 12, 3, dark, "metal", forward);
   a.cylinder([222, 64, 8], 7, 4, brass, "metal", forward);
   a.cylinder([400, -133, -115], 18, 19, brass, "metal");
-  a.bar([400, -133, -115], [440, -207, -252], 9, dark, "silk");
-  a.cylinder([440, -207, -252], 32, 13, brass, "metal", forward);
-  a.add(new CylinderGeometry(64, 64, 2, 48), [0, 1, 0], "#ffe298", "bulb");
-  a.add(new CylinderGeometry(56, 56, 2, 48), [0, .5, 0], "#fff4c6", "bulb");
+  a.bar([400, -133, -115], [496, -207, -252], 9, dark, "silk");
+  a.cylinder([496, -207, -252], 32, 13, brass, "metal", forward);
+  const reflector = new LatheGeometry([new Vector2(64, 0), new Vector2(56, 11), new Vector2(28, 29), new Vector2(0, 30)].reverse(), 48);
+  const colors = [];
+  for (let i = 0; i < reflector.getAttribute("position").count; i++) {
+    const t = reflector.getAttribute("position").getY(i) / 29;
+    colors.push(1.35, .65 + t, .26 + .67 * t);
+  }
+  reflector.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  a.add(reflector, [0, 0, 0], "#fff", "bulb");
   a.ball([0, 19, 0], 34, "#fffef6", new MeshBasicMaterial({
     color: new Color(5, 4.1, 3.2), toneMapped: false,
   }));
@@ -436,8 +471,8 @@ function lampHead(a: Assembly) {
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });
-  a.add(new PlaneGeometry(190, 95), [0, -15, 71], "#fff", new MeshBasicMaterial({
-    map: glow, color: new Color(1.7, 1.5, 1.28), blending: AdditiveBlending, depthWrite: false, transparent: true,
+  a.add(new PlaneGeometry(190, 95), [0, -14, 39], "#fff", new MeshBasicMaterial({
+    map: glow, color: new Color(.8, .76, .68), blending: AdditiveBlending, depthWrite: false, transparent: true,
   }));
 }
 
@@ -447,7 +482,7 @@ export function wallFurniture(a: Assembly) {
     c.shadowOffsetY = 10;
     c.shadowBlur = 16;
     c.fillRect(73, 101, 368, 309);
-    c.fillRect(149, 36, 363, 7);
+
     c.fillRect(453, 207, 53, 113);
   });
   a.add(new PlaneGeometry(710, 645), [540, 566, -377], "#fff", new MeshBasicMaterial({
@@ -455,14 +490,34 @@ export function wallFurniture(a: Assembly) {
   }), [0, 0, .04]);
   a.at([540, 566, -349], [0, -.04, .04], () => mount(a));
   a.at([816, 653, -320], [0, -.08, -.04], () => badge(a));
+}
+
+export function shelf(a: Assembly) {
+  const random = randomStream();
+  const oak = surface(512, 64, c => {
+    c.fillStyle = "#c08955";
+    c.fillRect(0, 0, 512, 64);
+    for (let i = 0; i < 1100; i++) {
+      c.fillStyle = i % 2 ? "#f0ca9960" : "#753e1844";
+      c.fillRect(random() * 584 - 72, random() * 64, random() * 72, 2 * random());
+    }
+  });
+  a.add(new PlaneGeometry(884, 17), [815, 834, -213.9], "#fff", new MeshStandardMaterial({ map: oak }));
   a.box([815, 834, -292], [890, 24, 156], "#c48953", 4);
   a.box([815, 843, -216], [890, 3, 5], "#dead78", 1);
   for (const x of [444, 762, 1120]) {
     a.box([x, 779, -369], [15, 88, 10], dark, 2, "silk");
     a.bar([x, 757, -364], [x, 823, -265], 6, dark);
   }
-  a.at([457, 848, -291], [0, 0, 0], () => pothos(a, true));
-  a.at([1230, 846, -260], [0, 0, 0], () => pothos(a, true));
+  a.at([422, 848, -291], [0, 0, 0], () => pothos(a, true));
+  a.at([1203, 846, -260], [0, 0, 0], () => pothos(a, true));
+  // Folded shelf brackets, flush screws, and a recessed work light.
+  for (const x of [444, 762, 1120]) {
+    for (const y of [742, 800]) a.cylinder([x, y, -363], 3, 2, "#705442", "metal", forward);
+    a.box([x, 819, -301], [15, 6, 137], dark, 2);
+  }
+  a.box([475, 820, -242], [64, 8, 30], brass, 2, "metal");
+  a.box([475, 816, -242], [58, 4, 28], "#ffd77e", 1, "bulb");
   const spines = ["#26262a", "#844b2b", "#aa845f", "#594e44", "#343030", "#423125", "#af997e"];
   let x = 528;
   for (let i = 0; i < 16; i++) {
@@ -470,8 +525,13 @@ export function wallFurniture(a: Assembly) {
     const h = 125 + i * 37 % 65;
     const d = 91 + i * 47 % 29;
     a.box([x + w / 2, 846 + h / 2, -290], [w, h, d], spines[i % 7], 2);
-    for (const y of [860, 871, 906]) {
-      a.box([x + w / 2, y, -290 + d / 2], [w * .65, 2, 1], brass, 0, "metal");
+    const front = -290 + d / 2;
+    a.box([x + w - 3, 846 + h / 2, front], [1, h - 4, 1], "#2b211e");
+    if (i % 3) {
+      a.box([x + w / 2, 860, front], [w * .62, 9, 1], i % 2 ? "#c2ac92" : "#675748", 1);
+      a.cylinder([x + w / 2, 877, front], 2.5, 1.5, brass, "metal", forward);
+    } else {
+      for (const y of [853, 857, 905]) a.box([x + w / 2, y, front], [w - 4, 1.5, 1], brass, 0, "metal");
     }
     x += w + 1;
   }
@@ -483,23 +543,56 @@ export function deskLamp(a: Assembly) {
 
 export function chair(a: Assembly) {
   const random = randomStream();
-  const hide = surface(256, 256, c => {
-    c.fillStyle = "#3b3332";
-    c.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 14000; i++) {
-      c.fillStyle = i % 2 ? "#150b0959" : "#9a796433";
-      c.fillRect(random() * 256, random() * 256, 1 + 2 * random(), 1 + 2 * random());
+  const hide = surface(384, 256, c => {
+    c.fillStyle = "#30292a";
+    c.fillRect(0, 0, 384, 256);
+    for (let i = 0; i < 17000; i++) {
+      const x = random() * 384, y = random() * 256;
+      const w = 1 + 2 * random(), h = 1 + random();
+      c.fillStyle = "#100e0d54";
+      c.fillRect(x, y, w, h + .65);
+      c.fillStyle = "#886e5e3b";
+      c.fillRect(x, y, w, h);
     }
   });
-  const leather = new MeshStandardMaterial({ map: hide, bumpMap: hide, bumpScale: .003, roughness: .48 });
-  a.box([0, 334, -179], [438, 290, 108], "#fff", 51, leather, [-.11, 0, 0]);
-  a.box([0, 528, -184], [296, 159, 94], "#fff", 46, leather, [-.13, 0, 0]);
-  a.box([0, 527, -154], [283, 148, 48], "#fff", 24, leather, [-.13, 0, 0]);
-  for (const sign of [-1, 1]) {
-    const seam: Point = [sign * 124, 527, -131];
-    a.box(seam, [3, 105, 3], "#221b19", 1, "silk", [-.13, 0, 0]);
-    for (let i = -7; i <= 7; i++) {
-      a.box([seam[0] - sign * 4, 527 + i * 6, -130 - .79 * i], [1.1, 3.5, 1.2], "#896552");
+  const leather = new MeshStandardMaterial({ map: hide, bumpMap: hide, bumpScale: .0007, roughness: .56 });
+  // A rolled bolster curls forward at the sides. Follow its perimeter
+  // with the welt so the piping hugs the leather all the way around.
+  function pad(width: number, height: number, depth: number, bevel: number, bend: number) {
+    const w = width / 2, h = height / 2;
+    const outline = new Shape();
+    outline.moveTo(0, -h);
+    for (const sign of [1, -1]) {
+      outline.bezierCurveTo(sign * w, -sign * h, sign * w, -sign * h, sign * w, 0);
+      outline.bezierCurveTo(sign * w, sign * h, sign * w, sign * h, 0, sign * h);
+    }
+    const cushion = new ExtrudeGeometry(outline, {
+      depth, curveSegments: 22, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6,
+    });
+    const pos = cushion.getAttribute("position"), uv = cushion.getAttribute("uv");
+    const curve = (x: number) => bend * (x / w) ** 2;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      pos.setZ(i, z + curve(x));
+      uv.setXY(i, .5 + .46 * x / (w + bevel), .5 + .46 * y / (h + bevel));
+    }
+    cushion.computeVertexNormals();
+    a.add(cushion, [0, 0, 0], "#fff", leather);
+    const border = outline.getSpacedPoints(80).slice(0, -1).map(({ x, y }) =>
+      new Vector3(x, y, depth + bevel + curve(x)));
+    const piping = new CatmullRomCurve3(border, true);
+    a.add(new TubeGeometry(piping, 100, 2.2, 6, true), [0, 0, 0], "#1b1414", "silk");
+    const stitch = (t: number): Point => {
+      const p = piping.getPointAt(t);
+      p.z += .5;
+      return [p.x * .978, p.y * .94, p.z];
+    };
+    for (let i = 0; i < 64; i++) {
+      const t = .25 + i / 128;
+      a.bar(stitch(t), stitch(t + .004), .53, "#785941");
     }
   }
+  a.at([0, 322, -208], [-.11, 0, 0], () => pad(392, 266, 51, 26, 27));
+  a.at([0, 544, -197], [-.16, 0, 0], () => pad(243, 102, 38, 14, 17));
+  for (const x of [-84, 84]) a.cylinder([x, 482, -171], 8, 47, "#8d7764", "metal");
 }

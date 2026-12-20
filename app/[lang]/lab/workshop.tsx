@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
 import { archive, fountainPen, tools } from "./workshop-props";
-import { chair, cuttingMat, deskLamp, desktop, pothos, room, wallFurniture, walnut } from "./workshop-room";
+import { chair, cuttingMat, deskLamp, desktop, pothos, room, shelf, wallFurniture, walnut } from "./workshop-room";
 
 function makeWorkshop() {
   const materials = workshopMaterials();
@@ -16,6 +16,9 @@ function makeWorkshop() {
   };
   const studio = build(room);
   const wall = build(wallFurniture);
+  const ledge = build(shelf);
+  ledge.scale.setScalar(1);
+  wall.add(ledge);
   const left = build(archive);
   const right = build(tools);
   const seat = build(chair);
@@ -26,7 +29,7 @@ function makeWorkshop() {
   const mat = build(cuttingMat);
   const pen = build(fountainPen);
   const foreground = build(a => pothos(a, false));
-  pen.rotation.y = .14;
+  pen.rotation.y = .25;
   // Independent sliding pieces under the same millimetre transform.
   for (const group of [lamp, mat, pen, foreground, benchLeft, benchRight]) {
     group.scale.setScalar(1);
@@ -37,24 +40,28 @@ function makeWorkshop() {
   return {
     groups,
     move(t: number) {
-      wall.position.x = -.916 * t;
-      left.position.x = -.37 * t;
+      wall.position.x = -1.411 * t;
+      ledge.position.x = 495 * t;
+      left.position.x = -.023 - .37 * t;
       right.position.x = .436 * t;
-      seat.position.x = -.038 - .214 * t;
+      seat.position.x = -.045 - .647 * t;
+      seat.rotation.y = 1.04 * t;
 
       const turn = MathUtils.smoothstep(t, .24, .56);
       // Reverse the lamp arm above the frame while the camera crosses.
       const mirrored = t > .5;
       lamp.scale.x = mirrored ? -1 : 1;
-      lamp.position.set(-916 * t + (mirrored ? 1032 : 0), 610 * Math.sin(Math.PI * t) - 17 * t, 0);
+      lamp.position.set(-916 * t + (mirrored ? 1013 : 0), 610 * Math.sin(Math.PI * t) - 30 * t, 0);
 
       benchLeft.position.x = -695 * t;
       benchRight.position.x = -156 * t;
-      mat.position.set(turn * 288, 0, turn * 46);
-      mat.rotation.y = .59 * turn;
-      pen.position.set(935 - 712 * turn, 0, 357);
+      mat.position.set(turn * 466, 0, turn * 233);
+      mat.rotation.y = .105 * turn;
+      mat.scale.z = 1 - .455 * turn;
+      pen.position.set(935 - 628 * turn, 0, 356);
       const reveal = MathUtils.smoothstep(t, .35, .91);
-      foreground.position.set(-410 + 350 * reveal, 75 + 183 * reveal, 610);
+      foreground.position.set(-410 + 674 * reveal, 75 + 321 * reveal, 925);
+      foreground.scale.setScalar(.72 + .28 * (1 - reveal));
       foreground.visible = reveal > 0;
     },
     dispose() {

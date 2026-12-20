@@ -1,69 +1,127 @@
-import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Layers } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Languages, Layers, Maximize2, MessageCircle, Sun, Moon, X } from "lucide-react";
 import { PUBLIC_WORKBOOK_URL } from "@/lib/constants";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./lab.module.css";
 
 export type ProjectLink = { slug: string; name: string };
 
 function Mark() {
+  const id = useId();
+  const colors = [["#fe0b92", "#c822af"], ["#20c4f9", "#0362ec"], ["#6e27bc", "#372287"]];
   return (
     <svg viewBox="0 0 72 64" aria-hidden="true">
-      <path fill="#ec167d" d="M2 8 9 4 36 17 63 4 70 8 36 25Z" />
-      <path fill="#2079df" d="M2 13 36 30 70 13V25L36 42 2 25Z" />
-      <path fill="#4b228f" d="M2 31 36 48 70 31V44L36 61 2 44Z" />
+      <defs>
+        {colors.map(([from, to], i) => (
+          <linearGradient key={from} id={id + i} x2="1" y2=".35">
+            <stop stopColor={from} /><stop offset="1" stopColor={to} />
+          </linearGradient>
+        ))}
+      </defs>
+      <path fill={`url(#${id}0)`} d="M3 7 8 5Q10 4 12 5L36 17 60 5Q62 4 64 5L69 7Q71 8 69 9L36 25 3 9Q1 8 3 7Z" />
+      <path fill={`url(#${id}1)`} d="M2 11 36 28 70 11V22L36 39 2 22Z" />
+      <path fill={`url(#${id}2)`} d="M2 28 36 45 70 28V43Q70 44 69 45L38 60Q36 61 34 60L3 45Q2 44 2 43Z" />
     </svg>
   );
 }
 
-const exercises = [
-  { question: "מה ההפך מחם?", choices: ["קר", "גדול", "גבוה", "חזק"], answer: "קר" },
-  { question: "מה ההפך מאור?", choices: ["יום", "חושך", "שמש", "אוויר"], answer: "חושך" },
-  { question: "מה ההפך מגבוה?", choices: ["רחוק", "קרוב", "נמוך", "צר"], answer: "נמוך" },
+const translations = [
+  { question: "מה שלומך?", choices: ["How are you?", "What time is it?", "Where are you?", "What’s new?"], answer: "How are you?", hint: "Ma shlomcha?" },
+  { question: "אור", choices: ["Sun", "Light", "Star", "Day"], answer: "Light", hint: "Or" },
+  { question: "ערב טוב", choices: ["Good luck", "Good night", "Good evening", "Good morning"], answer: "Good evening", hint: "Erev tov" },
 ];
 
+const opposites = [
+  { question: "מה ההפך מחם?", choices: ["קר", "גדול", "גבוה", "חזק"], answer: "קר", hint: "קַיִץ אוֹ חֹרֶף?" },
+  { question: "מה ההפך מאור?", choices: ["יום", "חושך", "שמש", "אוויר"], answer: "חושך", hint: "כְּשֶׁמְּכַבִּים אֶת הָאוֹר" },
+  { question: "מה ההפך מגבוה?", choices: ["רחוק", "קרוב", "נמוך", "צר"], answer: "נמוך", hint: "קָרוֹב לָרִצְפָּה" },
+];
+
+const icons = [MessageCircle, Sun, Moon];
+
 function Lesson({ he }: { he: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
   const [index, setIndex] = useState(0);
   const [guess, setGuess] = useState("");
-  const { question, choices, answer } = exercises[index];
+  const [showHint, setShowHint] = useState(false);
+  const exercises = he ? opposites : translations;
+  const { question, choices, answer, hint } = exercises[index];
   const correct = guess === answer;
-  return (
-    <div className={styles.laptop} dir="ltr">
+  // Let the native dialog handle Escape before the document's eject shortcut.
+  useEffect(() => {
+    if (!expanded) return;
+    const reader = dialog.current!;
+    function keepEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") event.stopPropagation();
+    }
+    reader.addEventListener("keydown", keepEscape);
+    return () => reader.removeEventListener("keydown", keepEscape);
+  }, [expanded]);
+  function chooseLesson(target: number) {
+    setIndex(target);
+    setGuess("");
+    setShowHint(false);
+  }
+  function screen(large: boolean) {
+    return (
       <div className={styles.screen}>
         <div className={styles.lessonBrand}><Mark /> Workbook</div>
-        <div className={styles.progress}>
-          <b>{he ? "מילים הפוכות" : "Everyday Hebrew"}</b>
-          <span>{index + 1} / {exercises.length}</span>
-          <progress value={index + 1} max={exercises.length} aria-label={he ? "התקדמות" : "Lesson progress"} />
-        </div>
         <div className={styles.lessons}>
-          {exercises.map((item, i) => (
-            <button key={item.answer} aria-pressed={index === i}
-              onClick={() => { setIndex(i); setGuess(""); }}>
-              <BookOpen />{he ? "שיעור" : "Lesson"} {i + 1}
+          {icons.map((Icon, i) => (
+            <button key={i} aria-pressed={index === i} onClick={() => chooseLesson(i)}>
+              <Icon />{he ? "שיעור" : "Lesson"} {i + 1}
             </button>
           ))}
+          {large ? (
+            <button onClick={() => dialog.current?.close()}><X />{he ? "סגירה" : "Close"}</button>
+          ) : (
+            <button aria-haspopup="dialog" onClick={() => {
+              setExpanded(true);
+              dialog.current?.showModal();
+            }}><Maximize2 />{he ? "הגדלה" : "Expand"}</button>
+          )}
         </div>
         <div className={styles.exercise} dir={he ? "rtl" : "ltr"}>
-          <div aria-live="polite">
-            {guess ? correct ? he ? "כל הכבוד!" : "That’s right!" : he ? "נסו שוב" : "Try again" :
-              he ? "בחרו בתשובה הנכונה" : "Choose the opposite"}
+          <div className={styles.progress}>
+            <b>{he ? "מילים הפוכות" : "Everyday Hebrew"}</b>
+            <span dir="ltr">{index + 1} / {exercises.length}</span>
+            <progress value={index + 1} max={exercises.length} aria-label={he ? "התקדמות" : "Lesson progress"} />
           </div>
-          <strong lang="he" dir="rtl">{question}</strong>
-          <div dir="rtl" lang="he" className={styles.answers}>
+          <div className={styles.prompt} aria-live="polite">
+            {guess ? correct ? he ? "כל הכבוד!" : "That’s right!" : he ? "נסו שוב" : "Try again" :
+              showHint ? hint : he ? "בחרו במילה ההפוכה" : "Choose the translation"}
+          </div>
+          <div className={styles.question}>
+            {correct ? (
+              <button className={styles.next} onClick={() => chooseLesson((index + 1) % exercises.length)}>
+                <Check />{index === exercises.length - 1 ? he ? "התחלה מחדש" : "Replay" : he ? "הבא" : "Next"}
+              </button>
+            ) : (
+              <button aria-pressed={showHint} aria-label={he ? "רמז" : "Show pronunciation"}
+                onClick={() => { setShowHint(!showHint); setGuess(""); }}>
+                <Languages />
+              </button>
+            )}
+            <strong lang="he" dir="rtl">{question}</strong>
+          </div>
+          <div lang={he ? "he" : "en"} className={styles.answers}>
             {choices.map((choice) => (
-              <button key={choice} aria-pressed={guess === choice} data-correct={choice === answer}
+              <button key={choice} lang={he ? "he" : "en"} aria-pressed={guess === choice} data-correct={choice === answer}
                 onClick={() => setGuess(choice)}>{choice}</button>
             ))}
           </div>
-          {correct && <button className={styles.next} onClick={() => {
-            setIndex((index + 1) % exercises.length);
-            setGuess("");
-          }}>
-            <Check />{index === exercises.length - 1 ? he ? "התחלה מחדש" : "Play again" : he ? "הבא" : "Next"}
-          </button>}
         </div>
       </div>
+    );
+  }
+  return (
+    <div className={styles.laptop} dir="ltr">
+      {screen(false)}
+      <dialog ref={dialog} className={styles.reader} aria-label={he ? "תרגול עברית" : "Practice Hebrew"}
+        onClose={() => setExpanded(false)}>
+        {expanded && screen(true)}
+      </dialog>
     </div>
   );
 }
@@ -120,7 +178,7 @@ export function Workbook({ he, projects, eject, ejecting }: {
           target="_blank" rel="noopener noreferrer">
           <ExternalLink />{he ? "לאתר החוברת" : "Visit Workbook"}
         </a>
-        <button onClick={eject}><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M2 16 12 3l10 13zM2 18h20v3H2z"/></svg>{he ? "חזרה למעבדה" : "Eject"}</button>
+        <button onClick={eject}><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M2 15 12 3l10 12zM2 18h20v3H2z"/></svg>{he ? "חזרה למעבדה" : "Eject"}</button>
       </div>
     </article>
   );

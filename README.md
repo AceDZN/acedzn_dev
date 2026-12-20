@@ -25,10 +25,12 @@ The pilot has its own route and leaves the homepage in place. Follow
 [the Workbook deep link](http://localhost:3000/en/lab#workbook) to skip the opening transition.
 
 - Try the four desk switches to change the biography. The red button triggers a rollback.
+- The About desk doubles as navigation. Try the CRT for Archive, the printer for Résumé, the clipboard for Notes and the radio for Contact. Switch the lamp or use the moon control to change the lighting.
 - Open **Projects** and try the Hebrew exercise on the laptop. Load **GoEddy**, **Tapecut** or **FuzzBox** using the picker, tap the rack, or drag a cartridge into the desktop player. Choose **Eject** or press **Escape** to return to About.
-- In [Archive](http://localhost:3000/en/lab#archive), choose a tape. Opening the player loads the video from YouTube.
-- Choose an employer plaque to open a career entry, or open the [résumé](http://localhost:3000/en/lab#resume) directly. The printer downloads a PDF. The plain CV remains available at `/en/cv` and `/he/cv`.
-- Select a pin in [Notes](http://localhost:3000/en/lab#notes) for its diagram. In [Contact](http://localhost:3000/en/lab#contact), drag the desktop badge or try the red button with one or four repair agents. The form opens a draft in your email client.
+- In [Archive](http://localhost:3000/en/lab#archive), scroll the three visible tapes, use the arrow keys or choose **Surprise me**. Selecting a tape opens YouTube inside the CRT. Eject it to pull back. Update [the local tape list](app/%5Blang%5D/lab/reels.ts) for new channel uploads. Browsing the list makes no player requests.
+- Choose an employer plaque to open a career entry, or open the [résumé](http://localhost:3000/en/lab#resume) directly. **Earlier roles** reveals four more employers including [Modlin](http://localhost:3000/en/lab#resume/modlin). The printer downloads a PDF. The plain CV remains available at `/en/cv` and `/he/cv`.
+- Select a pin in [Notes](http://localhost:3000/en/lab#notes) for its diagram. Enable sound and tap the radio to cycle through three short tunes.
+- In [Contact](http://localhost:3000/en/lab#contact), drag the desktop badge or try the red button with one or four repair agents. The form opens a draft in your email client.
 
 See [brand credits](public/lab/marks/credits.txt) for the artwork sources.
 

@@ -84,8 +84,7 @@
   transition: opacity .28s, transform .36s;
   pointer-events: none;
 }
-.lab[data-ready=true][data-transition=true][data-book=false] .intro { transition-delay: 1.47s; }
-.lab[data-book=true] .intro {
+.intro[inert] {
   opacity: 0;
   transform: translateX(-10%);
   pointer-events: none;
@@ -175,7 +174,6 @@
   font-size: min(1.36vw,2.42svh);
   animation: slide .6s cubic-bezier(.22,.68,.2,1) both;
 }
-.lab[data-ready=true][data-transition=true] .book { animation-delay: 1.57s; }
 .book[inert] { animation: retreat .28s ease-in both; }
 .book > * { flex-shrink: 0; }
 .crumbs { gap: 1em; font-size: .91em; }
@@ -292,7 +290,11 @@
   .tools > :is(button,a):first-child, .tools > a:first-of-type, .tools .cv span:first-child, .bar nav { display: none; }
   .tools { gap: 4vw; font-size: 1.08em; }
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
-  .tools > button:last-child svg { width: 1.55em; height: 1.55em; }
+  .tools > button:last-child svg { width: 1.5em; height: 1.5em; }
+  .tools > button:last-child { min-height: 44px; }
+  .lab[data-book=true] .bar { background: var(--paper); }
+  .lab[data-book=true] .cv { font-size: .9em; border: none; padding: .8em .25em; }
+  .lab[data-book=true] .brand { font-size: 1.45em; }
   .cv { padding: .3em .75em; border-radius: .55em; }
   .bar nav[data-open=true] {
     display: grid;
@@ -353,13 +355,14 @@
   }
   .crumbs { gap: .5em; font-size: 1em; }
   .picker { padding: .45em .7em; }
-  .book h1 { font-size: 3.13em; }
+  .book h1 { font-size: 3.21em; }
   .book h2 { font-size: 1.45em; }
   .book p { font-size: 1em; }
   .stack { padding: .58em; font-size: .92em; }
   .book .actions { font-size: 1.18em; }
   .book .actions > * { min-height: 40px; }
-  .laptop { font-size: .68em; }
+  .book .actions .primary { flex: 2.23; }
+  .laptop { width: 60%; font-size: .68em; margin-inline-start: 3.5%; }
   .screen { gap: .35em; padding: 3%; }
   .lessonBrand { font-size: 1.02em; }
   .lessons button { min-height: 25px; padding: .3em .14em; }
@@ -369,7 +372,7 @@
   .showcase dd { font-size: 1.62em; }
   .showcase dt span { padding-top: 1.76em; }
   .showcase dl > div { padding: .45em 0; }
-  .showcase { gap: 4.7%; margin: .12em 0 .66em; }
+  .showcase { gap: 5%; margin: .12em 0 .66em; }
   .showcase dl { font-size: .89em; }
   .answers button { min-height: max(24px, 2em); }
   .book .next { min-height: 26px; font-size: 1.17em; }

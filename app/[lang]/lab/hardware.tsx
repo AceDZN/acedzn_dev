@@ -140,13 +140,16 @@ function hardware() {
       const x = -425 + i * 48;
       const z = 447 - i * 7;
       const insert = smoothstep(p, .64, .78);
+      // A short compression and rebound when the cartridge hits its stop.
+      const latch = workbook ? .78 : end;
+      const impact = Math.sin(Math.PI * smoothstep(p, latch, latch + .068));
       const depth = workbook ? 181 : 62 + (331 - height) * .1;
       // Sweep across the desk before lifting, keeping Alex's face clear.
       const across = smoothstep(t, .035, .175) * (1 - (1 - t) ** (i === 0 ? 4.5 : 2.35));
       shell.position.set(
         lerp(x, workbook ? 157 : 119, across),
-        lerp(14.7 + lift, height, t) + fly * hop - (workbook ? 113 * insert : 0),
-        lerp(z, depth, t) + (workbook ? 148 : 126) * fly,
+        lerp(14.7 + lift, height, t) + fly * hop - (workbook ? 113 * insert + impact * 3.5 : 0),
+        lerp(z, depth, t) + (workbook ? 148 : 126) * fly - (workbook ? 0 : impact * 6),
       );
       shell.rotation.set(
         lerp(1.25, workbook ? 0 : -.10, t), lerp(Math.PI + .22, workbook ? -.135 : 0, t), 0, "YXZ",

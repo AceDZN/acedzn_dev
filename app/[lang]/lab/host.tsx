@@ -15,8 +15,8 @@ function screenPrint(canvas: HTMLCanvasElement) {
   context.save();
   context.fillStyle = "#19171f";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.translate(canvas.width * .1, canvas.height * .026);
-  context.scale(.8, .755);
+  context.translate(canvas.width * .195, canvas.height * .049);
+  context.scale(.61, .58);
   sunset(canvas);
   context.restore();
 }
@@ -42,7 +42,7 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
         shirtArt={screenPrint}
         pose="Sitting"
         expression={egg ? "Scared" : "Smile"}
-        strength={egg ? .95 : .84}
+        strength={egg ? .95 : 1}
         paused={reduced}
         hat="Bucket"
         onPose={(model, dt) => {

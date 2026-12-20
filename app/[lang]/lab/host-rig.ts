@@ -135,12 +135,13 @@ export function bindHost(model: Object3D, initialPillar: number) {
   const hand = model.getObjectByName("WavingHand") as Mesh;
   const skin = hand.material = (hand.material as MeshStandardMaterial).clone();
   skin.color.setRGB(.77, .83, .83);
-  skin.roughness = .56;
+  skin.roughness = .61;
   const body = model.getObjectByName("Body") as Mesh;
   const cotton = body.material as MeshStandardMaterial;
   cotton.color.setRGB(.69, .84, .88);
   cotton.roughness = .66;
-  // Fill the dark baked-in bracelet shadow under the separate hand mesh.
+  // Use bind-space coordinates so the weave and seams travel with the cloth.
+  // The right wrist also needs a fill where the bracelet was baked in.
   const dress = cotton.onBeforeCompile.bind(cotton);
   cotton.customProgramCacheKey = () => "lab-body";
   cotton.onBeforeCompile = (shader, renderer) => {
@@ -148,16 +149,36 @@ export function bindHost(model: Object3D, initialPillar: number) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
-        float cloth = (1. - smoothstep(295.,342.,fabricPoint.y)) * smoothstep(80.,100.,fabricPoint.y);
-        diffuseColor.rgb *= 1. + cloth * vec3(1.2, .89, .77);
+        vec3 thread = fabricPoint;
+        float cloth = (1. - smoothstep(295.,342.,thread.y)) * smoothstep(80.,100.,thread.y);
+        float shirt = smoothstep(366., 390., thread.y) * (1. - smoothstep(.035,.1,warm));
+        float twill = sin(6.3 * thread.y + 2.5 * (thread.x + thread.z));
+        float knee = thread.y + .35 * thread.x;
+        float seam = abs(thread.z + 2. + 4. * sin(thread.y * .055));
+        float crease = sin(.32*knee + 1.6*sin(.088*thread.z)) * exp(-.0008*(knee-162.)*(knee-162.));
+        float fold = sin(.245 * thread.y + .05 * thread.x + 2. * sin(.071*thread.x));
+        float gathering = smoothstep(44.,93.,abs(thread.x)) + (1. - smoothstep(383.,435.,thread.y));
+        float hem = (1. - smoothstep(1., 2.2, seam)) * cloth;
+        float ridge = cloth * crease * .8 + shirt * fold * gathering * .48 + .5 * hem;
+        diffuseColor.rgb *= 1. + cloth * vec3(.98, .7, .58);
+        diffuseColor.rgb *= 1. + .13 * ridge + .055 * twill * (shirt + cloth);
+        diffuseColor.rgb *= 1. - hem * (.22 - .15 * step(.4,fract(thread.y * .4)));
         float wrist = smoothstep(194.,217., -fabricPoint.x);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.54, .235, .1), wrist);
-        roughnessFactor -= .1 * smoothstep(135., 174., abs(fabricPoint.x));
+        roughnessFactor -= .065 * smoothstep(135., 174., abs(fabricPoint.x));
+      `)
+      .replace("#include <normal_fragment_maps>", `
+        #include <normal_fragment_maps>
+        vec2 slope = clamp(vec2(dFdx(ridge),dFdy(ridge)),vec2(-.24),vec2(.24));
+        normal = normalize(normal - vec3(slope, 0.) * .75);
       `);
   };
   const portrait = model.getObjectByName("Face") as Mesh;
   const sculpt = portrait.material = (portrait.material as MeshStandardMaterial).clone();
-  sculpt.roughness = .45;
+  sculpt.roughness = .495;
+  const teeth = model.getObjectByName("UpperTeeth") as Mesh;
+  const ivory = teeth.material = (teeth.material as MeshStandardMaterial).clone();
+  ivory.emissive.setRGB(.14, .125, .105);
   // Catchlight confined to the blue irises, so it disappears on blink.
   sculpt.onBeforeCompile = shader => {
     shader.vertexShader = "varying vec3 portraitPoint;\n" + shader.vertexShader.replace(
@@ -169,13 +190,13 @@ export function bindHost(model: Object3D, initialPillar: number) {
         float iris = (1. - smoothstep(.022, .035, length(local)))
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
         float glint = 1. - smoothstep(.002, .006, distance(local, vec2(-.005, .006)));
-        totalEmissiveRadiance += iris * (vec3(.006,.025,.045) + vec3(glint));
+        totalEmissiveRadiance += iris * (vec3(.004,.05,.092) + vec3(glint));
       `);
   };
   let selection = initialPillar, lookX = 0, lookY = 0, surprise = 0, lift = 0, elapsed = 0;
   return {
     model,
-    dispose() { skin.dispose(); sculpt.dispose(); },
+    dispose() { skin.dispose(); sculpt.dispose(); ivory.dispose(); },
     update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null) {
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));

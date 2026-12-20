@@ -39,9 +39,11 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   const explore = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const onArrive = useCallback(() => setTransition(false), []);
   const onReady = useCallback(() => setReady(true), []);
   const onFail = useCallback(() => setFailed(true), []);
   const live = desktop === true && !failed;
+  const transitioning = live && ready && transition && !reduced;
   const cv = `/${locale}/cv`;
 
   useEffect(() => {
@@ -111,21 +113,22 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   }
 
   useEffect(() => {
-    if (!book && !egg) return;
+    if (transitioning || (!book && !egg)) return;
     const timer = window.setTimeout(() => {
       if (egg) setEgg(false);
       else if (audio.current?.state === "running") playSound(audio.current, "boot");
-    }, egg ? 2600 : reduced || !live ? 80 : 1650);
+    }, egg ? 2600 : 40);
     return () => clearTimeout(timer);
-  }, [egg, book, live, reduced]);
+  }, [egg, book, transitioning]);
 
   useEffect(() => {
+    if (transitioning) return;
     const focus = window.setTimeout(() => {
       if (book) document.getElementById("workbook-heading")?.focus({ preventScroll: true });
       else if (location.hash === "#about") explore.current?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [book]);
+  }, [book, transitioning]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -166,7 +169,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
 
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
-      data-transition={transition} data-book={book} data-ready={live && ready} data-egg={egg}
+      data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
@@ -194,7 +197,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
         </div>
       </header>
       <div className={styles.stage}>
-        <section className={styles.intro} inert={book}>
+        <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
             <p aria-live="polite">{pillar === null ? bio : <><strong>{pillars[pillar].title}</strong><br />{pillars[pillar].description}</>}</p>
             <div><b>{he ? "אלכס סינדלובסקי" : "Alex Sindalovsky"}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
@@ -207,11 +210,11 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
         </section>
         <div className={styles.visual} dir="ltr" aria-hidden="true">
           {live && (
-            <Scene {...{ book, reduced, egg, onReady, onFail }}
+            <Scene {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
           )}
         </div>
-        {(book || ejecting) && (
+        {((book && !transitioning) || ejecting) && (
           <Workbook he={he} projects={projects} ejecting={ejecting} eject={() => changeView(false)} />
         )}
         {!book && (

@@ -1,9 +1,69 @@
-import type { MeshStandardMaterial, SkinnedMesh } from "three";
+import { Float32BufferAttribute, MathUtils, Vector3, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from "three";
+
+// The cuff hides two overlapping wrist meshes on the original figurine.
+// Taper their ends into each other in the common wrist bind frame. This is
+// a one-time edit on the lab instance, leaving the shared GLB untouched.
+function blendWrist(mesh: SkinnedMesh, palm: boolean) {
+  const original = mesh.geometry;
+  const geometry = mesh.geometry = original.clone();
+  // The GLB's packed 16-bit range ends at the wrist. Keeping the adjusted
+  // coordinates as floats avoids folding the expanded edge back into the hand.
+  const { normal } = geometry.attributes;
+  const packed = geometry.attributes.position;
+  const position = new Float32BufferAttribute(packed.count * 3, 3);
+  geometry.setAttribute("position", position);
+  const bone = mesh.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");
+  const toWrist = mesh.skeleton.boneInverses[bone];
+  const fromWrist = toWrist.clone().invert();
+  const point = new Vector3(), n = new Vector3(), radial = new Vector3();
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(packed, i);
+    position.setXYZ(i, point.x, point.y, point.z);
+    point.applyMatrix4(toWrist).multiplyScalar(1000);
+    // Give the pad of the index a half millimeter of compression against
+    // the round power switch. Taper the change away before the fingertip joint.
+    if (palm && point.y > 112 && point.z < 0) {
+      point.y += .52 * MathUtils.smoothstep(point.y, 112, 124) * MathUtils.smoothstep(-point.z, 0, 5);
+      point.multiplyScalar(.001).applyMatrix4(fromWrist);
+      position.setXYZ(i, point.x, point.y, point.z);
+      continue;
+    }
+    if (point.lengthSq() > 36 * 36) continue;
+    // Extend the palm over the old cuff groove. Both rims are bound
+    // entirely to the hand bone, so their overlap survives wrist rotation.
+    if (palm) point.y -= 3 * (1 - MathUtils.smoothstep(point.y, 5, 17));
+    const { x, y, z } = point;
+    const blend = MathUtils.smoothstep(y, -14, -1) * (1 - MathUtils.smoothstep(y, 11, 24));
+    if (blend === 0) continue;
+    radial.set(x, 0, z).normalize();
+    // Use the same gently curved surface normal on both sides of the
+    // 3 mm crossing, independent of the taper underneath the visible skin.
+    const profile = 16.72 + .002 * (y - 6) ** 2;
+    const overlap = .075 * (y - 3) * (palm ? 1 : -1);
+    const r = MathUtils.lerp(Math.hypot(x, z), profile + overlap, blend);
+    point.set(radial.x * r, y, radial.z * r).multiplyScalar(.001).applyMatrix4(fromWrist);
+    position.setXYZ(i, point.x, point.y, point.z);
+    radial.y = -.004 * (y - 6);
+    radial.transformDirection(fromWrist);
+    n.fromBufferAttribute(normal, i).lerp(radial, blend).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  return () => {
+    mesh.geometry = original;
+    geometry.dispose();
+  };
+}
 
 // The separate pointing hand has vertex colors and no UVs. Measure its
 // fingertips in wrist space before skinning so details follow every curl.
-export function detailHand(hand: SkinnedMesh) {
-  const skin = hand.material = (hand.material as MeshStandardMaterial).clone();
+export function detailHand(hand: SkinnedMesh, model: Object3D) {
+  const band = model.getObjectByName("Bracelet")!;
+  const originalBand = band.visible;
+  const originalSkin = hand.material;
+  band.visible = false;
+  const releaseHand = blendWrist(hand, true);
+  const releaseArm = blendWrist(model.getObjectByName("Body") as SkinnedMesh, false);
+  const skin = hand.material = (originalSkin as MeshStandardMaterial).clone();
   const wrist = hand.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");
   skin.color.setRGB(.76, .825, .84);
   skin.roughness = .51;
@@ -38,7 +98,21 @@ export function detailHand(hand: SkinnedMesh) {
       diffuseColor.rgb *= 1. + .095 * (grain - .5) - .18 * lines;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.79,.36,.25), plate) * (1. - .37 * edge);
       roughnessFactor -= .22 * plate;
+      float cuff = 1. - smoothstep(9., 33., palm.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.54,.235,.1), cuff);
+      roughnessFactor += .085 * cuff;
+    `).replace("#include <opaque_fragment>", `
+      outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.08,1.04,1.02), .22 * cuff);
+      #include <opaque_fragment>
     `);
   };
-  return skin;
+  return {
+    dispose() {
+      skin.dispose();
+      releaseArm();
+      releaseHand();
+      band.visible = originalBand;
+      hand.material = originalSkin;
+    },
+  };
 }

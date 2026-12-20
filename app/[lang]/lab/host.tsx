@@ -10,7 +10,7 @@ import type { Room } from "./rooms";
 import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
 import { Watch } from "./watch";
-import { Seat } from "./seat";
+import { FootShadow, Seat } from "./seat";
 import { ponytail } from "./ponytail";
 
 const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
@@ -74,7 +74,11 @@ export function Host({ asset, progress, pillar, egg, reduced, room, portraitMode
   }, []);
   return (
     <>
-      {room && <Seat room={room} />}
+      {room && (portraitMode && (room === "archive" || room === "resume") ? <FootShadow /> : (
+        <group position-x={portraitMode ? (room === "notes" ? .064 : .045) : 0}>
+          <Seat room={room} />
+        </group>
+      ))}
       <AlexRig
         asset={asset}
         outfit={outfit}

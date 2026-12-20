@@ -23,14 +23,38 @@ export function Seat({ room }: { room: Room }) {
       </RoundedBox>
       {room !== "contact" && (
         <>
-          <RoundedBox args={[.49,.326,.147]} radius={.043} position={[0,.147,-.142]} rotation-x={-.17} castShadow receiveShadow>
+          <RoundedBox args={[.49,.35,.145]} radius={.043} position={[0,.159,-.131]} rotation-x={-.17} castShadow receiveShadow>
             <meshStandardMaterial color="#30282a" roughness={.48} />
           </RoundedBox>
-          <RoundedBox args={[.083,.15,.39]} radius={.039} position={[-.155,.101,.201]} castShadow receiveShadow>
+          <RoundedBox args={[.097,.186,.413]} radius={.039} position={[-.202,.128,.106]} castShadow receiveShadow>
             <meshStandardMaterial color="#302629" roughness={.45} />
           </RoundedBox>
         </>
       )}
     </group>
+  );
+}
+
+export function FootShadow() {
+  return (
+    <mesh position={[-.443,.3075,.284]} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[.275,.316]} />
+      <shaderMaterial transparent depthWrite={false}
+        vertexShader={`
+          varying vec2 coord;
+          void main() {
+            coord = uv - .5;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          }
+        `}
+        fragmentShader={`
+          varying vec2 coord;
+          void main() {
+            float contact = 1. - smoothstep(.03, .49, length(coord));
+            gl_FragColor = vec4(.038, .014, .005, .89 * contact * contact);
+          }
+        `}
+      />
+    </mesh>
   );
 }

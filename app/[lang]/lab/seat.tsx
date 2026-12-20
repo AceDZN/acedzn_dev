@@ -42,7 +42,7 @@ export function Seat({ room }: { room: Room }) {
     </group>
   );
   return (
-    <group position={[-.564,room === "contact" ? .24 : .135,.102]} rotation-y={.66}>
+    <group position={[-.564,room === "contact" ? .155 : .135,.102]} rotation-y={.66}>
       <RoundedBox args={[.465,.106,.47]} radius={.048} castShadow receiveShadow>
         <meshStandardMaterial color="#292126" roughness={.52} />
       </RoundedBox>
@@ -50,6 +50,11 @@ export function Seat({ room }: { room: Room }) {
         <cylinderGeometry args={[.047,.04,.31,24]} />
         <meshStandardMaterial color="#473633" metalness={.56} />
       </mesh>
+      {room === "contact" && (
+        <RoundedBox args={[.452,.497,.107]} radius={.047} position={[0,.168,-.169]} rotation-x={-.16} castShadow receiveShadow>
+          <meshStandardMaterial color="#2b2020" roughness={.47} />
+        </RoundedBox>
+      )}
       {room !== "contact" && (
         <>
           <RoundedBox args={[.49,.35,.145]} radius={.043} position={[0,.159,-.131]} rotation-x={-.17} castShadow receiveShadow>

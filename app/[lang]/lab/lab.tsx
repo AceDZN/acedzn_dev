@@ -20,7 +20,7 @@ const views = ["about", "projects", ...rooms] as const;
 
 // Start after the hash change has committed the new panel, before its first
 // paint. Keep the camera independent so a second navigation can interrupt it.
-function enterView(root: HTMLElement, direction: number, mobile: boolean, live: boolean) {
+function enterView(root: HTMLElement, direction: number, mobile: boolean, live: boolean, room?: Room) {
   const stage = root.querySelector("." + styles.stage)!;
   const visual = stage.querySelector<HTMLElement>("." + styles.visual)!;
   const panel = stage.querySelector(":scope > :is(article,section):not([inert])");
@@ -39,13 +39,15 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
     ], { duration: 390, easing: ease }));
   }
   if (panel) {
+    // Keep the labels behind the swinging board until its right edge clears them.
+    const landing = room === "notes" ? 1040 : room === "archive" ? 949 : 876;
     const hinge = direction > 0 ? "left center" : "right center";
     const start = mobile ? "translateY(18px)" :
       `perspective(1300px) translateX(${direction * 18}%) rotateY(${direction * 21}deg)`;
     animations.push(panel.animate([
       { opacity: 0, transform: start, transformOrigin: hinge },
       { opacity: 1, transform: "none", transformOrigin: hinge },
-    ], { delay: live ? 876 : 55, duration: live ? 454 : 360, easing: ease, fill: "backwards" }));
+    ], { delay: live ? landing : 55, duration: live ? 454 : 360, easing: ease, fill: "backwards" }));
 
     // Cascade the top-level controls and the social links as a group.
     // Leave the nested demos and dialogs to manage their own interactions.
@@ -55,7 +57,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
     let index = 0;
     for (const control of controls) {
       if (!mobile && control.parentElement?.dataset.expanded === "false") continue;
-      const delay = live ? 937 + Math.min(175, index * 32) : 130 + Math.min(100, index * 22);
+      const delay = live ? landing + 61 + Math.min(175, index * 32) : 130 + Math.min(100, index * 22);
       animations.push(control.animate([
         { opacity: 0, pointerEvents: "none", transform: live ? "perspective(650px) translateY(14px) rotateX(-18deg)" : "translateY(8px)" },
         { opacity: 1, pointerEvents: "auto", transform: "none" },
@@ -125,11 +127,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     // The 3D workbench already choreographs About ↔ Projects and ejection.
     if (live && !room && (previous === "about" || previous === "projects")) return;
     const direction = Math.sign(views.indexOf(next) - views.indexOf(previous));
-    const leave = enterView(stage.current, he ? -direction : direction, mode === "mobile", live);
+    const leave = enterView(stage.current, he ? -direction : direction, mode === "mobile", live, room);
     const ctx = audio.current;
     if (!room || !live || ctx?.state !== "running") return leave;
     // Sync the reel, roller, pins and latch with their physical arrival.
-    const beats = room === "notes" ? [896, 972, 1050, 1128] : [room === "resume" ? 910 : 1015];
+    const beats = room === "notes" ? [821, 913, 1004, 1095] : [room === "resume" ? 910 : 1015];
     const timers = beats.map(delay => window.setTimeout(() => {
       if (ctx.state === "running") playSound(ctx, room === "archive" ? "tape" : room === "resume" ? "print" : "click");
     }, delay));

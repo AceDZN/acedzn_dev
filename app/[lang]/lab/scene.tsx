@@ -96,18 +96,18 @@ function Studio({ egg, pillar, progress, room, travel }: Pick<SceneProps, "egg" 
     const lift = Math.sin(Math.PI * p);
     practical.current!.position.set(
       lerp(.505 - .874 * p, -.74, w),
-      lerp(.727 + .34 * lift, .887, w) + .29 * Math.sin(w * Math.PI),
-      lerp(-.045 + .034 * p, -.11, w),
+      lerp(.727 + .34 * lift, .862 - .051 * travel.weights.contact, w) + .29 * Math.sin(w * Math.PI),
+      lerp(-.045 + .034 * p, -.035, w),
     );
-    practical.current!.intensity = lerp(.094 + .056 * p, .212, w);
+    practical.current!.intensity = lerp(.094 + .056 * p, .386, w);
     key.current!.position.set(lerp(.172 + .113 * p, -.294, w), lerp(.687, .67, w), lerp(.517 - .167 * p, .66, w));
-    key.current!.intensity = lerp(.13, .293, w);
+    key.current!.intensity = lerp(.13, .215, w);
     key.current!.color.lerpColors(daylight.key[0], daylight.key[1], w);
     fill.current!.color.lerpColors(daylight.fill[0], daylight.fill[1], w);
     sky.current!.color.lerpColors(daylight.sky[0], daylight.sky[1], w);
     if (egg) sun.current!.color.set("#ff4d29");
     else sun.current!.color.lerpColors(daylight.sun[0], daylight.sun[1], w);
-    rim.current!.intensity = lerp(2.64, 2.42, w);
+    rim.current!.intensity = lerp(2.64, 3.03, w);
     bounce.current!.intensity = lerp(.108, .009, w);
   });
   const map = useMemo(() => studioMap(), []);
@@ -165,8 +165,12 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     }
     // The outgoing trolley clears the desk before the replacement
     // reaches it. Ease the brake and give the loaded trolley a small recoil.
-    const slide = active ? MathUtils.smoothstep(phase, .205, .728) : MathUtils.smoothstep(phase, .076, .57);
-    const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, .704, .86)) : 0;
+    const land = station === "notes" ? .581 : station === "resume" ? .69 : .642;
+    // The printer lands farther right, leaving the outgoing object room to
+    // linger until the lens is already tracking across the writing surface.
+    const retire = room === "resume" ? .199 : .104;
+    const slide = active ? MathUtils.smoothstep(phase, .127, land) : MathUtils.smoothstep(phase, retire, .514);
+    const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, land - .02, land + .124)) : 0;
     const offset = away.current = MathUtils.lerp(previous.current, active ? 0 : 1, slide);
     const group = gear.current!;
     group.visible = offset < 1;

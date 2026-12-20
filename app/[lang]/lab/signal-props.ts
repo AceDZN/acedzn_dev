@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, CylinderGeometry, EdgesGeometry, IcosahedronGeometry, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { CatmullRomCurve3, CylinderGeometry, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { Assembly, randomStream, surface, type Point } from "./workshop-model";
 
 export const brass = "#e5aa54", graphite = "#292326", espresso = "#54443f";
@@ -100,9 +100,6 @@ export function pinboard(a: Assembly) {
       c.fillStyle = flakes[i % 5];
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y - 5); c.lineTo(x + 7 * random(), y + 3); c.fill();
     }
-    c.shadowColor = "#291000"; c.shadowBlur = 23; c.shadowOffsetY = 10;
-    c.fillStyle = "#683414";
-    for (const x of [90, 406]) for (const y of [60, 289]) c.fillRect(x, y, 286, 183);
   });
   a.box([0, 0, 0], [720, 548, 22], espresso, 6);
   a.add(new PlaneGeometry(687, 513), [0, 0, 12], "#fff", new MeshStandardMaterial({ map: cork, roughness: .89 }));
@@ -124,7 +121,18 @@ export function pinboard(a: Assembly) {
 
 export const tags = ["#842ad3", "#f39605", "#0b9a64", "#2052ce"];
 
-export function note(a: Assembly, title: string, i: number) {
+export function paperShadow() {
+  const map = surface(342, 254, c => {
+    c.shadowColor = "#291000ce"; c.shadowBlur = 18; c.shadowOffsetY = 8;
+    c.fillStyle = "#30170d";
+    c.fillRect(36, 39, 270, 176);
+  });
+  return new MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+}
+
+export function note(a: Assembly, title: string, i: number, shadow: MeshBasicMaterial) {
+  // Cast the penumbra from the moving card, including the spring at impact.
+  a.add(new PlaneGeometry(342, 254), [0, 0, -3], "#fff", shadow);
   a.box([0, 0, 0], [276, 182, 4], "#e9cfaf", 1);
   a.label([0, 0, 2.25], [275, 181], [496, 328], c => {
     c.fillStyle = "#fff3da"; c.fillRect(0, 0, 496, 328);

@@ -221,9 +221,9 @@ function build(room: Props["room"], mobile: boolean) {
 
   if (archive) {
     equipment.at([0, 311, 0], [0,0,0], () => television(equipment));
-    surface.at(mobile ? [164, 19, 319] : [110, 19, 301], [0,-.14,0], () => cassette(surface, "Global loyalty   2014–2016", "#358154"));
-    surface.at(mobile ? [169, 57, 314] : [104, 57, 296], [0,-.099,0], () => cassette(surface, "AceDesigns   2013–2014", "#814196"));
-    surface.shadow(mobile ? 164 : 103, 310, 467, 258, .9);
+    surface.at(mobile ? [134, 19, 319] : [110, 19, 301], [0,-.14,0], () => cassette(surface, "Global loyalty   2014–2016", "#358154"));
+    surface.at(mobile ? [139, 57, 314] : [104, 57, 296], [0,-.099,0], () => cassette(surface, "AceDesigns   2013–2014", "#814196"));
+    surface.shadow(mobile ? 134 : 103, 310, 467, 258, .9);
     moving.position.set(0, 311, 34);
     for (let i = 0; i < 3; i++) {
       const image = new Assembly(finish);
@@ -240,9 +240,11 @@ function build(room: Props["room"], mobile: boolean) {
     board.scale.setScalar(1);
     clip.add(board);
     clip.rotation.set(-.19,-.49,-.14);
-    const hinge = new Vector2(mobile ? -62 : 719, mobile ? -15 : -139);
-    clip.position.set(hinge.x, mobile ? 294 : 325, hinge.y);
-    clip.translateY(-306);
+    const hinge = new Vector2(mobile ? -149 : 719, mobile ? 55 : -139);
+    const boardScale = mobile ? .789 : 1;
+    clip.scale.setScalar(boardScale);
+    clip.position.set(hinge.x, mobile ? 294 * boardScale : 325, hinge.y);
+    clip.translateY(-306 * boardScale);
     root.add(clip);
     const paper = new Assembly(finish);
     // The sheet has its own texture so a new inscription never requires
@@ -272,10 +274,10 @@ function build(room: Props["room"], mobile: boolean) {
   machine.scale.setScalar(1);
   machine.add(moving);
   machine.position.set(...(archive
-    ? mobile ? [-14, 0, 42] : [16, 0, -111]
-    : mobile ? [178, 0, 170] : [618, 0, 42]) as Point);
+    ? mobile ? [-40, 0, 43] : [16, 0, -111]
+    : mobile ? [104, 0, 127] : [618, 0, 42]) as Point);
   machine.rotation.y = archive ? -.32 : -.56;
-  machine.scale.setScalar(archive ? (mobile ? 1.21 : 1.126) : mobile ? 1.30 : 1.035);
+  machine.scale.setScalar(archive ? (mobile ? 1.107 : 1.126) : mobile ? 1.122 : 1.035);
   surface.shadow(machine.position.x, machine.position.z - 54, 682, 341, .5);
   const desk = surface.build();
   desk.scale.setScalar(1);

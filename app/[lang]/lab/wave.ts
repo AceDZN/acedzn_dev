@@ -11,12 +11,43 @@ export function openPalm(model: Object3D) {
   const frame = source.skeleton.boneInverses[right];
   const saved = body.geometry.index!;
   const kept = [];
+  const boundary = new Set<number>();
   const joints = body.geometry.attributes.skinIndex;
   const trim = body.skeleton.bones.map(bone => bone.name.startsWith("mixamorigLeftHand"));
   for (let i = 0; i < saved.count; i += 3) {
     const a = saved.getX(i), b = saved.getX(i + 1), c = saved.getX(i + 2);
-    if (!trim[joints.getX(a)] || !trim[joints.getX(b)] || !trim[joints.getX(c)]) kept.push(a, b, c);
+    if (trim[joints.getX(a)] && trim[joints.getX(b)] && trim[joints.getX(c)]) continue;
+    kept.push(a, b, c);
+    if (trim[joints.getX(a)]) boundary.add(a);
+    if (trim[joints.getX(b)]) boundary.add(b);
+    if (trim[joints.getX(c)]) boundary.add(c);
   }
+  // The extended forearm would otherwise pull alternate rim vertices
+  // away from the short wrist. Bind the entire cut to a ring beneath the
+  // watch, and restore the exact blend when the fingers close again.
+  const weights = body.geometry.attributes.skinWeight;
+  const positions = body.geometry.attributes.position;
+  const joint = body.skeleton.bones.indexOf(left);
+  const intoWrist = body.skeleton.boneInverses[joint];
+  const back = intoWrist.clone().invert();
+  const rim = new Vector3();
+  const restore = Array.from(boundary, i => {
+    const xyz = new Vector3().fromBufferAttribute(positions, i);
+    const savedWeight = [0, 1, 2, 3].map(j => weights.getComponent(i, j));
+    const first = joints.getX(i);
+    rim.copy(xyz).applyMatrix4(intoWrist);
+    rim.y = -.014;
+    rim.applyMatrix4(back);
+    positions.setXYZ(i, rim.x, rim.y, rim.z);
+    joints.setX(i, joint);
+    weights.setXYZW(i, 1, 0, 0, 0);
+    return () => {
+      positions.setXYZ(i, xyz.x, xyz.y, xyz.z);
+      joints.setX(i, first);
+      weights.setXYZW(i, savedWeight[0], savedWeight[1], savedWeight[2], savedWeight[3]);
+    };
+  });
+  positions.needsUpdate = joints.needsUpdate = weights.needsUpdate = true;
   body.geometry.setIndex(kept);
 
   const geometry = source.geometry.clone();
@@ -92,6 +123,8 @@ export function openPalm(model: Object3D) {
     openHand.removeFromParent();
     material.dispose();
     geometry.dispose();
+    for (const reset of restore) reset();
+    positions.needsUpdate = joints.needsUpdate = weights.needsUpdate = true;
     body.geometry.setIndex(saved);
   };
 }

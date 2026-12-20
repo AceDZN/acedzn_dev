@@ -54,8 +54,12 @@ export class Travel {
     if (this.phase === 1) return;
     const t = smoothstep(this.phase, 0, 1);
     const arc = Math.sin(t * Math.PI);
-    // Cut the corner with a close pass at eye level, so Alex leads the
-    // change of set. The lens opens out again as the new device lands.
+    // Track the action at its own height. Skim the desk on the way to the
+    // printer, tilt up to the board, arc around the screen or meet the wave.
+    const printer = this.room === "resume";
+    const board = this.room === "notes";
+    const tape = this.room === "archive";
+    const wave = this.room === "contact";
     const { notes, contact } = this.weights;
     const close = arc * arc;
     const glide = this.direction * arc;
@@ -63,11 +67,13 @@ export class Travel {
     const x = -.429 * wide - .145 * notes - .099 * contact;
     const y = .573 + .133 * wide + .022 * contact - .014 * notes;
     camera.position.lerp(this.position, 1 - t);
-    camera.position.x += glide * .228 - .138 * close;
-    camera.position.y += .109 * arc;
-    camera.position.z -= .26 * arc;
+    camera.position.x += glide * .166 + (printer ? -.19 : tape ? -.335 : -.17) * close;
+    camera.position.y += (printer ? .299 : board ? -.092 : wave ? .086 : .128) * arc;
+    camera.position.z -= (tape ? .39 : .234) * arc;
     camera.quaternion.slerp(this.rotation, 1 - t);
-    this.focus.set(x + .084 * wide, y - .019, .04);
+    const lead = printer ? .237 : board ? .254 : tape ? .197 : wave ? .143 : .042;
+    const rise = printer ? -.069 : board ? .035 : tape ? -.039 : -.001;
+    this.focus.set(x + lead * wide, y + rise, .04);
     if (camera.rotation.order !== "YXZ") camera.rotation.reorder("YXZ");
     const dx = camera.position.x - this.focus.x;
     const dz = camera.position.z - this.focus.z;
@@ -75,8 +81,9 @@ export class Travel {
     const pitch = Math.atan2(this.focus.y - camera.position.y, range);
     camera.rotation.y = lerp(camera.rotation.y, Math.atan2(dx, dz), close);
     camera.rotation.x = lerp(camera.rotation.x, pitch, close);
+    camera.rotation.x += .032 * Math.sin(2 * Math.PI * t) * arc;
     camera.rotation.z += .024 * glide * Math.cos(t * Math.PI);
-    const heightAtFocus = .61 * Math.max(1, 1.72 * height / width);
+    const heightAtFocus = (printer ? .824 : board ? .765 : wave ? .653 : .734) * Math.max(1, 1.72 * height / width);
     const fov = 2 * Math.atan(heightAtFocus / (2 * range)) * 180 / Math.PI;
     camera.fov = lerp(lerp(this.fov, camera.fov, t), fov, close);
     const end = camera.view?.enabled ? camera.view.offsetX / camera.view.fullWidth : 0;

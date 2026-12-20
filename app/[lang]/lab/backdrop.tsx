@@ -9,43 +9,65 @@ import type { Travel } from "./travel";
 // The portrait crop looks down the short end of the desk. Frame the
 // standing pose with a brass reading light and a print on the rear wall.
 function readingCorner(a: Assembly) {
-  const brass = "#d89c4e";
-  const upright = -750;
-  a.at([-571, 1154, -343], [0,-.37,0], () => pothos(a,true));
+  const brass = "#976234";
+  const upright = -774;
+
+  // A warm plaster return keeps the light behind the miniature
+  // from washing out its silhouette in the tighter phone crop.
+  a.box([0,776,-376],[2048,980,6],"#c4b9ad");
+  // Keep the row of books above the brim. The vine hangs in front
+  // of the shelf edge and behind the shade of the reading lamp.
+  a.box([-889,926,-288],[532,28,180],"#965c32",4);
+  a.box([-889,934,-198],[525,4,2],"#b87d4f",1);
+  let spine = -634;
+  for (const [i,cover] of ["#292835","#292530","#dbc3a5","#c8ad92","#702c2a","#282734"].entries()) {
+    const width = 18 + (i * 11) % 13;
+    const front = -215 - i % 3 * 6;
+    const x = spine - width / 2;
+    a.box([x,1038,front-69],[width,196,138],cover,2);
+    a.box([x,953,front],[width*.59,2,1],"#c5965b");
+    a.box([x,976,front],[width*.26,6,1],"#ae8558",1);
+    spine -= width + 1;
+  }
+  a.at([-834,940,-306], [0,1.16,0], () => pothos(a,true));
+  a.at([-951,631,-346], [0,1.915,0], () => pothos(a,true));
+
+  a.at([-1001,599,-325], [0,1.53,0], () => pothos(a,true));
   a.shadow(upright,-132,299,213,307.6);
-  a.cylinder([upright,328,-132], 92, 40, brass, "metal", undefined, 99);
+  a.cylinder([upright,318,-132], 103, 21, brass, "metal", undefined, 106);
+  a.cylinder([upright,337,-132], 87, 20, brass, "metal", undefined, 89);
   a.cylinder([upright,348,-132], 84, 7, "#b77934", "silk");
-  a.cylinder([upright,565,-132], 10, 462, brass, "metal");
-  for (const y of [369,418,774]) a.cylinder([upright,y,-132], 15, 33, brass, "metal");
-  a.bar([upright,791,-132],[-677,841,-132],9,brass,"metal");
-  a.ball([upright,791,-132],20,brass);
-  a.at([-650,729,-132],[-.24,0,.244], () => {
+  a.cylinder([upright,552,-132], 9, 421, brass, "metal");
+  for (const y of [369,406,736]) a.cylinder([upright,y,-132], 15, 33, brass, "metal");
+  a.bar([upright,761,-132],[-711,803,-147],9,brass,"metal");
+  a.ball([upright,761,-132],19,brass);
+  a.at([-681,692,-132],[-.114,0,.31], () => {
     a.cylinder([0,123,0], 18, 45, "#c18741", "metal");
     a.cylinder([0,95,0], 25, 26, brass, "metal", undefined, 53);
     a.cylinder([0,65,0], 53, 36, brass, "metal", undefined, 81);
     a.cylinder([0,23,0], 81, 48, brass, "metal", undefined, 98);
-    a.cylinder([0,-1,0], 98, 5, "#efbc64", "metal");
-    a.cylinder([0,-4,0], 93, 2, "#ffe6ae", "bulb");
-    a.ball([0,9,0], 32, "#ffffea", "bulb");
+    a.cylinder([0,-1,0], 98, 5, "#bf874c", "metal");
+    a.cylinder([0,-4,0], 93, 2, "#ffcb7b", "bulb");
+    a.ball([0,3,0], 32, "#ffffea", "bulb");
   });
-  a.box([308,909,-350],[384,434,39],"#b48863",8);
-  a.box([308,909,-330],[379,429,8],"#edd3b8",4);
-  a.label([308,918,-324],[298,326],[298,326], c => {
+  a.box([280,940,-350],[384,434,39],"#b48863",8);
+  a.box([280,940,-330],[379,429,8],"#edd3b8",4);
+  a.label([280,949,-324],[298,326],[298,326], c => {
     c.fillStyle = "#242335";
     c.fillRect(0,0,298,326);
     for (const [r, color] of [[265,"#9762a6"],[157,"#272532"],[81,"#e49539"]] as const) {
       c.fillStyle = color;
       c.beginPath();
-      c.arc(269,210,r,0,Math.PI * 2);
+      c.arc(250,202,r,0,Math.PI * 2);
       c.fill();
     }
   });
-  a.shadow(340,27,171,108,307.5);
-  a.cylinder([340,406,27], 50, 198, "#a57955", "metal");
-  a.cylinder([340,504,27], 52, 6, "#e2bc8e", "metal");
-  a.cylinder([340,508,27], 47, 2, "#30252a");
+  a.shadow(366,27,171,108,307.5);
+  a.cylinder([366,406,27], 50, 198, "#a57955", "metal");
+  a.cylinder([366,504,27], 52, 6, "#e2bc8e", "metal");
+  a.cylinder([366,508,27], 47, 2, "#30252a");
   for (const [i,color] of ["#172744","#d39c42","#4e3028","#233e6b"].entries()) {
-    a.bar([338,443,27],[285+34*i,575+32*(i%3),21+9*i],9,color,"silk");
+    a.bar([364,443,27],[321+28*i,564+29*(i%3),21+9*i],11,color,"silk");
   }
 }
 
@@ -53,7 +75,12 @@ function readingCorner(a: Assembly) {
 // Let the window light cross the plaster behind the moving shelves.
 // Both layers live behind the room geometry.
 export function Plaster({ travel }: { travel: Travel }) {
-  const maps = useMemo(() => [plaster(false), plaster(true)], []);
+  const maps = useMemo(() => [plaster(false), plaster(true)].map(map => {
+    // Continue the edge texels beyond the original framing on wide pans.
+    map.repeat.set(3, 2);
+    map.offset.set(-1, -.5);
+    return map;
+  }), []);
   const layer = useRef<MeshBasicMaterial>(null);
   useEffect(() => () => maps.forEach(map => map.dispose()), [maps]);
   useFrame(() => {
@@ -62,11 +89,11 @@ export function Plaster({ travel }: { travel: Travel }) {
   });
   return <>
     <mesh position={[0,.575,-.381]}>
-      <planeGeometry args={[3.4,1.7]} />
+      <planeGeometry args={[10.2,3.4]} />
       <meshBasicMaterial map={maps[0]} />
     </mesh>
     <mesh position={[0,.575,-.38]} renderOrder={-1}>
-      <planeGeometry args={[3.4,1.7]} />
+      <planeGeometry args={[10.2,3.4]} />
       <meshBasicMaterial transparent ref={layer} map={maps[1]} depthWrite={false} />
     </mesh>
   </>;
@@ -96,7 +123,9 @@ function dress(portrait: boolean, standing: boolean) {
   });
   const lamp = piece(a => {
     if (standing) readingCorner(a);
-    else a.at([-193,158,-174],[0,Math.PI,0],()=>deskLamp(a));
+    else a.at([-737,908,-56],[-.275,0,0], () => {
+      a.at([544,-750,-118],[0,Math.PI,0],()=>deskLamp(a));
+    });
   });
   const books = piece(a => a.at([-954,182,0],[0,0,0],()=>shelf(a)));
   const pinboard = piece(a => a.at([-1450,30,0],[0,0,0],()=>wallFurniture(a)));
@@ -121,7 +150,7 @@ function dress(portrait: boolean, standing: boolean) {
     table.position.x += .39 * clearance;
     extension.visible = notes > 0;
     extension.position.x = -1.09 * (1 - notes);
-    lamp.position.y = .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
+    lamp.position.y = -.051 * contact + .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
     const hang = MathUtils.smoothstep(library, .015, .73);
     books.visible = pinboard.visible = library > 0;
     books.position.set(-.426 * resume - (portrait ? .208 * contact : 0),
@@ -132,7 +161,7 @@ function dress(portrait: boolean, standing: boolean) {
     ivy.position.y = .93 * (1 - notes - contact);
     plants.visible = contact > 0;
     plants.position.y = .81 * (1 - contact);
-    front.position.set(-.055 * notes, -.041 * notes - .66 * (1 - wide), 0);
+    front.position.set(-.055 * notes - (portrait ? .044 : .138) * contact, -.041 * notes - (portrait ? 0 : .078) * contact - .66 * (1 - wide), 0);
   }
 
   function dispose() {

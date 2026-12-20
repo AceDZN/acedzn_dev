@@ -6,7 +6,7 @@ import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials, type Point } from "./workshop-model";
 import { cuttingMat, walnut } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
-import { brass, engineeringPrint, fabrication, note, pinboard, stationery, tags } from "./signal-props";
+import { brass, engineeringPrint, fabrication, note, paperShadow, pinboard, stationery, tags } from "./signal-props";
 import { base, display, guard, housing, keycap, pass, phoneSelector, selector, strapLoop } from "./signal-device";
 
 type Props = {
@@ -55,8 +55,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   const deskItems = part(a => stationery(a, phone, notes), [0, 0, 0]);
   if (!notes && !phone) {
     // The elbow swings past the mug. Use a low tumbler at the front edge.
-    deskItems.scale.y = .8;
-    deskItems.position.set(0, 307 * (1 - deskItems.scale.y), 54);
+    deskItems.scale.set(.86, .83, .86);
+    deskItems.position.set(-12, 307 * (1 - deskItems.scale.y), 178);
   }
 
   if (notes) {
@@ -80,9 +80,10 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     board = part(pinboard, [phone ? 60 : -147, 685, -34]);
     board.rotation.set(.013, -.04, .015);
     board.scale.setScalar(phone ? 1.06 : .89);
+    const shadow = paperShadow();
     titles.slice(0, 4).forEach((title, i) => {
       const target: Point = [i % 2 ? 160 : -138, i < 2 ? 107 : -108, 24];
-      const paper = part(a => note(a, title, i), target, board, i);
+      const paper = part(a => note(a, title, i, shadow), target, board, i);
       paper.rotation.z = [.007, -.012, -.018, .008][i];
       papers.push(paper);
       marks.push(part(a => a.box([0, 0, 0], [86, 5, 1], tags[i], .5, "bulb"), [-72, -68, 3], paper));
@@ -94,9 +95,9 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     } else {
       part(engineeringPrint, [-741, 684, -349]).rotation.y = .16;
     }
-    const unit = part(a => housing(a, phone), phone ? [47, 307, 62] : [-27, 307, 21]);
+    const unit = part(a => housing(a, phone), phone ? [43, 307, 230] : [-27, 307, 21]);
     unit.rotation.y = phone ? -.515 : -.225;
-    if (phone) unit.scale.setScalar(1.046);
+    if (phone) unit.scale.set(1.042, .938, 1.042);
     const screen = part(a => display(a, email, phone), phone ? [0, 406, 31] : [-78, 174, 116], unit, 0);
     screen.rotation.x = -.127;
     if (phone) screen.scale.set(1.33, 1.85, 1);
@@ -113,7 +114,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     stick.visible = !phone;
     // The loop rolls up from its far edge. The badge pivots independently
     // at the brass eyelet, with the contact shadow left on the cutting mat.
-    tag.position.set(phone ? -161 : -144, 312, phone ? 591 : 389);
+    tag.position.set(phone ? -133 : -97, 312, phone ? 591 : 389);
     tag.scale.setScalar(phone ? 1.018 : 1.08);
     root.add(tag);
     part(a => a.shadow(28, 9, 371, 175, 1), [0, 0, 0], tag);
@@ -134,12 +135,12 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     if (notes) {
       // The board hangs on two hooks. It swings from the first until
       // the second catches, then the four cards land in reading order.
-      const drop = MathUtils.smoothstep(entry, .31, .695);
-      const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .67, .84));
+      const drop = MathUtils.smoothstep(entry, .17, .577);
+      const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .55, .717));
       board.position.y = 685 + 675 * (1 - drop) - 13 * catchHook;
       board.rotation.z = .015 - .27 * (1 - drop) + .029 * catchHook;
       papers.forEach((card, i) => {
-        const pin = MathUtils.smoothstep(entry, .52 + .058 * i, .81 + .058 * i);
+        const pin = MathUtils.smoothstep(entry, .426 + .068 * i, .703 + .068 * i);
         card.position.y = (i < 2 ? 107 : -108) + 95 * (1 - pin);
         card.rotation.z = [.007, -.012, -.018, .008][i] + (i % 2 ? -.17 : .17) * (1 - pin);
         card.scale.setScalar(.001 + .999 * pin + .08 * Math.sin(Math.PI * pin));

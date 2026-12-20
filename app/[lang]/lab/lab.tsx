@@ -294,14 +294,14 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           )}
           {!room && mode === "mobile" && (book ? (
             <>
+              <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית " + project?.name : "Eject " + project?.name + " cartridge"}
+                onClick={() => changeView(false)} />
               {["fuzzbox", "tapecut", "goeddy"].map((slot, i) => {
                 const slug = slot === activeProject ? "workbook" : slot;
                 const name = projects.find(p => p.slug === slug)?.name;
                 return <button key={slot} className={styles.slot} style={{ top: (15 + i * 11.6) + "%" }}
                   aria-label={he ? "טעינת " + name : "Load " + name} onClick={() => onProject(slug)} />;
               })}
-              <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית " + project?.name : "Eject " + project?.name + " cartridge"}
-                onClick={() => changeView(false)} />
               {[3, 2, 4].map((index, i) => (
                 <button key={index} className={styles.badge} style={{ top: (29.3 + i * 7.3) + "%" }}
                   aria-label={cvData.experience[index].company} onClick={() => onEmployer(index)} />

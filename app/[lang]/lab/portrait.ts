@@ -59,8 +59,15 @@ function fitSleeves(body: SkinnedMesh) {
 // The short beard otherwise leaves striped screen-space shadows across
 // the neck. Use a single broad key and jaw shadow across both meshes.
 const neckLight = `
-  float key = smoothstep(-.8,.8,dot(normal,normalize(vec3(-.87,.35,.33))));
-  vec3 neckLight = vec3(.492,.198,.082) * (.64 + .61 * key);
+  vec3 base = (viewMatrix * napeFrame[3]).xyz;
+  vec3 axis = (viewMatrix * jawFrame[3]).xyz - base;
+  vec3 delta = -vViewPosition - base;
+  float throatHeight = dot(delta,axis) / max(.00001, dot(axis,axis));
+  vec3 radial = normalize(delta - throatHeight * axis);
+  float key = smoothstep(-.44,.89,dot(radial,normalize(vec3(-.94,.3,.24))));
+  float rimLight = pow(max(0., dot(radial,normalize(vec3(-.89,.3,-.18)))),3.);
+  float falloff = .72 + .28 * smoothstep(-.64,.4,throatHeight);
+  vec3 neckLight = vec3(.59,.253,.113) * (.57 + .85 * key) * falloff + rimLight * vec3(1.,.61,.32);
 `;
 
 // Costume adjustments for the seated pose and the close lens.
@@ -74,12 +81,18 @@ export function portrait(model: Object3D) {
   // Use bind-space coordinates so the weave and seams travel with the cloth.
   // In the close-up the ribbed neckline follows the flared neck opening.
   const detail = forearmDetail();
+  const neckFrames = {
+    napeFrame: { value: model.getObjectByName("mixamorigNeck")!.matrixWorld },
+    jawFrame: { value: model.getObjectByName("mixamorigHead")!.matrixWorld },
+  };
+  const frames = "uniform mat4 napeFrame, jawFrame;\n";
   const dress = cotton.onBeforeCompile.bind(cotton);
   cotton.customProgramCacheKey = () => "lab-body";
   cotton.onBeforeCompile = (shader, renderer) => {
     dress(shader, renderer);
+    Object.assign(shader.uniforms, neckFrames);
     shader.uniforms.skinDetail = { value: detail };
-    shader.fragmentShader = "uniform sampler2D skinDetail;\n" + shader.fragmentShader
+    shader.fragmentShader = frames + "uniform sampler2D skinDetail;\n" + shader.fragmentShader
       .replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
         // Keep high-frequency weave in bind space. The stitch lines and
@@ -106,7 +119,7 @@ export function portrait(model: Object3D) {
         float welting = 1. - smoothstep(.12,1.1,piping);
         float crease = .57 * sin(.31 * along + 2.4 * sin(.056 * around));
         crease *= exp(-.002 * (along - 149.) * (along - 149.));
-        float ridge = outside * (.265 * pocket - .3 * pleat - .45 * welting + .31 * tack * threadLine + crease);
+        float ridge = outside * (.365 * pocket - .3 * pleat - .45 * welting + .31 * tack * threadLine + crease);
         vec3 twill = vec3(.363,.198,.099) * (.95 + .7 * (diffuseColor.r - .15));
         diffuseColor.rgb = mix(diffuseColor.rgb, twill, cloth);
         diffuseColor.rgb *= 1. + outside * (.034 * pocket - .33 * welting + .21 * threadLine * tack);
@@ -125,7 +138,7 @@ export function portrait(model: Object3D) {
         float joinLine = 1. - smoothstep(.15,1.7,stitch);
         float needle = (1. - smoothstep(.14,.68,abs(stitch - 2.))) * step(.35,fract(.34 * (across + p.z)));
         float folds = (wrinkle * .69 + rolls * .73) * (.27 + .73 * gathered);
-        ridge += sleeve * (folds - .9 * joinLine + .28 * needle);
+        ridge += sleeve * (folds * .44 - .51 * joinLine + .28 * needle);
         ridge += .68 * shirt * armpit * smoothstep(45.,70.,x) * sin(p.y * .33 + p.x * .085 - .12 * p.z);
         diffuseColor.rgb *= 1. + .31 * ridge + sleeve * (.24 * needle - .18 * joinLine);
         diffuseColor.rgb *= 1. + (shirt + cloth) * (.092 * thread + .229 * nap);
@@ -191,7 +204,8 @@ export function portrait(model: Object3D) {
   const neck = model.getObjectByName("Neck") as Mesh;
   const throat = neck.material = (neck.material as MeshStandardMaterial).clone();
   throat.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+    Object.assign(shader.uniforms, neckFrames);
+    shader.fragmentShader = frames + shader.fragmentShader.replace("#include <opaque_fragment>", `
       ${neckLight}
       outgoingLight = neckLight;
       #include <opaque_fragment>

@@ -3,20 +3,26 @@ import type { Room } from "./rooms";
 
 export function Seat({ room }: { room: Room }) {
   if (room === "notes") return (
-    <group position={[-.643,.291,.24]}>
+    <group position={[-.631,.296,.093]}>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[.17,.176,.046,48]} />
-        <meshStandardMaterial color="#38231d" roughness={.47} />
+        <cylinderGeometry args={[.153,.158,.036,48]} />
+        <meshStandardMaterial color="#261b1a" roughness={.57} />
       </mesh>
-      <mesh position-y={-.031} receiveShadow>
-        <cylinderGeometry args={[.165,.159,.017,48]} />
+      <mesh position-y={-.026} receiveShadow>
+        <cylinderGeometry args={[.149,.143,.017,48]} />
         <meshStandardMaterial color="#996137" roughness={.35} metalness={.62} />
       </mesh>
-      {[-1,1].map(side => (
-        <mesh key={side} position={[.103 * side,-.178,0]} rotation-z={.11 * side}>
-          <cylinderGeometry args={[.011,.015,.34,16]} />
-          <meshStandardMaterial color="#80573a" roughness={.43} metalness={.68} />
-        </mesh>
+      <mesh position-y={-.017} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[.156,.003,8,48]} />
+        <meshStandardMaterial color="#dba566" roughness={.35} metalness={.7} />
+      </mesh>
+      {[0,1,2,3].map(i => (
+        <group key={i} rotation-y={i * Math.PI / 2 + .79}>
+          <mesh position={[.134,-.178,0]} rotation-z={.11}>
+            <cylinderGeometry args={[.011,.015,.34,16]} />
+            <meshStandardMaterial color="#80573a" roughness={.43} metalness={.68} />
+          </mesh>
+        </group>
       ))}
     </group>
   );

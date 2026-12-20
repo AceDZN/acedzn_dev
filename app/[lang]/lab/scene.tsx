@@ -147,10 +147,11 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     if (room) {
       entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
       const ease = (1 - entrance.current) ** 3;
-      const height = portraitMode ? room === "contact" ? .894 : .96 : Math.max(.90, 1.74 / aspect);
+      const standing = portraitMode && (room === "resume" || room === "archive");
+      const height = portraitMode ? (standing ? .842 : room === "contact" ? .87 : .96) : Math.max(.90, 1.74 / aspect);
       camera.position.set(.095 * ease,.55 + .024 * ease,1.5 + .13 * ease);
       // Keep the desk at the lower edge on squarer laptop screens.
-      camera.lookAt(0,.55 + (height - .90) * (portraitMode ? 0 : .24),0);
+      camera.lookAt(0, standing ? .604 : .55 + (height - .90) * (portraitMode ? 0 : .24),0);
       camera.fov = 2 * Math.atan(height / 3) * 180 / Math.PI;
       if (portraitMode) camera.setViewOffset(1340,960, room === "contact" ? -205 : -173,0,1340,960);
       else if (camera.view?.enabled) camera.clearViewOffset();

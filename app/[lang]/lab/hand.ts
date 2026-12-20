@@ -102,6 +102,11 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
     `).replace("#include <opaque_fragment>", `
       outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.01,1.12,1.14), .168 * cuff);
       outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .18 * cuff);
+      // Broad skin bounce fills the creases between curled fingers.
+      float bounceWeight = smoothstep(14., 65., palm.y) * (1. - .81 * plate);
+      outgoingLight = mix(outgoingLight, vec3(.73,.308,.136), .19 * bounceWeight);
+      outgoingLight += .22 * bounceWeight * vec3(1.,.7,.44)
+        * pow(max(0.,dot(normal,normalize(vec3(-.5,.73,.54)))),5.);
       outgoingLight *= 1. - .21 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
       #include <opaque_fragment>
       gl_FragColor.a = .54;

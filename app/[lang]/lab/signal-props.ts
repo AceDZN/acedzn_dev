@@ -54,7 +54,11 @@ export function stationery(a: Assembly, portrait: boolean, notes: boolean) {
   const z = notes ? 148 : 42;
   if (notes) a.at([portrait ? 353 : 117, 307, 153], [0, -.27, 0], () => radio(a));
   if (notes) {
-    a.at([portrait ? -883 : -914, 307, -108], [0, .25, 0], () => {
+    // A rear return supports the books and clears the seat in front.
+    const edge = portrait ? -396 : -463;
+    a.box([(edge - 1120) / 2, 282, -268], [1120 + edge, 50, 384], "#985735", 7);
+    a.box([-1030, 113, -148], [44, 300, 50], "#643922", 5);
+    a.at([portrait ? -853 : -914, 307, -231], [0, .25, 0], () => {
       books(a);
       a.cylinder([-32, 57, 96], 41, 114, "#b78b62", "metal");
       a.cylinder([-32, 115, 96], 40, 2, graphite, "silk");

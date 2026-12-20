@@ -52,7 +52,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     room?: Room, wave = 0, standing = false) => {
     const waving = room === "contact" && !right;
     const size = standing ? .568 : room === "notes" ? .73 : room ? 1.08 : 1;
-    const handScale = size * (right ? lerp(1.15, 1.055, turn) : waving ? 1.25 : 1.139);
+    const handScale = size * (right ? lerp(1.15, room ? 1.055 : 1.118, turn) : waving ? 1.25 : 1.139);
     palm.setFromEuler(rotation.set(pitch, yaw, roll, "YXZ")).multiply(palmDown);
     if (waving) {
       palm.setFromEuler(rotation.set(-1.53, .1, -.27 + wave, "ZXY")).multiply(palmDown);
@@ -67,8 +67,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       // Let the index arc over the toggle, with more of the bend
       // at its middle joint so the palm stays in line with the wrist.
       if (right && !room && i === 0) {
-        base.rotation.z += .095 * turn;
-        middle.rotation.z -= .095 * turn;
+        base.rotation.z += .184 * turn;
+        middle.rotation.z -= .184 * turn;
       }
     }
     // Oppose the thumb and let the index curl around the selected cap.
@@ -90,7 +90,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     for (let i = 2; i >= 0; i--) wrist.applyQuaternion(index[i].quaternion).add(index[i].position);
     wrist.multiplyScalar(-handScale).applyQuaternion(palm).add(target);
     arm.getWorldPosition(shoulder);
-    const width = room ? size * 1.35 : 1.29;
+    const width = room ? size * (standing ? 1.55 : 1.35) : 1.29;
     arm.scale.setScalar(width / trunk.scale.y);
     hand.scale.setScalar(handScale / width);
     if (room) {
@@ -106,7 +106,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         if (right) elbow.set(-.638,.449,.264);
         else elbow.set(-.196,.379,.172);
       } else if (right) elbow.set(-.533,.62,.14);
-      else elbow.set(room === "archive" ? -.21 : -.17, room === "archive" ? .744 : .778, .11);
+      else elbow.set(room === "archive" ? -.193 : -.155, room === "archive" ? .75 : .77, .114);
       forearm.position.set(0, elbow.distanceTo(shoulder) / width, 0);
       hand.position.set(0, elbow.distanceTo(wrist) / width, 0);
       elbow.sub(shoulder);
@@ -251,8 +251,10 @@ export function bindHost(model: Object3D, initialPillar: number) {
           far([-.365,.44,.171],[-.468,.364,.17],.83,[-.434,.298,.253],-.31);
           right(tip.set(-.468,.497,.157), .935, .56, .599, .51, .318, 1, room, 0, true);
         } else if (notes) {
-          near([-.485,.395,.339],[-.368,.291,.547],1.12,[-.311,.242,.586],.2);
-          far([-.38,.495,.185],[-.356,.374,.254],1.09,[-.266,.335,.278],.16);
+          // The near shin clears the front corner. The far heel rests
+          // on the desk and the toe reaches across the raised mat.
+          near([-.501,.391,.378],[-.367,.28,.558],1.13,[-.313,.229,.617],.2,1,-.36);
+          far([-.38,.495,.185],[-.356,.369,.254],1.09,[-.277,.308,.278],.16);
           right(tip.set(-.385,.354,.395), .69, .442, .68, .82, .32, 1, room);
         } else if (contact) {
           near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
@@ -264,7 +266,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
           right(tip.set(-.428,.283,.411), .726, .122, .079, 1.37, .59, 1, room);
         }
         if (standing) {
-          left(tip.set(room === "archive" ? -.23 : -.197,.613,.249), 1.18, -.17, -.053, .58, .179, 1, room, 0, true);
+          left(tip.set(room === "archive" ? -.215 : -.173,.593,.238), 1.18, -.17, -.053, .58, .179, 1, room, 0, true);
         } else if (contact) {
           // A greeting on arrival, followed by an occasional smaller wave.
           const phase = elapsed % 9;
@@ -277,8 +279,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
         if (watch) {
           wrist.getWorldPosition(watch.position);
           forearm.getWorldQuaternion(watch.quaternion);
-          watch.scale.setScalar(standing || notes ? .73 : 1.08);
-          watch.translateY(standing || notes ? -.016 : -.023);
+          watch.scale.setScalar(standing ? .59 : notes ? .73 : 1.08);
+          watch.translateY(standing ? -.011 : notes ? -.016 : -.023);
         }
         if (portraitMode && !standing) {
           const offset = notes ? .064 : .045;
@@ -293,7 +295,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       spine.quaternion.copy(restSpine);
       spine.scale.setScalar(torsoScale);
       neck.scale.setScalar(lerp(.735, .694, move) / torsoScale);
-      head.position.y = lerp(.078, .083, move);
+      head.position.y = lerp(.078, .091, move);
       model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.58, move), lerp(-.076, -.45, move), "ZXY");
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);
@@ -312,7 +314,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       model.position.z += .063 * settle;
       spine.getWorldQuaternion(roll);
       spine.parent!.getWorldQuaternion(parent).invert();
-      spine.quaternion.setFromEuler(tilt.set(.048 * move, -.008 * move, -.088 * move, "ZXY"))
+      spine.quaternion.setFromEuler(tilt.set(.048 * move, -.119 * move, -.088 * move, "ZXY"))
         .multiply(roll).premultiply(parent);
       spine.scale.setScalar(torsoScale + .086 * move);
       neck.scale.setScalar(lerp(.735, .694, move) / spine.scale.y);
@@ -362,16 +364,16 @@ export function bindHost(model: Object3D, initialPillar: number) {
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(-.033, -.495, point), lerp(-.66 + pivot * (1 - pull), 1.17, sweep),
-        lerp(.21, 1.21, turn), 1.244 * (1 - pull) + 1.235 * reach, lerp(.6, .93, support), turn,
+        tip, lerp(-.033, -.468, point), lerp(-.66 + pivot * (1 - pull), 1.241, sweep),
+        lerp(.21, 1.129, turn), 1.244 * (1 - pull) + 1.402 * reach, lerp(.6, 1.087, support), turn,
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
       face.localToWorld(cheek.set(.048, .613, .097));
       tip.set(-.057 - move * .155, .332 + .051 * glance, .169).lerp(cheek, support);
       left(
-        tip, lerp(-.067, -.77, support), lerp(-1.28, -1.39, support),
-        lerp(-.423, -.018, support), lerp(.56, 1.75, support), lerp(.52, .826, support), support,
+        tip, lerp(-.067, -.602, support), lerp(-1.28, -1.39, support),
+        lerp(-.423, .114, support), lerp(.56, 1.75, support), lerp(.52, .826, support), support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);

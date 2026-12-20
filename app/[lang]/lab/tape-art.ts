@@ -9,8 +9,8 @@ export function tube() {
     const x = pos.getX(i) / 157.5;
     const y = pos.getY(i) / 124.5;
     const edge = x ** 8 * y ** 8;
-    pos.setXYZ(i, 157.5 * x * (1 - .046 * y * y - .047 * edge),
-      124.5 * y * (1 - .061 * x * x - .062 * edge), 21 - 11 * x * x - 9 * y * y);
+    pos.setXYZ(i, 149 * x * (1 - .046 * y * y - .047 * edge),
+      120 * y * (1 - .061 * x * x - .062 * edge), 21 - 11 * x * x - 9 * y * y);
   }
   grid.computeVertexNormals();
   return grid;
@@ -45,20 +45,34 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
   }
   // Perspective lines of a glass office façade in the old promo reel.
   for (let i = 0; i < 3; i++) {
-    const sx = 224 + 118 * i;
-    const sy = 366 - 47 * i;
-    for (let x = 0; x < 115; x += 14) {
-      const y = sy - x * .38;
+    const sx = 216 + 114 * i;
+    const sy = 362 - 44 * i;
+    for (let x = 0; x < 114; x += 9.5) {
+      const y = sy - x * .40;
       c.fillStyle = floor;
-      c.fillRect(sx+x, y, 14, 256);
+      c.fillRect(sx+x, y, 10, 256);
       for (let j = 0; j < 6; j++) {
         c.globalAlpha = .1 + random() * .5;
         c.fillStyle = j === 3 ? horizon : sky;
-        c.fillRect(sx + x, y + j * 18, 13, 17);
+        c.fillRect(sx + x, y + j * 18, 8.8, 17);
       }
       c.globalAlpha = 1;
     }
   }
+  // Diffuse the sunset across the panes, retaining the dark mullions.
+  c.save();
+  c.transform(1, -.4, 0, 1, 216, 362);
+  for (let k = 0; k < 36; k++) {
+    const band = c.createLinearGradient(0, 0, 0, 120);
+    const sun = Math.exp(-.014 * (k - 22) ** 2);
+    band.addColorStop(0, "#281d4b7c");
+    band.addColorStop(.41, horizon + "66");
+    band.addColorStop(.62, sun > .6 ? "#fff8dacf" : horizon + "67");
+    band.addColorStop(.85, "#10172c44");
+    c.fillStyle = band;
+    c.fillRect(9.5 * k + .8, 0, 8.2, 120);
+  }
+  c.restore();
   c.fillStyle = "#12142aad";
   c.beginPath();
   c.moveTo(0, 0); c.lineTo(640, 0); c.lineTo(640, 79);
@@ -88,26 +102,32 @@ export function receipt() {
   const pos = plane.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const t = pos.getY(i) + 124.5;
-    const angle = Math.max(t - 112, 0) / 73;
-    pos.setXYZ(i, pos.getX(i), Math.min(t, 112) + 73 * Math.sin(angle), 72 * (Math.cos(angle) - 1));
+    const angle = Math.max(t - 149, 0) / 57;
+    pos.setXYZ(i, pos.getX(i), Math.min(t, 149) + 57 * Math.sin(angle), 57 * (Math.cos(angle) - 1));
   }
   plane.computeVertexNormals();
   return plane;
 }
 
 export function cvSlip(c: CanvasRenderingContext2D) {
-  c.fillStyle = "#fffaf3"; c.fillRect(0, 0, 387, 600);
+  const paper = c.createLinearGradient(0, 0, 0, 600);
+  paper.addColorStop(0, "#634331");
+  paper.addColorStop(.2, "#fff7ed");
+  paper.addColorStop(.87, "#fff9f1");
+  paper.addColorStop(1, "#a28c75");
+  c.fillStyle = paper;
+  c.fillRect(0, 0, 387, 600);
   c.fillStyle = "#211824";
   c.font = "italic bold 49px monospace";
-  c.fillText("ALEX", 40, 157);
-  c.fillText("SINDALOVSKY", 40, 215, 311);
-  c.fillText("CV.PDF", 132, 344);
+  c.fillText("ALEX", 40, 197);
+  c.fillText("SINDALOVSKY", 40, 252, 311);
+  c.fillText("CV.PDF", 132, 366);
   c.lineWidth = 5;
   c.beginPath();
-  c.moveTo(45, 292); c.lineTo(79, 292); c.lineTo(99, 312); c.lineTo(99, 353); c.lineTo(45, 353); c.closePath(); c.stroke();
-  c.beginPath(); c.moveTo(79, 292); c.lineTo(79, 312); c.lineTo(99, 312); c.stroke();
-  for (let x = 38; x < 345; x += 10) for (const y of [256, 392]) c.fillRect(x, y, 5, 4);
+  c.moveTo(45, 312); c.lineTo(79, 312); c.lineTo(99, 332); c.lineTo(99, 373); c.lineTo(45, 373); c.closePath(); c.stroke();
+  c.beginPath(); c.moveTo(79, 312); c.lineTo(79, 332); c.lineTo(99, 332); c.stroke();
+  for (let x = 38; x < 345; x += 10) for (const y of [286, 410]) c.fillRect(x, y, 5, 4);
   c.fillStyle = "#26821a";
-  c.beginPath(); c.roundRect(43, 423, 302, 80, 14); c.fill();
-  c.fillStyle = "white"; c.font = "bold 51px monospace"; c.fillText("✓ READY", 80, 480);
+  c.beginPath(); c.roundRect(43, 440, 302, 80, 14); c.fill();
+  c.fillStyle = "white"; c.font = "bold 51px monospace"; c.fillText("✓ READY", 80, 498);
 }

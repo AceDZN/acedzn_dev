@@ -56,8 +56,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has very short arms. Keep its hands the same size and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const scale = Math.max(right ? 1.42 : lerp(1.33, 1.47, turn * turn), distance / ((upper + lower) * (right ? .984 - turn * turn * .09 : .98)));
-    const width = Math.min(1.45, scale);
+    const scale = Math.max(right ? 1.42 : lerp(1.33, 2.03, turn * turn), distance / ((upper + lower) * (right ? .984 - turn * turn * .09 : .98)));
+    const width = Math.min(right ? 1.45 : 1.53, scale);
     arm.scale.setScalar(width / torsoScale);
     forearm.position.copy(elbowRest).multiplyScalar(scale / width);
     hand.position.copy(wristRest).multiplyScalar(scale / width);
@@ -82,6 +82,7 @@ function bindKnee(model: Object3D) {
   const thigh = model.getObjectByName("mixamorigRightUpLeg")!;
   const shin = model.getObjectByName("mixamorigRightLeg")!;
   const foot = model.getObjectByName("mixamorigRightFoot")!;
+  const seat = thigh.position.clone();
   const rest = [thigh, shin, foot].map(b => b.quaternion.clone());
   const direction = new Vector3(), goal = new Vector3();
   const parent = new Quaternion(), world = new Quaternion();
@@ -97,14 +98,19 @@ function bindKnee(model: Object3D) {
     thigh.quaternion.copy(rest[0]);
     shin.quaternion.copy(rest[1]);
     foot.quaternion.copy(rest[2]);
-    thigh.scale.setScalar(1 + .4 * weight);
-    shin.position.y = .139 + .152 * weight;
-    foot.position.y = .139 + .08 * weight;
-    aim(thigh, .16, .082, .36, weight);
-    aim(shin, .136, -.059, .265, weight);
-    aim(foot, .112, .10, .01, weight);
-    foot.rotateY(.65 * weight);
-    foot.scale.setScalar(1 - .18 * weight);
+    // Compensate for the seated figurine’s short femur in this close lens.
+    // The knee clears the left edge first, then the shoe turns across the desk.
+    const swing = Math.sin(weight * Math.PI);
+    thigh.parent!.getWorldQuaternion(parent).invert();
+    thigh.position.copy(seat).add(goal.set(-.112 * swing, -.036 * weight, .233 * weight + .112 * swing).applyQuaternion(parent));
+    thigh.scale.setScalar(1 + .3 * weight);
+    shin.position.y = .139 + .259 * weight;
+    foot.position.y = .139 - .031 * weight;
+    aim(thigh, .399, .19, .297, weight);
+    aim(shin, .124, -.071, -.004, weight);
+    aim(foot, .105, .044, -.018, weight);
+    foot.rotateY(.37 * weight);
+    foot.scale.setScalar(1 - .3 * weight);
   };
 }
 
@@ -142,6 +148,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
+        float cloth = (1. - smoothstep(295.,342.,fabricPoint.y)) * smoothstep(80.,100.,fabricPoint.y);
+        diffuseColor.rgb *= 1. + cloth * vec3(1.2, .89, .77);
         float wrist = smoothstep(194.,217., -fabricPoint.x);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.54, .235, .1), wrist);
         roughnessFactor -= .1 * smoothstep(135., 174., abs(fabricPoint.x));
@@ -187,35 +195,35 @@ export function bindHost(model: Object3D, initialPillar: number) {
         .018 + idle * .001 + .023 * move + .009 * glance,
         .06 + .023 * move - .023 * glance,
       );
-      model.rotation.set(.02, lerp(-.23, .85, move), -.31 * move, "ZXY");
+      model.rotation.set(.02, lerp(-.23, 1.45, move), -.31 * move, "ZXY");
       leg(smoothstep(t, .5, .9));
       head.quaternion.setFromEuler(tilt.set(
         -.01 - lookY + glance * .23 + lift * .12 + idle * .01,
-        lerp(.115, .55, move) + lookX + .24 * glance,
+        lerp(.115, .76, move) + lookX + .24 * glance,
         lerp(-.15, -.39, move) + surprise * .22, "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
-      // Desk coordinates in metres. Retract from the selected 64 mm-spaced
-      // lever, clear the console, then follow its 27 mm power toggle arc.
+      // The 64 mm pitch of the angled switch bank has both X and Z components.
+      // Pinch the 14 mm cap, lift to clear it, then track the power toggle arc.
       const pull = smoothstep(t, 0, .32);
       const support = smoothstep(t, .19, .57);
       tip.set(
-        lerp(lerp(-.186 + .064 * selection, -.095, pull), .233, reach),
-        lerp(lerp(.394 + .048 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
-        lerp(lerp(.372, .274 - .045 * glance, pull), .305 + .027 * Math.cos(toggle - .5), reach),
+        lerp(lerp(-.186 + .0636 * selection, -.095, pull), .233, reach),
+        lerp(lerp(.382 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
+        lerp(lerp(.397 - .0051 * selection, .274 - .045 * glance, pull), .305 + .027 * Math.cos(toggle - .5), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(.075, -.11, turn), lerp(.205 + .05 * selection, 1.42, turn),
-        -.05 + 1.22 * turn, 1 - pull + .71 * reach, .47 + .3 * support, turn,
+        tip, lerp(.145, -.11, turn), lerp(.205 + .05 * selection, 1.42, turn),
+        -.13 + 1.3 * turn, 1.12 * (1 - pull) + .71 * reach, .64 + .13 * support, turn,
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
-      face.localToWorld(cheek.set(.067, .638, .099));
+      face.localToWorld(cheek.set(.066, .659, .095));
       tip.set(.012 - move * .155, .318 + .051 * glance, .18).lerp(cheek, support);
       left(
-        tip, lerp(.07, -.87, support), lerp(-1.23, -1.42, support),
-        lerp(-.44, -.65, support), .45 + .55 * support, .29 + .36 * support, support,
+        tip, lerp(.07, -.78, support), lerp(-1.23, -1.54, support),
+        lerp(-.44, -.83, support), .45 + .55 * support, .29 + .45 * support, support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);

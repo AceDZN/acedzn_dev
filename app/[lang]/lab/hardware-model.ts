@@ -8,8 +8,8 @@ import type { hardwareMaterials } from "./hardware-finish";
 
 type Finishes = ReturnType<typeof workshopMaterials>;
 type Ink = CanvasRenderingContext2D;
-const brass = "#d9a667", lightBrass = "#ffe2ac", bronze = "#875132";
-const black = "#19131a", dark = "#30282a", steel = "#e1d6c4";
+const brass = "#d9a579", lightBrass = "#ffddad", bronze = "#875132";
+const black = "#19131a", dark = "#30282a", steel = "#d7b898";
 const front: Point = [Math.PI / 2, 0, 0];
 
 function text(c: Ink, line: string, x: number, y: number, size: number, color = black) {
@@ -37,6 +37,7 @@ export function switchBar(paints: Finishes) {
   a.shadow(0, 0, 460, 210, 3.1);
   a.shadow(0, 27, 422, 157, 3.2);
   for (const x of [-110, 110]) a.shadow(x, 50, 156, 66, 2.8);
+  a.shadow(0, 57, 381, 74, 3.25);
   a.box([0, 5, 0], [283, 8, 136], bronze, 4, "metal");
   a.box([0, 8, 0], [287, 9, 144], brass, 4, "metal");
   a.box([0, 12, 0], [285, 2, 143], lightBrass, .9, "metal");
@@ -58,9 +59,11 @@ export function switchBar(paints: Finishes) {
   const plate = paints.metal.clone();
   plate.onBeforeCompile = paints.metal.onBeforeCompile;
   plate.metalness = .62;
-  plate.roughness = .48;
+  plate.roughness = .38;
   a.box([0, 9, 72], [270, 10, 3.5], "#e8b16b", 1.7, plate);
-  a.box([0, 51, -34], [261, 1, 54], "#68544b", .5, plate);
+  a.bar([-133, 13.5, 73.4], [133, 13.5, 73.4], .95, lightBrass, "metal");
+  a.bar([-133, 4, 73], [133, 4, 73], .8, bronze, "metal");
+  a.box([0, 51, -34], [261, 1, 54], "#40393a", .5, plate);
   for (const x of [-64, 0, 64]) {
     a.box([x, 51, -34], [4, 1.5, 45], "#292124", .7, "matte");
     for (const z of [-52, -15]) {
@@ -82,6 +85,7 @@ export function switchBar(paints: Finishes) {
   const grain = randomStream();
   const levers = ["Web Developer", "Tech Leader", "EdTech Builder", "AI Tinkerer"].map((title, i) => {
     const x = (i - 1.5) * 64;
+    a.shadow(x, -38, 64, 60, 51.77);
     a.cylinder([x, 52, -39], 19, 3, black, "metal");
     a.cylinder([x, 54, -39], 17.5, 3, brass, "metal", undefined, 18);
     a.add(new TorusGeometry(16, 1, 6, 36), [x, 55, -39], steel, "metal", front);
@@ -91,11 +95,11 @@ export function switchBar(paints: Finishes) {
     a.ball([x, 61, -39], 7, steel);
     a.at([x, 24, 62], [-.675, 0, 0], () => {
       bezel(a, [0, 0, 0], 4.3);
-      a.ball([0, 0, -.6], 4, "#69646a", "silk");
+      a.ball([0, 0, .1], 4.1, "#847570", "metal");
     });
 
     const lever = new Assembly(paints);
-    const profile = [[2.8, 0], [2.8, 29], [3.2, 32], [5.8, 40], [7, 45], [7, 47], [6, 50], [4, 52], [0, 53]];
+    const profile = [[3, 0], [3, 21], [4.2, 28], [6.7, 41], [7.2, 45], [7.1, 47], [6.3, 49.6], [4.8, 51.2], [2.5, 52.5], [0, 53]];
     lever.add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 40), [0, 0, 0], steel, "metal");
     const stem = lever.build();
     stem.position.set(x, 60, -39);
@@ -107,8 +111,8 @@ export function switchBar(paints: Finishes) {
       a.label([0, 0, 2.4], [55, 46], [216, 168], c => {
         const g = c.createLinearGradient(0, 0, 216, 168);
         g.addColorStop(0, "#967961");
-        g.addColorStop(.14 + .04 * i, "#c6aa8b");
-        g.addColorStop(.49 + .07 * i, "#d0b79c");
+        g.addColorStop(.14 + .04 * i, "#c1a079");
+        g.addColorStop(.49 + .07 * i, "#c3a27e");
         g.addColorStop(1, "#aa8460");
         c.fillStyle = g;
         c.fillRect(0, 0, 216, 168);
@@ -281,7 +285,7 @@ export function player(paints: Finishes) {
   a.shadow(0, 77, 382, 115, 2.7);
   a.box([0, 5, 4], [255, 8, 177], black, 3, "silk");
   a.box([0, 11, 7], [274, 10, 197], "#a48064", 4, "metal");
-  a.box([5, 20, 7], [289, 21, 199], bone, 5, "matte");
+  a.box([5, 20, 7], [289, 21, 199], bone, 5, "silk");
   a.box([60, 19, 107], [111, 15, 1.5], "#785e4a", .75, "matte");
   a.box([60, 19, 107.5], [109, 13.5, 1], "#cdb69e", .5, "matte");
   a.label([60, 19, 108.6], [99, 11], [312, 36], c => {
@@ -293,7 +297,7 @@ export function player(paints: Finishes) {
   a.bar([-128, 139, -125], [73, 139, -125], 9, bronze, "metal");
   for (const side of [-1, 1]) {
     const extra = side === 1 ? 10 : 0;
-    a.add(housing(14 + extra, 0), [125 * side + extra / 2, 0, 0], bone, "matte");
+    a.add(housing(14 + extra, 0), [125 * side + extra / 2, 0, 0], bone, "silk");
     a.add(housing(6, 2), [133 * side + extra, 0, 0], "#373034", "silk");
     a.at([137.8 * side + extra, 0, 0], [0, side * Math.PI / 2, 0], () => {
       for (let i = -2; i <= 2; i++) {

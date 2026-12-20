@@ -53,9 +53,9 @@ export function workshopMaterials() {
     c.fillRect(0, 0, 128, 128);
   });
   const paints = {
-    matte: new MeshStandardMaterial({ ...options, roughness: .72 }),
-    metal: new MeshStandardMaterial({ ...options, roughness: .3, metalness: .74 }),
-    silk: new MeshStandardMaterial({ ...options, roughness: .42, metalness: .29, side: DoubleSide }),
+    matte: new MeshStandardMaterial({ ...options, roughness: .613 }),
+    metal: new MeshStandardMaterial({ ...options, roughness: .269, metalness: .78, envMapIntensity: 1.23 }),
+    silk: new MeshStandardMaterial({ ...options, roughness: .365, metalness: .225, envMapIntensity: 1.1, side: DoubleSide }),
     print: new MeshStandardMaterial({ ...options, roughness: .86, alphaTest: .35, map: atlas, side: DoubleSide }),
     lit: new MeshBasicMaterial({ ...options, map: atlas, toneMapped: false }),
     bulb: new MeshBasicMaterial({ ...options, toneMapped: false }),
@@ -123,6 +123,16 @@ export class Assembly {
 
   box(p: Point, size: Point, color: string, round = 0, finish?: Finish, rotation?: Point) {
     const geometry = round ? new RoundedBoxGeometry(...size, round > 5 ? 3 : 1, round) : new BoxGeometry(...size);
+    // Cut the wide worktop from the same stock as its rolled edge. Mapping
+    // every face to a full sheet compresses hundreds of rings into the lip.
+    if (finish instanceof MeshStandardMaterial && finish.name === "walnut") {
+      const { position, uv } = geometry.attributes;
+      const [width, height, depth] = size;
+      for (let i = 0; i < position.count; i++) {
+        uv.setXY(i, .5 + position.getX(i) / width,
+          .5 - position.getZ(i) / depth + (position.getY(i) - height / 2) / (depth + height));
+      }
+    }
     return this.add(geometry, p, color, finish, rotation);
   }
 

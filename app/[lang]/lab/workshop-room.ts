@@ -38,9 +38,9 @@ export function walnut() {
         const level = sin(u / 62 + x / 410) * 6 + 9 * sin(v / 17) - 17 * seam ** 5
           + rays - 41 * knot ** 3 + 20 * (random() - .5);
         const i = 4 * (y * w + x);
-        values[i] = 178 + level;
-        values[i + 1] = 125 + level;
-        values[i + 2] = 86 + level * .84;
+        values[i] = 181 + level * .83;
+        values[i + 1] = 136 + level * .84;
+        values[i + 2] = 100 + level * .72;
         values[i + 3] = 255;
       }
     }
@@ -59,12 +59,12 @@ export function walnut() {
     }
     walnutGrain = c.getImageData(0, 0, w, h);
   });
-  wood.wrapS = RepeatWrapping;
+  wood.wrapS = wood.wrapT = RepeatWrapping;
   wood.repeat.set(2.6, 1);
   wood.offset.x = -.8;
   return new MeshPhysicalMaterial({
-    map: wood, roughness: .64, bumpMap: wood, bumpScale: .00023,
-    clearcoat: .14, clearcoatRoughness: .54, envMapIntensity: .33,
+    name: "walnut", map: wood, roughness: .51, bumpMap: wood, bumpScale: .00015,
+    clearcoat: .21, clearcoatRoughness: .35, envMapIntensity: .71,
   });
 }
 
@@ -141,11 +141,11 @@ export function plaster(wide: boolean) {
 export function cuttingMat(a: Assembly) {
   a.box([0, 297, 236], [565, 3, 226], "#302727", 1);
   const cutting = surface(768, 512, c => {
-    c.fillStyle = "#46444b";
+    c.fillStyle = "#33313e";
     c.fillRect(0, 0, 768, 512);
-    c.strokeStyle = "#d0baa664";
+    c.strokeStyle = "#eadcca90";
     for (let i = 0; i <= 36; i++) {
-      c.lineWidth = i % 4 ? .8 : 1.7;
+      c.lineWidth = i % 4 ? 1.2 : 2;
       c.strokeRect(6 + i * 21, 4, 0, 504);
       if (i <= 14) c.strokeRect(6, 4 + i * 35, 756, 0);
     }
@@ -440,14 +440,14 @@ function leaf(a: Assembly, surface: MeshStandardMaterial, stem: Vector3, end: Ve
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i) * 2, v = .5 - pos.getY(i);
     const span = Math.abs(u);
-    const taper = Math.sqrt(Math.max(0, Math.sin(Math.PI * v))) * (1.54 - 1.03 * v);
+    const taper = Math.sqrt(Math.max(0, Math.sin(Math.PI * v))) * (1.67 - 1.31 * v);
     const p = stem.clone().lerp(end, v)
       .addScaledVector(side, width * u * taper)
-      .addScaledVector(axis, -width * taper * span * .48 * (1 - v))
+      .addScaledVector(axis, -width * taper * span * .72 * (1 - v))
       .addScaledVector(normal, width * taper * (.39 - .29 * span ** 2 + .28 * span + .44 * u * (v - .5)));
     p.y += width * .41 * Math.sin(v * Math.PI) + .09 * width * u * Math.sin(v * 7 + twist);
     pos.setXYZ(i, p.x, p.y, p.z);
-    const gain = (.78 + v * .63) * (1 - span * .15);
+    const gain = (.72 + v * .49) * (1 - span * .22);
     colors.push(color.r * gain, color.g * gain, color.b * gain);
   }
   geometry.computeVertexNormals();
@@ -459,7 +459,7 @@ export function pothos(a: Assembly, trailing: boolean, backlit = false) {
   const random = randomStream();
   const green = backlit
     ? ["#69841c", "#989619", "#51691a", "#677f12", "#8e9d1e"]
-    : ["#677817", "#847d18", "#475719", "#5c6d13", "#819220"];
+    : ["#75851a", "#877a19", "#495b0f", "#697b18", "#839119"];
   const veins = surface(96, 160, c => {
     const mottled = c.createLinearGradient(0, 0, 96, 0);
     mottled.addColorStop(0, "#bab473");
@@ -493,6 +493,9 @@ export function pothos(a: Assembly, trailing: boolean, backlit = false) {
   a.cylinder([0, 34, 0], 47, 68, "#a2613f", "silk", undefined, 32);
   a.cylinder([0, 63, 0], 50, 14, "#c98158", "matte");
   a.cylinder([0, 70, 0], 46, 2, "#361c0d");
+  a.add(new TorusGeometry(48, 2.6, 6, 36), [0, 69, 0], "#cf9466", "matte", forward);
+  a.cylinder([0, 54, 0], 46, 3, "#87472b", "silk");
+  a.cylinder([0, 3, 0], 34, 6, "#8f4f30", "matte");
   for (let i = 0; i < 7; i++) {
     const path = [new Vector3(0, 69, 0)];
     const angle = i * 2.4;
@@ -508,8 +511,8 @@ export function pothos(a: Assembly, trailing: boolean, backlit = false) {
         : new Vector3(radius * Math.cos(angle) * (j + 1) / 3, 69 + height * (j + 1) / 4, radius * Math.sin(angle) * (j + 1) / 3);
       path.push(end);
       const sign = j % 2 ? -1 : 1;
-      const tip = end.clone().add(new Vector3(sign * (18 + random() * 27), -12 - random() * 39, 9 + random() * 24));
-      leaf(a, blade, end, tip, (down ? 14 : 13) + random() * 6, green[(i + j) % 5], random() * 1.7 - .85);
+      const tip = end.clone().add(new Vector3(sign * (21 + random() * 29), -16 - random() * 42, 9 + random() * 24));
+      leaf(a, blade, end, tip, (down ? 16 : 14) + random() * 7, green[(i + j) % 5], random() * 1.7 - .85);
     }
     a.add(new TubeGeometry(new CatmullRomCurve3(path), n * 4, 1.05, 5), [0, 0, 0], green[i % 5]);
   }
@@ -524,7 +527,7 @@ function lampHead(a: Assembly, bronze: boolean) {
   const profile = shade.map(([r, y]) => new Vector2(r, y)).reverse();
   const spun = surface(512, 256, c => {
     const random = randomStream();
-    c.fillStyle = bronze ? "#b3702d" : "#382d2c";
+    c.fillStyle = bronze ? "#4d3c38" : "#403736";
     c.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 6000; i++) {
       c.fillStyle = i % 3 ? "#1a101220" : "#f7c79d1c";
@@ -532,7 +535,7 @@ function lampHead(a: Assembly, bronze: boolean) {
     }
   });
   a.add(new LatheGeometry(profile, 64), [0, 0, 0], "#fff", new MeshStandardMaterial({
-    map: spun, bumpMap: spun, bumpScale: .00026, metalness: bronze ? .76 : .38, roughness: bronze ? .33 : .4, side: DoubleSide,
+    map: spun, bumpMap: spun, bumpScale: .00017, metalness: .39, roughness: .39, side: DoubleSide,
   }));
   a.add(new TorusGeometry(67, 2, 8, 48), [0, -1, 0], brass, "metal", forward);
   a.cylinder([0, 108, 0], 22, 42, brass, "metal");
@@ -549,6 +552,11 @@ function lampHead(a: Assembly, bronze: boolean) {
   a.cylinder([35, 110, 17], 14, 12, brass, "metal", forward);
   a.cylinder([35, 110, 25], 8.2, 5, "#995223", "metal", forward);
   a.cylinder([35, 110, 28], 6.7, 2, "#ecd09f", "metal", forward);
+  // The hinge turns with the lamp: finish its reverse face as well.
+  a.cylinder([35, 110, -19], 15, 8, brass, "metal", forward);
+  a.cylinder([35, 110, -24], 8, 3, "#74451f", "metal", forward);
+  a.cylinder([35, 110, -26], 6, 3, "#f7ce8d", "metal", forward);
+  a.box([35, 110, -27.5], [9, 1.4, .8], dark, 0, "matte", [0, 0, -.56]);
   a.box([35, 110, 29], [9, 1.6, .6], dark, 0, "matte", [0, 0, .67]);
   const cable = [[0, 136], [5, 154], [29, 160], [51, 145], [61, 121], [137, 96], [225, 81]];
   a.add(new TubeGeometry(new CatmullRomCurve3(cable.map(([x, y]) => new Vector3(x, y, -6))),
@@ -569,7 +577,7 @@ function lampHead(a: Assembly, bronze: boolean) {
   const colors = [];
   for (let i = 0; i < reflector.getAttribute("position").count; i++) {
     const t = reflector.getAttribute("position").getY(i) / 29;
-    colors.push(1.35, .65 + t, .26 + .67 * t);
+    colors.push(1.85, .86 + t, .5 + .75 * t);
   }
   reflector.setAttribute("color", new Float32BufferAttribute(colors, 3));
   a.add(reflector, [0, 0, 0], "#fff", "bulb");
@@ -621,7 +629,7 @@ export function shelf(a: Assembly) {
     a.box([x, 779, -369], [15, 88, 10], dark, 2, "silk");
     a.bar([x, 757, -364], [x, 823, -265], 6, dark);
   }
-  a.at([417, 848, -291], [0, 0, 0], () => pothos(a, true));
+  a.at([406, 846, -291], [0, -.3, 0], () => pothos(a, true));
   a.at([1203, 846, -260], [0, 0, 0], () => pothos(a, true));
   // Folded shelf brackets, flush screws, and a recessed work light.
   for (const x of [444, 762, 1120]) {
@@ -647,6 +655,15 @@ export function shelf(a: Assembly) {
     }
     x += w + 1;
   }
+  // Linen archive box, overlapping lid and a brass card holder.
+  a.at([1068, 846, -287], [0, -.06, 0], () => {
+    a.box([0, 27, 0], [140, 54, 120], "#625445", 3);
+    a.box([0, 54, 0], [146, 12, 125], "#786a5d", 2);
+    a.box([0, 25, 61], [71, 24, 4], brass, 2, "metal");
+    a.box([0, 25, 63], [56, 16, 1], dark, 1);
+    a.box([0, 25, 64], [54, 14, 1], "#e2cfb7", 1);
+    for (const x of [-32, 32]) a.cylinder([x, 25, 63], 1.5, 2, "#e6bd7b", "metal", forward);
+  });
 }
 
 export function deskLamp(a: Assembly, bronze = false) {

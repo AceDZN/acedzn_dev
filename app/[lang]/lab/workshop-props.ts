@@ -98,9 +98,11 @@ function crt(a: Assembly) {
 }
 
 export function archive(a: Assembly) {
-  a.shadow(-480, 39, 352, 284);
-  a.at([-475, 295, -5], [0, -.15, 0], () => crt(a));
-  a.at([-640, 295, 54], [0, 0, 0], () => pothos(a, false));
+  a.shadow(-475, 39, 371, 264);
+  a.shadow(-475, 47, 329, 176);
+  a.shadow(-678, 55, 210, 137);
+  a.at([-484, 295, 0], [0, .53, 0], () => crt(a));
+  a.at([-684, 282, 63], [0, 0, 0], () => pothos(a, false));
 }
 
 function printer(a: Assembly) {
@@ -108,6 +110,8 @@ function printer(a: Assembly) {
   a.box([0, 62, -7], [142, 35, 99], "#63594c", 9, "silk");
   a.box([0, 80, 12], [108, 5, 12], ebony, 2);
   a.box([0, 51, 56], [142, 14, 3], "#463930", 1);
+  for (const x of [-66, 66]) a.box([x, 38, 54], [1.5, 58, 3], ebony);
+  a.box([0, 39, 56], [132, 1, 1.5], ebony);
   a.box([38, 45, 58], [21, 5, 3], "#261f15", 1);
   a.box([38, 45, 60], [15, 3, 2], "#93ff45", 1, "bulb");
   const sheet = new PlaneGeometry(82, 120, 1, 36);
@@ -120,7 +124,7 @@ function printer(a: Assembly) {
   }
   sheet.computeVertexNormals();
   a.label([0, 0, 0], [82, 120], [246, 360], c => {
-    c.fillStyle = "#fff3e1";
+    c.fillStyle = "#efdfc8";
     c.fillRect(0, 0, 246, 360);
     c.fillStyle = ebony;
     c.font = "bold 24px Courier";
@@ -133,6 +137,10 @@ function radio(a: Assembly) {
   a.box([0, 63, 0], [171, 7, 110], "#211914", 3);
   a.box([0, 110, 27], [152, 84, 69], "#584a41", 8, "silk");
   a.box([0, 122, 61], [104, 44, 8], "#241e16", 4);
+  for (const x of [-76, 76]) {
+    a.cylinder([x, 103, 66], 4.5, 81, iron, "metal");
+    for (const y of [68, 143]) a.bar([x, y, 46], [x, y, 66], 4.5, chrome, "metal");
+  }
   a.label([0, 122, 65.5], [92, 35], [276, 105], c => {
     c.fillStyle = "#241914";
     c.fillRect(0, 0, 276, 105);
@@ -178,21 +186,21 @@ const darkMetal = "#504339";
 function mug(a: Assembly) {
   const outline = [[0, 1], [31, 1], [35, 3], [36, 7], [36, 79], [35, 81], [33, 81], [32, 79], [32, 13]];
   a.add(new LatheGeometry(outline.map(([x, y]) => new Vector2(x, y)), 48), [0, 0, 0], gold, "metal");
-  a.cylinder([0, 69, 0], 32, 1, "#301206", "silk");
+  a.cylinder([0, 77, 0], 32, 1, "#301206", "silk");
+  a.add(new TorusGeometry(34, 1.25, 6, 36), [0, 81, 0], "#ffcc70", "metal", face);
   a.add(new TorusGeometry(20, 5, 10, 24), [45, 40, 0], gold, "metal").scale.y = 1.15;
-  a.label([0, 40, 36.4], [44, 13], [132, 39], c => {
-    c.clearRect(0, 0, 132, 39);
+  a.label([0, 40, 36.5], [45, 14], [180, 56], c => {
     c.fillStyle = "#1e130c";
-    c.font = "900 31px Arial";
-    c.fillText("AceDZN", 5, 30);
+    c.font = "900 42px Arial";
+    c.fillText("AceDZN", 7, 42);
   });
 }
 
 function clipboard(a: Assembly) {
-  a.box([0, 3, 0], [157, 6, 247], "#94582d", 3, "silk");
-  a.box([0, 7, -1], [144, 3, 230], "#ffefd2", 1);
+  a.box([0, 3, 0], [169, 6, 257], "#94582d", 3, "silk");
+  a.box([0, 7, -1], [144, 3, 230], "#e1c8af", 1);
   a.label([0, 8.8, 0], [140, 223], [280, 446], c => {
-    c.fillStyle = "#fff2d8";
+    c.fillStyle = "#f9e0c3";
     c.fillRect(0, 0, 280, 446);
     c.strokeStyle = "#9d846c77";
     for (let y = 80; y < 436; y += 37) c.strokeRect(24, y, 232, 0);
@@ -218,12 +226,16 @@ function clipboard(a: Assembly) {
 }
 
 export function tools(a: Assembly) {
-  a.shadow(335, 103, 246, 175);
-  a.shadow(493, 13, 301, 231);
-  a.shadow(198, 81, 137, 131, 299);
-  a.shadow(206, 351, 260, 321, 299);
-  a.at([336, 295, 100], [0, -.17, 0], () => printer(a));
-  a.at([499, 295, 20], [0, -.2, 0], () => radio(a));
-  a.at([201, 299, 79], [0, .01, 0], () => mug(a));
+  a.shadow(373, 114, 246, 175);
+  a.shadow(372, 122, 228, 136);
+  a.shadow(506, 34, 310, 234);
+  a.shadow(525, 52, 294, 143);
+  a.shadow(231, 91, 153, 128, 299);
+  a.shadow(236, 91, 99, 95, 299);
+  a.shadow(206, 351, 276, 328, 299);
+  a.shadow(183, 391, 246, 315, 296);
+  a.at([372, 295, 107], [0, -.39, 0], () => printer(a));
+  a.at([520, 295, 6], [0, -.44, 0], () => radio(a));
+  a.at([236, 299, 91], [0, .01, 0], () => mug(a));
   a.at([204, 299, 350], [0, -.256, 0], () => clipboard(a));
 }

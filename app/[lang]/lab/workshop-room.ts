@@ -1,5 +1,5 @@
 import {
-  Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial,
+  AdditiveBlending, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial,
   MeshStandardMaterial, PlaneGeometry, RepeatWrapping, TorusGeometry, Vector2, Vector3,
 } from "three";
 import { Assembly, randomStream, surface, type Point } from "./workshop-model";
@@ -11,34 +11,49 @@ const forward: Point = [Math.PI / 2, 0, 0];
 function oakTexture() {
   const random = randomStream();
   return surface(1024, 512, c => {
-    c.fillStyle = "#dfa96e";
+    c.fillStyle = "#d7a06b";
     c.fillRect(0, 0, 1024, 512);
-    for (let i = 0; i < 2700; i++) {
+    for (let i = 0; i < 1700; i++) {
       const y = random() * 524 - 6;
       const x = random() * 1300 - 400;
-      const span = 18 + random() * 540;
+      const span = 8 + random() * 210;
       const ink = random() > .52 ? "255,225,182" : "111,49,17";
       const grain = c.createLinearGradient(x, 0, x + span, 0);
       grain.addColorStop(0, "rgba(0,0,0,0)");
-      grain.addColorStop(.5, `rgba(${ink},${.08 + random() * .38})`);
+      grain.addColorStop(.5, `rgba(${ink},${.08 + random() * .25})`);
       grain.addColorStop(1, "rgba(0,0,0,0)");
       c.strokeStyle = grain;
-      c.lineWidth = .35 + 1.6 * random();
+      c.lineWidth = .35 + 3.2 * random();
       c.beginPath();
       for (let u = x; u <= x + span; u += 8) {
         c.lineTo(u, y + Math.sin((u + y * .6) / 70) * 1.4 + Math.cos(y / 43 + u / 150) * 3.2 + random() * .35);
       }
       c.stroke();
     }
+    // Follow the ripples of the growth rings and vary the pore density.
+    const pixels = c.getImageData(0, 0, 1024, 512);
+    const data = pixels.data;
+    for (let y = 0; y < 512; y++) {
+      const line = Math.sin(.022 * y + .036 * Math.sin(.077 * y));
+      for (let x = 0; x < 1024; x++) {
+        const grain = line * 6 + y + 2 * Math.sin(.019 * x + y * .024);
+        const shift = line * 5 + Math.sin(.41 * grain) * 6 + (random() - .55) * 19;
+        const i = (y * 1024 + x) * 4;
+        data[i] += shift;
+        data[i + 1] += shift;
+        data[i + 2] += shift;
+      }
+    }
+    c.putImageData(pixels, 0, 0);
   });
 }
 
 export function room(a: Assembly) {
   const wood = oakTexture();
   wood.wrapS = RepeatWrapping;
-  wood.repeat.set(2, 1);
+  wood.repeat.set(3, 1);
   const top = new MeshStandardMaterial({
-    map: wood, roughness: .44, bumpMap: wood, bumpScale: .004, color: "#ffeddf",
+    map: wood, roughness: .53, bumpMap: wood, bumpScale: .0009, color: "#fbeae2",
   });
   a.box([0, 270, 67], [3400, 50, 896], "#fff", 7, top);
   // Bright plaster with indirect light falling away towards the table.
@@ -57,16 +72,16 @@ export function room(a: Assembly) {
     c.fillRect(0, 271, 1024, 241);
     const random = randomStream();
     for (let i = 0; i < 20000; i++) {
-      c.fillStyle = random() > .5 ? "#6f35120a" : "#fff9f00a";
+      c.fillStyle = random() > .5 ? "#6f351204" : "#fff9f004";
       c.fillRect(random() * 1024, random() * 512, 1, 1);
     }
   });
   a.add(new PlaneGeometry(3400, 1700), [0, 575, -380], "#fff", new MeshBasicMaterial({ map: plaster }));
   a.box([0, 297, 158], [565, 3, 382], "#302727", 1);
   const cutting = surface(768, 512, c => {
-    c.fillStyle = "#504544";
+    c.fillStyle = "#423d40";
     c.fillRect(0, 0, 768, 512);
-    c.strokeStyle = "#d0baa6ac";
+    c.strokeStyle = "#d0baa664";
     for (let i = 0; i <= 36; i++) {
       c.lineWidth = i % 4 ? .8 : 1.7;
       c.strokeRect(6 + i * 21, 4, 0, 504);
@@ -95,12 +110,36 @@ function mount(a: Assembly) {
     g.addColorStop(1, "#58221118");
     c.fillStyle = g;
     c.fillRect(0, 0, 512, 384);
+    // Bake soft pinboard shadows for the paper cutouts onto the cork.
+    c.shadowColor = "#491b07ab";
+    c.shadowBlur = 8;
+    c.shadowOffsetY = 6;
+    c.fillStyle = "#704019";
+    for (const [x, y, angle, width, height] of [
+      [-99, 66, .03, 226, 171], [106, 60, -.025, 160, 176], [-147, -87, .135, 132, 108],
+      [10, -72, -.105, 86, 81], [126, -48, .06, 74, 85],
+    ]) {
+      c.save();
+      c.translate(256 + x, 192 - y);
+      c.rotate(-angle);
+      c.fillRect(-width / 2, -height / 2, width, height);
+      c.restore();
+    }
   });
   a.box([0, 0, 0], [510, 394, 14], "#8b4d22", 3);
+  const trim = surface(512, 64, c => {
+    c.fillStyle = "#c48b54";
+    c.fillRect(0, 0, 512, 64);
+    for (let i = 0; i < 2100; i++) {
+      c.fillStyle = random() < .6 ? "#ffc58741" : "#7f41113c";
+      c.fillRect(random() * 530 - 18, random() * 64, 5 + random() * 45, 1 + random());
+    }
+  });
+  const rails = new MeshStandardMaterial({ map: trim, roughness: .44 });
   a.add(new PlaneGeometry(504, 384), [0, 0, 8], "#fff", new MeshStandardMaterial({ map: cork, bumpMap: cork, bumpScale: .004 }));
   for (const sign of [-1, 1]) {
-    a.box([0, sign * 189, 7], [510, 17, 24], "#c48852", 2);
-    a.box([sign * 246, 0, 7], [17, 364, 24], "#ac6332", 2);
+    a.box([0, sign * 189, 7], [510, 17, 24], "#c48852", 2, rails);
+    a.box([sign * 246, 0, 7], [364, 17, 24], "#ac6332", 2, rails, [0, 0, Math.PI / 2]);
     a.box([0, sign * 181, 18], [475, 2, 2], "#ffcd84", 1, "silk");
   }
   function pin(x: number, y: number, z: number, color = brass) {
@@ -207,12 +246,12 @@ function mount(a: Assembly) {
 }
 
 function badge(a: Assembly) {
-  a.box([0, 85, 0], [21, 136, 6], "#223973", 2);
+  a.box([0, 116, 0], [21, 196, 6], "#223973", 2);
   a.add(new TorusGeometry(12, 3, 8, 24), [0, 21, 3], brass, "metal");
-  a.box([0, -61, 0], [90, 136, 10], dark, 5, "silk");
+  a.box([0, -79, 0], [90, 172, 10], dark, 5, "silk");
   a.box([0, 7, 6], [16, 19, 8], brass, 2, "metal");
   for (const x of [-36, 36]) a.ball([x, -2, 6], 3.4, brass);
-  a.label([0, -66, 6], [80, 111], [160, 222], c => {
+  a.label([0, -85, 6], [80, 142], [160, 222], c => {
     c.fillStyle = "#fbead3";
     c.fillRect(0, 0, 160, 222);
     c.fillStyle = "#201916";
@@ -226,7 +265,10 @@ function badge(a: Assembly) {
     c.fill();
     c.fill(new Path2D("M48 61Q79 46 108 61L121 84Q78 64 35 84Z M57 100L78 130 100 100Z"));
     c.fillStyle = "#fbead3";
-    c.fill(new Path2D("M54 81Q78 72 102 81Q95 134 54 81Z"));
+    c.fill(new Path2D("M54 81Q78 72 102 81Q100 108 78 113Q55 108 54 81Z"));
+    c.fillRect(66, 60, 5, 6);
+    c.fillRect(83, 57, 4, 5);
+    c.fillRect(92, 66, 5, 5);
     c.strokeStyle = "#201916";
     c.lineWidth = 4;
     c.stroke(new Path2D("M63 85H71M85 85H94 M56 96Q60 103 78 95Q96 103 101 96"));
@@ -251,7 +293,7 @@ function leaf(a: Assembly, stem: Vector3, end: Vector3, width: number, tint: str
       .addScaledVector(normal, width * Math.abs(u) * taper * .37);
     p.y += width * Math.sin(v * Math.PI);
     pos.setXYZ(i, p.x, p.y, p.z);
-    const gain = (.45 + v * .76) * (u ? 1 : 1.64);
+    const gain = (.52 + v * .62) * (u ? 1 : 1.52);
     colors.push(color.r * gain, color.g * gain, color.b * gain);
   }
   geometry.computeVertexNormals();
@@ -261,20 +303,20 @@ function leaf(a: Assembly, stem: Vector3, end: Vector3, width: number, tint: str
 
 export function pothos(a: Assembly, trailing: boolean) {
   const random = randomStream();
-  const green = ["#6f790c", "#8c8a18", "#516416", "#7c8813", "#9da324"];
+  const green = ["#4d6409", "#767410", "#384912", "#596c0f", "#738518"];
   a.cylinder([0, 34, 0], 47, 68, "#a2613f", "silk", undefined, 32);
   a.cylinder([0, 63, 0], 50, 14, "#c98158", "matte");
   a.cylinder([0, 70, 0], 46, 2, "#361c0d");
   for (let i = 0; i < 7; i++) {
     let stem = new Vector3(0, 69, 0);
     const angle = i * 2.4;
-    const height = 70 + random() * 105;
+    const height = 58 + random() * 68;
     const radius = 55 + random() * 43;
-    const n = trailing && i < 3 ? 8 + 2 * i : 3;
+    const n = trailing && i < 3 ? [4, 5, 10][i] : 3;
     for (let j = 0; j < n; j++) {
       const down = trailing && i < 3;
       const end = down
-        ? new Vector3(-95 + Math.cos(j * .75 + angle) * 64 - i * 25, 62 - j * (22 + i * 6), 78 + i * 25 + 23 * Math.sin(j))
+        ? new Vector3(-79 + Math.cos(j * .75 + angle) * 37 - i * 61, 62 - j * (22 + i * 6), 78 + i * 25 + 23 * Math.sin(j))
         : new Vector3(radius * Math.cos(angle) * (j + 1) / 3, 69 + height * (j + 1) / 3, radius * Math.sin(angle) * (j + 1) / 3);
       a.bar(stem.toArray(), end.toArray(), 1.4, green[i % 5]);
       const sign = j % 2 ? -1 : 1;
@@ -293,25 +335,48 @@ function taskLight(a: Assembly) {
   a.cylinder([0, 83, 0], 21, 33, brass, "metal");
   a.cylinder([0, 104, 0], 17, 10, dark, "silk");
   for (const sign of [-1, 1]) {
-    a.bar([30, 84 + 8 * sign, 1], [210, 35 + 8 * sign, -12], 5, dark, "silk");
-    a.bar([210, 35 + 8 * sign, -12], [200, -122 + 8 * sign, -115], 5, dark, "silk");
+    a.bar([30, 84 + 8 * sign, 1], [308, 44 + 8 * sign, -12], 5, dark, "silk");
+    a.bar([308, 44 + 8 * sign, -12], [373, -122 + 8 * sign, -115], 5, dark, "silk");
   }
   a.cylinder([31, 85, 0], 19, 31, dark, "silk", forward);
   a.cylinder([31, 85, 17], 14, 12, brass, "metal", forward);
   a.cylinder([31, 85, 25], 8, 5, "#995223", "metal", forward);
-  a.cylinder([210, 35, -11], 20, 33, brass, "metal", forward);
-  a.cylinder([210, 35, 5], 12, 3, dark, "metal", forward);
-  a.cylinder([210, 35, 8], 7, 4, brass, "metal", forward);
-  a.cylinder([200, -133, -115], 18, 19, brass, "metal");
-  a.cylinder([200, -157, -115], 11, 32, dark, "silk");
+  a.cylinder([308, 44, -11], 20, 33, brass, "metal", forward);
+  a.cylinder([308, 44, 5], 12, 3, dark, "metal", forward);
+  a.cylinder([308, 44, 8], 7, 4, brass, "metal", forward);
+  a.cylinder([373, -133, -115], 18, 19, brass, "metal");
+  a.cylinder([373, -157, -115], 11, 32, dark, "silk");
   a.add(new CylinderGeometry(64, 64, 2, 48), [0, 1, 0], "#ffe298", "bulb");
   a.add(new CylinderGeometry(56, 56, 2, 48), [0, .5, 0], "#fff4c6", "bulb");
-  a.ball([0, 10, 0], 34, "#fffef6", "bulb");
+  a.ball([0, 20, 0], 34, "#fffef6", "bulb");
+  const glow = surface(128, 128, c => {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "#fff7e2");
+    g.addColorStop(.32, "#ffdc918b");
+    g.addColorStop(.6, "#ffad4229");
+    g.addColorStop(1, "#ffab4b00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+  });
+  a.add(new PlaneGeometry(228, 118), [0, -23, 71], "#fff", new MeshBasicMaterial({
+    map: glow, blending: AdditiveBlending, depthWrite: false, transparent: true,
+  }));
 }
 
 export function wallFurniture(a: Assembly) {
+  const falloff = surface(512, 512, c => {
+    c.shadowColor = "#531f09e0";
+    c.shadowOffsetY = 10;
+    c.shadowBlur = 16;
+    c.fillRect(73, 101, 368, 309);
+    c.fillRect(149, 36, 363, 7);
+    c.fillRect(453, 207, 53, 113);
+  });
+  a.add(new PlaneGeometry(710, 645), [525, 566, -377], "#fff", new MeshBasicMaterial({
+    transparent: true, depthWrite: false, map: falloff, color: "#8e5a40", opacity: .7,
+  }), [0, 0, .04]);
   a.at([525, 566, -349], [0, -.04, .04], () => mount(a));
-  a.at([808, 680, -320], [0, -.08, -.04], () => badge(a));
+  a.at([816, 653, -320], [0, -.08, -.04], () => badge(a));
   a.box([815, 834, -292], [890, 24, 156], "#c48953", 4);
   a.box([815, 843, -216], [890, 3, 5], "#dead78", 1);
   for (const x of [444, 762, 1120]) {
@@ -332,7 +397,7 @@ export function wallFurniture(a: Assembly) {
     }
     x += w + 1;
   }
-  a.at([559, 766, -118], [-.32, 0, -.28], () => taskLight(a));
+  a.at([552, 759, -118], [-.1, 0, -.26], () => taskLight(a));
 }
 
 export function chair(a: Assembly) {

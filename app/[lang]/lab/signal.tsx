@@ -106,18 +106,18 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     deskItems.position.set(-12, 307 * (1 - deskItems.scale.y), 178);
   }
 
+  let contactShadow: Group;
   if (notes) {
     // The far shoe rests on the cutting mat with its heel on the desk.
-    part(a => {
+    contactShadow = part(a => {
       a.shadow(-15, 6, 228, 115, 307.6);
       a.shadow(-34, 1, 103, 87, 308);
       a.shadow(45, 20, 176, 101, 310.7);
       a.shadow(54, 28, 139, 76, 311);
     }, [phone ? -268 : -332, 0, 265]);
-  }
-  if (!notes) {
+  } else {
     // The relaxed fingers curl onto the walnut, just inside the desk edge.
-    part(a => {
+    contactShadow = part(a => {
       a.shadow(0, 0, 102, 83, 307.8);
       a.shadow(0, 0, 65, 41, 308);
     }, [phone ? -258 : -346, 0, phone ? 463 : 378]);
@@ -186,9 +186,13 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     part(a => { paintPortrait = pass(a); }, [-40, -66, 42], clip, 3);
   }
 
-  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number, clearance: number) {
+  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number, travel: Travel) {
     // Only the desk rolls aside for the raised shoe. Keep the wall track independent.
-    wall.position.x = -clearance / root.scale.x;
+    wall.position.x = -travel.clearance / root.scale.x;
+    // Grow the contact shadow as the limb reaches its landing point.
+    const contact = MathUtils.smoothstep(notes ? travel.weights.notes : travel.weights.contact, .9, 1);
+    contactShadow.visible = contact > 0;
+    contactShadow.scale.set(contact, 1, contact);
     const ease = (value: number, goal: number) => reduced ? goal : MathUtils.damp(value, goal, 14, dt);
     if (notes) {
       // The board hangs on two hooks. It swings from the first until
@@ -332,7 +336,7 @@ export function Signal({ travel, room, tuning, selection, portraitMode, reduced,
   useEffect(() => { invalidate(); }, [selection, tuning, egg, model, invalidate]);
   useFrame((_, dt) => {
     if (shown) {
-      model.animate(dt, reduced, selection, egg, hover.current, reveal.current, travel.clearance);
+      model.animate(dt, reduced, selection, egg, hover.current, reveal.current, travel);
       model.tune?.(tuning, dt, reduced);
     } else hover.current = null;
   });

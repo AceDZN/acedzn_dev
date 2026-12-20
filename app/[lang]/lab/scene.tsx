@@ -260,6 +260,19 @@ const Chair = memo(function Chair({ travel, room, portrait, progress }: Pick<Set
     const weight = travel.weights[room] + (room === "archive" ? travel.weights.resume : 0);
     chair.current!.visible = weight > 0;
     if (!weight) return;
+    if (room === "notes" && !portrait) {
+      // Keep the cushion under the pelvis while the knee lifts. The
+      // seated hip is 64 mm above the pad and 79 mm behind its centre.
+      const { x, y, z } = travel.hips;
+      const rise = MathUtils.smoothstep(weight, 0, .12);
+      const settle = MathUtils.smoothstep(weight, .94, 1);
+      chair.current!.position.set(
+        (x + .655) * (1 - settle),
+        (y - .378) * (1 - settle) - .35 * (1 - rise),
+        (z - .014) * (1 - settle),
+      );
+      return;
+    }
     // Roll with the hips and drop the backrest before the monitor arrives.
     const turn = 1 - travel.wide;
     const support = MathUtils.smoothstep(weight, .014, .334) * MathUtils.smoothstep(travel.wide, .355, .688);
@@ -382,9 +395,9 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       {!room && !book && !props.transitioning &&
         <DeskLinks travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
       <Studio dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
+      <Host travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Stations progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
-      <Host travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Finish />
     </>
   );

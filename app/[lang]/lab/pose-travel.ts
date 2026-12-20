@@ -115,6 +115,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       delta.lerpVectors(from, to, t).sub(head.getWorldPosition(to));
       delta.y += .019 * Math.sin(t * Math.PI);
       model.position.add(delta);
+      if (travel.weights.notes > 0) thigh.parent!.getWorldPosition(travel.hips);
       if (targetStep !== startStep) stepOverDesk(4 * t * (1 - t) * Math.abs(targetStep - startStep));
       // Lift the resting hand clear of the crossing knee. Unfold the
       // greeting away from the cheek, keeping the watch on the radius.

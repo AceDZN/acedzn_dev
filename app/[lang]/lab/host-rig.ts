@@ -117,13 +117,17 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
-    if (standing || (room === "notes") || (room === "contact" && right)) {
+    if (room && (room !== "contact" || right)) {
       // Rest the upper arm on the leading edge of the case, with a
       // shorter foreshortened forearm over its front.
       if (room === "notes") {
         if (right) elbow.set(-.593,.454,.247);
         else elbow.set(-.409,.471,.133);
       } else if (room === "contact") elbow.set(-.589,.473,.267);
+      else if (!standing) {
+        if (right) elbow.set(-.638,.449,.264);
+        else elbow.set(-.196,.379,.172);
+      }
       else if (right) elbow.set(-.533,.62,.14);
       else elbow.set(room === "archive" ? -.21 : -.17, room === "archive" ? .744 : .778, .11);
       forearm.position.y = elbow.distanceTo(shoulder) / width;
@@ -256,9 +260,9 @@ export function bindHost(model: Object3D, initialPillar: number) {
           far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
           right(tip.set(-.371,.316,.334), .69, .442, .68, .72, .35, 1, room);
         } else {
-          near([-.144,.462,.535],[-.012,.246,.548],1.59,[.137,.255,.548],-.12);
-          far([-.27,.223,.599],[-.219,.026,.594],1.48,[.044,.025,.368],.12);
-          right(tip.set(-.391,.293,.427), .724, .48, .49, .725, .287, 1, room);
+          near([-.204,.449,.523],[-.024,.27,.537],1.64,[.127,.285,.524],.355,1,.75);
+          far([-.223,.343,.495],[-.216,.115,.558],1.57,[.044,.076,.468],.12);
+          right(tip.set(-.428,.283,.411), .726, .122, .079, 1.37, .59, 1, room);
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.23 : -.197,.613,.249), 1.18, -.17, -.053, .58, .179, 1, room, 0, true);

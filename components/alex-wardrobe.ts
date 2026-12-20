@@ -300,7 +300,7 @@ const outfitPrint = /* glsl */ `
     } else if (topStyle==3) {
       printColor = texture2D(teePrint,vec2(.5,p.y/183.)).rgb;
     } else {
-      if (chestPrint) front = vec2(p.x, p.y - 461.) / vec2(157., 176.) + .5;
+      if (chestPrint) front = vec2(p.x, p.y - printLayout.x) / printLayout.yz + .5;
       // Sample continuously across the panel so mip derivatives remain valid.
       vec2 border = abs(front - .5);
       float mask = (1. - smoothstep(.44, .49, max(border.x, border.y))) * smoothstep(29., 36., p.z);
@@ -350,6 +350,8 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
     bucketStyle: { value: 0 }, topStyle: { value: 0 }, legStyle: { value: 0 }, shoeStyle: { value: 0 },
     bucketBinding: { value: new Color() },
     hatAtlas: { value: false }, hatRepeats: { value: 7 },
+    // Chest height and panel dimensions in bind-space millimetres.
+    printLayout: { value: shirtArt ? [499, 148, 145] : [461, 157, 176] },
     chestPrint: { value: false }, allOver: { value: false },
     teeColor: { value: new Color() }, legColor: { value: new Color() }, shoeColor: { value: new Color() },
   };
@@ -375,7 +377,7 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
         uniform int bucketStyle, topStyle, legStyle, shoeStyle;
         uniform bool hatAtlas, chestPrint, allOver;
         uniform float hatRepeats;
-        uniform vec3 bucketBinding, teeColor, legColor, shoeColor;
+        uniform vec3 bucketBinding, teeColor, legColor, shoeColor, printLayout;
       ` + shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n"+code);
     };
     return material;

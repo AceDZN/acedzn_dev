@@ -7,6 +7,8 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { AlexRig } from "@/components/alex-character";
 import { sunset } from "./sunset";
 import { bindHost } from "./host-rig";
+import { portrait } from "./portrait";
+import { ponytail } from "./ponytail";
 
 const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
 
@@ -30,7 +32,7 @@ type HostProps = {
 };
 
 export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
-  const actor = useRef<ReturnType<typeof bindHost> | null>(null);
+  const actor = useRef<(ReturnType<typeof bindHost> & { dispose: () => void }) | null>(null);
   const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
   useEffect(() => () => actor.current?.dispose(), []);
@@ -48,7 +50,19 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
         onPose={(model, dt) => {
           if (actor.current?.model !== model) {
             actor.current?.dispose();
-            actor.current = bindHost(model, pillar);
+            const bound = bindHost(model, pillar);
+            const disposePortrait = portrait(model);
+            const hair = ponytail();
+            model.getObjectByName("HeadMount")!.add(hair);
+            actor.current = {
+              ...bound,
+              dispose() {
+                hair.removeFromParent();
+                hair.geometry.dispose();
+                hair.material.dispose();
+                disposePortrait();
+              },
+            };
           }
           actor.current.update(progress.current, pillar, pointer, egg, reduced, dt, watch.current);
         }}

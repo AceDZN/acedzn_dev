@@ -22,27 +22,8 @@ const titles = [
   ["Initial", "Rewards", "", "2015–2016"],
 ];
 
-export function reel(c: CanvasRenderingContext2D, index: number) {
+function facade(c: CanvasRenderingContext2D, sky: string, horizon: string, floor: string) {
   const random = randomStream();
-  const [sky, horizon, floor] = [
-    ["#56449d", "#ffb793", "#21204f"],
-    ["#553325", "#ffb344", "#391d11"],
-    ["#0e7760", "#8de6a5", "#0a3037"],
-  ][index];
-  const g = c.createLinearGradient(300, 110, 470, 460);
-  g.addColorStop(0, sky);
-  g.addColorStop(.62, horizon);
-  g.addColorStop(1, floor);
-  c.fillStyle = g;
-  c.fillRect(0, 0, 640, 500);
-  for (let i = 0; i < 4; i++) {
-    c.fillStyle = ["#ffffff33", "#33132944", "#ffffff66", "#ffffff18"][i];
-    c.beginPath();
-    c.moveTo(90 + 38 * i, 480);
-    c.lineTo(280 + 58 * i, 186);
-    c.lineTo(640, 75 + 43 * i);
-    c.fill();
-  }
   // Perspective lines of a glass office façade in the old promo reel.
   for (let i = 0; i < 3; i++) {
     const sx = 216 + 114 * i;
@@ -73,6 +54,71 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
     c.fillRect(9.5 * k + .8, 0, 8.2, 120);
   }
   c.restore();
+}
+
+function intro(c: CanvasRenderingContext2D) {
+  // Backlit ribbons from the motion graphics title card.
+  for (let i = 0; i < 12; i++) {
+    const phase = i * 13;
+    const ribbon = c.createLinearGradient(270, 320, 543, 300);
+    ribbon.addColorStop(0, "#311507");
+    ribbon.addColorStop(.6, i % 2 ? "#da6710" : "#ffbc34");
+    ribbon.addColorStop(1, "#5c2214");
+    c.fillStyle = ribbon;
+    c.beginPath();
+    c.moveTo(80, 107 + phase);
+    c.bezierCurveTo(306, -95 + phase, 430, 522 - phase, 668, 64 + phase);
+    c.lineTo(668, 542); c.lineTo(80, 542); c.fill();
+    c.strokeStyle = "#ffc141";
+    c.lineWidth = 1.8;
+    c.stroke();
+  }
+}
+
+function rewards(c: CanvasRenderingContext2D) {
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 5; col++) {
+      const x = 175 + 121 * col + (row % 2 ? 60 : 0);
+      const y = 117 + 77 * row;
+      const k = (col + row) % 3;
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = ["#074a35", "#0c7d4a", "#136953"][k];
+      c.beginPath(); c.moveTo(-60, 0); c.lineTo(0, 30);
+      c.lineTo(0, 92); c.lineTo(-60, 62); c.fill();
+      c.fillStyle = "#14362f"; c.beginPath(); c.moveTo(60, 0); c.lineTo(0, 30);
+      c.lineTo(0, 92); c.lineTo(60, 62); c.fill();
+      c.fillStyle = ["#58c694", "#00af65", "#8edbb3"][k];
+      c.beginPath(); c.moveTo(-60, 0); c.lineTo(0, -30);
+      c.lineTo(60, 0); c.lineTo(0, 30); c.fill();
+      c.restore();
+    }
+  }
+}
+
+export function reel(c: CanvasRenderingContext2D, index: number) {
+  const [sky, horizon, floor] = [
+    ["#56449d", "#ffb793", "#21204f"],
+    ["#553325", "#ffb344", "#391d11"],
+    ["#0e7760", "#8de6a5", "#0a3037"],
+  ][index];
+  const g = c.createLinearGradient(300, 110, 470, 460);
+  g.addColorStop(0, sky);
+  g.addColorStop(.62, horizon);
+  g.addColorStop(1, floor);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 640, 500);
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = ["#ffffff33", "#33132944", "#ffffff66", "#ffffff18"][i];
+    c.beginPath();
+    c.moveTo(90 + 38 * i, 480);
+    c.lineTo(280 + 58 * i, 186);
+    c.lineTo(640, 75 + 43 * i);
+    c.fill();
+  }
+  if (index === 1) intro(c);
+  else if (index === 2) rewards(c);
+  else facade(c, sky, horizon, floor);
   c.fillStyle = "#12142aad";
   c.beginPath();
   c.moveTo(0, 0); c.lineTo(640, 0); c.lineTo(640, 79);

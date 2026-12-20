@@ -41,7 +41,12 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   mat.rotation.y = notes ? -.06 : .04;
   const pen = part(fountainPen, notes ? [phone ? 59 : -105, 12, 301] : [phone ? 227 : 115, 12, 349]);
   pen.rotation.y = notes || phone ? .45 : -.49;
-  part(a => stationery(a, phone, notes), [0, 0, 0]);
+  const deskItems = part(a => stationery(a, phone, notes), [0, 0, 0]);
+  if (!notes && !phone) {
+    // The elbow swings past the mug. Use a low tumbler at the front edge.
+    deskItems.scale.y = .8;
+    deskItems.position.set(0, 307 * (1 - deskItems.scale.y), 54);
+  }
 
   const papers: Group[] = [];
   const marks: Group[] = [];

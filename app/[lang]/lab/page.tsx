@@ -32,7 +32,7 @@ export default async function LabPage({ params }: PageProps<"/[lang]/lab">) {
       title={`${t("hero.headlineLead")} ${t("hero.headlineAccent")}.`}
       bio={t("hero.bio")}
       pillars={pillars}
-      projects={projects.map(({ slug, name, url }) => ({ slug, name, url }))}
+      projects={projects.map(({ slug, name }) => ({ slug, name }))}
     />
   );
 }

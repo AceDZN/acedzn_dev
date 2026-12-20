@@ -1,8 +1,11 @@
 "use client";
 
-import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { DataTexture, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type PerspectiveCamera } from "three";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { originalRig } from "@/components/alex-character";
 import { Host } from "./host";
 import { Finish } from "./finish";
 import { Workshop } from "./workshop";
@@ -66,7 +69,7 @@ function Studio({ egg, pillar }: Pick<SceneProps, "egg" | "pillar">) {
   );
 }
 
-function Workbench(props: SceneProps) {
+function Workbench(props: SceneProps & { asset: GLTF }) {
   const { book, reduced, onReady, onFail } = props;
   const progress = useRef(Number(book));
   const gl = useThree(s => s.gl);
@@ -132,16 +135,34 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
+// Resolve the rig before mounting WebGL. The HTML and poster remain usable
+// even if the model is blocked, and a failed download can be retried on remount.
+let cached: Promise<GLTF> | undefined;
+function loadRig() {
+  return cached ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(originalRig)
+    .catch(error => {
+      cached = undefined;
+      throw error;
+    });
+}
+
 export default function Scene(props: SceneProps) {
+  const [asset, setAsset] = useState<GLTF | null>(null);
+  const { onFail } = props;
+  useEffect(() => {
+    let active = true;
+    loadRig().then(
+      model => { if (active) setAsset(model); },
+      () => { if (active) onFail(); },
+    );
+    return () => { active = false; };
+  }, [onFail]);
+  if (!asset) return null;
   return (
     <Fallback onFail={props.onFail}>
       <Canvas frameloop={props.reduced ? "demand" : "always"} scene={{ environmentIntensity: .20 }} flat shadows="percentage" dpr={[1, 1.5]} camera={{ near: .02, far: 6 }}
         gl={{ antialias: false, alpha: false }}>
-        <Fallback onFail={props.onFail}>
-          <Suspense fallback={null}>
-            <Workbench {...props} />
-          </Suspense>
-        </Fallback>
+        <Workbench {...props} asset={asset} />
       </Canvas>
     </Fallback>
   );

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { AnimationMixer, MathUtils, Mesh, Vector3, type AnimationAction, type Object3D } from "three";
+import { AnimationMixer, MathUtils, Mesh, Vector3, type AnimationAction, type AnimationClip, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import { bindWardrobe, defaultOutfit, type Outfit } from "./alex-wardrobe";
@@ -23,8 +23,8 @@ export type AlexProps = {
   pose: (typeof poses)[number];
   paused?: boolean;
   blink?: number;
-  /** Optional procedural motion applied after the animation mixer. */
   shirtArt?: (canvas: HTMLCanvasElement) => void;
+  /** Optional procedural motion applied after the animation mixer. */
   onPose?: (model: Object3D, dt: number) => void;
 };
 
@@ -121,10 +121,17 @@ function bindMotion(
   };
 }
 
-export function AlexCharacter({ previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink, onPose, shirtArt }: AlexProps) {
-  const { scene, animations } = useGLTF(previousRig
-    ? "/Alex-figurine/alex-dynamic.glb"
-    : "/Alex-figurine/alex-original-rig.glb");
+export const originalRig = "/Alex-figurine/alex-original-rig.glb";
+
+export function AlexCharacter(props: AlexProps) {
+  const asset = useGLTF(props.previousRig ? "/Alex-figurine/alex-dynamic.glb" : originalRig);
+  return <AlexRig {...props} asset={asset} />;
+}
+
+type RigProps = AlexProps & { asset: { scene: Object3D; animations: AnimationClip[] } };
+
+export function AlexRig({ asset, previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink, onPose, shirtArt }: RigProps) {
+  const { scene, animations } = asset;
   const rig = useMemo(() => bindCharacter(scene, previousRig, shirtArt), [scene, previousRig, shirtArt]);
   const mixer = useMemo(() => new AnimationMixer(rig.model), [rig]);
   const actions = useMemo(() => Object.fromEntries(

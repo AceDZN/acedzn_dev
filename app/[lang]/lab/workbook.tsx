@@ -1,9 +1,10 @@
 import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Layers } from "lucide-react";
+import { PUBLIC_WORKBOOK_URL } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./lab.module.css";
 
-export type ProjectLink = { slug: string; name: string; url: string };
+export type ProjectLink = { slug: string; name: string };
 
 function Mark() {
   return (
@@ -115,7 +116,7 @@ export function Workbook({ he, projects, eject, ejecting }: {
         <span><i />Convex</span><span><CodeXml />MCP</span>
       </a>
       <div className={styles.actions}>
-        <a className={styles.primary} href={projects.find(p => p.slug === "workbook")?.url || details}
+        <a className={styles.primary} href={PUBLIC_WORKBOOK_URL}
           target="_blank" rel="noopener noreferrer">
           <ExternalLink />{he ? "לאתר החוברת" : "Visit Workbook"}
         </a>

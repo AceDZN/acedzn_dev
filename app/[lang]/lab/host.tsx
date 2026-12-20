@@ -3,7 +3,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { Group } from "three";
 import { useThree } from "@react-three/fiber";
-import { AlexCharacter } from "@/components/alex-character";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { AlexRig } from "@/components/alex-character";
 import { sunset } from "./sunset";
 import { bindHost } from "./host-rig";
 
@@ -21,20 +22,22 @@ function screenPrint(canvas: HTMLCanvasElement) {
 }
 
 type HostProps = {
+  asset: GLTF;
   progress: RefObject<number>;
   pillar: number;
   egg: boolean;
   reduced: boolean;
 };
 
-export function Host({ progress, pillar, egg, reduced }: HostProps) {
+export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
   const actor = useRef<ReturnType<typeof bindHost> | null>(null);
   const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
   useEffect(() => () => actor.current?.dispose(), []);
   return (
     <>
-      <AlexCharacter
+      <AlexRig
+        asset={asset}
         outfit={outfit}
         shirtArt={screenPrint}
         pose="Sitting"

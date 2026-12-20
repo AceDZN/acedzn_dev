@@ -1,29 +1,63 @@
-.directory, .directory :is(button,strong), .transport, .transport :is(button,a) {
+.directory, .channels, .pager, .directory :is(button,strong), .transport, .transport :is(button,a) {
   display: flex;
   align-items: center;
-  gap: .5em;
 }
-.directory {
-  justify-content: space-between;
-  font-size: .83em;
-  margin: .36em .3em 0;
+.transport, .transport :is(button,a) { gap: .5em; }
+.directory { font-size: .81em; padding-inline: .5em 0; }
+.directory button { justify-content: center; min-height: 2.14em; min-width: 2.3em; }
+.directory button:hover { color: var(--accent, #0736d1); }
+.channels { gap: 1em; font-weight: 560; }
+.channels button[aria-pressed=true] { font-weight: 750; text-decoration: underline .16em #007c82; text-underline-offset: .36em; }
+.pager { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.pager strong { min-width: 4.8em; justify-content: center; font-weight: 550; }
+.directory > button { position: relative; }
+.directory > button::before { content: ""; position: absolute; inset-inline-start: 0; height: 1.25em; border-inline-start: var(--edge); }
+/* The five stops share the leader colours of the tape spines. */
+.dial {
+  display: grid;
+  grid-template-columns: .82fr repeat(3, 1.12fr) .82fr;
+  position: relative;
 }
-:is(.directory > div, .directory > button) {
-  background: linear-gradient(#fffaf4,#f6e9de);
-  border: var(--edge);
-  border-radius: .6em;
-  box-shadow: var(--relief);
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: auto 8% 24%;
+  height: 1px;
+  background: currentColor;
+  opacity: .48;
 }
-.directory button { min-height: 2.35em; padding-inline: .5em; border-radius: .45em; }
-.directory button:hover { background: #fff; }
-.directory svg { width: 1.1em; }
-.directory > div { display: flex; align-items: center; font-variant-numeric: tabular-nums; }
-.directory > div button { justify-content: center; min-width: 2.35em; }
-.directory strong { min-width: 5em; justify-content: center; }
+.dial button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 1em;
+  font-size: .8em;
+  font-weight: 590;
+  font-variant-numeric: tabular-nums;
+  min-height: 2.5em;
+  line-height: 1;
+}
+.dial i {
+  width: .7em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 24%;
+  translate: 0 50%;
+  background: var(--stripe);
+}
+.dial button[aria-pressed=true] { font-weight: 790; }
+.dial button[aria-pressed=true] i { outline: .1em solid var(--stripe); outline-offset: .13em; }
+@media (prefers-reduced-motion: no-preference) {
+  .dial i { transition: transform .25s cubic-bezier(.22,1.8,.41,1); }
+  .dial button:hover i { transform: scale(1.25); }
+}
 .rack {
-  --row: 2.61em;
+  --row: 2.52em;
   --gap: .32em;
   --pad: .25em;
+  margin-inline: calc(-1 * var(--pad));
   position: relative;
   display: grid;
   grid-auto-rows: var(--row);
@@ -44,14 +78,14 @@
   background: var(--face);
   border: var(--edge);
   border-radius: .58em;
-  box-shadow: var(--relief);
+  box-shadow: inset 0 1px #ffffff42;
   font-size: .94em;
   text-align: start;
   scroll-snap-align: start;
 }
 .rack button:hover { border-color: #513721; background: #fff; }
 .rack button:active { box-shadow: inset 0 2px 4px #34201b38; }
-.rack button[data-selected=true] { background: #eee7ff; border-color: #4638d6; }
+.rack button[data-selected=true] { background: #eeeaff; border-color: #143fcc; }
 .rack button strong { line-height: 1.12; }
 .rack button span {
   display: grid;
@@ -65,15 +99,8 @@
   background: #fff7eb;
 }
 .rack button span i { width: 1.55em; height: 1.55em; background: center/contain no-repeat; border-radius: .3em; }
-.rack button span b { font: 600 .91em ui-monospace, monospace; }
-.rack button span:has(b) {
-  background: repeating-linear-gradient(0deg, transparent 0 2px, #210d221a 2px 3px),
-    linear-gradient(130deg, #100f25, transparent 45%, #fff5 46%, transparent 48%, #180e26 105%), var(--stripe);
-  color: #fff;
-  text-shadow: 0 1px 3px #100f25;
-}
 .rack button[data-selected=true] span:where(:not(:has(i))) { background: #0736d1; color: white; }
-.rack small { margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
+.rack small { white-space: nowrap; margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
 .rack button:focus-visible { outline-offset: 0; }
 .play { display: none; }
 /* Matches the camera in frameReceiver. The iframe fits completely inside
@@ -128,18 +155,19 @@
   .receiver[data-live=false] .glass { width: 77cqh; }
   .transport { gap: 0; font-size: 14px; }
   .transport :is(a,button) { height: 44px; padding: 0 .45em; min-width: 40px; justify-content: center; }
-  .directory { font-size: clamp(12px,3.4cqw,16px); margin: .25em .25em 0; gap: .28em; }
-  .directory button { min-height: 40px; min-width: 36px; justify-content: center; }
+  .directory { font-size: max(12px,3.4cqw); padding: 0; }
+  .directory button { min-height: 40px; min-width: 36px; }
+  .dial button { font-size: max(11px,3.16cqw); min-height: max(44px,3.3em); }
   .rack { --row: max(44px, 2.93em); --gap: .31em; overscroll-behavior: auto; }
-  .rack button { gap: .63em; padding: 0 .56em; font-size: .9em; }
-  .rack button[data-selected=true] { background: var(--face); border: var(--edge); box-shadow: -.24em 0 #5220bf, var(--relief); }
-  .rack button span { width: 5.36em; height: 2.66em; }
+  .rack button { gap: .59em; padding: 0 .56em; font-size: max(12px,.92em); border-inline-start: .32em solid var(--stripe); }
+  .rack button[data-selected=true] { border-inline-start-color: var(--stripe); }
+  .rack button span { width: 16.5cqw; height: 8.5cqw; }
   .rack button span[data-cover] { background: url("/lab/tape-covers.svg") 0 50% / 300% 100% no-repeat; border: none; }
   .rack button span[data-cover="1"] { background-position-x: 50%; }
   .rack button span[data-cover="2"] { background-position-x: 100%; }
   .rack button span[data-cover] > * { display: none; }
   .rack small { min-width: 3.9em; }
-  .rack button .play { display: block; border-radius: 50%; width: 1.7em; height: 1.7em; padding: .38em; background: #201916; color: white; }
+  .rack button .play { flex: none; display: block; border-radius: 50%; width: 1.7em; height: 1.7em; padding: .38em; background: #201916; color: white; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .rack { scroll-behavior: smooth; }
@@ -148,100 +176,7 @@
 }
 @keyframes signal { from { visibility: hidden; opacity: 0; } }
 
-.channels {
-  display: flex;
-  padding: .16em;
-  gap: .16em;
-  margin: 0 .25em;
-  background: linear-gradient(#302927,#50463d);
-  border-radius: .55em;
-  box-shadow: inset 0 .16em .2em #21130a99, 0 1px #fff7;
-}
-.channels button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  gap: .52em;
-  padding: .48em 0;
-  color: #fff4df;
-  font-weight: 650;
-  font-size: .84em;
-  border-radius: .5em;
-  text-shadow: none;
-}
-.channels bdi { font: bold .84em ui-monospace, monospace; color: #ffd577; }
-.channels button:hover { background: #fff2; }
-.channels button[aria-pressed=true] {
-  background: linear-gradient(#fffcf4,#e8d8c7);
-  box-shadow: inset 0 1px white, 0 .14em .25em #201409;
-  color: #211c17;
-}
-.channels button[aria-pressed=true] bdi { color: #5628a6; }
-.channels button:focus-visible { outline-color: #ffbe41; outline-offset: 0; }
-/* The five detents use the same leader colours as the tape spines. */
-.dial {
-  display: grid;
-  grid-template-columns: .82fr repeat(3, 1.12fr) .82fr;
-  position: relative;
-  margin: .32em .24em .14em;
-  background: var(--face);
-  box-shadow: var(--relief);
-  border: var(--edge);
-  border-radius: .66em;
-}
-.dial::before {
-  content: "";
-  position: absolute;
-  inset: .69em 8% auto;
-  height: 3px;
-  background: #a18972;
-  border-bottom: 1px solid #fff7ee;
-  box-shadow: inset 0 1px 1px #492f2594;
-}
-.dial button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  border-radius: .65em;
-  color: #4b372d;
-  font-size: .79em;
-  font-weight: 670;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-  padding: .50em 0 .38em;
-  gap: .49em;
-}
-.dial i {
-  width: .91em;
-  aspect-ratio: 1;
-  border: .13em solid #fffbf4;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px #5b3a2882, 0 .12em .2em #4421166b, inset 0 .14em .14em #ffffff6b;
-  background: var(--stripe);
-}
-.dial button[aria-pressed=true] { color: var(--stripe); font-weight: 800; }
-.dial button[aria-pressed=true] i { transform: scale(1.42); outline: 1px solid var(--stripe); }
-.dial button:hover { background: #fff8; }
-.dial button:active { box-shadow: inset 0 2px 5px #41231344; }
-.rack button { border-inline-start: .32em solid var(--stripe); }
-.rack button[data-selected=true] { border-color: var(--stripe); background: color-mix(in srgb, var(--stripe) 9%, #fffcfa); }
-.rack small, .transport small { white-space: nowrap; }
-.transport small { color: #ffd585; font: bold .89em ui-monospace, monospace; }
-@media (prefers-reduced-motion: no-preference) {
-  .dial i { transition: transform .25s cubic-bezier(.22,1.8,.41,1); }
-  .dial button:hover i { transform: scale(1.25); }
-}
-@media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
-  .channels { margin-top: .32em; }
-  .channels button { min-height: 36px; font-size: max(12px,.86em); }
-  .dial button { font-size: clamp(11px, 3.04cqw, 1em); min-height: 44px; }
-  .dial { margin-block: .32em .2em; }
-  .dial::before { top: 32%; }
-  .rack button span { width: 3.7em; height: 2.28em; }
-  .rack button[data-selected=true] { box-shadow: var(--relief); }
-  .rack button .play { flex: none; }
-}
+.transport small { white-space: nowrap; color: #ffd585; font: bold .89em ui-monospace, monospace; }
 .external { flex: none; width: 1.2em; }
 .watch {
   display: grid;
@@ -269,10 +204,8 @@
   background: #ffe6b6;
 }
 
-[data-evening=true] .directory > :is(div,button) { background: var(--face); }
-[data-evening=true] .directory button:hover, [data-evening=true] .rack button:hover { background: #455572; }
+[data-evening=true] .rack button:hover { background: #455572; }
 [data-evening=true] .rack button[data-selected=true] { background: #343959; border-color: var(--accent); }
 [data-evening=true] .rack button span { color: #201533; }
-[data-evening=true] .dial button { color: var(--ink); }
-[data-evening=true] .dial button[aria-pressed=true] { color: var(--accent); }
-[data-evening=true] .dial button:hover { background: #fff1; }
+[data-evening=true] .dial i { background: var(--accent); outline-color: var(--accent); }
+[data-evening=true] .channels button { text-decoration-color: var(--accent); }

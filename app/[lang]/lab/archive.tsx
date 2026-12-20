@@ -1,4 +1,4 @@
-import { ArrowRight, CassetteTape, ChevronDown, ChevronUp, ExternalLink, Play, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, ExternalLink, Play, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { channelFor, projects, reels, stepTape } from "./reels";
 import s from "./history.module.css";
@@ -41,21 +41,12 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
   }, [selection]);
   return (
     <article className={s.archive} data-playing={playing} data-channel={second ? 2 : 1}>
-      <div className={s.ribbon}><CassetteTape />{he ? "ארכיון" : "Archive"}</div>
       <h1 id="room-heading" tabIndex={-1}>
         {second ? he ? "ביקורשת." : "Bikoreshet." : he ? "קפסולת זמן." : <>Time<br/> capsule.</>}
       </h1>
       <p>{second
         ? he ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "Tech news, tutorials and Fortnite events."
         : he ? "יותר מ־20 שנה של יצירה ברשת." : "20+ years of building for the web."}</p>
-      <div className={a.channels} role="group" aria-label={he ? "בחירת ערוץ" : "Channel selector"}>
-        {[he ? "פרויקטים" : "Projects", he ? "ביקורשת" : "Bikoreshet"].map((label, i) =>
-          <button key={label} aria-pressed={Number(second) === i} onClick={() => {
-            if (Number(second) === i) return;
-            seek(i ? projects.length : 0);
-          }}><bdi>CH 0{i + 1}</bdi>{label}</button>
-        )}
-      </div>
       <div className={a.dial} dir={second && he ? "rtl" : "ltr"} role="group"
         aria-label={second ? he ? "נושאים" : "Programmes" : he ? "תקופות הפרויקטים" : "Project timeline"}>
         {sections.map(({ label, he: local, color, tapes: group }, i) => {
@@ -88,17 +79,25 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
               const buttons = list.current?.querySelectorAll("button");
               buttons?.[(index + tapes.length) % tapes.length].focus();
             }}>
-            <span aria-hidden="true" data-cover={!second && i === 0 ? 0 : mark === "hlc" ? 1 : mark === "initial-rewards" ? 2 : undefined}>{mark ? <i style={{ backgroundImage: `url(/lab/marks/${mark}.png)` }} /> :
-              i === 0 ? <Play fill="currentColor" /> : <b dir="ltr">{String(i+1).padStart(2, "0")}</b>}</span>
+            <span aria-hidden="true" data-cover={i % 3}>{mark ? <i style={{ backgroundImage: `url(/lab/marks/${mark}.png)` }} /> :
+              <Play fill="currentColor" />}</span>
             <strong>{he ? local : title}</strong>
-            <small dir="ltr">{second ? time : period}</small>
+            <small><bdi dir="ltr">{second ? time : period}</bdi></small>
             {youtubeOnly ? <ExternalLink className={a.external} aria-label={he ? "לצפייה ביוטיוב" : "Watch on YouTube"} /> :
               <Play className={a.play} fill="currentColor" />}
           </button>
         ))}
       </div>
       <div className={a.directory}>
-        <div>
+        <div className={a.channels} role="group" aria-label={he ? "בחירת ערוץ" : "Channel selector"}>
+          {[he ? "פרויקטים" : "Projects", he ? "ביקורשת" : "Bikoreshet"].map((label, i) =>
+            <button key={label} aria-pressed={Number(second) === i} onClick={() => {
+              if (Number(second) === i) return;
+              seek(i ? projects.length : 0);
+            }}>{label}</button>
+          )}
+        </div>
+        <div className={a.pager}>
           <button aria-label={he ? "קלטות קודמות" : "Previous tapes"} onClick={() => browse(-1)}><ChevronUp /></button>
           <strong dir="ltr" aria-live="polite">{first + 1}–{first + 3} / {tapes.length}</strong>
           <button aria-label={he ? "קלטות נוספות" : "More tapes"} onClick={() => browse(1)}><ChevronDown /></button>
@@ -107,11 +106,10 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
           onClick={() => play(stepTape(selection, 1 + Math.floor(Math.random() * (tapes.length - 1))))}>
           <Shuffle />
         </button>
-
-        <a className={s.blue} href={url} aria-label={second ? "Bikoreshet · YouTube" : "AceDZN · YouTube"} target="_blank" rel="noreferrer">
-          {he ? "לערוץ ביוטיוב" : "YouTube"} <ArrowRight />
-        </a>
       </div>
+      <a className={s.blue} href={url} aria-label={second ? "Bikoreshet · YouTube" : "AceDZN · YouTube"} target="_blank" rel="noreferrer">
+        {he ? "לארכיון ביוטיוב" : "View YouTube archive"} <ArrowRight />
+      </a>
     </article>
   );
 }

@@ -137,3 +137,97 @@
   .receiver[data-live=false] { animation: signal .27s ease-out; }
 }
 @keyframes signal { from { visibility: hidden; opacity: 0; } }
+
+.channels {
+  display: flex;
+  padding: .16em;
+  gap: .16em;
+  margin: 0 .25em;
+  background: linear-gradient(#302927,#50463d);
+  border-radius: .55em;
+  box-shadow: inset 0 .16em .2em #21130a99, 0 1px #fff7;
+}
+.channels button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: .52em;
+  padding: .58em 0;
+  color: #fff4df;
+  font-weight: 650;
+  font-size: .84em;
+  border-radius: .5em;
+  text-shadow: none;
+}
+.channels bdi { font: bold .84em ui-monospace, monospace; color: #ffd577; }
+.channels button:hover { background: #fff2; }
+.channels button[aria-pressed=true] {
+  background: linear-gradient(#fffcf4,#e8d8c7);
+  box-shadow: inset 0 1px white, 0 .14em .25em #201409;
+  color: #211c17;
+}
+.channels button[aria-pressed=true] bdi { color: #5628a6; }
+.channels button:focus-visible { outline-color: #ffbe41; outline-offset: 0; }
+/* The five detents use the same leader colours as the tape spines. */
+.dial {
+  display: grid;
+  grid-template-columns: .82fr repeat(3, 1.12fr) .82fr;
+  position: relative;
+  margin: .45em .24em .25em;
+  background: var(--face);
+  box-shadow: var(--relief);
+  border: var(--edge);
+  border-radius: .66em;
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: .81em 8% auto;
+  height: 3px;
+  background: #a18972;
+  border-bottom: 1px solid #fff7ee;
+  box-shadow: inset 0 1px 1px #492f2594;
+}
+.dial button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: .65em;
+  color: #4b372d;
+  font-size: .79em;
+  font-weight: 670;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  padding: .65em 0 .5em;
+  gap: .49em;
+}
+.dial i {
+  width: .91em;
+  aspect-ratio: 1;
+  border: .13em solid #fffbf4;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #5b3a2882, 0 .12em .2em #4421166b, inset 0 .14em .14em #ffffff6b;
+  background: var(--stripe);
+}
+.dial button[aria-pressed=true] { color: var(--stripe); font-weight: 800; }
+.dial button[aria-pressed=true] i { transform: scale(1.42); outline: 1px solid var(--stripe); }
+.dial button:hover { background: #fff8; }
+.dial button:active { box-shadow: inset 0 2px 5px #41231344; }
+.rack button { border-inline-start: .32em solid var(--stripe); }
+.rack button[data-selected=true] { border-color: var(--stripe); background: color-mix(in srgb, var(--stripe) 9%, #fffcfa); }
+.rack small, .transport small { white-space: nowrap; }
+.transport small { color: #ffd585; font: bold .89em ui-monospace, monospace; }
+@media (prefers-reduced-motion: no-preference) {
+  .dial i { transition: transform .25s cubic-bezier(.22,1.8,.41,1); }
+  .dial button:hover i { transform: scale(1.25); }
+}
+@media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
+  .channels { margin-top: .49em; }
+  .channels button { min-height: 36px; font-size: max(12px,.86em); }
+  .dial button { font-size: clamp(11px, 3.04cqw, 1em); min-height: 44px; }
+  .dial::before { top: 32%; }
+  .rack button span { width: 3.7em; height: 2.28em; }
+  .rack button[data-selected=true] { box-shadow: var(--relief); }
+  .rack button .play { flex: none; }
+}

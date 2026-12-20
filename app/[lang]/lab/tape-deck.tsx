@@ -8,7 +8,7 @@ import {
 import { Assembly, randomStream, surface as texture, type Point, workshopMaterials } from "./workshop-model";
 import { cuttingMat } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
-import { reels } from "./reels";
+import { periods, reels, stepTape } from "./reels";
 import { tv } from "./receiver-camera";
 import { cvSlip, reel, roller, tube } from "./tape-art";
 
@@ -162,10 +162,12 @@ function transport(machine: Group, finish: ReturnType<typeof workshopMaterials>)
     if (selection === labeled) return;
     labeled = selection;
     c.fillStyle = "#fff0d5"; c.fillRect(0, 0, 516, 64);
-    c.fillStyle = ["#814196", "#da6710", "#358154"][selection % 3];
+    c.fillStyle = reels[selection].color;
     c.fillRect(478, 0, 29, 64);
     c.fillStyle = ink; c.font = "italic bold 42px Arial";
-    c.fillText(reels[selection].title, 16, 48, 448);
+    c.fillText(reels[selection].title, 16, 48, 291);
+    c.font = "bold 30px Arial";
+    c.fillText(reels[selection].period, 319, 45, 150);
     spine.needsUpdate = true;
   }
 
@@ -314,8 +316,8 @@ function build(room: Props["room"], mobile: boolean) {
   let updatePicture: ((index: number) => void) | undefined;
   if (archive) {
     equipment.at([0, 311, 0], [0,0,0], () => television(equipment, mobile));
-    surface.at(mobile ? [134, 19, 319] : [110, 19, 301], [0,-.14,0], () => cassette(surface, "Global loyalty   2014–2016", "#358154"));
-    surface.at(mobile ? [139, 57, 314] : [104, 57, 296], [0,-.099,0], () => cassette(surface, "AceDesigns   2013–2014", "#814196"));
+    surface.at(mobile ? [134, 19, 319] : [110, 19, 301], [0,-.14,0], () => cassette(surface, `Rewards   ${periods[3].label}`, periods[3].color));
+    surface.at(mobile ? [139, 57, 314] : [104, 57, 296], [0,-.099,0], () => cassette(surface, `AceDesigns   ${periods[0].label}`, periods[0].color));
     surface.shadow(mobile ? 134 : 103, 310, 467, 258, .9);
     moving.position.set(0, 311, 34);
     const image = texture(640, 500, c => reel(c, 0));
@@ -476,8 +478,8 @@ export function TapeDeck({room, playing, slip, selection, portraitMode, reduced,
           if (!archive) return onAction(0);
           const p = model.machine.worldToLocal(event.point.clone());
           // Map the two channel dials and physical transport keys.
-          const next = (selection + 1) % reels.length;
-          const previous = (selection + reels.length - 1) % reels.length;
+          const next = stepTape(selection, 1);
+          const previous = stepTape(selection, -1);
           if (p.x > 173 && p.y > 207) return onAction(p.y > 278 ? next : previous);
           if (p.y < 79) {
             if (p.x < 2) return onAction(previous);

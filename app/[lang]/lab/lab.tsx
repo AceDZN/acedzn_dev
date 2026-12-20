@@ -9,7 +9,7 @@ import { ProjectPanel, type LabProject } from "./projects";
 import { duration } from "./incident-timing";
 import { Workbook, type ProjectLink } from "./workbook";
 import type { Cv } from "@/lib/cv";
-import { reels } from "./reels";
+import { projects, reels } from "./reels";
 import { Archive, Receiver } from "./archive";
 import { employers, Resume, resumeItems } from "./history";
 import { FieldPanels } from "./field-panels";
@@ -489,7 +489,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           ))}
         </div>
         {room === "archive" && playing && <Receiver {...{he, selection}} live={live && ready} play={onAction} stop={ejectTape} />}
-        {room === "archive" && <Archive {...{he, selection, playing}} play={onAction} />}
+        {room === "archive" && <Archive {...{he, selection, playing}} play={onAction} seek={index => {
+          cue("tape");
+          setPlaying(false);
+          setSelection(index);
+        }} />}
         {room === "resume" && <Resume detail={detail} setDetail={inspectResume} cv={cvData} {...{he, selection, onAction}} />}
         {(room === "notes" || room === "contact") && (
           <FieldPanels key={room} {...{room, selection, onAction, he, copied, egg}} email={contact} />
@@ -552,9 +556,9 @@ function TouchTargets({ room, he, selection, tuning, onAction }: {
       aria-label={(he ? "החלפת תחנה" : "Tune radio") + (station ? " · " + station.name : "")}>
       {station && <b key={tuning} style={{color: station.light}}>{station.name}</b>}
     </button>}
-    {room === "archive" && <span key={selection} className={styles.channel} aria-hidden="true"
-      style={{ backgroundImage: selection > 0 && selection < 3 ? `url(/lab/reel-${selection}.webp)` : undefined }}>
-      {selection > 2 && <b>{reels[selection].title}<small>VHS · {reels[selection].time}</small></b>}
+    {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projects.length} aria-hidden="true"
+      style={{ backgroundImage: reels[selection].mark ? `url(/lab/reel-${reels[selection].mark}.webp)` : undefined }}>
+      {selection > 0 && !reels[selection].mark && <b>{selection >= projects.length && <small>BIKORESHET · CH 02</small>}{reels[selection].title}<small>{reels[selection].period} · {reels[selection].time}</small></b>}
     </span>}
     {room === "resume" && selection > 0 && <span key={selection} className={styles.feed} aria-hidden="true" />}
     {room === "contact" && <span className={styles.agents} data-team={selection === 1} aria-hidden="true" />}

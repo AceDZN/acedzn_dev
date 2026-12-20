@@ -703,3 +703,7 @@
   .lab[data-ready=false] .visual::after { transition: opacity .65s; }
 }
 .lab[data-playing=true][data-ready=false] .visual { background-image: none; }
+.channel[data-broadcast=true] b {
+  background: repeating-linear-gradient(#0002 0 1px,transparent 1px 3px), linear-gradient(140deg,#180952,#13537b);
+  font-size: 2.6cqw;
+}

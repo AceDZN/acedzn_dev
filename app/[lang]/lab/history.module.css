@@ -12,8 +12,9 @@
   letter-spacing: -.045em;
   text-shadow: 0 .014em #735a48, 0 .028em .02em #5e321f20;
 }
-.archive h1 { margin-inline-start: .075em; font-size: 5.08em; line-height: .78; }
-.archive p { font-size: 1.33em; margin: .49em 0 .23em .4em; }
+.archive h1 { margin-inline-start: .075em; font-size: 4.2em; line-height: .8; margin-bottom: .24em; }
+.archive[data-channel="2"] h1 { font-size: 3.57em; }
+.archive p { font-size: 1.02em; line-height: 1.24; margin: .56em .4em .65em; }
 .timeline button, .actions > *, .archive .blue, .skills button {
   display: flex;
   align-items: center;
@@ -24,7 +25,7 @@
   transition: transform .14s, box-shadow .14s, background-color .16s;
 }
 .actions > *, .archive .blue { padding: .55em .94em; justify-content: center; gap: .55em; font-weight: 660; }
-.archive .blue { margin: .56em auto 0; width: 78%; font-size: 1.14em; }
+.archive .blue { margin: .56em .25em 0 auto; width: 50%; font-size: 1.02em; }
 .archive .blue, .actions .blue {
   background: linear-gradient(174deg,#0846ec,#0527bd);
   color: white;
@@ -100,10 +101,11 @@
   .ribbon::after { content: ""; flex: 1; height: 1px; background: #57341870; }
   .inscription { display: block; font-size: .97em; line-height: 1.2; margin-bottom: 1.1em; }
   .archive .blue, .actions .blue { background: linear-gradient(#5a24d4,#4616bb); border-color: #4616bb; }
-  .archive h1 { font-size: 2.82em; margin: 0; line-height: 1.04; }
+  .archive h1, .archive[data-channel="2"] h1 { font-size: 2.62em; margin: 0; line-height: 1.04; }
   .archive br { display: none; }
   .archive p { margin: .2em 0 .26em; font-weight: 670; font-size: 1.13em; }
   .archive .blue { width: 100%; }
+  .archive .ribbon { display: none; }
   .archive { padding-bottom: 3cqw; }
   .resume { font-size: max(12px,3.08cqw); padding: 1.25cqw 5cqw 2.1cqw; }
   .resume .ribbon { margin-bottom: .38em; }

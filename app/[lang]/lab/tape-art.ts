@@ -1,4 +1,4 @@
-import { reels } from "./reels";
+import { channelFor, reels } from "./reels";
 import { type BufferGeometry, PlaneGeometry } from "three";
 import { randomStream } from "./workshop-model";
 
@@ -16,12 +16,6 @@ export function tube() {
   grid.computeVertexNormals();
   return grid;
 }
-
-const titles = [
-  ["Web", "Promotion", "Reel", "2013–2014"],
-  ["HLC", "Video", "Intro", "2014"],
-  ["Initial", "Rewards", "", "2015–2016"],
-];
 
 function facade(c: CanvasRenderingContext2D, sky: string, horizon: string, floor: string) {
   const random = randomStream();
@@ -98,11 +92,15 @@ function rewards(c: CanvasRenderingContext2D) {
 }
 
 export function reel(c: CanvasRenderingContext2D, index: number) {
+  const { mark, title, period, stop, time } = reels[index];
+  const { second, sections } = channelFor(index);
   const [sky, horizon, floor] = [
     ["#56449d", "#ffb793", "#21204f"],
     ["#553325", "#ffb344", "#391d11"],
     ["#0e7760", "#8de6a5", "#0a3037"],
-  ][index % 3];
+    ["#2446aa", "#92c9ff", "#16164a"],
+    ["#81265c", "#ffa47c", "#371e3e"],
+  ][stop];
   const g = c.createLinearGradient(300, 110, 470, 460);
   g.addColorStop(0, sky);
   g.addColorStop(.62, horizon);
@@ -117,8 +115,21 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
     c.lineTo(640, 75 + 43 * i);
     c.fill();
   }
-  if (index === 1) intro(c);
-  else if (index === 2) rewards(c);
+  if (second) {
+    // A broadcast ident for channel two, drawn directly on the tube.
+    c.fillStyle = "#10086096";
+    c.fillRect(0, 0, 640, 500);
+    ["#ffffff", "#ffdf51", "#45f4f5", "#47dc9a", "#eb63ea", "#ed495b", "#527aff"].forEach((color, i) => {
+      c.fillStyle = color;
+      c.fillRect(385 + 26 * i, 143, 25, 113);
+    });
+    c.fillStyle = "#15192a";
+    c.fillRect(385, 256, 181, 59);
+    c.font = "bold 40px monospace";
+    c.fillStyle = "white";
+    c.fillText("CH 02", 412, 298);
+  } else if (mark === "hlc") intro(c);
+  else if (mark === "initial-rewards") rewards(c);
   else facade(c, sky, horizon, floor);
   c.fillStyle = "#12142aad";
   c.beginPath();
@@ -126,17 +137,18 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
   c.lineTo(304, 174); c.lineTo(170, 500); c.lineTo(0, 500); c.fill();
   c.fillStyle = "white";
   c.font = "bold italic 34px Arial";
-  c.fillText("AceDesigns", 66, 94);
+  c.fillText(second ? "Bikoreshet" : "AceDesigns", 66, 94);
   c.font = "bold italic 58px Arial";
-  const lines = titles[index]?.slice(0, 3) ?? reels[index].title.split(" ");
-  if (index > 2) c.font = "bold italic 49px Arial";
-  lines.slice(0, 3).forEach((line, i) => c.fillText(line, 47, 212 + i * 57, 398));
-  c.font = "30px Arial";
-  c.fillText(titles[index]?.[3] ?? reels[index].time, 49, 380);
-  for (let i = 0; i < 3; i++) {
-    c.fillStyle = index % 3 === i ? "#fff" : "#ffffff80";
-    c.fillRect(358 + i * 80, 76, 56, 10);
-    c.beginPath(); c.arc(495 + i * 22, 438, 5, 0, Math.PI * 2); c.fill();
+  const lines = index === 0 ? ["Web", "Promotion", "Reel"] : title.replace(" · ", " ").split(" ");
+  if (lines.length > 3) lines.push(lines.splice(2).join(" "));
+  lines.forEach((line, i) => c.fillText(line, 47, 210 + i * 57, second ? 314 : 398));
+  c.font = "bold 32px Arial";
+  c.fillText(period, 49, 389);
+  c.font = "bold 26px monospace";
+  c.fillText(time, 455, 431);
+  for (let i = 0; i < sections.length; i++) {
+    c.fillStyle = stop === i ? "#fff" : "#ffffff68";
+    c.fillRect(342 + i * 48, 76, 35, 10);
   }
   const shade = c.createRadialGradient(320, 245, 145, 320, 245, 377);
   shade.addColorStop(0, "#eeeaff12"); shade.addColorStop(1, "#0b040ff5");

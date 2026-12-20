@@ -15,7 +15,7 @@ https://fuzzbox.acedzn.dev/spiral.svg
 Header and launcher artwork.
 
 GoEddy
-Cropped from the original portfolio screenshot at /projects/goeddy.webp. This is the earlier purple Eddy shield from the period shown.
+High-resolution shield artwork supplied by Alex Sindalovsky.
 
 TinyTap
 https://static.tinytap.com/media/images/icons/iPhone-6_180x180.png

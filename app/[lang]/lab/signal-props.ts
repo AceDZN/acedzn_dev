@@ -235,6 +235,16 @@ export function fabrication(a: Assembly) {
   }
   a.box([-54, 306, 0], [381, 19, 186], "#a9764b", 4, "silk");
   a.box([-54, 249, 0], [241, 30, 92], graphite, 4, "silk");
+  // Twin spool guides above the belt and a lit nozzle beneath it.
+  for (const x of [-147, 39]) {
+    a.cylinder([x, 249, 47], 9, 4, espresso, "metal", front);
+    a.cylinder([x, 249, 50], 6, 3, brass, "metal", front);
+    screw(a, x, 249, 52, 3);
+    a.cylinder([x, 160, 18], 2.4, 211, "#d9b48c", "metal");
+  }
+  a.box([-54, 242, 54], [48, 36, 22], "#7a6253", 4, "metal");
+  for (let i = 0; i < 4; i++) a.box([-54, 231 + i * 7, 65], [32, 3, 2], graphite, .8);
+  a.cylinder([-54, 219, 14], 9, 11, brass, "metal", undefined, 3);
   a.box([-54, 229, 3], [64, 12, 27], "#ffe8ab", 2, "bulb");
   const solid = new IcosahedronGeometry(55);
   const wire = new EdgesGeometry(solid);
@@ -248,6 +258,8 @@ export function fabrication(a: Assembly) {
   wire.dispose(); solid.dispose();
   for (const y of [54, 130]) {
     a.box([177, y, 8], [125, 76, 108], espresso, 4, "silk");
+    a.box([177, y, 60], [117, 69, 8], "#43312a", 3, "silk");
+    for (const x of [128, 226]) screw(a, x, y, 64, 3);
     a.box([177, y, 67], [75, 27, 5], brass, 2, "metal");
     a.box([177, y, 70], [64, 15, 3], "#edcb94", 1);
   }

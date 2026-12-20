@@ -20,6 +20,7 @@ type Props = {
   portraitMode: boolean;
   reduced: boolean;
   reveal: RefObject<number>;
+  away: RefObject<number>;
   onAction: (index: number) => void;
   egg: boolean;
   email: string;
@@ -103,9 +104,15 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   if (!notes && !phone) {
     // The elbow swings past the mug. Use a low tumbler at the front edge.
     deskItems.scale.set(.86, .83, .86);
-    deskItems.position.set(-12, 307 * (1 - deskItems.scale.y), 178);
+    deskItems.position.set(-16, 307 * (1 - deskItems.scale.y), 162);
   }
 
+  // The waving elbow lands just inside the left edge of the desk.
+  // Keep this separate from the moving fingertips near the front.
+  const elbowShadow = !notes && !phone ? part(a => {
+    a.shadow(10, 0, 86, 131, 307.6);
+    a.shadow(0, 0, 51, 69, 308);
+  }, [-343, 0, 125]) : null;
   let contactShadow: Group;
   if (notes) {
     // The far shoe rests on the cutting mat with its heel on the desk.
@@ -146,8 +153,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     });
   } else {
     if (!phone) {
-      part(fabrication, [-127, 627, -267], wall);
-      part(engineeringPrint, [197, 839, -352], wall).rotation.y = -.22;
+      part(fabrication, [-72, 654, -267], wall);
+      part(engineeringPrint, [245, 839, -352], wall).rotation.y = -.22;
     } else {
       part(engineeringPrint, [-741, 684, -349], wall).rotation.y = .16;
     }
@@ -186,18 +193,26 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     part(a => { paintPortrait = pass(a); }, [-40, -66, 42], clip, 3);
   }
 
-  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number, travel: Travel) {
+  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number, travel: Travel, away: number) {
     // Only the desk rolls aside for the raised shoe. Keep the wall track independent.
     wall.position.x = -travel.clearance / root.scale.x;
     // Grow the contact shadow as the limb reaches its landing point.
     const contact = MathUtils.smoothstep(notes ? travel.weights.notes : travel.weights.contact, .9, 1);
+    if (elbowShadow) {
+      elbowShadow.visible = contact > 0;
+      elbowShadow.scale.set(contact, 1, contact);
+    }
     contactShadow.visible = contact > 0;
     contactShadow.scale.set(contact, 1, contact);
     const ease = (value: number, goal: number) => reduced ? goal : MathUtils.damp(value, goal, 14, dt);
     if (notes) {
       // The board hangs on two hooks. It swings from the first until
       // the second catches, then the four cards land in reading order.
-      const drop = MathUtils.smoothstep(entry, .114, .519);
+      // Lift the board back onto its hooks while the radio rolls sideways.
+      // Use the actual rail position so reversals retrace the same path.
+      wall.position.x -= 1060 * away;
+      const drop = Math.min(MathUtils.smoothstep(entry, .114, .519),
+        1 - MathUtils.smoothstep(away, .01, .71));
       const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .489, .663));
       board.position.y = 685 + 675 * (1 - drop) - 13 * catchHook;
       board.rotation.z = .015 - .27 * (1 - drop) + .029 * catchHook;
@@ -289,7 +304,7 @@ function action(event: ThreeEvent<MouseEvent>) {
   return null;
 }
 
-export function Signal({ travel, room, tuning, selection, portraitMode, reduced, shown, reveal, onAction, egg, email, titles }: Props) {
+export function Signal({ travel, room, tuning, selection, portraitMode, reduced, shown, reveal, away, onAction, egg, email, titles }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
   const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
@@ -336,7 +351,7 @@ export function Signal({ travel, room, tuning, selection, portraitMode, reduced,
   useEffect(() => { invalidate(); }, [selection, tuning, egg, model, invalidate]);
   useFrame((_, dt) => {
     if (shown) {
-      model.animate(dt, reduced, selection, egg, hover.current, reveal.current, travel);
+      model.animate(dt, reduced, selection, egg, hover.current, reveal.current, travel, away.current);
       model.tune?.(tuning, dt, reduced);
     } else hover.current = null;
   });

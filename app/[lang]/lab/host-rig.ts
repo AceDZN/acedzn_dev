@@ -1,8 +1,8 @@
 import { Euler, MathUtils, Quaternion, Vector3, type Mesh, type MeshStandardMaterial, type Object3D, type Vector2 } from "three";
 
 const { damp, smoothstep, lerp } = MathUtils;
-const torsoScale = 1.36;
-const handScale = 1.07;
+const torsoScale = 1.62;
+
 // On this Mixamo rig, palm down means local +Y points forward, +X down.
 const palmDown = new Quaternion(-.5, .5, .5, -.5);
 const up = new Vector3(0, 1, 0);
@@ -16,6 +16,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     [1, 2, 3, 4].map(index => bone("Hand" + name + index))
   );
   const right = side === "Right";
+  const handScale = right ? 1.18 : 1.139;
   const upper = forearm.position.length();
   const lower = hand.position.length();
   const elbowRest = forearm.position.clone(), wristRest = hand.position.clone();
@@ -56,8 +57,10 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has very short arms. Keep its hands the same size and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const scale = Math.max(right ? 1.42 : lerp(1.33, 2.03, turn * turn), distance / ((upper + lower) * (right ? .984 - turn * turn * .09 : .98)));
-    const width = Math.min(right ? 1.45 : 1.53, scale);
+    const length = right ? 1.1 : lerp(1.46, 2.02, turn * turn);
+    const extension = right ? lerp(.973, .942, turn * turn) : .98;
+    const scale = Math.max(length, distance / ((upper + lower) * extension));
+    const width = right ? 1.49 : 1.5;
     arm.scale.setScalar(width / torsoScale);
     forearm.position.copy(elbowRest).multiplyScalar(scale / width);
     hand.position.copy(wristRest).multiplyScalar(scale / width);
@@ -66,7 +69,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // Project the preferred bend direction onto that circle to avoid flips.
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
-    bend.set(right ? -1 - .25 * turn : .15, -1.33 - turn, lerp(-.08, right ? 1.29 : .08, turn));
+    if (right) bend.set(lerp(-.897, -.01, turn), lerp(-.422, -1, turn), lerp(.31, .17, turn));
+    else bend.set(lerp(.91, .8, turn), lerp(-1.18, -1, turn), lerp(.531, .35, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     orientUpper(elbow);
@@ -102,14 +106,15 @@ function bindKnee(model: Object3D) {
     // The knee clears the left edge first, then the shoe turns across the desk.
     const swing = Math.sin(weight * Math.PI);
     thigh.parent!.getWorldQuaternion(parent).invert();
-    thigh.position.copy(seat).add(goal.set(-.112 * swing, -.036 * weight, .233 * weight + .112 * swing).applyQuaternion(parent));
-    thigh.scale.setScalar(1 + .3 * weight);
-    shin.position.y = .139 + .259 * weight;
-    foot.position.y = .139 - .031 * weight;
-    aim(thigh, .399, .19, .297, weight);
-    aim(shin, .124, -.071, -.004, weight);
-    aim(foot, .105, .044, -.018, weight);
-    foot.rotateY(.37 * weight);
+    goal.set(.153 * weight - .112 * swing, -.14 * weight, .252 * weight + .112 * swing);
+    thigh.position.copy(seat).add(goal.applyQuaternion(parent));
+    thigh.scale.setScalar(1 + .114 * weight);
+    shin.position.y = .139 + .329 * weight;
+    foot.position.y = .139 + .001 * weight;
+    aim(thigh, .399, .409, .298, weight);
+    aim(shin, .124, -.116, -.004, weight);
+    aim(foot, .105, .031, -.018, weight);
+    foot.rotateY(.12 * weight);
     foot.scale.setScalar(1 - .3 * weight);
   };
 }
@@ -210,18 +215,22 @@ export function bindHost(model: Object3D, initialPillar: number) {
       lookX = reduced ? 0 : damp(lookX, pointer.x * .15, 7, dt);
       lookY = reduced ? 0 : damp(lookY, pointer.y * .10, 7, dt);
       // Lean out of the console's path, then turn back toward the visitor.
-      neck.scale.setScalar(lerp(.745, .705, move) / torsoScale);
+      // Keep the head on its camera path as the chest rolls under it.
+      neck.scale.setScalar(lerp(.735, .657, move) / torsoScale);
+      head.position.y = lerp(.078, .108, move);
+      model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.228, move), lerp(-.076, -.59, move), "ZXY");
+      model.position.set(0, 0, 0);
+      head.getWorldPosition(tip);
       model.position.set(
-        lerp(.015, -.318, move) - .042 * glance,
-        .018 + idle * .001 + .023 * move + .009 * glance,
-        .06 + .023 * move - .023 * glance,
-      );
-      model.rotation.set(.02, lerp(-.23, 1.45, move), -.31 * move, "ZXY");
+        lerp(.027, -.167, move) - .042 * glance,
+        lerp(.57, .584, move) + idle * .001 + .009 * glance,
+        lerp(.055, .077, move) - .023 * glance,
+      ).sub(tip);
       leg(smoothstep(t, .5, .9));
       head.quaternion.setFromEuler(tilt.set(
-        -.01 - lookY + glance * .23 + lift * .12 + idle * .01,
-        lerp(.115, .76, move) + lookX + .24 * glance,
-        lerp(-.15, -.39, move) + surprise * .22, "YXZ",
+        lerp(-.094, -.1, move) - lookY + glance * .23 + lift * .12 + idle * .01,
+        lerp(.169, .918, move) + lookX + .24 * glance,
+        lerp(-.219, -.358, move) + surprise * .22, "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
       // The 64 mm pitch of the angled switch bank has both X and Z components.
@@ -229,27 +238,28 @@ export function bindHost(model: Object3D, initialPillar: number) {
       const pull = smoothstep(t, 0, .32);
       const support = smoothstep(t, .19, .57);
       tip.set(
-        lerp(lerp(-.184 + .06425 * selection, -.095, pull), .233, reach),
-        lerp(lerp(.378 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
-        lerp(lerp(.388 - .00575 * selection, .274 - .045 * glance, pull), .305 + .027 * Math.cos(toggle - .5), reach),
+        lerp(lerp(-.185 + .06395 * selection, -.095, pull), .233, reach),
+        lerp(lerp(.3668 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
+        lerp(lerp(.386 - .00575 * selection, .274 - .045 * glance, pull), .305 + .027 * Math.cos(toggle - .5), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(.165, -.11, turn), lerp(.135 + .05 * selection, 1.42, turn),
-        lerp(.31, 1.17, turn), 1.68 * (1 - pull) + .71 * reach, .78 - .01 * support, turn,
+        tip, lerp(.236, -.306, turn), lerp(-.488 + .05 * selection, 1.52, turn),
+        lerp(.365, .91, turn), 1.244 * (1 - pull) + .976 * reach, lerp(.629, .964, support), turn,
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
-      face.localToWorld(cheek.set(.081, .606, .104));
-      tip.set(.012 - move * .155, .318 + .051 * glance, .18).lerp(cheek, support);
+      face.localToWorld(cheek.set(.05, .613, .109));
+      tip.set(-.057 - move * .155, .332 + .051 * glance, .169).lerp(cheek, support);
       left(
-        tip, lerp(.07, -.32, support), lerp(-1.23, -1.22, support),
-        lerp(-.44, -.16, support), .45 + 1.18 * support, .29 + .475 * support, support,
+        tip, lerp(-.067, -.594, support), lerp(-1.28, -1.35, support),
+        lerp(-.423, -.095, support), lerp(.56, 1.51, support), lerp(.52, .677, support), support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);
         watch.translateY(-.021);
+        watch.rotateY(.256 * (1 - support));
       }
     },
   };

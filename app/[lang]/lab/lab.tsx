@@ -199,7 +199,12 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
       <div className={styles.stage}>
         <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
-            <p aria-live="polite">{pillar === null ? bio : <><strong>{pillars[pillar].title}</strong><br />{pillars[pillar].description}</>}</p>
+            <p aria-live="polite">
+              <span className={pillar !== null ? styles.mobileBio : undefined}>{bio}</span>
+              {pillar !== null && <span className={styles.pillar}>
+                <strong>{pillars[pillar].title}</strong><br />{pillars[pillar].description}
+              </span>}
+            </p>
             <div><b>{he ? "אלכס סינדלובסקי" : "Alex Sindalovsky"}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
             <div className={styles.actions}>
               <button className={styles.primary} ref={explore} data-explore onClick={() => changeView(true)}>
@@ -208,11 +213,28 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
               <a href={pdf} download><Download />{he ? "הורדת קו״ח" : "Download CV"}</a>
             </div>
         </section>
-        <div className={styles.visual} dir="ltr" aria-hidden="true">
+        <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
             <Scene {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
           )}
+          {desktop === false && (book ? (
+            <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית Workbook" : "Eject Workbook cartridge"}
+              onClick={() => changeView(false)} />
+          ) : (
+            <>
+              <button className={styles.console} aria-label={he ? "פתיחת Workbook" : "Load Workbook"}
+                onClick={() => changeView(true)} />
+              <div className={styles.levers}>
+                {pillars.map(({ title }, i) => (
+                  <button key={title} aria-label={title} aria-pressed={pillar === i} data-lit={(pillar ?? 0) === i}
+                    onClick={() => selectPillar(i)} />
+                ))}
+              </div>
+              <button className={styles.alarm} aria-label={he ? "הכפתור האדום" : "Red button"}
+                onClick={surprise} />
+            </>
+          ))}
         </div>
         {((book && !transitioning) || ejecting) && (
           <Workbook he={he} projects={projects} ejecting={ejecting} eject={() => changeView(false)} />

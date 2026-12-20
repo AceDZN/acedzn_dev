@@ -69,8 +69,9 @@
   z-index: -1;
 }
 .lab[data-book=true]:where([data-ready=false]) .visual { background-image: url("/lab/workbook-wide.webp"); }
-.visual > div { opacity: 0; transition: opacity .35s; }
+.visual > div:not(.levers) { opacity: 0; transition: opacity .35s; }
 .lab[data-ready=true] .visual > div { opacity: 1; }
+.console, .levers, .alarm, .cartridge, .mobileBio { display: none; }
 @media (min-width: 960px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 5/3) and (hover: hover) and (pointer: fine) {
   .visual { background-color: #f2e6d9; background-size: 100% auto; background-position: center bottom; background-repeat: no-repeat; }
   .visual::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(100% - 46vw); background: linear-gradient(#f2e6d9, #f2e6d9 calc(100% - 8vw), transparent); }
@@ -351,6 +352,9 @@
   .intro { position: relative; transition: none; top: auto; left: auto; width: 100%; padding: 8.4cqw 4.5cqw 0; }
   .intro h1 { font-size: 9.85cqw; letter-spacing: -.043em; max-width: none; line-height: 1.04; }
   .intro p { font-size: 3.31cqw; max-width: none; min-height: 2.5em; }
+  /* On phones the description updates under the desk. Keep the switches still. */
+  .mobileBio { display: inline; }
+  .pillar { display: none; }
   .intro > div:not(.actions) { font-size: 3.39cqw; }
   .actions { font-size: 3.7cqw; gap: .6em; }
   .actions > * { min-height: 44px; flex: 1; padding: .55em .45em; }
@@ -363,6 +367,46 @@
     mask-image: linear-gradient(transparent,#000 2.4%);
   }
   .lab[data-book=true] .visual { animation: reveal .3s ease-out; aspect-ratio: 1.41; background-position: center 10%; background-image: url("/lab/workbook.webp"); mask: none; }
+  /* Percentage bounds follow the portrait WebPs, including on RTL pages.
+     Keep the levers centered on their row of indicator lamps. */
+  .console, .levers, .alarm, .cartridge { display: block; position: absolute; }
+  .console { left: 0; top: 43%; width: 25%; height: 21%; }
+  .alarm { left: 83%; top: 62%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
+  .cartridge { left: 56%; top: 47%; width: 25%; height: 18%; }
+  .levers { left: 13.8%; top: 64%; width: 32.8%; height: 21%; display: flex; }
+  .levers button { position: relative; flex: 1; --led: #308aff; }
+  .levers button:nth-child(2) { --led: #ff9b45; }
+  .levers button:nth-child(3) { --led: #54ef84; }
+  .levers button:nth-child(4) { --led: #db5aff; }
+  .visual button {
+    border-radius: .4em;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s, box-shadow .18s;
+  }
+  .visual button:active {
+    background-color: #42270226;
+    box-shadow: inset 0 2px 6px #20100747;
+    transition: none;
+  }
+  .levers button::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 66%;
+    width: 1.16cqw;
+    height: .82cqw;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 .65cqw .3cqw var(--led), 0 0 2.3cqw .98cqw var(--led);
+    opacity: 0;
+    transition: opacity .14s;
+  }
+  .levers button[data-lit=true]::after { opacity: 1; }
+  .lab[data-egg=true] .alarm {
+    background: radial-gradient(ellipse, #ffddaa8c, #ff321680 37%, transparent 72%);
+  }
+  .incident { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); pointer-events: none; }
   .switches[data-live=true]:not(:focus-within) { clip-path: none; pointer-events: auto; }
   .switches { position: static; transform: none; flex-wrap: wrap; justify-content: center; padding: 4cqw; }
   .switches h2 { display: flex; gap: 1em; align-items: center; text-transform: uppercase; letter-spacing: .13em; font-size: 2.6cqw; font-weight: 800; width: 100%; }

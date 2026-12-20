@@ -6,17 +6,23 @@
 .directory {
   justify-content: space-between;
   font-size: .83em;
-  margin: 0 .3em .32em;
+  margin: .36em .3em 0;
+}
+:is(.directory > div, .directory > button) {
+  background: linear-gradient(#fffaf4,#f6e9de);
+  border: var(--edge);
+  border-radius: .6em;
+  box-shadow: var(--relief);
 }
 .directory button { min-height: 2.35em; padding-inline: .5em; border-radius: .45em; }
-.directory button:hover { background: #ffffffac; }
+.directory button:hover { background: #fff; }
 .directory svg { width: 1.1em; }
 .directory > div { display: flex; align-items: center; font-variant-numeric: tabular-nums; }
 .directory > div button { justify-content: center; min-width: 2.35em; }
 .directory strong { min-width: 5em; justify-content: center; }
 .rack {
   --row: 2.61em;
-  --gap: .43em;
+  --gap: .32em;
   --pad: .25em;
   position: relative;
   display: grid;
@@ -60,6 +66,12 @@
 }
 .rack button span i { width: 1.55em; height: 1.55em; background: center/contain no-repeat; border-radius: .3em; }
 .rack button span b { font: 600 .91em ui-monospace, monospace; }
+.rack button span:has(b) {
+  background: repeating-linear-gradient(0deg, transparent 0 2px, #210d221a 2px 3px),
+    linear-gradient(130deg, #100f25, transparent 45%, #fff5 46%, transparent 48%, #180e26 105%), var(--stripe);
+  color: #fff;
+  text-shadow: 0 1px 3px #100f25;
+}
 .rack button[data-selected=true] span:where(:not(:has(i))) { background: #0736d1; color: white; }
 .rack small { margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
 .rack button:focus-visible { outline-offset: 0; }
@@ -116,11 +128,9 @@
   .receiver[data-live=false] .glass { width: 77cqh; }
   .transport { gap: 0; font-size: 14px; }
   .transport :is(a,button) { height: 44px; padding: 0 .45em; min-width: 40px; justify-content: center; }
-  .directory { font-size: max(14px,.92em); }
-  .directory { margin: 0; }
-  .directory button { min-height: 40px; }
-  .directory > div button { min-width: 36px; }
-  .rack { --row: max(44px, 3.13em); overscroll-behavior: auto; }
+  .directory { font-size: clamp(12px,3.4cqw,16px); margin: .25em .25em 0; gap: .28em; }
+  .directory button { min-height: 40px; min-width: 36px; justify-content: center; }
+  .rack { --row: max(44px, 2.93em); --gap: .31em; overscroll-behavior: auto; }
   .rack button { gap: .63em; padding: 0 .56em; font-size: .9em; }
   .rack button[data-selected=true] { background: var(--face); border: var(--edge); box-shadow: -.24em 0 #5220bf, var(--relief); }
   .rack button span { width: 5.36em; height: 2.66em; }
@@ -153,7 +163,7 @@
   justify-content: center;
   flex: 1;
   gap: .52em;
-  padding: .58em 0;
+  padding: .48em 0;
   color: #fff4df;
   font-weight: 650;
   font-size: .84em;
@@ -174,7 +184,7 @@
   display: grid;
   grid-template-columns: .82fr repeat(3, 1.12fr) .82fr;
   position: relative;
-  margin: .45em .24em .25em;
+  margin: .32em .24em .14em;
   background: var(--face);
   box-shadow: var(--relief);
   border: var(--edge);
@@ -183,7 +193,7 @@
 .dial::before {
   content: "";
   position: absolute;
-  inset: .81em 8% auto;
+  inset: .69em 8% auto;
   height: 3px;
   background: #a18972;
   border-bottom: 1px solid #fff7ee;
@@ -199,7 +209,7 @@
   font-weight: 670;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
-  padding: .65em 0 .5em;
+  padding: .50em 0 .38em;
   gap: .49em;
 }
 .dial i {
@@ -223,9 +233,10 @@
   .dial button:hover i { transform: scale(1.25); }
 }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
-  .channels { margin-top: .49em; }
+  .channels { margin-top: .32em; }
   .channels button { min-height: 36px; font-size: max(12px,.86em); }
   .dial button { font-size: clamp(11px, 3.04cqw, 1em); min-height: 44px; }
+  .dial { margin-block: .32em .2em; }
   .dial::before { top: 32%; }
   .rack button span { width: 3.7em; height: 2.28em; }
   .rack button[data-selected=true] { box-shadow: var(--relief); }

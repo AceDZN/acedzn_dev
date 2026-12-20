@@ -45,8 +45,9 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
       <h1 id="room-heading" tabIndex={-1}>
         {second ? he ? "ביקורשת." : "Bikoreshet." : he ? "קפסולת זמן." : <>Time<br/> capsule.</>}
       </h1>
-      {second && <p>{he ? "ערוץ הטכנולוגיה שלי. חדשות, מדריכים ואירועי פורטנייט." :
-        "My Hebrew tech channel. News, tutorials and Fortnite events."}</p>}
+      <p>{second
+        ? he ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "Tech news, tutorials and Fortnite events."
+        : he ? "יותר מ־20 שנה של יצירה ברשת." : "20+ years of building for the web."}</p>
       <div className={a.channels} role="group" aria-label={he ? "בחירת ערוץ" : "Channel selector"}>
         {[he ? "פרויקטים" : "Projects", he ? "ביקורשת" : "Bikoreshet"].map((label, i) =>
           <button key={label} aria-pressed={Number(second) === i} onClick={() => {
@@ -70,16 +71,6 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
             </button>
           );
         })}
-      </div>
-      <div className={a.directory}>
-        <div>
-          <button aria-label={he ? "קלטות קודמות" : "Previous tapes"} onClick={() => browse(-1)}><ChevronUp /></button>
-          <strong dir="ltr" aria-live="polite">{first + 1}–{first + 3} / {tapes.length}</strong>
-          <button aria-label={he ? "קלטות נוספות" : "More tapes"} onClick={() => browse(1)}><ChevronDown /></button>
-        </div>
-        <button onClick={() => play(stepTape(selection, 1 + Math.floor(Math.random() * (tapes.length - 1))))}>
-          <Shuffle />{he ? "קלטת בהפתעה" : "Surprise me"}
-        </button>
       </div>
       <div key={offset} ref={list} className={a.rack} onScroll={event => {
         const rack = event.currentTarget;
@@ -106,9 +97,21 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
           </button>
         ))}
       </div>
-      <a className={s.blue} href={url} aria-label={second ? "Bikoreshet · YouTube" : "AceDZN · YouTube"} target="_blank" rel="noreferrer">
-        {he ? "לערוץ ביוטיוב" : "YouTube"} <ArrowRight />
-      </a>
+      <div className={a.directory}>
+        <div>
+          <button aria-label={he ? "קלטות קודמות" : "Previous tapes"} onClick={() => browse(-1)}><ChevronUp /></button>
+          <strong dir="ltr" aria-live="polite">{first + 1}–{first + 3} / {tapes.length}</strong>
+          <button aria-label={he ? "קלטות נוספות" : "More tapes"} onClick={() => browse(1)}><ChevronDown /></button>
+        </div>
+        <button aria-label={he ? "קלטת בהפתעה" : "Surprise me"} title={he ? "קלטת בהפתעה" : "Surprise me"}
+          onClick={() => play(stepTape(selection, 1 + Math.floor(Math.random() * (tapes.length - 1))))}>
+          <Shuffle />
+        </button>
+
+        <a className={s.blue} href={url} aria-label={second ? "Bikoreshet · YouTube" : "AceDZN · YouTube"} target="_blank" rel="noreferrer">
+          {he ? "לערוץ ביוטיוב" : "YouTube"} <ArrowRight />
+        </a>
+      </div>
     </article>
   );
 }

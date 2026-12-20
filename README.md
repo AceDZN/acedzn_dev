@@ -25,7 +25,7 @@ The pilot has its own route and leaves the homepage in place. Follow
 [the Workbook deep link](http://localhost:3000/en/lab#workbook) to skip the opening transition.
 
 - Try the four desk switches to change the biography. The red button triggers a rollback.
-- The About desk doubles as navigation. Try the CRT for Archive, the printer for Résumé, the clipboard for Notes and the radio for Contact. Switch the lamp or use the moon control to switch between daylight and night mode. The lab remembers this choice in local storage.
+- The About desk doubles as navigation. Try the CRT for Archive, the printer for Résumé, the clipboard for Notes and the handset for Contact. Switch the lamp or use the moon control to switch between daylight and night mode. The lab remembers this choice in local storage.
 - [Projects](http://localhost:3000/en/lab#projects) opens with the player empty. Search or filter the catalogue, choose a project, or drag one of the featured cartridges into the desktop player. **All projects** returns to the catalogue. **Eject** and **Escape** return to About.
 - Open Workbook to try the Hebrew exercise or choose **All 8 apps** to explore the [Workbook network](http://localhost:3000/en/lab#workbook/network). Each app has a deep link and a route back to the network.
 - [GoEddy](http://localhost:3000/en/lab#goeddy) covers my work as VP of R&D with the TinyTap team. Select Families, Universities or Studio for a [product image](public/lab/goeddy/credits.txt) and a link to the corresponding product.
@@ -33,7 +33,7 @@ The pilot has its own route and leaves the homepage in place. Follow
 - In [Archive](http://localhost:3000/en/lab#archive), jump between five periods from 2005 to 2016 and play any of the 22 projects. Switch to [Bikoreshet](http://localhost:3000/en/lab#archive/bikoreshet) for 33 broadcasts grouped by topic. Try the arrow keys or **Surprise me**. Eject to pull back from the CRT.
 - Browsing loads no player. Selecting a tape opens YouTube inside the CRT. Five broadcasts that block embeds have direct watch links. Update [the local tape list](app/%5Blang%5D/lab/reels.ts) when either channel changes.
 - Choose an employer plaque to open a career entry, or open the [résumé](http://localhost:3000/en/lab#resume) directly. **Earlier roles** reveals four more employers including [Modlin](http://localhost:3000/en/lab#resume/modlin). The printer downloads a PDF. The plain CV remains available at `/en/cv` and `/he/cv`.
-- Select a pin in [Notes](http://localhost:3000/en/lab#notes) for its diagram. Enable sound and tap the radio to cycle through three short tunes.
+- Select a pin in [Notes](http://localhost:3000/en/lab#notes) for its diagram. Open the radio from the desk or header to hear Ash Catchup on Spotify or BassDesign on Suno. Earlier recordings has Urbanation on Spotify and YouTube. A player loads only when you pick a station. Closing the radio stops playback.
 - In [Contact](http://localhost:3000/en/lab#contact), drag the desktop badge or try the red button with one or four repair agents. The form opens a draft in your email client.
 
 To publish another project, add a localized JSON record under [data/projects](data/projects). The lab lists top-level records automatically. Regular projects open at `#projects/<slug>` and need no 3D model. Set `parentId` to `workbook` for a Workbook tool or `subject-games` for a game. These appear inside Workbook and share its cartridge.

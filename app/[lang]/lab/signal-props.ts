@@ -1,5 +1,5 @@
-import { CatmullRomCurve3, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
-import { mugEmblem } from "./mug-emblem";
+import { CatmullRomCurve3, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3 } from "three";
+import { stoneware } from "./stoneware";
 import { Assembly, randomStream, surface, type Point } from "./workshop-model";
 
 export const brass = "#e5aa54", graphite = "#292326", espresso = "#54443f";
@@ -22,32 +22,91 @@ export function aerial(a: Assembly, x: number, y: number, z: number, slim: boole
   });
 }
 
-export function radio(a: Assembly) {
-  a.shadow(0, 0, 300, 208, .9);
-  a.shadow(0, 5, 244, 145, 1);
-  for (const x of [-54, 54]) for (const z of [-43, 43]) a.cylinder([x, 6, z], 12, 12, graphite, "silk");
-  a.box([0, 74, 0], [166, 131, 122], "#776259", 13, "metal");
-  a.box([0, 74, 29], [168, 133, 3], graphite, 2);
-  a.box([0, 74, 55], [168, 133, 23], "#ac9480", 9, "metal");
-  a.box([0, 74, 67], [159, 124, 4], "#68534a", 4, "silk");
-  a.box([7, 97, 69], [105, 55, 8], brass, 4, "metal");
-  a.box([7, 97, 72], [101, 51, 7], "#181719", 3, "silk");
-  for (let i = 0; i < 7; i++) a.cylinder([-64, 32 + i * 14, 70], 3.4, 3, graphite, "metal", front);
-  for (let i = 0; i < 10; i++) a.box([83, 37 + i * 8, 0], [1, 3, 54], graphite, .5);
-  for (const x of [-30, 42]) {
-    a.cylinder([x, 45, 70], 17, 6, graphite, "silk", front);
-    a.cylinder([x, 45, 76], 15, 12, "#dcac78", "metal", front);
-    a.cylinder([x, 45, 83], 12, 3, "#57483d", "metal", front);
+// The cabinet is veneered on every face. A small local grain tile avoids
+// loading another worktop-sized texture for a pocket radio.
+function veneer() {
+  const map = surface(384, 192, c => {
+    const random = randomStream();
+    c.fillStyle = "#924727";
+    c.fillRect(0, 0, 384, 192);
+    for (let j = 0; j < 510; j++) {
+      const y = random() * 208 - 8;
+      c.beginPath();
+      c.strokeStyle = j % 3 ? "#3e1c1073" : "#efaa6c77";
+      c.lineWidth = .3 + random() * 1.25;
+      for (let x = 0; x <= 384; x += 8) {
+        c.lineTo(x, y + 3 * Math.sin(y * .1 + x / 50) + 2 * Math.sin(x / 33) + random());
+      }
+      c.stroke();
+    }
+  });
+  return new MeshStandardMaterial({ map, roughness: .42 });
+}
+
+function grille(c: CanvasRenderingContext2D) {
+  c.fillStyle = "#251914";
+  c.fillRect(0, 0, 180, 300);
+  for (let i = 0; i < 36; i++) {
+    c.fillStyle = i % 2 ? "#9e7b52" : "#815937";
+    c.fillRect(i * 5, 0, 2, 300);
+    for (let j = 0; j < 32; j++) {
+      const y = j * 10 + i % 2 * 5;
+      c.fillStyle = "#cbab7d";
+      c.fillRect(i * 5, y, 7, 3);
+      c.fillStyle = "#644735";
+      c.fillRect(i * 5, y + 3, 7, 1);
+    }
   }
-  for (const y of [44, 56]) a.box([7, y, 71], [16, 6, 5], "#94786a", 1, "metal");
-  for (const x of [-3, 17]) a.ball([x, 27, 71], 3, "#ffca51", "bulb");
-  aerial(a, 52, 140, 12, true);
-  a.label([7, 97, 76], [96, 45], [288, 135], c => {
-    c.fillStyle = "#18200b"; c.fillRect(0, 0, 288, 135);
-    c.fillStyle = c.shadowColor = "#b4ff06"; c.shadowBlur = 12;
-    c.fillRect(13, 67, 262, 3);
-    [8, 24, 84, 20, 8, 30, 67, 103, 52, 26, 8, 21, 9].forEach((h, i) => c.fillRect(22 + i * 20, 68 - h / 2, 6, h));
+  const driver = c.createRadialGradient(90, 147, 0, 90, 147, 86);
+  driver.addColorStop(0, "#180f06a1");
+  driver.addColorStop(.85, "#170c02ab");
+  driver.addColorStop(1, "#1b0f0300");
+  c.fillStyle = driver;
+  c.fillRect(0, 0, 180, 300);
+}
+
+export function radio(a: Assembly) {
+  a.shadow(5, 0, 336, 220, .9);
+  a.shadow(5, 5, 265, 151, 1);
+  for (const x of [-65, 80]) for (const z of [-36, 36]) {
+    a.cylinder([x, 6, z], 12, 12, graphite, "silk");
+    a.cylinder([x, 9, z], 12.5, 3, brass, "metal");
+  }
+  a.box([8, 73, 0], [196, 128, 114], "white", 14, veneer());
+  a.box([8, 73, 53], [181, 115, 10], "#362118", 6, "silk");
+  a.box([8, 73, 56], [178, 112, 7], "#dcae72", 5, "metal");
+  a.box([8, 73, 57], [174, 108, 7], "#302422", 4, "silk");
+  a.label([-45, 73, 61], [60, 100], [180, 300], grille);
+  a.box([-12, 73, 61], [2, 104, 2], brass, 1, "metal");
+  a.box([-45, 35, 62], [27, 8, 2], brass, 1, "metal");
+  for (let i = -2; i <= 2; i++) a.box([-45 + 3 * i, 35, 63], [1.5, 6 - 1.7 * Math.abs(i), 1], graphite);
+  for (let i = 0; i < 8; i++) a.box([106, 43 + i * 8, 0], [1, 3, 49], graphite, .5);
+  a.box([38, 96, 61], [106, 55, 5], brass, 3, "metal");
+  a.box([38, 96, 62], [103, 52, 5], "#160e09", 3, "silk");
+  a.label([38, 96, 65], [96, 45], [288, 135], c => {
+    c.fillStyle = "#122015";
+    c.fillRect(0, 0, 288, 135);
+    c.fillStyle = "#c7d588";
+    for (let x = 0; x <= 50; x++) c.fillRect(18 + x * 5, 18, 2, x % 5 ? 9 : 16);
+    c.fillStyle = c.shadowColor = "#bfff63";
+    c.shadowBlur = 8;
+    c.fillRect(16, 80, 256, 2);
+    [7, 19, 47, 18, 8, 29, 58, 74, 37, 16, 7, 21, 9].forEach((h, i) => c.fillRect(21 + i * 20, 80 - h / 2, 6, h));
+    c.fillStyle = "#ff753e";
+    c.fillRect(186, 7, 4, 120);
   }, undefined, true);
+  for (const [x, radius, angle] of [[10, 14, -.66], [66, 18, .54]]) {
+    a.cylinder([x, 45, 61], radius + 3, 3, "#140e0b", "matte", front);
+    a.cylinder([x, 45, 64], radius + 1, 5, "#c69353", "metal", front);
+    a.cylinder([x, 45, 69], radius, 10, "#271e1b", "silk", front);
+    a.cylinder([x, 45, 74], radius - 2, 2, "#e1c19c", "metal", front);
+    a.at([x, 45, 75], [0, 0, angle], () => {
+      a.box([0, radius - 5, 0], [2, 7, 1], graphite);
+    });
+  }
+  a.ball([36, 53, 62], 3, "#ffb934", "bulb");
+  a.box([36, 38, 63], [13, 6, 5], "#e3ba8b", 1, "metal");
+  aerial(a, 67, 137, -10, true);
 }
 
 export function bookReturn(a: Assembly, portrait: boolean) {
@@ -72,19 +131,13 @@ export function bookReturn(a: Assembly, portrait: boolean) {
 }
 
 export function stationery(a: Assembly, portrait: boolean, notes: boolean) {
-  const x = notes ? (portrait ? 189 : -130) : -327;
+  const x = notes ? (portrait ? 107 : -148) : -327;
   const z = notes ? 148 : 42;
   if (!notes && portrait) return;
-  a.at([x, 307, z], [0, notes ? .08 : -.08, 0], () => {
+  a.at([x, notes ? 310.6 : 307, z], [0, notes ? .08 : -.08, 0], () => {
     a.shadow(0, 0, 204, 174, .8);
     a.shadow(0, 0, 153, 122, 1);
-    const silver = "#e0c4ae";
-    a.cylinder([0, 58, 0], 54, 114, silver, "metal");
-    a.cylinder([0, 116, 0], 51, 1, "#392621", "silk");
-    a.add(new TorusGeometry(53, 2.5, 8, 42), [0, 115, 0], silver, "metal", front);
-    const handle = a.add(new TorusGeometry(27, 6, 10, 32), [notes ? -62 : 62, 61, 0], silver, "metal");
-    handle.scale.y = 1.27;
-    mugEmblem(a, 54, notes ? 60 : 72);
+    stoneware(a, 55, notes ? -1 : 1);
   });
 }
 

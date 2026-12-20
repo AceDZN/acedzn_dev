@@ -410,7 +410,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   return (
     <>
       {!room && !book && !props.transitioning &&
-        <DeskLinks travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
+        <DeskLinks onRadio={() => props.onAction(4)} travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
       <Studio dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
       <Host switches={switches} travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />

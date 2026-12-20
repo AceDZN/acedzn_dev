@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
-  Group, LatheGeometry, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2,
+  Group, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2,
 } from "three";
-import { Assembly, randomStream, surface as texture, type Point, workshopMaterials } from "./workshop-model";
-import { mugEmblem } from "./mug-emblem";
+import { Assembly, surface as texture, type Point, workshopMaterials } from "./workshop-model";
+import { stoneware } from "./stoneware";
 import { cuttingMat } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
 import { periods, reels, stepTape } from "./reels";
@@ -245,31 +245,9 @@ function clipboard(a: Assembly, list: boolean) {
 
 function coffee(a: Assembly) {
   a.shadow(0, 0, 226, 190, .6);
-  a.cylinder([0, 6, 0], 76, 12, "#613821");
-  const profile = [[0, 12], [44, 12], [48, 14], [49, 18], [49, 118], [48, 120], [46, 120], [45, 119], [45, 20]];
-  const brushed = texture(512, 256, c => {
-    const random = randomStream();
-    const body = c.createLinearGradient(0, 0, 0, 256);
-    body.addColorStop(0, "#f3c585");
-    body.addColorStop(.28, "#98622b");
-    body.addColorStop(.5, "#daa35a");
-    body.addColorStop(.92, "#dea765");
-    body.addColorStop(1, "#e4af67");
-    c.fillStyle = body;
-    c.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 2400; i++) {
-      c.fillStyle = i % 2 ? "#51210019" : "#fff9d61a";
-      c.fillRect(random() * 556 - 44, random() * 256, random() * 80, .65);
-    }
-  });
-  a.add(new LatheGeometry(profile.map(([x,y]) => new Vector2(x,y)), 54), [0,0,0], "white",
-    new MeshStandardMaterial({map:brushed, roughness:.37, metalness:.72}));
-  a.cylinder([0, 104, 0], 45, 1, "#301809", "silk");
-  mugEmblem(a, 49, 68);
-  const handle = new TorusGeometry(28, 6, 12, 24, Math.PI);
-  handle.scale(1.18, 1, 1);
-  a.add(handle, [52, 67, 0], amber, "metal", [0,0,-Math.PI/2]);
-  for (const y of [34, 100]) a.cylinder([50, y, 0], 9, 9, amber, "metal", [0,0,Math.PI/2]);
+  a.cylinder([0, 6, 0], 68, 12, "#613821");
+  a.shadow(0, 0, 138, 138, 12.3);
+  a.at([0, 12, 0], [0, 0, 0], () => stoneware(a, 53));
 }
 
 function folio(a: Assembly) {
@@ -295,10 +273,10 @@ function build(room: Props["room"], mobile: boolean) {
   const archive = room === "archive";
 
   if (!mobile) {
-    surface.at(archive ? [684, -288, 71] : [636, -288, 40], [0, -.083, 0], () => cuttingMat(surface));
+    surface.at(archive ? [744, -288, 71] : [636, -288, 40], [0, -.083, 0], () => cuttingMat(surface));
     surface.at(archive ? [552, -288, 367] : [459, -288, 239], [0, .26, 0], () => fountainPen(surface));
     surface.at(archive ? [697, 0, 82] : [447, -13, 496], [0, -.39, 0], () => folio(surface));
-    surface.at(archive ? [365, 0, 323] : [641, 9, 310], [0, -.21, 0], () => coffee(surface));
+    surface.at(archive ? [365, 0, 323] : [641, 10.6, 310], [0, -.21, 0], () => coffee(surface));
   }
 
   let phosphor = 1;

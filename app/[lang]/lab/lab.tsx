@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { playSound, stations, tuneRadio } from "./sound";
+import { playSound } from "./sound";
+import { MusicRadio } from "./music-radio";
 import { ProjectPanel } from "./projects";
 import { Catalogue, ProjectStory, hasCartridge, projectPath, projectRoot, type LabProject } from "./catalogue";
 import { duration } from "./incident-timing";
@@ -134,7 +135,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [egg, setEgg] = useState(false);
   const [repaired, setRepaired] = useState(false);
   const audio = useRef<AudioContext | null>(null);
-  const stopRadio = useRef<() => void>(undefined);
+  const [radioOpen, setRadioOpen] = useState(false);
+  const radioLabel = he ? "הרדיו של אלכס" : "Alex’s radio";
   const menuToggle = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -215,7 +217,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       setDetail(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
       if (panel) setActiveProject(path);
       setRoom(nextRoom);
-      stopRadio.current?.();
+      setRadioOpen(false);
       setTuning(0);
       setPlaying(false);
       setCopied("");
@@ -262,7 +264,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       void ctx.resume();
       playSound(ctx, "click");
     } else {
-      stopRadio.current?.();
       void audio.current?.suspend();
     }
     setSound(!sound);
@@ -364,19 +365,29 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     document.querySelector<HTMLButtonElement>("[data-selected=true]")?.focus({preventScroll: true});
   }
 
+  function openRadio() {
+    cue("click");
+    setPlaying(false);
+    setMenu(false);
+    setRadioOpen(true);
+  }
+
+  function closeRadio() {
+    setRadioOpen(false);
+    setTuning(0);
+  }
+
   async function onAction(index: number) {
     if (room === "archive") {
       cue("tape");
+      closeRadio();
       if (index < 0) return ejectTape();
       setSelection(index);
       setPlaying(true);
       return;
     }
-    if (room === "notes" && index === 4) {
-      stopRadio.current?.();
-      if (sound && audio.current) stopRadio.current = tuneRadio(audio.current, tuning % stations.length);
-      setTuning(value => value + 1);
-      return;
+    if ((!room || room === "notes") && !book && index === 4) {
+      return openRadio();
     }
     if (room === "contact" && index === 1) return surprise();
     if (room === "contact" && egg && index === 2) return;
@@ -421,6 +432,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
       </button>
+      <button aria-label={radioLabel} title={radioLabel} aria-haspopup="dialog" onClick={openRadio}><Radio /></button>
       <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
@@ -460,6 +472,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
         </div>
       </header>
+      {radioOpen && <MusicRadio onClose={closeRadio} he={he} title={radioLabel} tuning={tuning} tune={setTuning} />}
       <div className={styles.stage}>
         {!room && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
@@ -492,8 +505,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               onLoad={() => onProject("workbook")} onEgg={surprise} />
           )}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
+          {!live && !book && (!room || room === "notes") && (
+            <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
+          )}
           {room && mode === "mobile" && !playing && (
-            <TouchTargets {...{room, he, selection, tuning, onAction}} />
+            <TouchTargets {...{room, he, selection, onAction}} />
           )}
           {!room && mode === "mobile" && !playing && (book ? (
             <>
@@ -579,8 +595,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
 // Hit areas follow the physical controls in each portrait render. The panels
 // below expose the same actions as text for keyboard and screen reader users.
-function TouchTargets({ room, he, selection, tuning, onAction }: {
-  tuning: number;
+function TouchTargets({ room, he, selection, onAction }: {
   room: Room;
   he: boolean;
   selection: number;
@@ -596,12 +611,7 @@ function TouchTargets({ room, he, selection, tuning, onAction }: {
         [he ? "מספר הסוכנים" : "Toggle agents", 2, 60, 64, 17, 20],
       ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
         .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 25.1 + 26.6 * Math.floor(i / 2), 22, 22]);
-  const station = tuning ? stations[(tuning - 1) % stations.length] : null;
   return <>
-    {room === "notes" && <button className={styles.radio} onClick={() => onAction(4)}
-      aria-label={(he ? "החלפת תחנה" : "Tune radio") + (station ? " · " + station.name : "")}>
-      {station && <b key={tuning} style={{color: station.light}}>{station.name}</b>}
-    </button>}
     {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projectTapes.length} aria-hidden="true"
       style={{ backgroundImage: reels[selection].mark ? `url(/lab/reel-${reels[selection].mark}.webp)` : undefined }}>
       {selection > 0 && !reels[selection].mark && <b>{selection >= projectTapes.length && <small>BIKORESHET · CH 02</small>}{reels[selection].title}<small>{reels[selection].period} · {reels[selection].time}</small></b>}

@@ -1,6 +1,6 @@
-import { CatmullRomCurve3, CylinderGeometry, LatheGeometry, MeshStandardMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
-import { Assembly, flat, randomStream, surface, type Point } from "./workshop-model";
-import { mugEmblem } from "./mug-emblem";
+import { CatmullRomCurve3, CylinderGeometry, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { Assembly, flat, randomStream, type Point } from "./workshop-model";
+import { stoneware } from "./stoneware";
 import { pothos } from "./workshop-room";
 
 const bronze = "#b78348";
@@ -286,47 +286,6 @@ function radio(a: Assembly) {
 
 const darkMetal = "#504339";
 
-function mug(a: Assembly) {
-  const outline = [[0, 0], [30, 0], [34, 1], [36, 5], [36, 8], [36, 78], [35.9, 80], [35, 81],
-    [34, 81], [33, 80], [33, 77], [33, 13]];
-  const satin = surface(512, 256, c => {
-    const random = randomStream();
-    const patina = c.createLinearGradient(0, 0, 0, 256);
-    patina.addColorStop(0, "#9f7240");
-    patina.addColorStop(.14, "#d7ab70");
-    patina.addColorStop(.35, "#e9b978");
-    patina.addColorStop(.7, "#d9a564");
-    patina.addColorStop(.87, "#ab773f");
-    patina.addColorStop(1, "#61411f");
-    c.fillStyle = patina;
-    c.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 2200; i++) {
-      c.fillStyle = i % 2 ? "#70421d20" : "#ffefdd26";
-      c.fillRect(random() * 600 - 88, random() * 256, random() * 98, .8);
-    }
-    // Touched edges and the darker, rolled underside of the lip.
-    for (let i = 0; i < 180; i++) {
-      c.fillStyle = "#6c381040";
-      c.fillRect(random() * 512, 18 + random() * 214, random() * 2, 1.2);
-    }
-  });
-  const spun = new MeshStandardMaterial({ map: satin, metalness: .85, roughness: .45, bumpMap: satin, bumpScale: .000025 });
-  const cup = new LatheGeometry(outline.map(([x, y]) => new Vector2(x, y)), 64);
-  const uv = cup.getAttribute("uv");
-  for (let i = 0; i < uv.count; i++) uv.setY(i, .03 + cup.getAttribute("position").getY(i) * .0114);
-  a.add(cup, [0, 0, 0], "#fff", spun);
-  a.cylinder([0, 74, 0], 33, 1, "#301206", "matte");
-  a.add(new TorusGeometry(34.6, 1.2, 8, 48), [0, 80.5, 0], "#f4cc94", "metal", face);
-  for (const height of [17, 64]) {
-    a.bar([34, height, 0], [40, height, 0], 6.4, bronze, "metal");
-    a.bar([39, height, 0], [42, height, 0], 5.7, "#ebc181", "metal");
-  }
-  const handle = [[39, 17], [51, 17], [61, 24], [64, 40], [61, 56], [51, 64], [39, 64]];
-  a.add(new TubeGeometry(new CatmullRomCurve3(handle.map(([x, y]) => new Vector3(x, y, 0))), 32, 4, 10),
-    [0, 0, 0], "#dba963", "metal");
-  mugEmblem(a, 36, 41);
-}
-
 function clipboard(a: Assembly) {
   a.box([0, 3, 0], [169, 6, 257], "#794322", 2, "silk");
   a.box([0, 6, 0], [166, 1.3, 254], "#945d37", .5);
@@ -392,7 +351,7 @@ export function tools(a: Assembly) {
   a.shadow(192, 394, 246, 315, 296);
   a.at([371, 295, 103], [0, -.57, 0], () => printer(a));
   a.at([530, 295, 20], [0, -.61, 0], () => radio(a));
-  a.at([193, 299, 164], [0, -.18, 0], () => mug(a));
+  a.at([193, 299, 164], [0, -.18, 0], () => stoneware(a, 39));
   a.at([218, 299, 358], [0, -.256, 0], () => {
     for (const x of [-53, 0, 53]) a.shadow(x, 97, 118, 141, -3.5);
     clipboard(a);

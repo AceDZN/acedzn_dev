@@ -1,12 +1,17 @@
-import { CylinderGeometry } from "three";
+import { LatheGeometry, type Vector2 } from "three";
 import type { Assembly } from "./workshop-model";
 
 // The same striped sunset as the CRT and T-shirt, wrapped round each mug.
 // Keep the arc length equal to the height so the enamel disk stays round.
-export function mugEmblem(a: Assembly, radius: number, y: number) {
+export function mugEmblem(a: Assembly, profile: Vector2[], radius: number) {
   const size = 1.04 * radius;
-  const decal = new CylinderGeometry(radius + .34, radius + .34, size, 24, 1, true, -.52, 1.04);
-  a.label([0, y, 0], [size, size], [128, 128], c => {
+  const decal = new LatheGeometry(profile, 28, -.52, 1.04);
+  const { position, uv } = decal.attributes;
+  for (let i = 0; i < position.count; i++) {
+    uv.setY(i, (position.getY(i) - profile[0].y) / size);
+  }
+  decal.scale(1.007, 1, 1.007);
+  a.label([0, 0, 0], [size, size], [128, 128], c => {
     const disk = (r: number, color: string) => {
       c.beginPath();
       c.arc(64, 64, r, 0, Math.PI * 2);

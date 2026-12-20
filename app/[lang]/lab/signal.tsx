@@ -7,9 +7,9 @@ import { Assembly, surface, workshopMaterials, type Point } from "./workshop-mod
 import { cuttingMat, walnut } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
 import { brass, engineeringPrint, fabrication, note, paperShadow, pinboard, radio, stationery, tags } from "./signal-props";
-import { base, display, guard, housing, keycap, pass, phoneSelector, selector, strapLoop } from "./signal-device";
+import { base, display, guard, housing, keycap, pass, phoneSelector, selector } from "./signal-device";
 import type { Travel } from "./travel";
-import { beat, stations } from "./sound";
+import { stations } from "./sound";
 
 type Props = {
   travel: Travel;
@@ -28,13 +28,13 @@ type Props = {
 };
 
 // The display is a small texture on the radio itself. Redraw only during
-// the jingle, then leave the dial tuned until the next click.
+// the tuning sweep. Playback is controlled by the embedded player.
 function receiver(unit: Group) {
   const map = surface(288, 135, () => {});
   const c = map.image.getContext("2d")!;
   const display = new Mesh(new PlaneGeometry(96, 45), new MeshBasicMaterial({ map, toneMapped: false }));
   unit.add(display);
-  display.position.set(7, 97, 76.35);
+  display.position.set(38, 96, 65.35);
   display.visible = false;
   let last = 0, elapsed = 0, frame = -1;
   return (tuning: number, dt: number, reduced: boolean) => {
@@ -42,7 +42,7 @@ function receiver(unit: Group) {
     if (last !== tuning) { last = tuning; elapsed = 0; frame = -1; }
     if (!tuning) return;
     const station = stations[(tuning - 1) % stations.length];
-    const duration = station.melody.length * beat;
+    const duration = 1.25;
     elapsed = reduced ? duration : Math.min(duration, elapsed + dt);
     const tick = Math.floor(elapsed * 30);
     if (frame === tick) return;
@@ -52,9 +52,9 @@ function receiver(unit: Group) {
     c.fillStyle = station.light;
     c.font = "bold 59px monospace";
     c.textAlign = "center";
-    c.fillText(station.name, 144, 64);
+    c.fillText(station.name, 144, 64, 264);
     for (let i = 0; i < 20; i++) {
-      const pulse = Math.exp(-5 * (elapsed / beat % 1));
+      const pulse = Math.exp(-5 * (elapsed / .19 % 1));
       const h = 6 + (13 + 34 * pulse) * (.5 + .5 * Math.sin(tick * .7 + i * .93));
       c.fillRect(16 + i * 13, 120 - h, 8, h);
     }
@@ -83,7 +83,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   const mat = part(cuttingMat, notes ? [phone ? -9 : -155, 12, 39] : [-11, 12, 74]);
   mat.scale.x = notes ? .6 : 1;
   mat.rotation.y = notes ? -.06 : .04;
-  const pen = part(fountainPen, notes ? [phone ? 59 : -105, 12, 301] : [phone ? 227 : 115, 12, 349]);
+  const pen = part(fountainPen, notes ? [phone ? 59 : -105, 12, 301] : [phone ? 227 : 159, 12, 349]);
   pen.rotation.y = notes || phone ? .45 : -.49;
   if (phone && !notes) {
     // Extend the desk toward the portrait lens for the pass and pen.
@@ -97,14 +97,14 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   const deskItems = part(a => stationery(a, phone, notes), [0, 0, 0]);
   let tune: ReturnType<typeof receiver> | undefined;
   if (notes) {
-    const unit = part(radio, [phone ? 353 : 58, 307, 153], root, 4);
+    const unit = part(radio, [phone ? 283 : 35, 307, 153], root, 4);
     unit.rotation.y = -.27;
     tune = receiver(unit);
   }
   if (!notes && !phone) {
-    // The elbow swings past the mug. Use a low tumbler at the front edge.
-    deskItems.scale.set(.86, .83, .86);
-    deskItems.position.set(-16, 307 * (1 - deskItems.scale.y), 162);
+    // Leave room for the waving arm behind the mug and the pass to its right.
+    deskItems.scale.setScalar(.86);
+    deskItems.position.set(36, 310.6 - 307 * deskItems.scale.y, 274);
   }
 
   // The waving elbow lands just inside the left edge of the desk.
@@ -112,7 +112,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   const elbowShadow = !notes && !phone ? part(a => {
     a.shadow(10, 0, 86, 131, 307.6);
     a.shadow(0, 0, 51, 69, 308);
-  }, [-343, 0, 125]) : null;
+  }, [-339, 0, 109]) : null;
   let contactShadow: Group;
   if (notes) {
     // The far shoe rests on the cutting mat with its heel on the desk.
@@ -129,7 +129,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       a.shadow(0, 0, 65, 41, 308);
     }, [phone ? -258 : -346, 0, phone ? 463 : 378]);
   }
-  const tag = new Group(), loop = new Group(), clip = new Group();
+  const tag = new Group();
+  let badge: Group, shade: Group;
   const tether = { held: false, lift: 0, slide: 0 };
   let angle = 0, speed = 0, swing = 0, spin = 0, previousEntry = 1;
 
@@ -175,22 +176,25 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       a.ball([0, 0, 29], 9, "#ffc044", "metal");
     }, [0, 0, 15], lever);
     stick.visible = !phone;
-    // The loop rolls up from its far edge. The badge pivots independently
-    // at the brass eyelet, with the contact shadow left on the cutting mat.
-    tag.position.set(phone ? -133 : -97, 312, phone ? 591 : 389);
+    tag.position.set(phone ? -89 : -40, 310.6, phone ? 591 : 377);
     tag.scale.setScalar(phone ? 1.018 : 1.08);
     root.add(tag);
-    part(a => a.shadow(28, 9, 371, 175, 1), [0, 0, 0], tag);
-    tag.add(loop);
-    loop.position.set(-191, 0, -95);
-    const strap = part(strapLoop, [191, 0, 95], loop);
-    if (phone) {
-      strap.scale.x = -.61;
-      strap.position.x += 64;
-    }
-    loop.add(clip);
-    clip.position.set(231, 66, 53);
-    part(a => { paintPortrait = pass(a); }, [-40, -66, 42], clip, 3);
+    shade = part(a => {
+      a.shadow(0, 0, 275, 146, 1);
+      a.shadow(0, 26, 242, 54, 1.3);
+    }, [0, 0, 0], tag);
+    badge = part(a => { paintPortrait = pass(a); }, [0, 0, 0], tag, 3);
+    placeBadge();
+  }
+
+  function placeBadge() {
+    // Raise the card from its own centre, with a little inertial roll.
+    // Keep the low corner on or above the mat, even during a reversal.
+    const roll = .004 + swing * .31 * angle;
+    badge.rotation.set(-.98 + .75 * angle, -.095 + .22 * swing * angle, roll, "YXZ");
+    badge.position.set(58 * swing * angle, 29.8 + 195 * angle, 9 * angle);
+    shade.position.x = badge.position.x;
+    shade.scale.setScalar(Math.max(0, 1 - 1.4 * angle));
   }
 
   function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number, travel: Travel, away: number) {
@@ -227,15 +231,14 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         marks[i].visible = !phone && marks[i].scale.x > .01;
       });
     } else {
-      // A short tug on the lanyard when the trolley brakes. Let the
-      // same hinge used for dragging settle the pass back onto the mat.
+      // A small bounce as the trolley brakes.
       if (!reduced && !tether.held && entry >= .754 && previousEntry < .754) {
-        speed = 5.6;
+        speed = 2.2;
         spin = -2.1;
       }
       previousEntry = entry;
       // Substep the spring so a slow frame cannot launch the badge.
-      // The cloth loses most of its energy each time it hits the desk.
+      // The card loses most of its energy each time it hits the desk.
       if (!reduced && (tether.held || angle || swing || speed || spin)) {
         const steps = Math.max(1, Math.ceil(Math.min(.08, dt) * 120));
         const h = Math.min(.08, dt) / steps;
@@ -250,13 +253,10 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
           swing += h * spin;
         }
         if (!tether.held && Math.abs(spin) + Math.abs(swing) < .002) swing = spin = 0;
-        loop.rotation.z = angle;
-        clip.rotation.order = "ZXY";
-        clip.rotation.z = -angle + swing * Math.min(1, 2 * angle);
-        clip.rotation.x = .69 * angle;
+        placeBadge();
       } else if (reduced) {
         angle = speed = swing = spin = 0;
-        loop.rotation.z = clip.rotation.z = clip.rotation.x = 0;
+        placeBadge();
       }
       stick.rotation.y = ease(stick.rotation.y, selected ? .67 : -.67);
       const latch = MathUtils.smoothstep(entry, .67, .96);

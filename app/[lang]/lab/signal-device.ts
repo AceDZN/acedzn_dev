@@ -118,48 +118,40 @@ export function phoneSelector(a: Assembly) {
   });
 }
 
-export function strapLoop(a: Assembly) {
-  const strap = a.add(new TorusGeometry(89, 6, 8, 64), [-53, 15, -95], "#292120", "silk", front);
-  strap.scale.set(1.53, .49, 2.7);
-  for (const [i, tint] of ["#48b499", "#8527ad", "#ef9a10"].entries()) {
-    a.box([-140 - 12 * i, 16, -57 - 5 * i], [11, 24, 8], tint, 1, "matte", [0, -.4, .31]);
-  }
-  a.bar([48, 16, -68], [40, 66, -42], 5, brass, "metal");
-}
-
 export function pass(a: Assembly) {
   let paintPortrait: ((image: HTMLImageElement) => void) | undefined;
-  a.at([44, 34, 0], [-.925, -.095, .078], () => {
-    a.box([0, 0, 0], [203, 92, 8], "#bc987d", 4, "metal");
-    a.box([0, 0, 3], [195, 85, 5], "#e4ccac", 2);
-    a.box([0, 40, 6], [43, 9, 2], graphite, 1, "silk");
-    a.add(new TorusGeometry(10, 3.5, 10, 32), [0, 50, 0], brass, "metal", [0, 1.4, 0]);
-    a.box([0, 49, 9], [20, 22, 5], brass, 2, "metal");
-    a.label([0, 0, 6], [186, 76], [465, 190], c => {
-      c.fillStyle = "#ffe9cc"; c.fillRect(0, 0, 465, 190);
-      c.font = "bold 39px Arial"; c.fillStyle = graphite;
-      c.fillText("ALEX", 142, 50); c.fillText("SINDALOVSKY", 142, 95, 306);
-      c.fillStyle = "#b4977e"; c.fillRect(142, 115, 312, 2); c.fillStyle = graphite;
-      c.font = "bold 32px Arial"; c.fillText("VP R&D", 142, 163);
-      // Capture this rectangle in the shared print atlas while the
-      // assembly is being drawn. Only Contact loads the portrait.
-      const panel = c.getTransform();
-      paintPortrait = image => {
-        c.save();
-        c.setTransform(panel);
-        c.beginPath();
-        c.roundRect(7, 10, 122, 170, 12);
-        c.clip();
-        c.fillStyle = "#e8c6a2";
-        c.fillRect(7, 10, 122, 170);
-        c.drawImage(image, image.width * .335, image.height * .032,
-          image.width * .318, image.height * .49, 7, 10, 122, 170);
-        c.restore();
-      };
-      ["#ae22cb", "#4044cb", "#139787"].forEach((color, i) => {
-        c.fillStyle = color; c.fill(new Path2D("M19 " + (56 + 27 * i) + "l45 20 45 -20v20l-45 20 -45 -20z"));
-        c.fill(new Path2D("M" + (321 + i * 43) + " 190l41 -46h45l-41 46z"));
-      });
+  a.box([0, 0, 0], [203, 92, 8], "#bc987d", 4, "metal");
+  a.box([0, 0, 3], [195, 85, 5], "#e4ccac", 2);
+  a.box([0, 40, 6], [43, 9, 2], graphite, 1, "silk");
+  // A folded clip stays attached to the card as it is picked up.
+  a.box([0, 51, 0], [24, 27, 13], graphite, 3, "silk");
+  a.box([0, 50, 8], [22, 22, 4], brass, 2, "metal");
+  a.box([0, 54, 10], [14, 3, 2], graphite, 1, "matte");
+  a.ball([0, 45, 10], 2.5, "#ffcf75", "metal");
+  a.label([0, 0, 6], [186, 76], [465, 190], c => {
+    c.fillStyle = "#ffe9cc"; c.fillRect(0, 0, 465, 190);
+    c.font = "bold 39px Arial"; c.fillStyle = graphite;
+    c.fillText("ALEX", 142, 50); c.fillText("SINDALOVSKY", 142, 95, 306);
+    c.fillStyle = "#b4977e"; c.fillRect(142, 115, 312, 2); c.fillStyle = graphite;
+    c.font = "bold 32px Arial"; c.fillText("VP R&D", 142, 163);
+    // Capture this rectangle in the shared print atlas while the
+    // assembly is being drawn. Only Contact loads the portrait.
+    const panel = c.getTransform();
+    paintPortrait = image => {
+      c.save();
+      c.setTransform(panel);
+      c.beginPath();
+      c.roundRect(7, 10, 122, 170, 12);
+      c.clip();
+      c.fillStyle = "#e8c6a2";
+      c.fillRect(7, 10, 122, 170);
+      c.drawImage(image, image.width * .335, image.height * .032,
+        image.width * .318, image.height * .49, 7, 10, 122, 170);
+      c.restore();
+    };
+    ["#ae22cb", "#4044cb", "#139787"].forEach((color, i) => {
+      c.fillStyle = color; c.fill(new Path2D("M19 " + (56 + 27 * i) + "l45 20 45 -20v20l-45 20 -45 -20z"));
+      c.fill(new Path2D("M" + (321 + i * 43) + " 190l41 -46h45l-41 46z"));
     });
   });
   return paintPortrait;

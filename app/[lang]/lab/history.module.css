@@ -85,25 +85,50 @@
 .timeline button:hover, .skills button:hover, .tapes button:hover { background-color: white; border-color: #513721; }
 .actions > :hover, .archive .blue:hover { filter: brightness(1.09); }
 .actions > :active, .archive .blue:active, .tapes button:active, .skills button:active, .timeline button:active { transform: translateY(.1em); box-shadow: inset 0 2px 4px #34201b38; }
-.print { display: none; }
+.ribbon, .inscription, .play, .print { display: none; }
+.skills button { gap: .3em; }
+.skills button svg { width: 1.1em; }
+.skills button:nth-of-type(2) svg { fill: #6d20bc; color: #6d20bc; }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .archive, .resume { position: relative; inset: auto; width: auto; padding: 4.5cqw 5cqw 8cqw; }
-  .archive { font-size: 4cqw; }
+  .archive { font-size: 3.8cqw; padding-top: 2.7cqw; }
+  .ribbon { display: flex; align-items: center; font-weight: 750; font-size: 2.36cqw; gap: .7em; margin-bottom: .6em; letter-spacing: .11em; text-transform: uppercase; }
+  .ribbon::after { content: ""; flex: 1; height: 1px; background: #57341870; }
+  .inscription { display: block; font-size: .97em; line-height: 1.2; margin-bottom: 1.1em; }
+  .tapes { gap: .42em; }
+  .tapes button { font-size: .9em; padding: .25em .66em .25em .48em; gap: .75em; min-height: 3.24em; }
+  .tapes button span { flex: none; width: 5.45em; height: 2.8em; border-radius: .32em; background: linear-gradient(143deg,#1c1955,#a593fa 48%,#463083 49%,#130931); color: white; }
+  .tapes button:nth-child(2) span { background: radial-gradient(ellipse at 28% 100%,#1d1725,#df8821 58%,#5b1d0c 62%,#251309); }
+  .tapes button:last-child span { background: repeating-conic-gradient(from 30deg, #338559 0deg 60deg,#0e5638 60deg 120deg,#013b29 120deg 180deg) 0 0 / 2em 3em; }
+  .tapes button[data-selected=true] { background: var(--face); border: var(--edge); box-shadow: -.23em 0 #5220bf, var(--relief); }
+  .tapes button[data-selected=true] span { background-color: #453998; }
+  .tapes button .play { display: block; border-radius: 50%; width: 1.7em; height: 1.7em; padding: .38em; background: #201916; color: white; }
+  .tapes small { width: 6.4em; }
+  .archive .blue, .actions .blue { background: linear-gradient(#5a24d4,#4616bb); border-color: #4616bb; }
   .archive h1 { font-size: 2.82em; margin: 0; line-height: 1.04; }
   .archive br { display: none; }
-  .archive p { margin: .1em 0 .92em; font-weight: 670; font-size: 1.13em; }
+  .archive p { margin: .2em 0 .26em; font-weight: 670; font-size: 1.13em; }
   .archive .blue { width: 100%; }
-  .resume { font-size: 3.46cqw; }
+  .archive { padding-bottom: 3cqw; }
+  .resume { font-size: max(12px,3.08cqw); padding: 1.7cqw 5cqw 2.1cqw; }
+  .resume .ribbon { margin-bottom: .38em; }
+  .resume .ribbon:first-child { margin-bottom: .6em; }
+  .stats span { font-size: .807em; column-gap: .55em; }
+  .stats span:first-child svg { color: #4c10bd; }
+  .stats span:last-child svg { color: #c76904; }
+  .skills b { display: none; }
+  .skills button { font-size: 3.1cqw; min-height: 30px; }
   .resume h1 { margin: 0; font-size: 2.75em; }
   .resume > p { text-align: left; font-weight: 690; font-size: 1.02em; }
-  .stats { margin: 1em 0; }
-  .timeline { margin: 1em 0 1em 1.2em; }
-  .timeline button { min-height: 39px; gap: .6em; }
+  .stats { margin: .5em 0 .54em; padding-block: .4em; }
+  .timeline { margin: 0 0 .55em 1.2em; gap: .14em; }
+  .timeline button { min-height: max(29px,2.5em); padding: .16em .68em; gap: .6em; }
+  .timeline i { height: 1.62em; width: 2.3em; }
   .timeline small { padding-left: .65em; }
-  .actions { justify-content: stretch; margin-inline: 0; font-size: 1.07em; }
+  .actions { justify-content: stretch; margin: .66em 0 0; font-size: 1.07em; }
   .actions > * { flex: 1; min-height: 44px; padding-inline: .4em; white-space: nowrap; }
   .actions .blue { flex: 1.35; }
-  .skills button, .tapes button { min-height: 44px; }
+  .tapes button { min-height: 44px; }
 }
 @media print {
   .resume { display: none; }

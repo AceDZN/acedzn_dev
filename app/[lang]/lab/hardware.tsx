@@ -124,9 +124,10 @@ function hardware() {
       stem.position.y = 60 - depth * Math.cos(stem.rotation.x) - 19 * raised;
       stem.position.z = -39 - depth * Math.sin(stem.rotation.x);
     });
-    status.position.set((active - 1.5) * 64, 28, 67);
+    status.position.set((active - 1.5) * 64, 28, 69);
     status.visible = active >= 0;
-    status.material.color.set(badgeColor[active] ?? badgeColor[0]).multiplyScalar(4.1);
+    status.scale.setScalar(51);
+    status.material.color.set(badgeColor[active] ?? badgeColor[0]).multiplyScalar(15);
     hinge = damp(hinge, egg ? -1.72 : hover === "egg" ? -.38 : 0, 14, dt);
     button.cover.rotation.x = hinge;
     button.cap.position.y = damp(button.cap.position.y, egg && hinge < -1 ? -10 : 0, 18, dt);
@@ -191,8 +192,8 @@ function hardware() {
       const workbook = slot === null;
       shadow.visible = false;
       if (p < deployAt) {
-        const x = -425 + i * 48;
-        const z = 447 - i * 7;
+        const x = -417 + i * 45;
+        const z = 438 - i * 9;
         const feed = smoothstep(p, start, end);
         // Follow the angled intake. The purple cartridge first pulls back
         // into the free strip between the green one and the player.
@@ -201,12 +202,13 @@ function hardware() {
         const slide = smoothstep(feed, .51, 1);
         const offset = workbook ? 14 * smoothstep(p, .025, .074) : 0;
         const flat = Math.max(align, back);
-        const level = lerp(14.7 + lift, 7.4, flat) + 7.6 * smoothstep(feed, .48, .57);
+        const level = lerp(17.5 + lift, 7.4, flat) + 7.6 * smoothstep(feed, .48, .57);
         shell.visible = feed < 1;
         shell.position.set(lerp(x, -446 + 47 * lane, align) - 19 * slide, level,
           lerp(z + offset, 381 - lane * 7, flat) - 137 * slide);
-        shell.rotation.set(1.25 + .32 * flat, Math.PI + .22 - .08 * flat, 0, "YXZ");
-        shell.scale.set(.29, workbook ? .675 : .89, .31);
+        shell.rotation.set(lerp(1.22, Math.PI / 2, flat),
+          Math.PI + lerp(.65 - i * .02, .14, flat), 0, "YXZ");
+        shell.scale.set(.273, workbook ? .68 : .91, lerp(.405, .31, flat));
         shadow.visible = slide < 1;
         shadow.position.set(shell.position.x, 0, shell.position.z);
         shadow.scale.setScalar(.57 * (1 - slide));

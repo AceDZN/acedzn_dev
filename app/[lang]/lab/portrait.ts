@@ -158,9 +158,9 @@ export function portrait(model: Object3D) {
         vec3 skin = diffuseColor.rgb * vec3(1.01, 1.12, 1.14);
         outgoingLight = mix(outgoingLight, skin, .168 * exposed);
         // Match the hand and arm at their overlap under a grazing light.
-        outgoingLight = mix(outgoingLight, vec3(.49,.216,.112), .18 * wrist);
+        outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .19 * wrist);
         float softEdge = neckMask * smoothstep(-.4,.6,collarEdge);
-        outgoingLight = mix(outgoingLight, vec3(.448,.19,.084), softEdge * .4);
+        outgoingLight = mix(outgoingLight, vec3(.478,.212,.097), softEdge * .58);
         #include <opaque_fragment>
       `);
   };
@@ -171,7 +171,7 @@ export function portrait(model: Object3D) {
   throat.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
       float jaw = smoothstep(.09, .48, diffuseColor.r);
-      outgoingLight = mix(outgoingLight, vec3(.448,.19,.084), jaw * .36);
+      outgoingLight = mix(outgoingLight, vec3(.478,.212,.097), jaw * .54);
       #include <opaque_fragment>
     `);
   };
@@ -211,8 +211,8 @@ export function portrait(model: Object3D) {
         float iris = (1. - smoothstep(.022, .035, length(local)))
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
         float skin = smoothstep(.015,.22,diffuseColor.r - diffuseColor.b);
-        vec3 scattering = diffuseColor.rgb * vec3(1.19, 1.18, 1.41);
-        outgoingLight = mix(outgoingLight, scattering, skin * .29);
+        vec3 scattering = diffuseColor.rgb * vec3(1.27, 1.225, 1.408);
+        outgoingLight = mix(outgoingLight, scattering, skin * .388);
         // A broad window reflected in the cheek and on the lip of the nose.
         vec3 windowHalf = normalize(normalize(vViewPosition) + normalize(vec3(-.44,.53,1.)));
         float sheen = pow(max(0., dot(normal, windowHalf)), 58.);
@@ -225,7 +225,7 @@ export function portrait(model: Object3D) {
         float beard = 1. - smoothstep(.055,.108,abs(portraitPoint.x));
         beard *= 1. - smoothstep(.49,.568,portraitPoint.y);
         outgoingLight *= mix(vec3(1.), vec3(1.04,1.026,1.135), skin) * (1. + .091 * (grain-.5) * skin);
-        outgoingLight *= 1. + beard * .65 * (grain - .4);
+        outgoingLight *= 1. + beard * .32 * (grain - .4);
         float r = length(local);
         float pupil = 1. - smoothstep(.009, .013, r);
         float ring = 1. - smoothstep(.019, .023, r);
@@ -234,7 +234,8 @@ export function portrait(model: Object3D) {
         vec3 lens = mix(vec3(.004,.01,.019), blue, ring * (1. - pupil)) + reflection;
         outgoingLight = mix(outgoingLight, lens, .94 * iris);
         float lid = (1. - smoothstep(.016,.037,abs(local.y))) * (1. - smoothstep(.045,.066,abs(local.x)));
-        outgoingLight *= 1. + .64 * lid * (1. - iris);
+        float socket = 1. - smoothstep(.03,.105,length(local));
+        outgoingLight *= 1. + (.57 * lid + .27 * socket) * (1. - iris);
         #include <opaque_fragment>
       `);
   };

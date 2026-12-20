@@ -79,7 +79,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has short arms. Size the hands for the lens and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.847, turn * turn);
+    const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.79, turn * turn);
     const extension = right ? lerp(.968, .926, turn * turn) : .98;
     const reach = distance / ((upper + lower) * extension);
     // Ease through the minimum arm length so the elbow doesn't snap
@@ -96,7 +96,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
     if (right) bend.set(lerp(-.897, .108, turn), lerp(-.298, -1, turn), lerp(.31, .728, turn) + .39 * Math.sin(turn * Math.PI));
-    else bend.set(lerp(.91, 1.63, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
+    else bend.set(lerp(.91, 1.15, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     orientUpper(elbow);
@@ -249,8 +249,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
       const depth = .027 * Math.cos(angle);
       tip.set(
         lerp(lerp(gripX, -.086 + .082 * support, pull), .2529 + depth * Math.sin(.04), reach),
-        lerp(lerp(.365 + .055 * lift, .401 - .025 * support, pull) + .036 * release, .374 + .027 * Math.sin(angle), reach),
-        lerp(lerp(gripZ, .414 - .043 * support, pull), .2928 + depth * Math.cos(.04), reach),
+        lerp(lerp(.365 + .055 * lift, .405 - .029 * support, pull) + .036 * release, .374 + .027 * Math.sin(angle), reach),
+        lerp(lerp(gripZ, .418 - .047 * support, pull), .2928 + depth * Math.cos(.04), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
@@ -259,11 +259,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
-      face.localToWorld(cheek.set(.051, .584, .103));
+      face.localToWorld(cheek.set(.056, .585, .117));
       tip.set(-.057 - move * .155, .332 + .051 * glance, .169).lerp(cheek, support);
       left(
-        tip, lerp(-.067, -.676, support), lerp(-1.28, -1.35, support),
-        lerp(-.423, -.095, support), lerp(.56, 1.775, support), lerp(.52, .679, support), support,
+        tip, lerp(-.067, -.496, support), lerp(-1.28, -.823, support),
+        lerp(-.423, -.319, support), lerp(.56, 2.218, support), lerp(.52, .786, support), support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);

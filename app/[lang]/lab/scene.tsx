@@ -2,7 +2,7 @@
 
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { DataTexture, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type Group, type PerspectiveCamera, type PointLight } from "three";
+import { Color, DataTexture, type DirectionalLight, type HemisphereLight, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { originalRig } from "@/components/alex-character";
@@ -17,7 +17,7 @@ import { TapeDeck } from "./tape-deck";
 import { Backdrop, Plaster } from "./backdrop";
 import { Incident } from "./incident";
 import { Signal } from "./signal";
-import { titles, type Room, type RoomState } from "./rooms";
+import { rooms, titles, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & {
   book: boolean;
@@ -68,24 +68,46 @@ function studioMap() {
   return map;
 }
 
-function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pillar" | "room"> & { progress: RefObject<number> }) {
+const daylight = {
+  fill: [new Color("#f3f9ff"), new Color("#fff0df")],
+  sky: [new Color("#d8e7ff"), new Color("#ffe7be")],
+  sun: [new Color("#fff3eb"), new Color("#ffd7aa")],
+  key: [new Color("#f7faff"), new Color("#ffebcb")],
+};
+
+function Studio({ egg, pillar, progress, room, travel }: Pick<SceneProps, "egg" | "pillar" | "room"> & {
+  progress: RefObject<number>; travel: Travel;
+}) {
   // Keep the warm edge light in Finish attached to the moving desk lamp.
   const practical = useRef<PointLight>(null);
   const key = useRef<PointLight>(null);
+  const fill = useRef<DirectionalLight>(null);
+  const rim = useRef<DirectionalLight>(null);
+  const sun = useRef<DirectionalLight>(null);
+  const sky = useRef<HemisphereLight>(null);
+  const bounce = useRef<PointLight>(null);
+  const bench = useRef(0);
   useFrame(() => {
-    if (room) {
-      practical.current!.position.set(-.74, .887, -.11);
-      practical.current!.intensity = .212;
-      key.current!.position.set(-.294, .67, .66);
-      key.current!.intensity = .293;
-      return;
-    }
-    const p = progress.current;
+    if (!room) bench.current = progress.current;
+    const p = bench.current;
+    const w = travel.wide;
+    const { lerp } = MathUtils;
     const lift = Math.sin(Math.PI * p);
-    practical.current!.position.set(.505 - .874 * p, .727 + .34 * lift, -.045 + .034 * p);
-    practical.current!.intensity = .094 + .056 * p;
-    key.current!.intensity = .13;
-    key.current!.position.set(.172 + .113 * p, .687, .517 - .167 * p);
+    practical.current!.position.set(
+      lerp(.505 - .874 * p, -.74, w),
+      lerp(.727 + .34 * lift, .887, w) + .29 * Math.sin(w * Math.PI),
+      lerp(-.045 + .034 * p, -.11, w),
+    );
+    practical.current!.intensity = lerp(.094 + .056 * p, .212, w);
+    key.current!.position.set(lerp(.172 + .113 * p, -.294, w), lerp(.687, .67, w), lerp(.517 - .167 * p, .66, w));
+    key.current!.intensity = lerp(.13, .293, w);
+    key.current!.color.lerpColors(daylight.key[0], daylight.key[1], w);
+    fill.current!.color.lerpColors(daylight.fill[0], daylight.fill[1], w);
+    sky.current!.color.lerpColors(daylight.sky[0], daylight.sky[1], w);
+    if (egg) sun.current!.color.set("#ff4d29");
+    else sun.current!.color.lerpColors(daylight.sun[0], daylight.sun[1], w);
+    rim.current!.intensity = lerp(2.64, 2.42, w);
+    bounce.current!.intensity = lerp(.108, .009, w);
   });
   const map = useMemo(() => studioMap(), []);
   useEffect(() => () => map.dispose(), [map]);
@@ -93,22 +115,22 @@ function Studio({ egg, pillar, progress, room }: Pick<SceneProps, "egg" | "pilla
     <>
       <primitive object={map} attach="environment" />
       <color attach="background" args={["#f4ddca"]} />
-      <directionalLight position={[.65, .54, 1.6]} color={room ? "#fff0df" : "#f3f9ff"} intensity={.502} />
-      <hemisphereLight args={[room ? "#ffe7be" : "#d8e7ff", "#ffd2af", .29]} />
-      <directionalLight position={[-1.32, 2.28, .81]} intensity={2.76} color={egg ? "#ff4d29" : room ? "#ffd7aa" : "#fff3eb"}
+      <directionalLight position={[.65, .54, 1.6]} ref={fill} intensity={.502} />
+      <hemisphereLight ref={sky} args={["#d8e7ff", "#ffd2af", .29]} />
+      <directionalLight position={[-1.32, 2.28, .81]} intensity={2.76} ref={sun}
         castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.00035} shadow-normalBias={.0014}
         shadow-camera-near={.1} shadow-camera-far={5}
         shadow-camera-left={-1} shadow-camera-right={1}
         shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={11} />
-      <directionalLight position={[-.39, .045, -1.91]} color="#ffd8a3" intensity={room ? 2.42 : 2.64}
+      <directionalLight position={[-.39, .045, -1.91]} color="#ffd8a3" ref={rim}
         castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0003} shadow-normalBias={.0015}
         shadow-camera-near={.1} shadow-camera-far={3}
         shadow-camera-left={-.86} shadow-camera-right={.86}
         shadow-camera-top={1.1} shadow-camera-bottom={-.62} shadow-radius={8} />
-      <pointLight ref={key} intensity={.13} distance={1.04} color={room ? "#ffebcb" : "#f7faff"} />
+      <pointLight ref={key} intensity={.13} distance={1.04} />
       <pointLight name="deskLampLight" ref={practical} distance={.64} color="#ffcd94" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
-      <pointLight position={[-.43, .69, .22]} intensity={room ? .009 : .108} distance={.66} color="#ffbf8a" />
+      <pointLight position={[-.43, .69, .22]} ref={bounce} distance={.66} color="#ffbf8a" />
     </>
   );
 }
@@ -120,7 +142,7 @@ type SetProps = SceneProps & {
   swapPower: RefObject<number>;
 };
 
-function Station({ station, ...props }: SetProps & { station?: Room }) {
+function Station({ station, shown, ...props }: SetProps & { station?: Room; shown: boolean }) {
   const { room, travel, portraitMode, reduced, selection } = props;
   const gear = useRef<Group>(null);
   const active = station === room;
@@ -130,6 +152,10 @@ function Station({ station, ...props }: SetProps & { station?: Room }) {
   const serial = useRef(-1);
   const reveal = useRef(1);
   useFrame(() => {
+    if (!shown) {
+      away.current = 1;
+      return;
+    }
     if (active) bench.current = props.progress.current;
     const phase = travel.phase;
     if (serial.current !== travel.serial) {
@@ -148,13 +174,13 @@ function Station({ station, ...props }: SetProps & { station?: Room }) {
     reveal.current = active ? phase : 1;
   }, -1);
   return <>
-    {!station && <Workshop progress={bench} away={away} />}
-    <group ref={gear} name="equipment">
-      {!station && <Hardware {...props} progress={bench} />}
+    {!station && <Workshop shown={shown} progress={bench} away={away} />}
+    <group ref={gear} name={station ?? "bench-equipment"}>
+      {!station && <Hardware shown={shown} {...props} progress={bench} />}
       {(station === "contact" || station === "notes") &&
-        <Signal room={station} {...{selection, portraitMode, reduced, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        <Signal room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck room={station} {...{selection, portraitMode, reduced, reveal}} onAction={props.onAction} />}
+        <TapeDeck room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }
@@ -169,8 +195,12 @@ function Stations(props: SetProps) {
   const standing = portraitMode && (room === "archive" || room === "resume");
   return <>
     <Plaster travel={travel} />
-    {slots.some(Boolean) && <Backdrop {...{travel, portraitMode, standing}} />}
-    {slots.map(station => <Station key={station ?? "bench"} {...props} station={station} />)}
+    {/* Baking and merging meshes during a camera move stalls the main
+        thread. Prepare once per canvas and attach only the visible sets. */}
+    <Backdrop {...{travel, portraitMode, standing}} />
+    {[undefined, ...rooms].map(station =>
+      <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
+    )}
     {standing ? <FootShadow /> : <>
       {(slots.includes("archive") || slots.includes("resume")) && <Chair travel={travel} room="archive" />}
       {slots.includes("notes") && <Chair travel={travel} room="notes" portrait={portraitMode} />}
@@ -278,7 +308,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   return (
     <>
-      <Studio room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
+      <Studio travel={travel} room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
       <Stations {...props} {...{ travel, progress, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
       <Host travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />

@@ -11,6 +11,7 @@ import { fountainPen } from "./workshop-props";
 import { cvSlip, reel, roller, tube } from "./tape-art";
 
 type Props = {
+  shown: boolean;
   room: "archive" | "resume";
   selection: number;
   portraitMode: boolean;
@@ -281,7 +282,7 @@ function build(room: Props["room"], mobile: boolean) {
   return { root, machine, moving, dispose, animate };
 }
 
-export function TapeDeck({room, selection, portraitMode, reduced, reveal, onAction}: Props) {
+export function TapeDeck({room, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
   const model = useMemo(() => build(room, portraitMode), [room, portraitMode]);
   const last = useRef(selection);
   const elapsed = useRef(1);
@@ -294,6 +295,7 @@ export function TapeDeck({room, selection, portraitMode, reduced, reveal, onActi
   }, [canvas, model]);
   useEffect(() => { invalidate(); }, [selection, model, invalidate]);
   useFrame((_, dt) => {
+    if (!shown) return;
     if (last.current !== selection) {
       elapsed.current = 0;
       last.current = selection;
@@ -310,6 +312,7 @@ export function TapeDeck({room, selection, portraitMode, reduced, reveal, onActi
     return event.object.parent === model.machine || event.object.parent?.parent === model.moving;
   }
 
+  if (!shown) return null;
   return (
     <primitive object={model.root}
       onPointerMove={(event: ThreeEvent<PointerEvent>) => {

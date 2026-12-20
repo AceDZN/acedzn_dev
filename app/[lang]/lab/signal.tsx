@@ -10,6 +10,7 @@ import { brass, engineeringPrint, fabrication, note, pinboard, stationery, tags 
 import { base, display, guard, housing, keycap, pass, selector, strapLoop } from "./signal-device";
 
 type Props = {
+  shown: boolean;
   room: "notes" | "contact";
   selection: number;
   portraitMode: boolean;
@@ -197,14 +198,14 @@ function action(event: ThreeEvent<MouseEvent>) {
   return null;
 }
 
-export function Signal({ room, selection, portraitMode, reduced, reveal, onAction, egg, email, titles }: Props) {
+export function Signal({ room, selection, portraitMode, reduced, shown, reveal, onAction, egg, email, titles }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
   const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
     [room, portraitMode, email, titles]);
   const invalidate = useThree(s => s.invalidate);
   const drag = useRef<(() => void) | null>(null);
-  useEffect(() => () => drag.current?.(), [model, reduced]);
+  useEffect(() => () => drag.current?.(), [model, reduced, shown]);
 
   function liftBadge(event: ThreeEvent<PointerEvent>) {
     if (reduced || !event.isPrimary || event.button !== 0 || action(event) !== 3 || drag.current) return;
@@ -242,7 +243,11 @@ export function Signal({ room, selection, portraitMode, reduced, reveal, onActio
     model.dispose();
   }, [canvas, model]);
   useEffect(() => { invalidate(); }, [selection, egg, model, invalidate]);
-  useFrame((_, dt) => model.animate(dt, reduced, selection, egg, hover.current, reveal.current));
+  useFrame((_, dt) => {
+    if (shown) model.animate(dt, reduced, selection, egg, hover.current, reveal.current);
+    else hover.current = null;
+  });
+  if (!shown) return null;
   return <primitive object={model.root}
     onPointerDown={liftBadge}
     onPointerMove={(event: ThreeEvent<PointerEvent>) => {

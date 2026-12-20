@@ -111,9 +111,10 @@ function makeWorkshop() {
   };
 }
 
-export function Workshop({ progress, away }: { progress: RefObject<number>; away: RefObject<number> }) {
+export function Workshop({ progress, away, shown }: { shown: boolean; progress: RefObject<number>; away: RefObject<number> }) {
   const workshop = useMemo(() => makeWorkshop(), []);
   useEffect(() => () => workshop.dispose(), [workshop]);
-  useFrame(() => workshop.move(progress.current, away.current));
+  useFrame(() => { if (shown) workshop.move(progress.current, away.current); });
+  if (!shown) return null;
   return workshop.groups.map(group => <primitive key={group.uuid} object={group} />);
 }

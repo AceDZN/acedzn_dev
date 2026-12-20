@@ -11,6 +11,7 @@ import { hardwareMaterials } from "./hardware-finish";
 import { surface } from "./workshop-model";
 
 type Props = {
+  shown: boolean;
   progress: RefObject<number>;
   swapPower: RefObject<number>;
   pillar: number;
@@ -405,7 +406,7 @@ function hardware() {
 }
 
 export function Hardware({
-  progress, swapPower: swapPowerRef, pillar, egg, reduced = false, activeProject,
+  shown, progress, swapPower: swapPowerRef, pillar, egg, reduced = false, activeProject,
   onProject, onEmployer, onLoad, onEject, onPillar, onEgg,
 }: Props) {
   const model = useMemo(() => hardware(), []);
@@ -422,7 +423,11 @@ export function Hardware({
   }, [canvas, model]);
 
   useFrame((_, dt) => {
-    if (progress.current < .99) cancelDrag.current?.();
+    if (!shown || progress.current < .99) cancelDrag.current?.();
+    if (!shown) {
+      hover.current = null;
+      return;
+    }
     if (progress.current > 0 && progress.current < .99 && hover.current !== null) {
       hover.current = null;
       canvas.style.removeProperty("cursor");
@@ -477,6 +482,7 @@ export function Hardware({
     window.addEventListener("blur", cancel, { signal });
   }
 
+  if (!shown) return null;
   return (
     <primitive object={model.root}
       onPointerDown={beginDrag}

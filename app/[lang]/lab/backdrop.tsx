@@ -75,6 +75,7 @@ export function Plaster({ travel }: { travel: Travel }) {
 function dress(portrait: boolean, standing: boolean) {
   const paints = workshopMaterials();
   const root = new Group();
+  root.name = "wide-desk";
   const piece = (build: (a: Assembly) => void) => {
     const a = new Assembly(paints);
     build(a);

@@ -21,6 +21,7 @@ import { rooms, titles, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & {
   book: boolean;
+  slip?: string;
   reduced: boolean;
   pillar: number;
   egg: boolean;
@@ -180,7 +181,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       {(station === "contact" || station === "notes") &&
         <Signal room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
+        <TapeDeck slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }

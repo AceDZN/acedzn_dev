@@ -164,7 +164,7 @@ export function roller(geometry: BufferGeometry) {
   };
 }
 
-export function cvSlip(c: CanvasRenderingContext2D) {
+export function cvSlip(c: CanvasRenderingContext2D, title?: string) {
   const paper = c.createLinearGradient(0, 0, 0, 600);
   paper.addColorStop(0, "#634331");
   paper.addColorStop(.2, "#fff7ed");
@@ -176,11 +176,19 @@ export function cvSlip(c: CanvasRenderingContext2D) {
   c.font = "italic bold 49px monospace";
   c.fillText("ALEX", 40, 197);
   c.fillText("SINDALOVSKY", 40, 252, 311);
-  c.fillText("CV.PDF", 132, 366);
-  c.lineWidth = 5;
-  c.beginPath();
-  c.moveTo(45, 312); c.lineTo(79, 312); c.lineTo(99, 332); c.lineTo(99, 373); c.lineTo(45, 373); c.closePath(); c.stroke();
-  c.beginPath(); c.moveTo(79, 312); c.lineTo(79, 332); c.lineTo(99, 332); c.stroke();
+  if (title) {
+    c.save();
+    c.textAlign = "center";
+    c.font = "bold 38px Arial";
+    c.fillText(title, 193, 362, 315);
+    c.restore();
+  } else {
+    c.fillText("CV.PDF", 132, 366);
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(45, 312); c.lineTo(79, 312); c.lineTo(99, 332); c.lineTo(99, 373); c.lineTo(45, 373); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(79, 312); c.lineTo(79, 332); c.lineTo(99, 332); c.stroke();
+  }
   for (let x = 38; x < 345; x += 10) for (const y of [286, 410]) c.fillRect(x, y, 5, 4);
   c.fillStyle = "#26821a";
   c.beginPath(); c.roundRect(43, 440, 302, 80, 14); c.fill();

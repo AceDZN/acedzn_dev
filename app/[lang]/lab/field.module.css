@@ -255,3 +255,13 @@
   .flow button { gap: .28em; }
   .top h2 { font-size: 1.32em; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow > svg path[data-lit=true] {
+    stroke-dasharray: 210;
+    animation: trace .36s ease-out;
+  }
+  .flow button[aria-pressed=true] { animation: press .24s ease-out; }
+}
+@keyframes trace { from { stroke-dashoffset: 210; } }
+@keyframes press { 36% { transform: scale(.94); } }

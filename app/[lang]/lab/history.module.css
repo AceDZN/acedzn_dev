@@ -139,3 +139,19 @@
   .print li { list-style: disc; margin-left: 2em; }
   .print section { break-inside: avoid; }
 }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .detail { animation: unfold .32s cubic-bezier(.2,.8,.22,1) backwards; transform-origin: center bottom; }
+  .dialog[open] { animation: tune .31s cubic-bezier(.12,.72,.3,1) backwards; }
+  .dialog[open]::backdrop { animation: dim .23s ease-out; }
+}
+@keyframes unfold {
+  from { opacity: 0; transform: perspective(840px) translateY(14px) rotateX(24deg); }
+}
+@keyframes tune {
+  from { opacity: 0; transform: scale(.74,.06); }
+  36% { opacity: 1; transform: scale(.98,.14); }
+  80% { transform: scale(1,1.025); }
+  to { transform: scale(1); }
+}
+@keyframes dim { from { opacity: 0; } }

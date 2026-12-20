@@ -9,7 +9,7 @@ import { ProjectPanel, type LabProject } from "./projects";
 import { duration } from "./incident-timing";
 import { Workbook, type ProjectLink } from "./workbook";
 import type { Cv } from "@/lib/cv";
-import { Archive, Resume } from "./history";
+import { Archive, Resume, resumeItems } from "./history";
 import { FieldPanels } from "./field-panels";
 import { rooms, titles, type Room } from "./rooms";
 import styles from "./lab.module.css";
@@ -89,7 +89,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [selection, setSelection] = useState(0);
   const [activeProject, setActiveProject] = useState("workbook");
   const project = projects.find(p => p.slug === activeProject);
-  const [employer, setEmployer] = useState<number>();
+  const [detail, setDetail] = useState<number>();
   const [copied, setCopied] = useState("");
   const [book, setBook] = useState(false);
   const [transition, setTransition] = useState(false);
@@ -161,7 +161,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       const panel = projects.some(project => slug === project.slug);
       const nextRoom = rooms.find(key => key === slug);
       const companyIndex = employers.indexOf(company);
-      setEmployer(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
+      setDetail(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
       if (panel) setActiveProject(slug);
       setRoom(nextRoom);
       setCopied("");
@@ -300,6 +300,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         setCopied(he ? "אפשר להעתיק את הכתובת ידנית" : "Select the email to copy it");
       }
     } else if (room === "resume") {
+      setDetail(undefined);
       setSelection(value => value + 1);
       if (index === 0) {
         const link = document.createElement("a");
@@ -310,8 +311,17 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     } else setSelection(index);
   }
 
-  const languageTarget = room === "resume" && employer !== undefined
-    ? "resume/" + employers[employer]
+  function inspectResume(next?: number) {
+    cue("print");
+    setDetail(next);
+    setSelection(value => value + 1);
+  }
+
+  const { roles, skills } = resumeItems(cvData);
+  const slip = detail === undefined ? undefined
+    : roles[detail]?.company.split(" (החוברת)")[0] ?? skills[detail - roles.length]?.label;
+  const languageTarget = room === "resume" && detail !== undefined && employers[detail]
+    ? "resume/" + employers[detail]
     : room ?? (book ? activeProject : "");
 
   const controls = (
@@ -374,7 +384,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </section>}
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
-            <Scene room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
+            <Scene slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
               onLoad={() => changeView(true)} onEgg={surprise} />
           )}
@@ -412,7 +422,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           ))}
         </div>
         {room === "archive" && <Archive {...{he, selection, onAction}} />}
-        {room === "resume" && <Resume key={employer} employer={employer} cv={cvData} {...{he, selection, onAction}} />}
+        {room === "resume" && <Resume detail={detail} setDetail={inspectResume} cv={cvData} {...{he, selection, onAction}} />}
         {(room === "notes" || room === "contact") && (
           <FieldPanels key={room} {...{room, selection, onAction, he, copied, egg}} email={contact} />
         )}

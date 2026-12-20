@@ -12,6 +12,7 @@ import { cvSlip, reel, roller, tube } from "./tape-art";
 
 type Props = {
   shown: boolean;
+  slip?: string;
   room: "archive" | "resume";
   selection: number;
   portraitMode: boolean;
@@ -206,6 +207,7 @@ function build(room: Props["room"], mobile: boolean) {
   const moving = new Group();
   const clip = new Group();
   let advance: ReturnType<typeof roller> | undefined;
+  let print: ((title?: string) => void) | undefined;
   root.scale.setScalar(.001);
   root.position.y = .307;
   const archive = room === "archive";
@@ -243,7 +245,21 @@ function build(room: Props["room"], mobile: boolean) {
     clip.translateY(-306);
     root.add(clip);
     const paper = new Assembly(finish);
-    paper.label([0, 0, 0], [161, 249], [387, 600], cvSlip, undefined, false, new PlaneGeometry(161, 249, 1, 40));
+    // The sheet has its own texture so a new inscription never requires
+    // rebuilding the machine or uploading the entire workshop atlas.
+    const sheet = texture(387, 600, cvSlip);
+    const context = sheet.image.getContext("2d")!;
+    let printed: string | undefined;
+    print = title => {
+      if (printed === title) return;
+      context.save();
+      cvSlip(context, title);
+      context.restore();
+      sheet.needsUpdate = true;
+      printed = title;
+    };
+    paper.add(new PlaneGeometry(161, 249, 1, 40), [0, 0, 0], "#fff",
+      new MeshStandardMaterial({ map: sheet, roughness: .86 }));
     const slip = paper.build();
     advance = roller((slip.children[0] as Mesh).geometry);
     advance(1);
@@ -278,7 +294,7 @@ function build(room: Props["room"], mobile: boolean) {
     finish.shade.map?.dispose();
     for (const material of Object.values(finish)) if (typeof material !== "function") material.dispose();
   }
-  function animate(t: number, selection: number, entry: number) {
+  function animate(t: number, selection: number, entry: number, title?: string) {
     if (archive) {
       // Turn the glass to the viewer as the VCR hits the end stop.
       const tune = MathUtils.smoothstep(entry, .48, .88);
@@ -286,6 +302,7 @@ function build(room: Props["room"], mobile: boolean) {
       moving.children.forEach((frame, i) => { frame.visible = i === selection; });
       moving.scale.y = .012 + .988 * MathUtils.smoothstep(t, 0, .28);
     } else {
+      if (t >= .16) print?.(title);
       const unfold = MathUtils.smoothstep(entry, .48, .86);
       clip.rotation.x = -.19 - 1.26 * (1 - unfold) + .08 * Math.sin(unfold * Math.PI);
       // Retract and advance the paper in short steps, like a thermal printer.
@@ -297,9 +314,9 @@ function build(room: Props["room"], mobile: boolean) {
   return { root, machine, moving, dispose, animate };
 }
 
-export function TapeDeck({room, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
+export function TapeDeck({room, slip, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
   const model = useMemo(() => build(room, portraitMode), [room, portraitMode]);
-  const last = useRef(selection);
+  const last = useRef({ selection, slip });
   const elapsed = useRef(1);
   const archive = room === "archive";
   const canvas = useThree(state => state.gl.domElement);
@@ -311,16 +328,16 @@ export function TapeDeck({room, selection, portraitMode, reduced, shown, reveal,
   useEffect(() => { invalidate(); }, [selection, model, invalidate]);
   useFrame((_, dt) => {
     if (!shown) return;
-    if (last.current !== selection) {
+    if (last.current.selection !== selection || last.current.slip !== slip) {
       elapsed.current = 0;
-      last.current = selection;
+      last.current = { selection, slip };
     }
     const t = elapsed.current = reduced ? 1 : Math.min(elapsed.current + dt, 1);
     const entry = reveal.current;
     // Bring the phosphor up from a horizontal scanline and advance a
     // fresh sheet as the printer rolls to a stop.
     const arrival = archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
-    model.animate(Math.min(t, arrival), selection, entry);
+    model.animate(Math.min(t, arrival), selection, entry, slip);
   });
 
   function hit(event: ThreeEvent<MouseEvent>) {

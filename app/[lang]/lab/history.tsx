@@ -54,10 +54,16 @@ export function Archive({he, selection, onAction}: Actions) {
 
 const marks = ["tinytap","workbook","wibbitz","magisto"];
 
-export function Resume({he, onAction, cv, employer}: Actions & {cv: Cv; employer?: number}) {
-  const [detail,setDetail] = useState<number | undefined>(employer);
-  const roles = cv.experience.slice(0,5);
+export function resumeItems(cv: Cv) {
+  const roles = cv.experience.slice(0, 5);
   const skills = cv.skills.filter(skill => skill.label !== "AI Platforms");
+  return { roles, skills };
+}
+
+export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
+  cv: Cv; detail?: number; setDetail: (next?: number) => void;
+}) {
+  const { roles, skills } = resumeItems(cv);
   const label = he ? "היום" : "Present";
   return (
     <>
@@ -90,7 +96,7 @@ export function Resume({he, onAction, cv, employer}: Actions & {cv: Cv; employer
           <button onClick={()=>onAction(1)}><Printer/>{he ? "הדפסה" : "Print CV"}</button>
         </div>
         {detail !== undefined && (
-          <aside className={s.detail} dir="ltr" aria-live="polite">
+          <aside key={detail} className={s.detail} dir="ltr" aria-live="polite">
             <button onClick={()=>setDetail(undefined)} aria-label={he ? "סגירה" : "Close"}><X/></button>
             <b>{roles[detail]?.company ?? skills[detail-5].label}</b>
             <p>{roles[detail]?.roles[0].highlights[0] ?? skills[detail-5].items.join(" · ")}</p>

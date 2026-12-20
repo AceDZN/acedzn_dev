@@ -8,6 +8,7 @@ import { AlexRig } from "@/components/alex-character";
 import { sunset } from "./sunset";
 import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
+import { Watch } from "./watch";
 import { ponytail } from "./ponytail";
 
 const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
@@ -68,18 +69,7 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
         }}
       />
       <group ref={watch}>
-        <mesh receiveShadow>
-          <cylinderGeometry args={[.029, .034, .023, 32]} />
-          <meshStandardMaterial color="#29211c" roughness={.62} />
-        </mesh>
-        <mesh position-x={-.03} rotation-z={Math.PI / 2}>
-          <cylinderGeometry args={[.018, .019, .009, 40]} />
-          <meshStandardMaterial color="#e8bd83" roughness={.28} metalness={.84} />
-        </mesh>
-        <mesh position-x={-.035} rotation-z={Math.PI / 2}>
-          <cylinderGeometry args={[.016, .0165, .002, 40]} />
-          <meshStandardMaterial color="#0f1521" roughness={.14} metalness={.33} />
-        </mesh>
+        <Watch />
       </group>
     </>
   );

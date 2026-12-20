@@ -63,19 +63,19 @@ function Studio({ egg, pillar }: Pick<SceneProps, "egg" | "pillar">) {
     <>
       <primitive object={map} attach="environment" />
       <color attach="background" args={["#f4ddca"]} />
-      <directionalLight position={[.65, .54, 1.6]} color="#f3f9ff" intensity={.58} />
+      <directionalLight position={[.65, .54, 1.6]} color="#f3f9ff" intensity={.69} />
       <hemisphereLight args={["#d8e7ff", "#ffd2af", .34]} />
-      <directionalLight position={[-1.6, 1.97, .82]} intensity={3.36} color={egg ? "#ff4d29" : "#ffecde"}
+      <directionalLight position={[-1.6, 1.97, .82]} intensity={3.15} color={egg ? "#ff4d29" : "#ffecde"}
         castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.00035} shadow-normalBias={.0014}
         shadow-camera-near={.1} shadow-camera-far={5}
         shadow-camera-left={-1} shadow-camera-right={1}
         shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={8} />
-      <directionalLight position={[-.73, .73, -1.55]} color="#ffdcba" intensity={3.95}
+      <directionalLight position={[-.73, .73, -1.55]} color="#ffdec2" intensity={4.67}
         castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0003} shadow-normalBias={.0015}
         shadow-camera-near={.1} shadow-camera-far={3}
         shadow-camera-left={-.86} shadow-camera-right={.86}
         shadow-camera-top={1.1} shadow-camera-bottom={-.62} shadow-radius={6} />
-      <pointLight position={[.147, .654, .57]} intensity={.15} distance={.81} color="#fff7ef" />
+      <pointLight position={[-.03, .664, .436]} intensity={.106} distance={.56} color="#fff5f1" />
       <pointLight position={[.49, .69, .18]} distance={.8} intensity={.09} color="#ffd399" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
       <pointLight position={[-.43, .69, .22]} intensity={.13} distance={.66} color="#ffb773" />

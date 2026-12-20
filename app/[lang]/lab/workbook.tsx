@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, ChevronDown, CodeXml, ExternalLink, FileText, Wrench } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./lab.module.css";
@@ -18,7 +18,7 @@ function Mark() {
 const exercises = [
   { question: "מה ההפך מחם?", choices: ["קר", "גדול", "גבוה"], answer: "קר" },
   { question: "מה ההפך מאור?", choices: ["יום", "חושך", "שמש"], answer: "חושך" },
-  { question: "מה ההפך ממהר?", choices: ["רחוק", "קרוב", "לאט"], answer: "לאט" },
+  { question: "מה ההפך מגבוה?", choices: ["רחוק", "קרוב", "נמוך"], answer: "נמוך" },
 ];
 
 function Lesson({ he }: { he: boolean }) {
@@ -30,7 +30,15 @@ function Lesson({ he }: { he: boolean }) {
     <div className={styles.laptop} dir="ltr">
       <div className={styles.screen}>
         <div className={styles.lessonBrand}><Mark /> Workbook</div>
-        <span>{he ? "מילים הפוכות" : "Hebrew · Opposites"}　{index + 1} / {exercises.length}</span>
+        <span>{he ? "מילים הפוכות" : "Opposites"}　{index + 1} / {exercises.length}</span>
+        <div className={styles.lessons}>
+          {exercises.map((item, i) => (
+            <button key={item.answer} aria-pressed={index === i}
+              onClick={() => { setIndex(i); setGuess(""); }}>
+              <BookOpen />{he ? "שיעור" : "Lesson"} {i + 1}
+            </button>
+          ))}
+        </div>
         <div className={styles.exercise} dir={he ? "rtl" : "ltr"}>
           <div aria-live="polite">
             {guess ? correct ? he ? "כל הכבוד!" : "That’s right!" : he ? "נסו שוב" : "Try again" :
@@ -43,12 +51,12 @@ function Lesson({ he }: { he: boolean }) {
                 onClick={() => setGuess(choice)}>{choice}</button>
             ))}
           </div>
-          <button className={styles.next} disabled={!correct} onClick={() => {
+          {correct && <button className={styles.next} onClick={() => {
             setIndex((index + 1) % exercises.length);
             setGuess("");
           }}>
-            {index === exercises.length - 1 ? he ? "התחלה מחדש" : "Play again" : he ? "הבא" : "Next"}
-          </button>
+            <Check />{index === exercises.length - 1 ? he ? "התחלה מחדש" : "Play again" : he ? "הבא" : "Next"}
+          </button>}
         </div>
       </div>
     </div>
@@ -84,7 +92,7 @@ export function Workbook({ he, projects, eject }: {
       <h1 id="workbook-heading" dir="ltr" tabIndex={-1}><Mark />Workbook</h1>
       <h2>{he ? "רשת למידה דרך משחק" : "A playful learning network"}</h2>
       <p>{he ? "בניתי את החוברת כדי לחבר בין שיעורים בעברית, משחקים ותרגול בעזרת בינה מלאכותית." :
-        "I built Workbook to bring Hebrew lessons, interactive games and AI-powered practice together for students and teachers."}</p>
+        "I built Workbook for Hebrew speakers to learn through games, interactive lessons and AI-powered practice."}</p>
       <div className={styles.showcase}>
         <Lesson he={he} />
         <dl>

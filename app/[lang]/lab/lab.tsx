@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, Menu, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
 import { Workbook, type ProjectLink } from "./workbook";
@@ -24,6 +24,7 @@ type Props = {
 export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects }: Props) {
   const he = locale === "he";
   const [book, setBook] = useState(false);
+  const [transition, setTransition] = useState(false);
   const [menu, setMenu] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -50,7 +51,8 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
       setReduced(motion.matches);
       setMenu(false);
     };
-    const sync = () => {
+    const sync = (event?: Event) => {
+      setTransition(!!event);
       setBook(location.hash === "#workbook");
       setMenu(false);
       setEgg(false);
@@ -87,7 +89,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   function changeView(next: boolean) {
     setMenu(false);
     if (next === book) return;
-    cue("click");
+    cue(next ? "click" : "eject");
     location.hash = next ? "workbook" : "about";
   }
 
@@ -147,7 +149,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
 
   return (
     <div className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
-      data-book={book} data-ready={live && ready} data-egg={egg}
+      data-transition={transition} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
@@ -175,19 +177,17 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
         </div>
       </header>
       <div className={styles.stage}>
-        {!book && (
-          <section className={styles.intro}>
+        <section className={styles.intro} inert={book}>
             <h1>{title}</h1>
             <p aria-live="polite">{pillar === null ? bio : <><strong>{pillars[pillar].title}</strong><br />{pillars[pillar].description}</>}</p>
             <div><b>{he ? "אלכס סינדלובסקי" : "Alex Sindalovsky"}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
             <div className={styles.actions}>
               <button className={styles.primary} ref={explore} data-explore onClick={() => changeView(true)}>
-                {he ? "למעבדה" : "Explore the lab"}<ArrowRight />
+                <FlaskConical />{he ? "למעבדה" : "Explore the lab"}<ArrowRight />
               </button>
               <a href={pdf} download><Download />{he ? "הורדת קו״ח" : "Download CV"}</a>
             </div>
-          </section>
-        )}
+        </section>
         <div className={styles.visual} dir="ltr" aria-hidden="true">
           {live && (
             <Scene {...{ book, reduced, egg, onReady, onFail }}
@@ -196,10 +196,14 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
         </div>
         {book ? <Workbook he={he} projects={projects} eject={() => changeView(false)} /> : (
           <div className={styles.switches} data-live={live && ready}>
+            <h2>{he ? "מה אני עושה" : "What I do"}</h2>
             {pillars.map((item, i) => (
               <button key={item.title} aria-pressed={i === pillar} onClick={() => selectPillar(i)}>{item.title}</button>
             ))}
             <button onClick={surprise}>{he ? "לא ללחוץ" : "Do not push"}</button>
+            <p aria-live="polite">{pillar === null ?
+              he ? "מאסטרטגיה ועד להשקת המוצר." : "From strategy to shipped products." :
+              pillars[pillar].description}</p>
           </div>
         )}
         {egg && <div role="status" className={styles.incident}>

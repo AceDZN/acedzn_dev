@@ -68,7 +68,7 @@
   background: url("/lab/about-wide.webp") center/cover;
   z-index: -1;
 }
-.lab[data-book=true] .visual { background-image: url("/lab/workbook-wide.webp"); }
+.lab[data-book=true]:where([data-ready=false]) .visual { background-image: url("/lab/workbook-wide.webp"); }
 .visual > div { opacity: 0; transition: opacity .35s; }
 .lab[data-ready=true] .visual > div { opacity: 1; }
 .intro {
@@ -76,9 +76,18 @@
   top: 2.8%;
   left: 3.6vw;
   width: 34vw;
-  animation: enter .5s both;
+  transition: opacity .28s .94s, transform .36s .94s;
   pointer-events: none;
 }
+.lab[data-book=true] .intro {
+  transition-delay: 0s;
+  opacity: 0;
+  transform: translateX(-10%);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .28s, transform .36s, visibility 0s .36s;
+}
+.intro .primary svg:first-child, .switches h2, .switches p { display: none; }
 .intro h1 {
   max-width: 8em;
   font-size: calc(var(--unit) * 4.32);
@@ -161,7 +170,7 @@
   font-size: min(1.36vw,2.42svh);
   animation: slide .6s cubic-bezier(.22,.68,.2,1) both;
 }
-.lab[data-ready=true] .book { animation-delay: 1.16s; }
+.lab[data-ready=true][data-transition=true] .book { animation-delay: 1.16s; }
 .book > * { flex-shrink: 0; }
 .crumbs { gap: 1em; font-size: .91em; }
 .crumbs a { gap: .6em; }
@@ -210,21 +219,25 @@
   padding: 4%;
   border-radius: .55em;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 29% 1fr;
   gap: .6em;
   align-items: center;
   letter-spacing: -.012em;
 }
+.screen > span { text-align: end; }
 .lessonBrand { font-size: 1.25em; font-weight: 800; gap: .25em; }
-.exercise { grid-column: 1/-1; text-align: center; background: white; padding: 3%; border-radius: .7em; border: 1px solid #e3ddf6; }
+.lessons { display: grid; gap: .25em; align-content: start; }
+.lessons button { display: flex; gap: .5em; align-items: center; padding: .63em .36em; border-radius: .4em; }
+.lessons button[aria-pressed=true] { background: #e7defd; color: #462685; font-weight: 650; }
+.exercise { grid-column: 2; min-height: 10em; position: relative; display: flex; flex-direction: column; justify-content: center; text-align: center; background: white; padding: 3%; border-radius: .7em; border: 1px solid #e3ddf6; }
 .exercise strong { display: block; font-size: 2.15em; margin: .24em 0; }
 .answers { justify-content: center; gap: 4%; }
 .answers button { width: 28%; border-radius: .45em; padding: .15em; border: 1px solid #a597cf; font-size: 1.4em; font-weight: 660; }
 .answers button:hover { background: #ebe5ff; }
 .answers button[aria-pressed=true] { border-color: #bd291a; background: #ffe7e3; }
 .answers button[data-correct=true][aria-pressed=true] { border-color: #068641; background: #c5f8da; }
-.next { margin-top: .6em; background: #5523be; color: white; padding: .42em 1.2em; border-radius: .5em; font-weight: 600; }
-.lab .next:disabled { background: #e4dff3; color: #645879; cursor: default; }
+.next { position: absolute; top: .1em; right: .2em; display: flex; align-items: center; gap: .25em; background: #5523be; color: white; padding: .42em 1.2em; border-radius: .5em; font-weight: 600; }
+.exercise:has(.next) > div:first-child { visibility: hidden; }
 .showcase dl { flex: 1; font-size: .9em; }
 .showcase dl > div { position: relative; padding: .68em 0; }
 .showcase dl > div + div { border-top: 1px solid #33200d3d; }
@@ -243,6 +256,8 @@
 .book .actions { font-size: 1.34em; margin-top: .16em; }
 .book .actions .primary { flex: 2; }
 .book .actions button { flex: 1; }
+.book .actions > * { padding-inline: .55em; }
+.lab[data-book=true] .switches { display: none; }
 @keyframes enter { from { opacity: 0; transform: translateY(10px); } }
 @keyframes slide { from { opacity: 0; transform: translateX(22%); } }
 @media (max-aspect-ratio: 8/5) {
@@ -276,9 +291,13 @@
   .bar nav > :is(button,a) { min-height: 44px; justify-self: start; }
   .bar nav > div { display: flex; align-items: center; gap: 2em; padding-block: .8em; }
   .stage { max-width: 680px; margin: auto; height: auto; overflow: visible; background: var(--paper); container-type: inline-size; }
-  .intro { position: relative; top: auto; left: auto; width: 100%; padding: 7cqw 4.5cqw 1.2cqw; }
-  .intro h1 { font-size: 8.75cqw; letter-spacing: -.048em; max-width: none; line-height: 1; }
-  .intro p { font-size: 3.55cqw; max-width: none; min-height: 2.5em; }
+  .lab[data-book=true] .intro { display: none; }
+  .intro .primary svg:first-child { display: block; }
+  .intro .primary svg:last-child { display: none; }
+  .intro .primary, .book .primary { background: #3d18bf; border-color:#381bb2; }
+  .intro { position: relative; transition: none; top: auto; left: auto; width: 100%; padding: 7cqw 4.5cqw 1.2cqw; }
+  .intro h1 { font-size: 9.35cqw; letter-spacing: -.04em; max-width: none; line-height: 1; }
+  .intro p { font-size: 3.38cqw; max-width: none; min-height: 2.5em; }
   .intro > div:not(.actions) { font-size: 3.39cqw; }
   .actions { font-size: 3.7cqw; gap: .6em; }
   .actions > * { min-height: 44px; flex: 1; padding: .55em .45em; }
@@ -289,34 +308,46 @@
     background-image: url("/lab/about.webp");
     mask-image: linear-gradient(transparent,#000 10%);
   }
-  .lab[data-book=true] .visual { aspect-ratio: 1.4; background-image: url("/lab/workbook.webp"); mask: none; }
+  .lab[data-book=true] .visual { aspect-ratio: 1.51; background-image: url("/lab/workbook.webp"); mask: none; }
   .switches { position: static; transform: none; flex-wrap: wrap; justify-content: center; padding: 4cqw; }
-  .switches button { min-height: 44px; }
+  .switches h2 { display: flex; gap: 1em; align-items: center; font-size: 1.24em; font-weight: 700; width: 100%; }
+  .switches h2::before { content: ""; background: #5520b9; width: 2em; height: 4px; border-radius: .4em; }
+  .switches p { display: block; order: 1; font-size: 1.37em; font-weight: 680; line-height: 1.2; width: 100%; margin: .25em 0 .7em; }
+  .switches button { order: 2; min-height: 44px; flex: 1 1 40%; }
   .switches button:last-child { border: 0; background: transparent; }
   .book {
     position: relative;
     inset: auto;
-    padding: 4cqw;
+    padding: 2cqw 4cqw 2cqw;
     width: 100%;
     height: auto;
     background: none;
     border: none;
     border-radius: 0;
     box-shadow: none;
-    font-size: 3.32cqw;
+    font-size: 3cqw;
     animation: enter .3s;
-    gap: .65em;
+    gap: .5em;
     overflow: visible;
   }
   .crumbs { gap: .5em; font-size: 1em; }
   .picker { padding: .45em .7em; }
-  .book h1 { font-size: 3.15em; }
+  .book h1 { font-size: 3.13em; }
   .book h2 { font-size: 1.45em; }
-  .book p { font-size: 1.09em; }
-  .stack { font-size: .92em; }
-  .book .actions { font-size: 1.2em; }
-  .laptop { font-size: .76em; }
-  .showcase { gap: 4%; }
+  .book p { font-size: 1em; }
+  .stack { padding: .58em; font-size: .92em; }
+  .book .actions { font-size: 1.18em; }
+  .laptop { font-size: .72em; }
+  .screen { gap: .35em; padding: 3%; }
+  .lessonBrand { font-size: 1.02em; }
+  .lessons button { min-height: 25px; padding: .3em .14em; }
+  .exercise { min-height: 8.2em; padding: 3% 1%; }
+  .exercise strong { font-size: 1.74em; }
+  .showcase dt svg { width: 1.9em; height: 1.9em; }
+  .showcase dd { font-size: 1.62em; }
+  .showcase dt span { padding-top: 1.76em; }
+  .showcase dl > div { padding: .45em 0; }
+  .showcase { gap: 4.7%; margin: .22em 0 .8em; }
   .showcase dl { font-size: .93em; }
   .answers button { min-height: 28px; }
   .book .next { min-height: 26px; font-size: 1.17em; }

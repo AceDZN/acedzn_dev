@@ -60,12 +60,19 @@ void main() {
     }
   }
   vec3 color = texture2D(image, vUv).rgb;
-  color *= exp(-vec3(2.8, 3.45, 3.9) * sum / weights);
+  // Keep the desk and eyes sharp while softening the more distant shelves.
+  float blur = smoothstep(.48, .64, center.g);
+  if (blur > .01) {
+    vec2 d = stepSize * blur * .75;
+    color = color * .2 + .2 * (texture2D(image, vUv + d).rgb + texture2D(image, vUv - d).rgb
+      + texture2D(image, vUv + vec2(-d.x,d.y)).rgb + texture2D(image, vUv + vec2(d.x,-d.y)).rgb);
+  }
+  color *= exp(-vec3(2.65, 3.25, 3.7) * sum / weights);
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   float peak = max(max(color.r, color.g), color.b);
   float excess = max(0., peak - .72);
   color *= (.72 + .28 * excess / (.28 + excess)) / max(.72,peak);
-  color = pow(max(vec3(0.),color), vec3(1.08)) * 1.055;
+  color = pow(max(vec3(0.),color), vec3(1.13)) * 1.115;
   vec2 pos = vUv - .5;
   color *= 1. - .33 * dot(pos, pos);
   gl_FragColor = vec4(color, 1.);

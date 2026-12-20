@@ -64,8 +64,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       thenar.rotation.set(1.094, .06, -.124);
     }
     // Keep resting fingers together so their pads follow the sloping thigh.
-    const grouped = resting && room !== "contact";
-    const curlStep = grouped ? .019 : resting ? .054 : .045;
+    const grouped = resting;
+    const curlStep = grouped ? .019 : .045;
     for (let i = 0; i < fingers.length; i++) {
       const [base, middle, tip] = fingers[i];
       const amount = waving ? .013 + i * .012 : i === 0 ? .06 + .33 * point : curl + i * curlStep;
@@ -380,12 +380,12 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (contact) {
           if (portraitMode) {
             near([-.467,.433,.471],[-.422,.296,.581],1.64,[-.35,.324,.621],.18,1,.12);
-            right(tip.set(-.306,.368,.48), .389, 1.216, .51, 1.015, .354, 1, room);
+            right(tip.set(-.30,.302,.456), .53, 1.10, .17, 1.14, .421, 1, room);
             far([-.409,.194,.296],[-.253,.067,.238],1.45,[-.063,.018,.282],.14);
           } else {
             near([-.481,.449,.426],[-.393,.273,.548],1.57,[-.306,.248,.612],.15,1,.12);
             far([-.409,.194,.296],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-            right(tip.set(-.322,.357,.432), .373, 1.217, .495, 1.022, .365, 1, room);
+            right(tip.set(-.342,.302,.372), .53, 1.10, .158, 1.14, .421, 1, room);
           }
         } else {
           near([-.136,.47,.54],[.022,.27,.559],1.54,[.161,.286,.541],.32,1,.15);

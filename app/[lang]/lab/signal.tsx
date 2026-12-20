@@ -82,7 +82,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   pen.rotation.y = notes || phone ? .45 : -.49;
   if (phone && !notes) {
     // Extend the desk toward the portrait lens for the pass and pen.
-    part(a => a.box([0, 282, 0], [1020, 50, 296], "white", 7, walnut()), [301, 0, 560]);
+    part(a => a.box([0, 282, 0], [1192, 50, 296], "white", 7, walnut()), [215, 0, 560]);
     mat.position.set(236, 12, 256);
     mat.rotation.y = -.18;
     mat.scale.x = .67;
@@ -109,6 +109,13 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       a.shadow(-13, 3, 148, 60, 308);
       a.shadow(50, 13, 143, 90, 310.7);
     }, [phone ? -278 : -342, 0, 250]);
+  }
+  if (!notes) {
+    // The relaxed fingers curl onto the walnut, just inside the desk edge.
+    part(a => {
+      a.shadow(0, 0, 102, 83, 307.8);
+      a.shadow(0, 0, 65, 41, 308);
+    }, [phone ? -258 : -346, 0, phone ? 463 : 378]);
   }
   const tag = new Group(), loop = new Group(), clip = new Group();
   const tether = { held: false, lift: 0, slide: 0 };

@@ -1,0 +1,34 @@
+Portfolio brand marks
+
+These marks identify projects and past employers. Trademarks belong to their owners. The files are local PNG renditions sized for the interface and the 3D print atlas.
+
+Workbook
+https://www.workbook.co.il/icon.svg
+Official open-book icon, also present in the portfolio screenshot at /projects/workbook.webp.
+
+Tapecut
+https://tapecut.acedzn.dev/
+Header artwork, with the site's amber CSS accent applied.
+
+FuzzBox
+https://fuzzbox.acedzn.dev/spiral.svg
+Header and launcher artwork.
+
+GoEddy
+Cropped from the original portfolio screenshot at /projects/goeddy.webp. This is the earlier purple Eddy shield from the period shown.
+
+TinyTap
+https://static.tinytap.com/media/images/icons/iPhone-6_180x180.png
+App icon linked by https://www.tinytap.com/
+
+Wibbitz
+https://mma.prnewswire.com/media/589088/Wibbitz_Logo.jpg
+Blue player emblem cropped from the 2017 Wibbitz press logo.
+
+Magisto
+https://commons.wikimedia.org/wiki/File:MagistoLogo.png
+Original artwork credited to Maisto on Wikimedia Commons. Symbol cropped from the 2016 logo, resized and converted to indexed PNG. The resulting Magisto asset retains the Creative Commons Attribution-ShareAlike 4.0 International license.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Initial Rewards
+The company is identified by its name. No verified logo file was available.

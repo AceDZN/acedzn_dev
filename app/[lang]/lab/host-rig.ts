@@ -68,7 +68,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     }
     // Keep resting fingers together so their pads follow the sloping thigh.
     const support = !right && !waving && !standing ? turn : 0;
-    const curlStep = resting ? .019 : .045;
+    const curlStep = resting ? (room === "contact" ? -.01 : .019) : .045;
     for (let i = 0; i < fingers.length; i++) {
       const [base, middle, tip] = fingers[i];
       const amount = waving ? .013 + i * .012 : i === 0 ? .06 + .33 * point : curl + i * curlStep;
@@ -129,9 +129,9 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         if (right) elbow.set(-.645,.459,.247);
         else elbow.set(-.38,.524,.167);
       } else if (room === "contact") {
-        if (right && portrait) elbow.set(-.601,.473,.399);
-        else if (right) elbow.set(-.609,.538,.346);
-        else elbow.set(-.335 - .025 * wave,.343,.058);
+        if (right && portrait) elbow.set(-.576,.464,.398);
+        else if (right) elbow.set(-.588,.496,.315);
+        else elbow.set(-.355 - .025 * wave, portrait ? .429 : .416, .092);
       } else if (!standing) {
         if (right) elbow.set(-.604,.48,.29);
         else elbow.set(-.154,.402,.17);
@@ -404,13 +404,15 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (contact) {
           if (portraitMode) {
             near([-.467,.433,.471],[-.422,.296,.581],1.64,[-.35,.324,.621],.18,1,.12);
-            right(tip.set(-.30,.302,.456), .53, 1.10, .17, 1.14, .421, 1, room, 0, false, true);
+            tip.set(-.302,.302,.456);
             far([-.409,.194,.296],[-.253,.067,.238],1.45,[-.063,.018,.282],.14);
           } else {
             near([-.481,.449,.426],[-.393,.273,.548],1.57,[-.306,.248,.612],.15,1,.12);
             far([-.409,.194,.296],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-            right(tip.set(-.342,.302,.372), .53, 1.10, .158, 1.14, .421, 1, room);
+            tip.set(-.342,.302,.372);
           }
+          // Drape the wrist over the knee and land both long fingers on the desk.
+          right(tip, .94, 1.24, .219, .91, .402, 1, room, 0, false, portraitMode);
         } else {
           near([-.136,.47,.54],[.022,.27,.559],1.54,[.161,.286,.541],.32,1,.15,0);
           far([-.053,.311,.659],[-.075,.068,.514],1.29,[.04,.047,.51],.036,1,-.049);
@@ -426,7 +428,9 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // A greeting on arrival, followed by an occasional smaller wave.
           const phase = Math.max(0, greeting) % 9;
           const wave = reduced ? 0 : .27 * Math.sin(phase * 9) * (1 - smoothstep(phase, .9, 2.1));
-          left(tip.set(-.253 - wave * .134, .778 - .03 * surprise, .216), 0, 0, 0, 0, 0, 1, room, wave);
+          tip.set((portraitMode ? -.231 : -.245) - wave * .096,
+            (portraitMode ? .817 : .778) - .03 * surprise, .216);
+          left(tip, 0, 0, 0, 0, 0, 1, room, wave, false, portraitMode);
         } else {
           face.localToWorld(cheek.set(.048, .616, .099));
           left(cheek, -.952, -1.607, -.08, 1.605, .863, 1, room);

@@ -122,7 +122,8 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       const wave = 4 * t * (1 - t) * Math.abs(targetGreeting - startGreeting);
       const sameSeat = startWeight * Number(seated);
       swing(hand, (.376 - .31 * sameSeat) * arc);
-      swing(wrist, -.47 * wave);
+      const release = 1 - greeting;
+      swing(wrist, -(.645 + .95 * release * release) * wave);
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);

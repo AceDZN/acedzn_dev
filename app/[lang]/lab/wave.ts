@@ -95,10 +95,10 @@ function sculptPalm(source: SkinnedMesh) {
   // Each digit fans from the knuckles. Use the original influences to
   // interpolate the angle along the skin between fingers.
   const fingers = [
-    { name: "Index", angle: .14, tip: .114, center: .023 },
-    { name: "Middle", angle: .032, tip: .13, center: -.002 },
-    { name: "Ring", angle: -.05, tip: .121, center: -.021 },
-    { name: "Pinky", angle: -.118, tip: .107, center: -.037 },
+    { name: "Index", angle: .177, tip: .114, center: .023 },
+    { name: "Middle", angle: .045, tip: .13, center: -.002 },
+    { name: "Ring", angle: -.061, tip: .121, center: -.021 },
+    { name: "Pinky", angle: -.159, tip: .107, center: -.037 },
   ];
   const digits = source.skeleton.bones.map(bone => fingers.find(f => bone.name.includes(f.name)));
   const angle = source.skeleton.bones.map(({ name }, i) =>
@@ -113,7 +113,7 @@ function sculptPalm(source: SkinnedMesh) {
       rotation += angle[skinIndex.getComponent(i, j)] * skinWeight.getComponent(i, j);
     }
     const { x, y, z } = point;
-    const thumb = smoothstep(rotation, .16, .69);
+    const thumb = smoothstep(rotation, .2, .69);
     const extended = smoothstep(y, .034, .073) * (1 - thumb);
     const arc = Math.max(0, y - .049);
     point.z += rotation * arc * extended;

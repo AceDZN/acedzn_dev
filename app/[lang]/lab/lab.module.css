@@ -516,6 +516,7 @@
 .lab[data-room=contact] { --room-wide: url("/lab/contact-wide.webp"); --room-phone: url("/lab/contact.webp"); }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab[data-room] .visual { aspect-ratio: 1340/960; mask: none; background-image: var(--room-phone); }
+  .lab[data-room=contact] .visual { aspect-ratio: 1.25; }
   .lab[data-room=resume] .visual, .lab[data-room=notes] .visual { aspect-ratio: 1.58; background-position: center 18%; }
 }
 @media print {

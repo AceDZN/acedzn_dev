@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
 import { Assembly, workshopMaterials, type Point } from "./workshop-model";
-import { cuttingMat } from "./workshop-room";
+import { cuttingMat, walnut } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
 import { brass, engineeringPrint, fabrication, note, pinboard, stationery, tags } from "./signal-props";
-import { base, display, guard, housing, keycap, pass, selector, strapLoop } from "./signal-device";
+import { base, display, guard, housing, keycap, pass, phoneSelector, selector, strapLoop } from "./signal-device";
 
 type Props = {
   shown: boolean;
@@ -43,6 +43,15 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   mat.rotation.y = notes ? -.06 : .04;
   const pen = part(fountainPen, notes ? [phone ? 59 : -105, 12, 301] : [phone ? 227 : 115, 12, 349]);
   pen.rotation.y = notes || phone ? .45 : -.49;
+  if (phone && !notes) {
+    // Extend the desk toward the portrait lens for the pass and pen.
+    part(a => a.box([0, 282, 0], [1020, 50, 296], "white", 7, walnut()), [301, 0, 560]);
+    mat.position.set(236, 12, 256);
+    mat.rotation.y = -.18;
+    mat.scale.x = .67;
+    pen.scale.setScalar(1.59);
+    pen.position.set(152, 311 - 299 * pen.scale.y, 497);
+  }
   const deskItems = part(a => stationery(a, phone, notes), [0, 0, 0]);
   if (!notes && !phone) {
     // The elbow swings past the mug. Use a low tumbler at the front edge.
@@ -85,31 +94,36 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     } else {
       part(engineeringPrint, [-741, 684, -349]).rotation.y = .16;
     }
-    const unit = part(a => housing(a, phone), phone ? [69, 307, 31] : [-27, 307, 21]);
-    unit.rotation.y = phone ? -.3 : -.225;
-    if (phone) unit.scale.setScalar(1.059);
-    const screen = part(a => display(a, email, phone), phone ? [0, 415, 29] : [-78, 174, 116], unit, 0);
+    const unit = part(a => housing(a, phone), phone ? [47, 307, 62] : [-27, 307, 21]);
+    unit.rotation.y = phone ? -.515 : -.225;
+    if (phone) unit.scale.setScalar(1.046);
+    const screen = part(a => display(a, email, phone), phone ? [0, 406, 31] : [-78, 174, 116], unit, 0);
     screen.rotation.x = -.127;
     if (phone) screen.scale.set(1.33, 1.85, 1);
     const key = part(base, [126, 119, 121], unit, 1);
     key.rotation.x = -.127;
     button = part(keycap, [0, 20, 36], key);
     cover = part(guard, [0, 84, 14], key);
-    const lever = part(selector, phone ? [-52, 164, 132] : [-65, 72, 128], unit, 2);
+    const lever = part(phone ? phoneSelector : selector, phone ? [-90, 154, 132] : [-65, 72, 128], unit, 2);
     lever.rotation.x = -.127;
     stick = part(a => {
       a.bar([0, 0, 0], [0, 0, 27], 7, brass, "metal");
       a.ball([0, 0, 29], 9, "#ffc044", "metal");
     }, [0, 0, 15], lever);
+    stick.visible = !phone;
     // The loop rolls up from its far edge. The badge pivots independently
     // at the brass eyelet, with the contact shadow left on the cutting mat.
-    tag.position.set(phone ? -152 : -144, 312, phone ? 361 : 389);
-    tag.scale.setScalar(phone ? 1.11 : 1.08);
+    tag.position.set(phone ? -161 : -144, 312, phone ? 591 : 389);
+    tag.scale.setScalar(phone ? 1.018 : 1.08);
     root.add(tag);
     part(a => a.shadow(28, 9, 371, 175, 1), [0, 0, 0], tag);
     tag.add(loop);
     loop.position.set(-191, 0, -95);
-    part(strapLoop, [191, 0, 95], loop);
+    const strap = part(strapLoop, [191, 0, 95], loop);
+    if (phone) {
+      strap.scale.x = -.61;
+      strap.position.x += 64;
+    }
     loop.add(clip);
     clip.position.set(231, 66, 53);
     part(a => { paintPortrait = pass(a); }, [-40, -66, 42], clip, 3);

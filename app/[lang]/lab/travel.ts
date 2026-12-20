@@ -20,6 +20,7 @@ export class Travel {
   private direction = 1;
   private position = new Vector3();
   private rotation = new Quaternion();
+  private focus = new Vector3();
   private fov = 0;
   private shift = 0;
   private room?: Room;
@@ -53,18 +54,31 @@ export class Travel {
     if (this.phase === 1) return;
     const t = smoothstep(this.phase, 0, 1);
     const arc = Math.sin(t * Math.PI);
+    // Cut the corner with a close pass at eye level, so Alex leads the
+    // change of set. The lens opens out again as the new device lands.
+    const { notes, contact } = this.weights;
+    const close = arc * arc;
     const glide = this.direction * arc;
-    // Dolly past the equipment, pivot toward Alex, then ease into the
-    // destination framing. A little roll leads the lateral acceleration.
+    const wide = this.wide;
+    const x = -.429 * wide - .145 * notes - .099 * contact;
+    const y = .573 + .133 * wide + .022 * contact - .014 * notes;
     camera.position.lerp(this.position, 1 - t);
-    camera.position.x += glide * .245;
-    camera.position.y += .082 * arc;
-    camera.position.z += .124 * arc;
+    camera.position.x += glide * .228 - .138 * close;
+    camera.position.y += .109 * arc;
+    camera.position.z -= .26 * arc;
     camera.quaternion.slerp(this.rotation, 1 - t);
-    camera.rotateY(glide * .152 + arc * .078);
-    camera.rotateX(-.044 * arc);
-    camera.rotateZ(.022 * glide * Math.cos(t * Math.PI));
-    camera.fov = lerp(this.fov, camera.fov, t) - arc * 1.8;
+    this.focus.set(x + .084 * wide, y - .019, .04);
+    if (camera.rotation.order !== "YXZ") camera.rotation.reorder("YXZ");
+    const dx = camera.position.x - this.focus.x;
+    const dz = camera.position.z - this.focus.z;
+    const range = Math.hypot(dx, dz);
+    const pitch = Math.atan2(this.focus.y - camera.position.y, range);
+    camera.rotation.y = lerp(camera.rotation.y, Math.atan2(dx, dz), close);
+    camera.rotation.x = lerp(camera.rotation.x, pitch, close);
+    camera.rotation.z += .024 * glide * Math.cos(t * Math.PI);
+    const heightAtFocus = .61 * Math.max(1, 1.72 * height / width);
+    const fov = 2 * Math.atan(heightAtFocus / (2 * range)) * 180 / Math.PI;
+    camera.fov = lerp(lerp(this.fov, camera.fov, t), fov, close);
     const end = camera.view?.enabled ? camera.view.offsetX / camera.view.fullWidth : 0;
     camera.setViewOffset(width, height, width * lerp(this.shift, end, t), 0, width, height);
   }

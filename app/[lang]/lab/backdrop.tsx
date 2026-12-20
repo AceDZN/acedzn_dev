@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Group, Mesh, type Material, type MeshBasicMaterial, type Texture } from "three";
+import { Group, MathUtils, Mesh, type Material, type MeshBasicMaterial, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
 import { deskLamp, pothos, plaster, shelf, wallFurniture, walnut } from "./workshop-room";
 import { useFrame } from "@react-three/fiber";
@@ -115,17 +115,18 @@ function dress(portrait: boolean, standing: boolean) {
     const wide = travel.wide;
     const library = standing ? 0 : archive + resume + (portrait ? contact : 0);
     root.visible = wide > 0;
-    table.position.x = 1.29 * (1 - wide) - notes * (portrait ? .201 : .268) - contact * .198;
+    table.position.x = 1.29 * (1 - MathUtils.smoothstep(wide, 0, .61)) - notes * (portrait ? .201 : .268) - contact * .198;
     // Retract the return first so the shoe can swing over the edge.
     const clearance = 4 * notes * (1 - notes);
-    table.position.x += .54 * clearance;
+    table.position.x += .39 * clearance;
     extension.visible = notes > 0;
     extension.position.x = -1.09 * (1 - notes);
-    lamp.position.y = .89 * (1 - wide);
+    lamp.position.y = .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
+    const hang = MathUtils.smoothstep(library, .015, .73);
     books.visible = pinboard.visible = library > 0;
     books.position.set(-.426 * resume - (portrait ? .208 * contact : 0),
-      .88 * (1 - library) - (portrait ? .047 * contact : 0),0);
-    pinboard.position.set(-.96 * (1 - library) + (portrait ? .556 * contact : 0),
+      .88 * (1 - hang) - (portrait ? .047 * contact : 0),0);
+    pinboard.position.set(-.96 * (1 - hang) + (portrait ? .556 * contact : 0),
       portrait ? .012 * contact : 0, 0);
     ivy.visible = notes + contact > 0;
     ivy.position.y = .93 * (1 - notes - contact);

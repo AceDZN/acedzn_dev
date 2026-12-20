@@ -22,7 +22,7 @@ export function housing(a: Assembly, phone: boolean) {
   if (phone) {
     a.box([0, 409, -6], [393, 320, 62], shell, 18, "silk", [-.12, 0, 0]);
     for (const side of [-1, 1]) a.bar([180 * side, 274, 5], [207 * side, 274, 5], 19, brass, "metal");
-    a.box([-75, 177, 119], [244, 111, 12], espresso, 6, "silk", [-.127, 0, 0]);
+    a.box([0, 167, 116], [436, 167, 12], espresso, 6, "silk", [-.127, 0, 0]);
     a.label([-85, 61, 132], [183, 42], [366, 84], c => {
       c.fillStyle = graphite; c.font = "bold italic 52px Arial"; c.fillText("AceDZN", 6, 50);
       c.font = "bold 18px Arial"; c.fillText("3D   ENGINEERING   LAB", 8, 76);
@@ -103,6 +103,18 @@ export function selector(a: Assembly) {
   a.label([-35, 0, 6], [210, 21], [420, 42], c => {
     c.fillStyle = "#fff2e1"; c.font = "bold 23px Arial"; c.fillText("AGENTS", 3, 30);
     c.font = "32px Arial"; c.fillText("x1", 165, 33); c.fillText("x4", 355, 33);
+  });
+}
+
+export function phoneSelector(a: Assembly) {
+  a.label([0, 32, 6], [114, 20], [228, 40], c => {
+    c.fillStyle = "#fff4dc"; c.font = "bold 25px Arial"; c.fillText("A G E N T S", 24, 30);
+  });
+  a.box([0, -7, 0], [156, 50, 14], "#ecd3b4", 6, "silk");
+  a.box([-36, -7, 9], [73, 45, 4], "#a6e25a", 2, "silk");
+  a.label([0, -7, 12], [140, 42], [280, 84], c => {
+    c.fillStyle = "#211717"; c.font = "bold 52px Arial";
+    c.fillText("x1", 45, 63); c.fillText("x4", 180, 63);
   });
 }
 

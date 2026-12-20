@@ -45,7 +45,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
     animations.push(panel.animate([
       { opacity: 0, transform: start, transformOrigin: hinge },
       { opacity: 1, transform: "none", transformOrigin: hinge },
-    ], { delay: live ? 620 : 55, duration: live ? 516 : 360, easing: ease, fill: "backwards" }));
+    ], { delay: live ? 876 : 55, duration: live ? 454 : 360, easing: ease, fill: "backwards" }));
 
     // Cascade the top-level controls and the social links as a group.
     // Leave the nested demos and dialogs to manage their own interactions.
@@ -55,7 +55,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
     let index = 0;
     for (const control of controls) {
       if (!mobile && control.parentElement?.dataset.expanded === "false") continue;
-      const delay = live ? 775 + Math.min(193, index * 36) : 130 + Math.min(100, index * 22);
+      const delay = live ? 937 + Math.min(175, index * 32) : 130 + Math.min(100, index * 22);
       animations.push(control.animate([
         { opacity: 0, pointerEvents: "none", transform: live ? "perspective(650px) translateY(14px) rotateX(-18deg)" : "translateY(8px)" },
         { opacity: 1, pointerEvents: "auto", transform: "none" },
@@ -462,9 +462,9 @@ function TouchTargets({ room, he, selection, onAction }: {
     : room === "resume"
       ? [[he ? "הורדת PDF" : "Download PDF", 0, 77, 54, 39, 54]]
       : room === "contact" ? [
-        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 71, 26, 33, 29],
-        [he ? "הכפתור האדום" : "Red button", 1, 79, 62, 17, 22],
-        [he ? "מספר הסוכנים" : "Toggle agents", 2, 61, 59, 18, 21],
+        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 76, 26, 31, 33],
+        [he ? "הכפתור האדום" : "Red button", 1, 78, 62, 15, 22],
+        [he ? "מספר הסוכנים" : "Toggle agents", 2, 62, 58, 16, 18],
       ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
         .map((title, i) => [title, i, 56 + 25 * (i % 2), 24 + 24 * Math.floor(i / 2), 22, 21]);
   return targets.map(([label, index, x, y, w, h]) => (

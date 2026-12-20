@@ -164,8 +164,8 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     }
     // The outgoing trolley clears the desk before the replacement
     // reaches it. Ease the brake and give the loaded trolley a small recoil.
-    const slide = active ? MathUtils.smoothstep(phase, .26, .82) : MathUtils.smoothstep(phase, .015, .49);
-    const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, .78, .95)) : 0;
+    const slide = active ? MathUtils.smoothstep(phase, .205, .728) : MathUtils.smoothstep(phase, .076, .57);
+    const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, .704, .86)) : 0;
     const offset = away.current = MathUtils.lerp(previous.current, active ? 0 : 1, slide);
     const group = gear.current!;
     group.visible = offset < 1;
@@ -216,7 +216,7 @@ function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrai
     // Keep a cushion beneath Alex while the next seat slides in.
     const support = MathUtils.smoothstep(weight, .018, .41);
     chair.current!.position.y = -.69 * (1 - support);
-    chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) - .12 * (1 - weight);
+    chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) + .13 * (1 - weight);
   });
   return <group ref={chair}><Seat room={room} /></group>;
 }
@@ -266,12 +266,14 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
       const ease = (1 - entrance.current) ** 3;
       const standing = portraitMode && (room === "resume" || room === "archive");
-      const height = portraitMode ? (standing ? .842 : room === "contact" ? .87 : .96) : Math.max(.90, 1.74 / aspect);
-      camera.position.set(.095 * ease,.55 + .024 * ease,1.5 + .13 * ease);
+      const phoneDesk = portraitMode && room === "contact";
+      const height = portraitMode ? (standing ? .842 : phoneDesk ? .985 : .96) : Math.max(.90, 1.74 / aspect);
+      if (phoneDesk) camera.position.set(-.013,.747,1.52);
+      else camera.position.set(.095 * ease,.55 + .024 * ease,1.5 + .13 * ease);
       // Keep the desk at the lower edge on squarer laptop screens.
-      camera.lookAt(0, standing ? .604 : .55 + (height - .90) * (portraitMode ? 0 : .24),0);
+      camera.lookAt(0, phoneDesk ? .516 : standing ? .604 : .55 + (height - .90) * (portraitMode ? 0 : .24),0);
       camera.fov = 2 * Math.atan(height / 3) * 180 / Math.PI;
-      if (portraitMode) camera.setViewOffset(1340,960, room === "contact" ? -205 : -173,0,1340,960);
+      if (portraitMode) camera.setViewOffset(1340,960, phoneDesk ? -246 : -173,0,1340,960);
       else if (camera.view?.enabled) camera.clearViewOffset();
       camera.updateProjectionMatrix();
       travel.frame(camera, state.size.width, state.size.height);

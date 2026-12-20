@@ -1,0 +1,131 @@
+.title, .open, .shelf h2 a {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+}
+.title { justify-content: space-between; flex-wrap: wrap; }
+.open {
+  font-weight: 700;
+  white-space: nowrap;
+  padding: .64em .86em;
+  border-radius: .74em;
+  color: white;
+  background: linear-gradient(#00827b, #006a65);
+  box-shadow: inset 0 1px 1px #c1fffc, 0 .14em #00483f, 0 .25em .4em #1d474535;
+}
+.open:hover { background: #00635f; }
+.open:active { translate: 0 .12em; }
+.open:dir(rtl) svg:last-child, .shelf a:dir(rtl) svg { transform: scaleX(-1); }
+
+.network.network { gap: .62em; padding-bottom: 1em; }
+.network.network h1 { font-size: 2.96em; }
+.network.network p { text-wrap: balance; }
+.shelf { margin-top: .38em; }
+.shelf.shelf h2 { font-size: 1.16em; margin-bottom: .54em; }
+.shelf h2 a { width: fit-content; gap: .26em; }
+.shelf h2 a:hover { text-decoration: underline; }
+
+.tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: .95em .64em;
+  padding: .85em .72em 1.08em;
+  border-radius: .85em;
+  background: linear-gradient(155deg,#dccaba,#eddcc9);
+  box-shadow: inset 0 .14em .28em #3e281d5c, inset 0 -.05em #7e573b43, 0 1px white;
+}
+:global([data-evening=true]) .tray {
+  background: linear-gradient(155deg,#1f1b2b,#39364a);
+  box-shadow: inset 0 .18em .35em #131120, 0 1px #fff4;
+}
+.cartridge {
+  --shell: #0b837c;
+  display: grid;
+  grid-template-rows: 3.8em 1fr;
+  position: relative;
+  padding: .25em .47em 1.28em;
+  border-radius: .65em .65em .27em .27em;
+  background:
+    linear-gradient(165deg, #fff3, transparent 45%, #0002),
+    var(--shell);
+  box-shadow: inset .08em .09em .1em #fff9, inset -.13em -.08em .15em #1c0c2445,
+              0 .24em color-mix(in srgb, var(--shell), black 42%), .08em .38em .38em #2b1a1870;
+}
+.cartridge[data-icon=keyboard] { --shell: #b01dac; }
+.cartridge[data-icon=mic] { --shell: #4644ca; }
+.cartridge[data-icon=layout] { --shell: #7b39b8; }
+.cartridge[data-icon=book] { --shell: #cf3743; }
+.cartridge[data-icon=math] { --shell: #db7708; }
+.cartridge[data-icon=globe] { --shell: #087ec2; }
+.cartridge[data-icon=languages] { --shell: #bf306d; }
+.cartridge::before {
+  content: "";
+  position: absolute;
+  inset: .63em .5em auto;
+  height: .38em;
+  --rivet: radial-gradient(circle at 40% 30%,#fff3bb,#bc822b 36%,#6e4215 59%,transparent 72%);
+  background: var(--rivet) left/.38em .38em no-repeat, var(--rivet) right/.38em .38em no-repeat;
+  filter: drop-shadow(0 1px 1px #0008);
+}
+.cartridge svg {
+  place-self: center;
+  color: #fffdf6;
+  font-size: 2.12em;
+  filter: drop-shadow(0 .055em .05em #291b285e);
+}
+.cartridge span {
+  display: grid;
+  align-content: center;
+  min-height: 3em;
+  padding-inline: .27em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-size: .91em;
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -.028em;
+  color: #1f1822;
+  background: linear-gradient(158deg,#fffdf7,#f6e5d2);
+  border-radius: .28em;
+  box-shadow: 0 -.08em .08em #3310238f, 0 .06em .07em #fff7;
+}
+@media (max-width: 445px) {
+  .network.network { font-size: clamp(13px,3.45cqw,16px); }
+  .network.network h1 { font-size: 2.18em; }
+  .open { min-height: 34px; font-size: 1.1em; }
+  .tray { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .cartridge {
+    grid-template-columns: 27% 1fr;
+    grid-template-rows: 1fr;
+    padding-top: .77em;
+    gap: .25em;
+  }
+  .cartridge::before { top: .28em; }
+  .cartridge svg { font-size: 1.5em; }
+}
+.cartridge::after {
+  content: "";
+  position: absolute;
+  inset: auto 13% -.02em;
+  height: .72em;
+  border: .1em solid #352b25;
+  border-bottom: none;
+  border-radius: .14em .14em 0 0;
+  background: repeating-linear-gradient(90deg,#3d2a21 0 .11em,#d28d34 .11em,#ffdf79 .23em,#995313 .31em);
+  box-shadow: inset 0 .22em .13em #130f149e;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cartridge {
+    animation: dock .36s .13s cubic-bezier(.22,.85,.33,1.2) backwards;
+    transition: transform .18s, filter .18s;
+  }
+  .cartridge:nth-child(4n+2) { animation-delay: .18s; }
+  .cartridge:nth-child(4n+3) { animation-delay: .23s; }
+  .cartridge:nth-child(4n) { animation-delay: .28s; }
+  .cartridge:is(:hover,:focus-visible) { transform: translateY(-.36em) rotate(-2deg); filter: brightness(1.1); }
+  .cartridge:active { transform: translateY(.13em); }
+}
+@keyframes dock {
+  from { opacity: 0; translate: 0 -1.1em; }
+}

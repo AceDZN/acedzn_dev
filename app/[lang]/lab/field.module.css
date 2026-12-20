@@ -151,7 +151,7 @@
   padding: .35em .76em 1em;
   text-shadow: 0 0 1em #fff9;
 }
-.notes > :is(h1,.label,p) { padding-inline: .7rem; }
+
 .notes .label span:first-child { display: none; }
 .notes h1 { font-size: 3.03em; margin-block: .16em .1em; }
 .card { margin-top: .91em; padding: .95em; text-shadow: none; animation: slide .24s ease; }
@@ -226,7 +226,7 @@
   }
   .contact .label, .contact br, .form label svg { display: none; }
   .contact h1, .notes h1 { font-size: 8.65cqw; margin: 0 0 .13em; }
-  .contact > :is(h1,p) { padding-inline-start: 1cqw; }
+
   .contact > p { font-size: max(13px, 3.27cqw); max-width: 23em; }
   .contact:dir(rtl) > p { text-wrap: balance; }
   /* The wrapping labels keep the space between fields tappable. */
@@ -291,3 +291,18 @@
 }
 @keyframes trace { from { stroke-dashoffset: 210; } }
 @keyframes press { 36% { transform: scale(.94); } }
+
+[data-evening=true] :is(.notes,.contact) { color: var(--ink); text-shadow: none; }
+[data-evening=true] :is(.contact,.card) { background: var(--panel); border-color: var(--rim); box-shadow: var(--raised); }
+[data-evening=true] .label::before { background: var(--accent); }
+[data-evening=true] :is(.social > div a,.meta span,.top > a,.top button,.list button,.flow button:not(.hub),.launch) {
+  background: var(--surface); border-color: var(--rim); color: var(--ink);
+}
+[data-evening=true] :is(.flow,.list) button[aria-pressed=true]:not(.hub) { background: #49387e; border-color: #bba6ff; color: white; }
+[data-evening=true] .list button:nth-child(n) svg:first-child { color: var(--accent); }
+[data-evening=true] .contact :is(input,textarea) { background: #0b112180; border-color: var(--rim); }
+[data-evening=true] .contact :is(input,textarea)::placeholder { color: #c0c9da; }
+[data-evening=true] .form button { background: #4e38c4; }
+[data-evening=true] :is(.social,.top,.list,.flow) :is(a,button):hover { background: #435571; color: white; }
+[data-evening=true] .social button { color: white; background: #55429a; }
+[data-evening=true] .flow { background-color: #0b1222; }

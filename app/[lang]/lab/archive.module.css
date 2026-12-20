@@ -268,3 +268,11 @@
   color: #27181b;
   background: #ffe6b6;
 }
+
+[data-evening=true] .directory > :is(div,button) { background: var(--face); }
+[data-evening=true] .directory button:hover, [data-evening=true] .rack button:hover { background: #455572; }
+[data-evening=true] .rack button[data-selected=true] { background: #343959; border-color: var(--accent); }
+[data-evening=true] .rack button span { color: #201533; }
+[data-evening=true] .dial button { color: var(--ink); }
+[data-evening=true] .dial button[aria-pressed=true] { color: var(--accent); }
+[data-evening=true] .dial button:hover { background: #fff1; }

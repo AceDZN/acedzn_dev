@@ -5,9 +5,10 @@ import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playSound, stations, tuneRadio } from "./sound";
-import { ProjectPanel, type LabProject } from "./projects";
+import { ProjectPanel } from "./projects";
+import { Catalogue, ProjectStory, hasCartridge, projectPath, projectRoot, type LabProject } from "./catalogue";
 import { duration } from "./incident-timing";
-import { Workbook, type ProjectLink } from "./workbook";
+import { Workbook } from "./workbook";
 import type { Cv } from "@/lib/cv";
 import { projects as projectTapes, reels } from "./reels";
 import { Archive, Receiver } from "./archive";
@@ -92,10 +93,9 @@ type Props = {
   bio: string;
   pillars: { title: string; description: string }[];
   projects: LabProject[];
-  network: ProjectLink[];
 };
 
-export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, network }: Props) {
+export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects }: Props) {
   const he = locale === "he";
   const roomNames = he ? ["ארכיון","קורות חיים","רשימות","צרו קשר"] : ["Archive","Resume","Notes","Contact"];
   const [preview, setPreview] = useState<Room>();
@@ -105,7 +105,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [playing, setPlaying] = useState(false);
   const [selection, setSelection] = useState(0);
   const [activeProject, setActiveProject] = useState("workbook");
-  const project = projects.find(p => p.slug === activeProject);
+  const network = activeProject === "workbook/network";
+  const project = projects.find(p => projectPath(p.slug) === (network ? "workbook" : activeProject));
+  const root = project && projectRoot(projects, project);
+  const cartridge = root && hasCartridge(root.slug) ? root.slug : "projects";
   const [detail, setDetail] = useState<number>();
   const [copied, setCopied] = useState("");
   const [book, setBook] = useState(false);
@@ -176,8 +179,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     };
     let exitTimer: number;
     const sync = (event?: Event) => {
+      if (!event) {
+        try { setEvening(localStorage.getItem("lab-theme") === "dark"); } catch { /* Private browsing */ }
+      }
       const [slug, detail] = location.hash.slice(1).split("/");
-      const panel = projects.some(project => slug === project.slug);
+      const path = location.hash.slice(1);
+      const panel = slug === "projects" || hasCartridge(slug);
       const nextRoom = rooms.find(key => key === slug);
       const companyIndex = employers.indexOf(detail);
       if (event && !mouse.matches && !motion.matches) {
@@ -189,7 +196,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         }
       }
       setDetail(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
-      if (panel) setActiveProject(slug);
+      if (panel) setActiveProject(path);
       setRoom(nextRoom);
       stopRadio.current?.();
       setTuning(0);
@@ -228,7 +235,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function toggleLamp() {
     cue("click");
-    setEvening(value => !value);
+    setEvening(!evening);
+    try { localStorage.setItem("lab-theme", evening ? "light" : "dark"); } catch { /* Session only */ }
   }
 
   function toggleSound() {
@@ -244,9 +252,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function onProject(slug: string) {
-    if (book && slug === activeProject) return;
+    if (book && projectPath(slug) === activeProject) return;
     cue("click");
-    location.hash = slug;
+    location.hash = projectPath(slug);
   }
 
   function visit(to: Room) {
@@ -261,9 +269,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function changeView(next: boolean) {
     setMenu(false);
-    if (!room && next === book) return;
+    if (!room && next === book && (!book || activeProject === "projects")) return;
     cue(next ? "click" : "eject");
-    location.hash = next ? "workbook" : "about";
+    location.hash = next ? "projects" : "about";
   }
 
   useEffect(() => {
@@ -392,8 +400,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   const controls = (
     <>
-      <button className={styles.lighting} aria-label={he ? "תאורת ערב" : "Evening lighting"}
-        title={he ? "תאורת ערב" : "Evening lighting"} aria-pressed={evening} onClick={toggleLamp}>
+      <button className={styles.lighting} aria-label={he ? "מצב כהה" : "Dark mode"}
+        title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
       </button>
       <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
@@ -406,13 +414,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
-      data-evening={evening} data-room={room} data-playing={playing} data-project={book ? activeProject : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
+      data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
       <header className={styles.bar}>
         <button className={styles.brand} dir="ltr" onClick={() => changeView(false)}>
-          <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" />AceDZN
+          <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" />Alex Sindalovsky
         </button>
         <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
           <button aria-current={!room && !book ? "page" : undefined} onClick={() => changeView(false)}>{he ? "אודות" : "About"}</button>
@@ -452,7 +460,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               <a href={pdf} download><Download />{he ? "הורדת קו״ח" : "Download CV"}</a>
             </div>
         </section>}
-        <div className={styles.visual} dir="ltr" aria-hidden={live}>
+        <div className={styles.visual} dir="ltr" aria-hidden={live}
+          style={evening && mode && !(live && ready) && !playing ? {
+            backgroundImage: `url("/lab/night/${room ?? (book ? cartridge : "about")}${mode === "mobile" ? "" : "-wide"}.webp")`
+          } : undefined}>
           {live && (
             <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={requested ?? 0} onLatch={index => {
@@ -460,8 +471,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                   setPillar(requested);
                   cue("click");
                 }
-              }} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
-              onLoad={() => changeView(true)} onEgg={surprise} />
+              }} onPillar={selectPillar} activeProject={cartridge} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
+              onLoad={() => onProject("workbook")} onEgg={surprise} />
           )}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
           {room && mode === "mobile" && !playing && (
@@ -469,12 +480,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           )}
           {!room && mode === "mobile" && !playing && (book ? (
             <>
-              <button className={styles.cartridge} aria-label={he ? "שליפת מחסנית " + project?.name : "Eject " + project?.name + " cartridge"}
-                onClick={() => changeView(false)} />
-              {["fuzzbox", "tapecut", "goeddy"].map((slot, i) => {
-                const slug = slot === activeProject ? "workbook" : slot;
+              {root && cartridge !== "projects" && <button className={styles.cartridge}
+                aria-label={he ? "שליפת מחסנית " + root.name : "Eject " + root.name + " cartridge"}
+                onClick={() => changeView(false)} />}
+              {["workbook", "fuzzbox", "tapecut", "goeddy"].map((slug, i) => {
+                if (slug === cartridge) return null;
                 const name = projects.find(p => p.slug === slug)?.name;
-                return <button key={slot} className={styles.slot} style={{ top: (15 + i * 11.6) + "%" }}
+                return <button key={slug} className={styles.slot} style={{ top: (3.4 + i * 11.6) + "%" }}
                   aria-label={he ? "טעינת " + name : "Load " + name} onClick={() => onProject(slug)} />;
               })}
               {[3, 2, 4].map((index, i) => (
@@ -485,7 +497,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           ) : (
             <>
               <button className={styles.console} aria-label={he ? "פתיחת Workbook" : "Load Workbook"}
-                onClick={() => changeView(true)} />
+                onClick={() => onProject("workbook")} />
               <div className={styles.levers}>
                 {pillars.map(({ title }, i) => (
                   <button key={title} aria-label={title} aria-pressed={pillar === i} data-lit={(pillar ?? 0) === i}
@@ -515,9 +527,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <FieldPanels key={room} {...{room, selection, onAction, he, copied, egg}} email={contact} />
         )}
         {((book && !transitioning) || ejecting) && (
-          activeProject === "workbook" || !project
-            ? <Workbook {...{he, projects, network, onProject, ejecting}} eject={() => changeView(false)} />
-            : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={() => changeView(false)} />
+          !project ? <Catalogue {...{he, projects, ejecting}} />
+          : !hasCartridge(project.slug) ? <ProjectStory key={activeProject} {...{he, project, projects, ejecting, onProject}} />
+          : project.slug === "workbook" ? <Workbook {...{he, network, projects, onProject, ejecting}} eject={() => changeView(false)} />
+          : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={() => changeView(false)} />
         )}
         {!room && !book && (
           <div className={styles.switches} data-live={mode === null || live}>

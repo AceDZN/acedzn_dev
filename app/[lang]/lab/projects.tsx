@@ -3,22 +3,20 @@
 import { useState } from "react";
 import Image from "next/image";
 import {
-  ArrowLeft, AudioLines, ChevronDown, CodeXml, Cpu, ExternalLink,
+  ArrowLeft, AudioLines, CodeXml, Cpu, ExternalLink,
   FileAudio, Folder, Globe, Music2,
 } from "lucide-react";
-import type { Project } from "@/lib/projects";
+import { ProjectNav, type LabProject } from "./catalogue";
 import { GoEddy, offerings } from "./goeddy";
 import { FuzzBox } from "./fuzzbox";
 import { Tapecut } from "./tapecut";
 import styles from "./lab.module.css";
 import paper from "./projects.module.css";
 
-export type LabProject = Pick<Project, "slug" | "name" | "description" | "technologies" | "url" | "status">;
-
 type Props = {
   he: boolean;
   project: LabProject;
-  projects: { slug: string; name: string }[];
+  projects: LabProject[];
   onProject: (slug: string) => void;
   eject: () => void;
   ejecting: boolean;
@@ -56,19 +54,9 @@ export function ProjectPanel({ he, project, projects, onProject, eject, ejecting
   const preview = status === "coming-soon";
   return (
     <article data-project={slug} inert={ejecting} className={`${styles.book} ${paper.panel}`} aria-labelledby="project-heading">
-      <div className={styles.crumbs}>
-        <a href={`/${lang}/projects`}><ArrowLeft />{he ? "פרויקטים" : "Projects"}</a>
-        <span>/</span><b>{name}</b>
-        <label className={styles.picker}>
-          <span /><span>{he ? "פרויקטים פעילים" : "Active Projects"}</span><ChevronDown />
-          <select aria-label={he ? "בחירת פרויקט" : "Select a project"} value={slug}
-            onChange={e => onProject(e.target.value)}>
-            {projects.map(p => <option value={p.slug} key={p.slug}>{p.name}</option>)}
-          </select>
-        </label>
-      </div>
-      <h1 id="project-heading" dir="ltr" tabIndex={-1}>
-        <Image src={`/lab/marks/${slug}.png`} alt="" width={144} height={144} unoptimized />{name}
+      <ProjectNav {...{he, projects, slug, onProject}} />
+      <h1 id="project-heading" tabIndex={-1}>
+        <Image src={`/lab/marks/${slug}.png`} alt="" width={144} height={144} unoptimized /><bdi>{name}</bdi>
       </h1>
       <h2>{info.heading}</h2>
       {!offering && <p>{info.description ?? description}</p>}

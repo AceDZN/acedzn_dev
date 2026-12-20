@@ -161,8 +161,8 @@ function Notes({ he, onAction, selection }: Props) {
         <span>{note ? (he ? "רשימה נבחרת" : "Active note") : (he ? "רשימות" : "Notes")}</span>
       </div>
       <h1 id="room-heading" tabIndex={-1}>{he ? "רשימות מהשטח." : "Field notes."}</h1>
-      <p>{he ? "רשימות על תכנון מערכות, ניסויים ויישום במעבדת התלת־ממד של AceDZN."
-        : "Practical research, system design, and implementation notes from the AceDZN 3D Engineering Lab."}</p>
+      <p>{he ? "איך אני מתכנן מערכות, בודק רעיונות ומיישם אותם במעבדה."
+        : "How I design systems, test ideas and put them to work in the lab."}</p>
       <div className={styles.list} data-expanded={!note}>
         {list.map((item, i) => {
           const Icon = noteIcons[i];

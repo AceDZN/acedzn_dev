@@ -1,11 +1,13 @@
-import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Languages, Layers, Maximize2, MessageCircle, Sun, Moon, X } from "lucide-react";
+import {
+  ArrowLeft, ArrowRight, BookOpen, Check, CodeXml, Earth, ExternalLink, FileText, FlaskConical,
+  Keyboard, Languages, Layers, LayoutGrid, Maximize2, MessageCircle, Mic, Moon, Puzzle, Sigma, Sun, X,
+} from "lucide-react";
 import { PUBLIC_WORKBOOK_URL } from "@/lib/constants";
-import { useRouter } from "next/navigation";
+import { ProjectNav, projectRoot, type LabProject } from "./catalogue";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./lab.module.css";
-
-export type ProjectLink = { slug: string; name: string };
+import s from "./network.module.css";
 
 function Mark() {
   return <Image unoptimized src="/lab/marks/workbook.png" width={110} height={110} alt="" className={styles.workbookMark} />;
@@ -112,15 +114,58 @@ function Lesson({ he }: { he: boolean }) {
   );
 }
 
+const cartridgeArt: Partial<Record<LabProject["icon"], typeof BookOpen>> = {
+  keyboard: Keyboard, mic: Mic, layout: Puzzle, book: FileText,
+  math: Sigma, globe: Earth, science: FlaskConical, languages: Languages,
+};
+
+function Shelf({ title, collection, apps }: { title: string; collection?: LabProject; apps: LabProject[] }) {
+  return (
+    <section className={s.shelf}>
+      <h2>{collection ? <a href={"#projects/" + collection.slug}>{title} <ArrowRight /></a> : title}</h2>
+      <div className={s.tray}>
+        {apps.map(({ id, slug, name, icon }) => {
+          const Icon = cartridgeArt[icon] ?? Layers;
+          return <a key={id} className={s.cartridge} data-icon={icon} href={"#projects/" + slug}>
+            <Icon aria-hidden="true" />
+            <span>{name}</span>
+          </a>;
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function Workbook({ he, projects, network, onProject, eject, ejecting }: {
   he: boolean;
-  projects: ProjectLink[];
-  network: ProjectLink[];
+  projects: LabProject[];
+  network: boolean;
   onProject: (slug: string) => void;
   eject: () => void;
   ejecting: boolean;
 }) {
-  const router = useRouter();
+  const children = projects.filter(p => p.parentId && projectRoot(projects, p).id === "workbook");
+  const parentIds = new Set(children.map(p => p.parentId));
+  const apps = children.filter(p => !parentIds.has(p.id));
+  if (network) {
+    const tools = apps.filter(p => p.parentId === "workbook");
+    return (
+      <article key="network" inert={ejecting} className={styles.book + " " + s.network} aria-labelledby="project-heading">
+        <div className={styles.crumbs}>
+          <a href="#workbook"><ArrowLeft /><bdi>Workbook</bdi></a>
+          <a className={styles.picker} href="#projects"><LayoutGrid />{he ? "כל הפרויקטים" : "All projects"}</a>
+        </div>
+        <h1 id="project-heading" tabIndex={-1}><Mark />{he ? "יישומי החוברת" : "Workbook apps"}</h1>
+        <p>{he ? "בחרו מחסנית כדי ליצור תרגילים, לתרגל הקלדה או לחקור עולמות בתלת־ממד." :
+          "Pick a cartridge to build a worksheet, practice typing or explore a subject in 3D."}</p>
+        {tools.length > 0 && <Shelf title={he ? "יצירה ותרגול" : "Create & practice"} apps={tools} />}
+        {children.filter(p => parentIds.has(p.id)).map(collection =>
+          <Shelf key={collection.id} title={collection.name} collection={collection}
+            apps={apps.filter(p => p.parentId === collection.id)} />
+        )}
+      </article>
+    );
+  }
   const lang = he ? "he" : "en";
   const details = `/${lang}/projects/workbook`;
   const metrics = [
@@ -130,27 +175,15 @@ export function Workbook({ he, projects, network, onProject, eject, ejecting }: 
   ] as const;
   return (
     <article inert={ejecting} className={styles.book} aria-labelledby="workbook-heading">
-      <div className={styles.crumbs}>
-        <a href={`/${lang}/projects`}><ArrowLeft />{he ? "פרויקטים" : "Projects"}</a>
-        <span>/</span><b>Workbook</b>
-        <label className={styles.picker}>
-          <span /><span>{he ? "פרויקטים פעילים" : "Active Projects"}</span><ChevronDown />
-          <select aria-label={he ? "בחירת פרויקט" : "Select a project"} value="workbook"
-            onChange={event => {
-              const slug = event.target.value;
-              if (network.some(p => p.slug === slug)) router.push(`/${lang}/projects/${slug}`);
-              else onProject(slug);
-            }}>
-            <optgroup label={he ? "מחסניות" : "Cartridges"}>
-              {projects.map((p) => <option value={p.slug} key={p.slug}>{p.name}</option>)}
-            </optgroup>
-            <optgroup label={he ? "רשת החוברת" : "Workbook network"}>
-              {network.map((p) => <option value={p.slug} key={p.slug}>{p.name}</option>)}
-            </optgroup>
-          </select>
-        </label>
+      <ProjectNav {...{he, projects, onProject}} slug="workbook" />
+      <div className={s.title}>
+        <h1 id="workbook-heading" tabIndex={-1}><Mark /><bdi>Workbook</bdi></h1>
+        {apps.length > 0 && (
+          <a className={s.open} href="#workbook/network">
+            <LayoutGrid />{he ? `לכל ${apps.length} היישומים` : `All ${apps.length} apps`}<ArrowRight />
+          </a>
+        )}
       </div>
-      <h1 id="workbook-heading" dir="ltr" tabIndex={-1}><Mark />Workbook</h1>
       <h2>{he ? "רשת למידה דרך משחק" : "A playful learning network"}</h2>
       <p>{he ? "בניתי את החוברת כדי לחבר בין שיעורים בעברית, משחקים ותרגול בעזרת בינה מלאכותית." :
         "I built Workbook for Israeli middle schoolers to learn through interactive lessons, games and AI-generated practice."}</p>

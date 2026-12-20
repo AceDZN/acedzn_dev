@@ -33,8 +33,8 @@ export default async function LabPage({ params }: PageProps<"/[lang]/lab">) {
       title={`${t("hero.headlineLead")} ${t("hero.headlineAccent")}.`}
       bio={t("hero.bio")}
       pillars={pillars}
-      network={projects.filter(({ parentId }) => parentId).map(({ slug, name }) => ({ slug, name }))}
-      projects={projects.filter(({ parentId }) => !parentId).map(({ slug, name, description, url, technologies, status }) => ({ slug, name, description, url, technologies, status }))}
+      projects={projects.map(({ id, icon, slug, name, description, url, technologies, status, category, image, parentId, features }) =>
+        ({ id, icon, slug, name, description, url, technologies, status, category, image, parentId, features }))}
     />
   );
 }

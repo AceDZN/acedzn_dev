@@ -12,9 +12,9 @@
   letter-spacing: -.045em;
   text-shadow: 0 .014em #735a48, 0 .028em .02em #5e321f20;
 }
-.archive h1 { margin-inline-start: .075em; font-size: 4em; line-height: .82; margin-bottom: .13em; }
+.archive h1 { font-size: 4em; line-height: .82; margin-bottom: .13em; }
 .archive[data-channel="2"] h1 { font-size: 3.57em; }
-.archive p { font-size: 1em; line-height: 1.2; margin: .4em .4em .42em; }
+.archive p { font-size: 1em; line-height: 1.2; margin-block: .4em .42em; }
 .timeline button, .actions > *, .archive .blue, .skills button {
   display: flex;
   align-items: center;
@@ -37,8 +37,8 @@
 .detail button { display: grid; place-items: center; width: 44px; height: 44px; }
 .detail a { width: fit-content; color: #123ab4; padding: .5em; font-weight: 610; }
 .resume { top: 5.2%; left: max(43.6%, 50vw - 11svh); width: min(32.1vw, 56svh); font-size: calc(1.11 * var(--unit)); }
-.resume h1 { font-size: 4.27em; margin-inline-start: 12%; line-height: .88; }
-.resume > p { font-size: 1.23em; margin: .32em 0 .58em; text-align: center; }
+.resume h1 { font-size: 4.27em; line-height: .88; }
+.resume > p { font-size: 1.23em; margin: .32em 0 .58em; }
 .stats { display: flex; border: var(--edge); border-radius: .72em; padding: .55em .3em; background: var(--face); box-shadow: inset 0 1px white; }
 .stats span { display: grid; grid-template-columns: auto 1fr; column-gap: .8em; align-items: center; padding-inline: 3%; font-size: .9em; width: 50%; }
 .stats span + span { border-inline-start: var(--edge); }
@@ -149,4 +149,21 @@
 }
 @keyframes unfold {
   from { opacity: 0; transform: perspective(840px) translateY(14px) rotateX(24deg); }
+}
+
+@media screen {
+  [data-evening=true] :is(.resume,.archive) {
+    --edge: 1px solid var(--rim);
+    --face: var(--surface);
+    --relief: var(--raised);
+    text-shadow: none;
+  }
+  [data-evening=true] :is(.resume,.archive) h1 { text-shadow: 0 .02em #080d1d; }
+  [data-evening=true] .stats { box-shadow: var(--raised); }
+  [data-evening=true] .timeline button:hover { background: #384765; }
+  [data-evening=true] .timeline::before { border-color: var(--rim); }
+  [data-evening=true] .detail a { color: var(--accent); }
+  [data-evening=true] .skills button { color: #191527; background-image: none; }
+  [data-evening=true] .skills button:hover { background-color: white; }
+  [data-evening=true] .stats span svg { color: var(--accent); }
 }

@@ -6,7 +6,7 @@ import {
   AdditiveBlending, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector3,
 } from "three";
 
-import { alarm, cartridge, cartridges, player, rack, sled, switchBar } from "./hardware-model";
+import { alarm, bayCenter, cartridge, cartridges, player, rack, sled, switchBar } from "./hardware-model";
 import { hardwareMaterials } from "./hardware-finish";
 import { surface } from "./workshop-model";
 
@@ -111,7 +111,7 @@ function hardware() {
       }
       const i = carts.findIndex(c => c.shell === assembly);
       if (i < 0 || i === changing) return null;
-      if (i === loaded) return changing < 0 ? "eject" : null;
+      if (i === loaded) return changing === null ? "eject" : null;
       return carts[i].slug;
     }
     if (p !== 0) return null;
@@ -141,12 +141,12 @@ function hardware() {
     { lane: 0, start: .077, end: .19 },
     { lane: 1, start: .031, end: .138 },
   ];
-  // One shell per project. A zero slot denotes the reader, other values
-  // are the heights of the three openings on the back of the magazine.
-  const slots = [397, 327, 0, 257];
-  let loaded = slots.indexOf(0);
-  let changing = -1;
+  // findIndex returns -1 for the catalogue or a digital-only project.
+  // That is a valid destination (empty reader). Only null means idle.
+  let loaded = -1;
+  let changing: number | null = null;
   let exchange = 0;
+  let powered = 0;
   const pull = carts.map(() => 0);
   const held = new Vector3();
   let carried = -1;
@@ -155,7 +155,7 @@ function hardware() {
 
   function grab(e: ThreeEvent<PointerEvent>, canvas: HTMLCanvasElement) {
     const index = carts.findIndex(cart => cart.shell === e.object.parent);
-    if (index < 0 || index === loaded || changing >= 0 || carried >= 0) return;
+    if (index < 0 || index === loaded || changing !== null || carried >= 0) return;
     const camera = e.camera;
     const origin = carts[index].shell.getWorldPosition(new Vector3()).project(camera);
     const start = e.point.clone().project(camera);
@@ -185,45 +185,47 @@ function hardware() {
   }
 
   function seat(index: number) {
-    slots[loaded] = slots[index];
-    slots[index] = 0;
     loaded = index;
     carried = -1;
     delivered = false;
-    changing = -1;
+    changing = null;
     exchange = 0;
   }
 
-  function swapCartridges(height: number) {
-    // The outgoing cartridge passes above the incoming one, keeping the
-    // two in separate depth lanes while they cross the magazine rails.
-    const out = carts[loaded].shell, incoming = carts[changing].shell;
+  const seatPosition = new Vector3();
+  function swapCartridges(target: number) {
     const t = exchange;
-    const rackY = incoming.position.y;
-    const rackZ = incoming.position.z;
-    const seatX = out.position.x;
-    const seatZ = out.position.z;
-    const rackX = incoming.position.x;
-    const high = Math.max(rackY + 28, 324);
-    const rise = smoothstep(t, .2, .54);
-    const settle = smoothstep(t, .62, .81);
-    const store = smoothstep(t, .77, .98);
-    out.position.set(
-      lerp(seatX, rackX, rise),
-      lerp(lerp(height, high, rise), rackY, settle),
-      seatZ + 19 * rise - (seatZ + 19 - 128) * smoothstep(t, .51, .73) - (128 - rackZ) * store,
-    );
-    out.rotation.set(lerp(0, shelf.rotation.x, rise), lerp(machine.rotation.y, 0, rise), 0);
-    out.scale.set(lerp(1.19, 1.08, rise), lerp(fullHeight, rackHeight, rise) / carts[loaded].height, 1);
-    const draw = smoothstep(t, .04, .26);
-    const align = smoothstep(t, .25, .58);
-    const slide = smoothstep(t, .56, .73);
-    incoming.position.set(
-      lerp(rackX, seatX, align), lerp(rackY, height, align),
-      lerp(rackZ, 128, draw) + (seatZ - 128) * slide,
-    );
-    incoming.rotation.set(lerp(shelf.rotation.x, 0, align), machine.rotation.y * align, 0);
-    incoming.scale.set(lerp(1.08, 1.19, align), lerp(rackHeight, fullHeight, align) / carts[changing].height, 1);
+    // Lift the departing shell into the front lane, pass above the
+    // incoming one, then slide it back into its own set of guides.
+    if (loaded >= 0) {
+      const out = carts[loaded].shell;
+      const { x, y, z } = out.position;
+      const high = Math.max(y + 28, 335);
+      const rise = smoothstep(t, .18, .51);
+      const settle = smoothstep(t, .65, .85);
+      const store = smoothstep(t, .81, .99);
+      const forward = seatPosition.z + 76 * smoothstep(t, .1, .28);
+      out.position.set(
+        lerp(seatPosition.x, x, rise),
+        lerp(lerp(seatPosition.y, high, rise), y, settle),
+        lerp(lerp(forward, 124, smoothstep(t, .5, .72)), z, store),
+      );
+      out.rotation.set(lerp(0, shelf.rotation.x, rise), lerp(machine.rotation.y, 0, rise), 0);
+      out.scale.set(lerp(1.19, 1.08, rise), lerp(fullHeight, rackHeight, rise) / carts[loaded].height, 1);
+    }
+    if (target >= 0) {
+      const incoming = carts[target].shell;
+      const { x, y, z } = incoming.position;
+      const draw = smoothstep(t, .04, .26);
+      const align = smoothstep(t, .25, .58);
+      const slide = smoothstep(t, .56, .73);
+      incoming.position.set(
+        lerp(x, seatPosition.x, align), lerp(y, seatPosition.y, align),
+        lerp(lerp(z, 123, draw), seatPosition.z, slide),
+      );
+      incoming.rotation.set(lerp(shelf.rotation.x, 0, align), machine.rotation.y * align, 0);
+      incoming.scale.set(lerp(1.08, 1.19, align), lerp(rackHeight, fullHeight, align) / carts[target].height, 1);
+    }
   }
 
   let lift = 0;
@@ -231,14 +233,14 @@ function hardware() {
   let first = true;
   function animate(dt: number, p: number, switches: Props["switches"], egg: boolean, hover: Hit, slug: string, reduced: boolean) {
     const requested = carts.findIndex(c => c.slug === slug);
-    if (requested >= 0 && (requested !== loaded || changing >= 0) && (first || reduced || p < deployAt)) {
-      seat(requested);
-    } else if (changing < 0 && p >= .99 && requested >= 0 && requested !== loaded) {
+    if (first || reduced || p < deployAt) {
+      if (requested !== loaded || changing !== null) seat(requested);
+    } else if (changing === null && p >= .99 && requested !== loaded) {
       changing = requested;
     }
-    if (changing >= 0) {
-      // Keep the current changeover continuous even if a second click
-      // arrives, and lock before the magazine folds on an early eject.
+    if (changing !== null) {
+      // Even when another request arrives mid-flight, finish moving both
+      // shells before starting the next cycle. Never power a skipped title.
       exchange = Math.max(exchange + Math.min(dt, .06) / .82, 1 - smoothstep(p, seatedAt, .99));
       if (exchange >= 1) seat(changing);
     }
@@ -292,8 +294,12 @@ function hardware() {
     if (closed > .5) power.position.set(112, 84 * closed, 111 + recess);
     else power.position.set(49, 107 * (1 - closed), 104);
     const powerOff = smoothstep(exchange, 0, .12) - smoothstep(exchange, .86, 1);
-    const on = smoothstep(p, powerAt, .95) * (1 - powerOff);
+    if (changing === null) powered = Number(loaded >= 0 && loaded === requested);
+    else if (exchange < .86) powered = Math.min(powered, 1 - powerOff);
+    else powered = changing >= 0 && changing === requested ? 1 - powerOff : 0;
+    const on = smoothstep(p, powerAt, .95) * powered;
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
+    power.visible = closed > .5 || on > 0;
     power.material.color.set(on > .5 ? "#7dff44" : "#ff9e45").multiplyScalar(4.2);
     slotLight.visible = console.activity.visible = on > .5;
     slotLight.scale.setScalar(overDeck ? 2.55 : 1);
@@ -324,13 +330,13 @@ function hardware() {
     const impact = Math.sin(Math.PI * retract);
     const advance = smoothstep(exchange, .1, .32) - smoothstep(exchange, .73, .9);
     const height = 81 + 158 * present - 59 * insert - 3.5 * impact + 50 * advance;
-    tray.visible = height > 110 && retract < 1;
+    seatPosition.set(4, height, -3).multiply(machine.scale).applyEuler(machine.rotation).add(machine.position);
+    tray.visible = (loaded >= 0 || changing !== null) && height > 110 && retract < 1;
     tray.position.set(4, height - 50 * retract, -3);
 
     carts.forEach(({ shell, shadow, height: housing, slug }, i) => {
       const { lane, start, end } = feeds[i];
       const workbook = slug === "workbook";
-      const slot = slots[i];
       pull[i] = damp(pull[i], hover === slug && i !== changing && i !== loaded ? 10 : 0, 18, dt);
       shadow.visible = false;
       if (p < deployAt) {
@@ -354,26 +360,24 @@ function hardware() {
         shadow.visible = slide < 1;
         shadow.position.set(shell.position.x, 0, shell.position.z);
         shadow.scale.setScalar(.57 * (1 - slide));
-      } else if (i === loaded) {
+      } else if (i === loaded && changing === null) {
         // The transformation takes place inside the case. Keep the jaw
         // spacing constant from the moment the top clears the opening.
         shell.visible = present > 0;
-        shell.position.set(4, height, -3).multiply(machine.scale).applyEuler(machine.rotation).add(machine.position);
+        shell.position.copy(seatPosition);
         shell.rotation.copy(machine.rotation);
         shell.scale.set(1.19, fullHeight / housing, 1).multiply(machine.scale);
       } else {
         shell.visible = extend > 0;
-        const y = slot - 331;
+        const y = bayCenter(cartridges[i].bay);
         const click = Math.sin(Math.PI * smoothstep(p, .604 + .024 * i, .676 + .024 * i));
-        const depth = 5 - y * .163 - click * 6 + pull[i];
-        shell.position.set(shelf.position.x,
-          shelf.position.y + (y * cos - depth * sin) * size,
-          shelf.position.z + (y * sin + depth * cos) * size);
+        shell.position.set(0, y, 7 - click * 6 + pull[i])
+          .multiply(shelf.scale).applyEuler(shelf.rotation).add(shelf.position);
         shell.rotation.copy(shelf.rotation);
         shell.scale.set(1.08 * size, rackHeight / housing * size, size);
       }
     });
-    if (changing >= 0) swapCartridges(height);
+    if (changing !== null) swapCartridges(changing);
     if (carried >= 0) {
       const shell = carts[carried].shell;
       // Hold the dropped cartridge clear until the old one has risen.
@@ -386,7 +390,7 @@ function hardware() {
       for (const cart of carts) if (cart.shell.visible) cart.fitLabel();
     }
     first = false;
-    return 1 - powerOff;
+    return powered;
   }
 
   function dispose() {

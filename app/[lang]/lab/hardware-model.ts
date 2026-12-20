@@ -308,6 +308,16 @@ export function player(paints: Finishes) {
     a.box([0, 0, -1], [233, 184, 4], "#5f5655", 2, "silk");
     a.box([0, -7, 1], [220, 112, 2], "#100d10", 1, "matte");
     a.add(trimRing(), [0, -7, 1.9], "#897773", "silk");
+    // A dark keyed opening stays visible when browsing the empty player.
+    a.box([4, 0, 2.4], [196, 56, 1.6], "#342c29", .8);
+    a.box([4, 0, 3.4], [190, 52, 1.2], "#080709", .6);
+    for (const side of [-1, 1]) {
+      a.box([4 + 97 * side, 0, 4], [6, 54, 4], "#746565", 2, "silk");
+    }
+    a.box([4, 0, 4.4], [144, 14, 1.5], "#271f1d", .7);
+    for (let pin = -9; pin <= 9; pin++) {
+      a.box([4 + pin * 7, 0, 5.6], [4, 11, 1.2], bronze, 0, "metal");
+    }
     for (const x of [-108, 108]) {
       for (const y of [-81, 81]) screw(a, [x, y, 1.2], 2.3);
     }
@@ -352,27 +362,38 @@ export function player(paints: Finishes) {
   return { base: a.build(), handle, activity: activity.build(), ...foldedPlayer(paints) };
 }
 
+// A cartridge always returns to its own bay, including after a direct
+// link or a string of swaps. Bay zero is just above the reader.
+const rackPitch = 80;
+export const bayCenter = (bay: number) => -125 + (bay + .5) * rackPitch;
+
 export function rack(paints: ReturnType<typeof hardwareMaterials>) {
   const a = new Assembly(paints);
-  a.box([0, -23, -39], [213, 318, 22], dark, 10, "silk");
+  a.box([0, 17, -39], [213, 398, 22], dark, 10, "silk");
   a.box([0, -165, -36], [206, 68, 20], dark, 7, "silk");
-  a.box([0, 0, -22], [188, 259, 9], black, 4, "matte");
-  a.box([0, 128, -8], [205, 20, 69], "#453b3c", 6, "silk");
+  a.box([0, 40, -24], [188, 339, 9], black, 4, "matte");
+  a.box([0, 205, -8], [205, 20, 69], "#453b3c", 6, "silk");
   for (const side of [-1, 1]) {
-    a.box([101 * side, 0, -5], [16, 278, 80], "#362d2c", 7, "silk");
-    a.box([101 * side, 0, 33], [12, 276, 9], "#e5af62", 4, "metal");
-    a.box([101 * side, 0, 36], [9, 269, 4], "#ba7f3f", 2, "metal");
-    for (const y of [-125, 125]) screw(a, [101 * side, y, 37], 2.5);
+    a.box([101 * side, 40, -5], [16, 358, 80], "#362d2c", 7, "silk");
+    a.box([101 * side, 40, 33], [12, 356, 9], "#e5af62", 4, "metal");
+    a.box([101 * side, 40, 36], [9, 349, 4], "#ba7f3f", 2, "metal");
+    for (const y of [-125, 205]) screw(a, [101 * side, y, 37], 2.5);
     a.box([side * 94, -171, -9], [22, 84, 32], dark, 5, "metal");
-    for (const y of [-125, -44, 37]) {
-      a.bar([side * 95, y, 24], [side * 71, y, 24], 6, brass, "metal");
-    }
-    for (const y of [-85, -4, 77]) {
-      a.bar([side * 97, y, 15], [side * 80, y, 15], 5, brass, "metal");
-    }
   }
-  for (const y of [-125, -44, 37]) {
-    a.box([0, y, -5], [195, 10, 52], "#261e20", 5, "silk");
+  for (const { bay } of cartridges) {
+    const center = bayCenter(bay);
+    const y = center - rackPitch / 2;
+    a.box([0, y, -5], [195, 9, 52], "#261e20", 4, "silk");
+    for (const side of [-1, 1]) {
+      a.bar([side * 95, y, 24], [side * 71, y, 24], 5, brass, "metal");
+      a.bar([side * 97, center, 15], [side * 80, center, 15], 5, brass, "metal");
+    }
+    // Contacts and guides are only exposed in the vacant bay.
+    a.box([0, center, -19], [141, 35, 4], "#2d2625", 2, "silk");
+    a.box([0, center, -16], [126, 21, 4], "#110e10", 2);
+    for (let pin = -9; pin <= 9; pin++) {
+      a.box([pin * 6, center, -13], [3, 11, 2], bronze, 0, "metal");
+    }
   }
   // A rolled edge behind the ivory face and four inset fasteners on each pin.
   a.at([146, -35, -5], [0, .07, 0], () => {
@@ -403,10 +424,10 @@ export function rack(paints: ReturnType<typeof hardwareMaterials>) {
 }
 
 export const cartridges = [
-  { slug: "fuzzbox", name: "FuzzBox", tag: "ANDROID PLAYER", color: "#52484d" },
-  { slug: "tapecut", name: "Tapecut", tag: "WEB SAMPLER", color: "#b56828" },
-  { slug: "workbook", name: "Workbook", tag: "LEARNING NETWORK", color: "#31733e" },
-  { slug: "goeddy", name: "GoEddy", tag: "AI TUTOR", color: "#754886" },
+  { slug: "fuzzbox", bay: 2, name: "FuzzBox", tag: "ANDROID PLAYER", color: "#52484d" },
+  { slug: "tapecut", bay: 1, name: "Tapecut", tag: "WEB SAMPLER", color: "#b56828" },
+  { slug: "workbook", bay: 3, name: "Workbook", tag: "LEARNING NETWORK", color: "#31733e" },
+  { slug: "goeddy", bay: 0, name: "GoEddy", tag: "AI TUTOR", color: "#754886" },
 ] as const;
 
 export function cartridge(paints: ReturnType<typeof hardwareMaterials>, index: number) {

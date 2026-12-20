@@ -16,6 +16,7 @@ export class SwitchMotion {
   private startLift = 0;
   private duration = 1;
   private pulls = [1, 0, 0, 0];
+  private from = this.pulls.slice();
 
   angle(i: number) {
     return lerp(-.41, .41, this.pulls[i]);
@@ -24,6 +25,7 @@ export class SwitchMotion {
   advance(index: number, dt: number, immediate: boolean) {
     if (index !== this.target) {
       this.target = index;
+      this.from = this.pulls.slice();
       this.start = this.position;
       this.startDepth = this.depth;
       this.startLift = this.lift;
@@ -38,10 +40,9 @@ export class SwitchMotion {
     this.lift = lerp(this.startLift, 1, smoothstep(t, 0, .24)) * (1 - smoothstep(t, .46, .73));
     const pull = smoothstep(t, .74, .98);
     // A redirect onto the already engaged lever needs no second pull.
-    const engaged = this.selected === index;
-    this.depth = lerp(this.startDepth, engaged ? 0 : -.027, travel) * (1 - pull);
+    this.depth = lerp(this.startDepth, -.027 * (1 - this.from[index]), travel) * (1 - pull);
     for (let i = 0; i < this.pulls.length; i++) {
-      this.pulls[i] = lerp(Number(this.selected === i), Number(i === index), pull);
+      this.pulls[i] = lerp(this.from[i], Number(i === index), pull);
     }
     if (t < .98) return false;
     this.time = 1;

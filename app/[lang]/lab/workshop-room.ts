@@ -66,17 +66,20 @@ export function desktop(a: Assembly, left: boolean, finish: MeshPhysicalMaterial
   if (left) {
     outline.moveTo(-1500, 370);
     outline.lineTo(-293, 370);
-    outline.lineTo(-293, -78);
-    outline.quadraticCurveTo(-293, -127, -244, -127);
-    outline.lineTo(83, -127);
-    outline.lineTo(83, -510);
+    outline.lineTo(-293, -128);
+    outline.bezierCurveTo(-293, -190, -195, -144, -195, -200);
+    outline.lineTo(-195, -315);
+    outline.bezierCurveTo(-195, -423, 173, -447, 173, -510);
     outline.lineTo(-1500, -510);
   } else {
+    // A curved return supports the forearm while leaving a sweep for the knee.
     outline.moveTo(180, 370);
     outline.lineTo(180, -77);
-    outline.quadraticCurveTo(180, -127, 130, -127);
-    outline.lineTo(93, -127);
-    outline.lineTo(93, -510);
+    outline.quadraticCurveTo(180, -168, 89, -168);
+    outline.lineTo(-80, -168);
+    outline.quadraticCurveTo(-185, -168, -185, -226);
+    outline.lineTo(-185, -315);
+    outline.bezierCurveTo(-185, -412, 183, -436, 183, -510);
     outline.lineTo(1600, -510);
     outline.lineTo(1600, 370);
   }
@@ -377,9 +380,11 @@ function leaf(a: Assembly, surface: MeshStandardMaterial, stem: Vector3, end: Ve
   a.add(geometry, [0, 0, 0], "#fff", surface);
 }
 
-export function pothos(a: Assembly, trailing: boolean) {
+export function pothos(a: Assembly, trailing: boolean, backlit = false) {
   const random = randomStream();
-  const green = ["#617611", "#797710", "#415a15", "#52630b", "#7a8b1d"];
+  const green = backlit
+    ? ["#98ab21", "#b7b514", "#678c1e", "#86a00f", "#a4ba28"]
+    : ["#617611", "#797710", "#415a15", "#52630b", "#7a8b1d"];
   const veins = surface(96, 160, c => {
     c.fillStyle = "#e4e6c0";
     c.fillRect(0, 0, 96, 160);
@@ -396,7 +401,10 @@ export function pothos(a: Assembly, trailing: boolean) {
     c.fillStyle = "#ffffdf";
     c.fillRect(46, 0, 4, 160);
   });
-  const blade = new MeshStandardMaterial({ map: veins, roughness: .47, vertexColors: true, side: DoubleSide });
+  const blade = new MeshStandardMaterial({
+    map: veins, roughness: .47, vertexColors: true, side: DoubleSide,
+    emissive: backlit ? "#4b5606" : "#000",
+  });
   a.cylinder([0, 34, 0], 47, 68, "#a2613f", "silk", undefined, 32);
   a.cylinder([0, 63, 0], 50, 14, "#c98158", "matte");
   a.cylinder([0, 70, 0], 46, 2, "#361c0d");

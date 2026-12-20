@@ -28,10 +28,12 @@ function makeWorkshop() {
   const benchRight = build(a => desktop(a, false, wood));
   const mat = build(cuttingMat);
   const pen = build(fountainPen);
-  const foreground = build(a => pothos(a, false));
+  const foreground = build(a => pothos(a, false, true));
+  const contact = build(a => a.shadow(0, 0, 312, 129));
   pen.rotation.y = .25;
+  foreground.rotation.y = -.6;
   // Independent sliding pieces under the same millimetre transform.
-  for (const group of [lamp, mat, pen, foreground, benchLeft, benchRight]) {
+  for (const group of [lamp, mat, pen, foreground, benchLeft, benchRight, contact]) {
     group.scale.setScalar(1);
     studio.add(group);
   }
@@ -42,7 +44,6 @@ function makeWorkshop() {
     move(t: number) {
       wall.position.x = -.006 - 1.405 * t;
       ledge.position.x = 12 + 483 * t;
-      left.position.x = -.023 - .37 * t;
       right.position.x = .436 * t;
       seat.position.x = -.045 - .647 * t;
       seat.rotation.y = 1.04 * t;
@@ -53,16 +54,23 @@ function makeWorkshop() {
       lamp.scale.x = mirrored ? -1 : 1;
       lamp.position.set(-916 * t + (mirrored ? 1013 : 0), 610 * Math.sin(Math.PI * t) - 30 * t, 0);
 
-      benchLeft.position.x = -695 * t;
+      // Move both leaves together until the player crosses the join.
+      // The archive rides the left leaf as it clears Alex's turning knee.
       benchRight.position.x = -156 * t;
-      mat.position.set(turn * 466, 0, turn * 233);
+      benchLeft.position.x = benchRight.position.x - 539 * MathUtils.smoothstep(t, .31, .7);
+      left.position.x = -.023 + benchLeft.position.x * .001;
+      mat.position.set(turn * 466, 0, 39 + turn * 194);
       mat.rotation.y = .105 * turn;
-      mat.scale.z = 1 - .455 * turn;
+      mat.scale.z = .89 - .345 * turn;
       pen.position.set(935 - 628 * turn, 0, 356);
-      const reveal = MathUtils.smoothstep(t, .35, .91);
-      foreground.position.set(-410 + 674 * reveal, 75 + 321 * reveal, 925);
-      foreground.scale.setScalar(.72 + .28 * (1 - reveal));
-      foreground.visible = reveal > 0;
+      // Feather the contact as the forearm drops onto the curved return.
+      const reach = MathUtils.smoothstep(t, .56, .85);
+      contact.position.set(-140 + reach * 95, 0, 191 + reach * 83);
+      contact.scale.set(reach, 1, reach);
+      contact.visible = reach > 0;
+      foreground.position.set(-550 + 864 * t, 75 + 360 * t, 986);
+      foreground.scale.setScalar(1 - .42 * t);
+      foreground.visible = t > .35;
     },
     dispose() {
       const textures = new Set<Texture>();

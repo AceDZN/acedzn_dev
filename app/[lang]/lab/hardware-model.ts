@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Shape, LatheGeometry, MeshStandardMaterial, TorusGeometry, Vector2 } from "three";
+import { CatmullRomCurve3, TubeGeometry, Vector3, ExtrudeGeometry, Shape, LatheGeometry, MeshStandardMaterial, TorusGeometry, Vector2 } from "three";
 
 import { Assembly, type Point, workshopMaterials } from "./workshop-model";
 
@@ -33,59 +33,66 @@ export function switchBar(paints: Finishes) {
   a.shadow(0, 0, 460, 210, 3.1);
   a.shadow(0, 27, 422, 157, 3.2);
   for (const x of [-110, 110]) a.shadow(x, 50, 156, 66, 2.8);
-  a.box([0, 5, 0], [306, 8, 134], bronze, 4, "metal");
-  a.box([0, 8, 0], [310, 7, 136], brass, 3, "metal");
-  a.box([0, 17, 0], [305, 14, 131], "#342e30", 4, "silk");
-  a.box([0, 11, 0], [308, 1.4, 135], lightBrass, .6, "metal");
-  a.box([0, 37, -29], [304, 34, 74], dark, 6, "silk");
-  a.box([0, 54, -29], [299, 2, 66], "#403b39", 1, "silk");
-  for (const x of [-64, 0, 64]) {
-    a.box([x, 55, -26], [4, 1.5, 53], "#292124", .7, "matte");
-    for (const z of [-47, -8]) {
-      a.at([x, 56, z], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 2.3));
-    }
-  }
-  for (const x of [-144, 144]) {
-    a.at([x, 55, -55], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 3));
-    a.box([x * 1.05, 31, -29], [5, 38, 70], "#393235", 2, "silk");
-  }
-  for (const x of [-147, 147]) {
-    for (const z of [-61, 61]) {
-      a.cylinder([x, 6, z], 10, 11, brass, "metal");
-      a.cylinder([x, 2, z], 10.5, 2, bronze, "metal");
-    }
-  }
-  a.at([0, 41, 31], [-1.16, 0, 0], () => {
-    a.box([0, -2, -5], [305, 81, 11], "#403a3b", 4, "silk");
-    a.box([0, -40, -1], [298, 2, 2], steel, 1, "metal");
-    for (const x of [-145, 145]) {
-      for (const y of [-26, 26]) screw(a, [x, y, .2], 3);
-    }
+  a.box([0, 5, 0], [283, 8, 136], bronze, 4, "metal");
+  a.box([0, 8, 0], [287, 9, 144], brass, 4, "metal");
+  a.box([0, 12, 0], [285, 2, 140], lightBrass, .9, "metal");
+
+  // One continuous folded face from the collars down to the lamp row.
+  const side = new Shape();
+  side.moveTo(-66, 14);
+  side.lineTo(-54, 29);
+  side.lineTo(4, 48);
+  side.lineTo(63, 48);
+  side.lineTo(63, 14);
+  side.closePath();
+  const body = new ExtrudeGeometry(side, {
+    depth: 274, bevelSize: 3, bevelThickness: 3, bevelSegments: 6,
   });
+  body.rotateY(Math.PI / 2).translate(-137, 0, 0);
+  a.add(body, [0, 0, 0], "#41393b", "silk");
+  a.box([0, 51, -34], [261, 1, 54], "#362f31", .5, "matte");
+  for (const x of [-64, 0, 64]) {
+    a.box([x, 51, -34], [4, 1.5, 45], "#292124", .7, "matte");
+    for (const z of [-52, -15]) {
+      a.at([x, 52, z], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 2.3));
+    }
+  }
+  for (const x of [-135, 135]) {
+    a.at([x, 51, -55], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 2.5));
+    for (const z of [-64, 64]) {
+      a.cylinder([x, 7, z], 11, 13, brass, "metal");
+      a.cylinder([x, 2, z], 11.5, 2, bronze, "metal");
+      a.cylinder([x, 14, z], 6, 4, lightBrass, "metal");
+    }
+    a.at([x, 41.8, 24], [-1.254, 0, 0], () => {
+      for (const y of [-23, 23]) screw(a, [0, y, .2], 2.4);
+    });
+  }
   const levers = ["Web Developer", "Tech Leader", "EdTech Builder", "AI Tinkerer"].map((title, i) => {
     const x = (i - 1.5) * 64;
-    a.cylinder([x, 55, -35], 21, 3, black, "metal");
-    a.cylinder([x, 58, -35], 17.5, 4, brass, "metal", undefined, 19);
-    a.add(new TorusGeometry(15, 1.1, 6, 36), [x, 60, -35], steel, "metal", front);
-    a.add(new TorusGeometry(11, 1, 6, 32), [x, 65, -35], lightBrass, "metal", front);
-    a.cylinder([x, 62, -35], 12, 6, brass, "metal", undefined, 14);
-    a.cylinder([x, 65, -35], 10, 3, black, "metal");
-    a.ball([x, 68, -35], 9, steel);
-    bezel(a, [x, 19, 66], 4.3);
-    a.ball([x, 19, 65.4], 4, "#69646a", "silk");
+    a.cylinder([x, 52, -39], 19, 3, black, "metal");
+    a.cylinder([x, 54, -39], 17.5, 3, brass, "metal", undefined, 18);
+    a.add(new TorusGeometry(16, 1, 6, 36), [x, 55, -39], steel, "metal", front);
+    a.add(new TorusGeometry(11, .8, 6, 32), [x, 63, -39], lightBrass, "metal", front);
+    a.cylinder([x, 59, -39], 11, 8, brass, "metal", undefined, 14);
+    a.cylinder([x, 63, -39], 9, 2, black, "metal");
+    a.ball([x, 61, -39], 7, steel);
+    a.at([x, 24, 62], [-.675, 0, 0], () => {
+      bezel(a, [0, 0, 0], 4.3);
+      a.ball([0, 0, -.6], 4, "#69646a", "silk");
+    });
 
     const lever = new Assembly(paints);
-    const profile = [[3, 0], [3, 8], [3.4, 14], [5, 27], [7, 33], [7, 36], [6, 39], [4, 41], [0, 42]];
-    lever.add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 32), [0, 0, 0], steel, "metal");
-    lever.add(new TorusGeometry(3.3, .75, 6, 20), [0, 9, 0], brass, "metal", front);
+    const profile = [[2.8, 0], [2.8, 29], [3.2, 32], [5.8, 40], [7, 45], [7, 47], [6, 50], [4, 52], [0, 53]];
+    lever.add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 40), [0, 0, 0], steel, "metal");
     const stem = lever.build();
-    stem.position.set(x, 70, -35);
+    stem.position.set(x, 60, -39);
 
-    a.at([x, 43, 32], [-1.16, 0, 0], () => {
-      a.box([0, 0, 0], [61, 54, 4], "#402114", 2, "metal");
-      a.box([0, 0, 1], [60, 53, 4], "#e9c399", 2, "metal");
+    a.at([x, 40.5, 30], [-1.254, 0, 0], () => {
+      a.box([0, 0, 0], [61, 50, 3], "#402114", 1.5, "metal");
+      a.box([0, 0, .8], [60, 49, 3], "#e9c399", 1.5, "metal");
       const [line1, line2] = title.split(" ");
-      a.label([0, 0, 3.1], [55, 49], [216, 168], c => {
+      a.label([0, 0, 2.4], [55, 46], [216, 168], c => {
         const g = c.createLinearGradient(0, 0, 216, 168);
         g.addColorStop(0, "#ba9d85");
         g.addColorStop(.35, "#d4bda5");
@@ -96,7 +103,9 @@ export function switchBar(paints: Finishes) {
         text(c, line1, 0, 49, 44);
         text(c, line2, 0, 115, 42);
       });
-      for (const side of [-1, 1]) screw(a, [side * 26, side * 23, 3.3], 1.7);
+      for (const sx of [-26, 26]) {
+        for (const sy of [-20, 20]) screw(a, [sx, sy, 2.45], 1.85);
+      }
     });
     return stem;
   });
@@ -138,24 +147,33 @@ export function alarm(paints: Finishes) {
   }
   const shield = new Assembly(paints);
   const acrylic = new MeshStandardMaterial({
-    color: "#ffe9dc", roughness: .13, metalness: .18, transparent: true, opacity: .16, depthWrite: false,
+    color: "#ffe9dc", roughness: .23, metalness: .08, transparent: true, opacity: .16, depthWrite: false,
   });
   acrylic.onBeforeCompile = (shader) => {
     // Acrylic reflects far more of the studio at grazing angles.
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
       float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
-      diffuseColor.a = .075 + .55 * rim;
+      diffuseColor.a = .055 + .39 * rim;
       outgoingLight += vec3(1., .88, .71) * rim;
       #include <opaque_fragment>
     `);
   };
-  shield.box([0, 28, 43], [102, 62, 86], "white", 9, acrylic);
-  for (const x of [-48, 48]) {
-    shield.bar([x, 0, 83], [x, 52, 83], .8, steel);
-    shield.bar([x, 53, 83], [x, 53, 3], .8, steel);
-    shield.bar([x, 53, 3], [x, 0, 3], .8, steel);
+  // Follow the curved mould with two polished edges at the hinge and lip.
+  const arch = new Shape();
+  arch.moveTo(-49, 0);
+  arch.quadraticCurveTo(-47, 56, -32, 56);
+  arch.lineTo(32, 56);
+  arch.quadraticCurveTo(47, 56, 49, 0);
+  arch.closePath();
+  const canopy = new ExtrudeGeometry(arch, {
+    depth: 80, bevelSegments: 6, bevelSize: 2, bevelThickness: 2,
+  });
+  shield.add(canopy, [0, 0, 3], "white", acrylic);
+  const edge = arch.getPoints(18).slice(0, -1);
+  for (const z of [2, 84]) {
+    const path = new CatmullRomCurve3(edge.map(pt => new Vector3(pt.x, pt.y, z)));
+    shield.add(new TubeGeometry(path, 64, .76, 8), [0, 0, 0], steel, "metal");
   }
-  shield.bar([-48, 57, 78], [48, 57, 78], .75, steel);
   shield.bar([-38, 0, 0], [38, 0, 0], 4, brass);
   const cover = shield.build();
   cover.position.set(0, 28, -43);
@@ -188,6 +206,7 @@ function foldedPlayer(paints: Finishes) {
   a.shadow(0, 76, 370, 136, 1.3);
   a.box([0, 6, 6], [263, 10, 188], dark, 4, "silk");
   a.box([0, 14, 8], [280, 9, 198], "#ad907a", 4, "silk");
+  a.box([0, 18, 55], [257, 2, 96], "#282022", 1, "matte");
   a.box([0, 40, -42], [274, 51, 92], "#291d1f", 5, "matte");
   for (const x of [-134, 134]) a.box([x, 39, 7], [11, 50, 198], ivory, 4, "silk");
   a.box([0, 86, 6], [280, 51, 202], ivory, 9, "silk");
@@ -237,16 +256,18 @@ export function player(paints: Finishes) {
   }
   a.at([0, 151, -3], [-1.25, 0, 0], () => {
     a.box([0, 0, -1], [233, 184, 4], "#5f5655", 2, "silk");
-    a.box([0, 0, .3], [211, 99, 3], "#2a1d1a", 1.5, "metal");
-    a.box([0, 0, 1], [209, 97, 3], "#86736e", 1.5, "metal");
-    a.box([0, 0, 1.6], [190, 78, 4], "#231d1c", 2, "silk");
-    a.box([0, 0, 3.2], [184, 73, 1], "#070507", .5);
+    a.box([0, 0, .3], [221, 99, 3], "#2a1d1a", 1.5, "metal");
+    a.box([0, 0, 1], [219, 97, 3], "#86736e", 1.5, "metal");
+    a.box([0, 0, 1.6], [207, 82, 4], "#231d1c", 2, "silk");
+    a.box([0, 0, 3.2], [203, 78, 1], "#070507", .5);
     for (const x of [-108, 108]) {
       for (const y of [-81, 81]) screw(a, [x, y, 1.2], 2.3);
     }
   });
-  a.box([0, 154, 31], [122, 19, 10], "#25492b", 3, "silk");
-  a.box([0, 154, 36], [46, 5, 1.5], "#171518", .7, "metal");
+  // The spring latch seats against the label with a visible dark gasket.
+  a.box([4, 147, 31], [141, 16, 11], "#112a18", 2, "matte");
+  a.box([4, 147, 32], [138, 15, 11], "#245329", 2, "silk");
+  a.box([4, 147, 38], [46, 5, 1.5], "#171518", .7, "metal");
   a.at([0, 74, 100], [-.143, 0, 0], () => {
     a.box([0, 0, -1], [236, 97, 6], "#151111", 3, "metal");
     a.box([0, 0, .4], [233, 96, 5], "#3c3538", 2.5, "silk");
@@ -270,7 +291,7 @@ export function player(paints: Finishes) {
     a.ball([49, 33, 2.5], 3.3, "#6b7925", "silk");
   });
   const activity = new Assembly(paints);
-  activity.box([0, 154, 37.8], [42, 3.5, 2], "#deffa3", 1, "bulb");
+  activity.box([4, 147, 39], [41, 3.2, 2], "#f1ffd6", 1, "bulb");
   const toggle = new Assembly(paints);
   toggle.cylinder([0, 13, 0], 4.5, 27, brass, "metal", undefined, 3);
   toggle.cylinder([0, 20, 0], 5, 14, brass, "metal", undefined, 4);
@@ -353,22 +374,47 @@ export function cartridge(paints: Finishes, index: number) {
   const color = colors[index];
   const main = index === 2;
   const height = main ? 91 : 68;
-  const mid = main ? 0 : 4;
-  a.box([0, 0, 0], [158, height, 40], color, 11, "silk");
-  a.box([0, 0, 0], [159, height + .4, 2], "#23192d", .8, "silk");
-  for (const x of [-68, 68]) {
-    a.box([x, 2, 0], [10, height - 6, 42], color, 3, "silk");
-    screw(a, [x, height / 2 - 12, 21], 2.1);
-    screw(a, [x, 13, -22], 2.1);
-  }
+  const mid = main ? -4 : 4;
   if (main) {
-    a.box([0, 34, 0], [103, 25, 42], "#377740", 3, "silk");
-    for (const x of [-54, 54]) {
-      a.box([x, 38, 0], [2, 14, 41], "#1a311e", 1, "matte");
+    // Chamfered shoulders around the sliding thumb piece, with a split line
+    // running around the two halves of the injection-moulded case.
+    const outline = new Shape();
+    outline.moveTo(-76, -42);
+    outline.lineTo(-76, 33);
+    outline.lineTo(-66, 43);
+    outline.lineTo(66, 43);
+    outline.lineTo(76, 33);
+    outline.lineTo(76, -42);
+    outline.closePath();
+    const shell = new ExtrudeGeometry(outline, {
+      depth: 34, bevelSize: 3, bevelThickness: 3, bevelSegments: 5,
+    });
+    a.add(shell, [0, 0, -17], color, "silk");
+    const seam = new ExtrudeGeometry(outline, {
+      depth: .5, bevelSize: 3.35, bevelThickness: .4, bevelSegments: 2,
+    });
+    a.add(seam, [0, 0, 0], "#193921", "matte");
+    a.box([0, 36, 0], [113, 21, 41], "#132e1a", 1, "matte");
+    a.box([0, 36, 0], [110, 22, 42], "#397d43", 2, "silk");
+    for (const x of [-70, 70]) {
+      a.box([x, -4, 18.5], [14, 68, 4], color, 2, "silk");
+      a.box([x, 29, 19], [14, 1, 3], "#245029", .5, "matte");
+      screw(a, [x, 23, 20.5], 1.85);
+      for (const y of [-17, -12, -7]) {
+        a.box([x, y, 20.6], [6, 1.6, 1], "#2d6938", .5, "silk");
+      }
+    }
+  } else {
+    a.box([0, 0, 0], [158, height, 40], color, 11, "silk");
+    a.box([0, 0, 0], [159, height + .4, 2], "#23192d", .8, "silk");
+    for (const x of [-68, 68]) {
+      a.box([x, 2, 0], [10, height - 6, 42], color, 3, "silk");
+      screw(a, [x, height / 2 - 12, 21], 2.1);
+      screw(a, [x, 13, -22], 2.1);
     }
   }
-  a.box([0, mid, 20], [main ? 132 : 126, main ? 59 : 48, 3], "#49342b", 1, "metal");
-  a.label([0, mid, 22], [main ? 130 : 124, main ? 58 : 46], [480, 174], c => {
+  a.box([0, mid, 20], [main ? 134 : 126, main ? 66 : 48, 3], main ? "#194225" : "#49342b", 1, "metal");
+  a.label([0, mid, 22], [main ? 132 : 124, main ? 65 : 46], [480, 174], c => {
     const base = c.createLinearGradient(0, 0, 480, 174);
     base.addColorStop(0, "#c4b1a1");
     base.addColorStop(.48, "#f6eee6");
@@ -384,13 +430,20 @@ export function cartridge(paints: Finishes, index: number) {
       c.fill();
     }
     if (main) {
+      c.translate(0, 12);
+      c.scale(1, .8);
       c.strokeStyle = black;
-      c.lineWidth = 1.4;
-      text(c, names[index], 295, 73, 66);
-      c.strokeText(names[index], 295, 73);
-    } else text(c, names[index], 311, 73, 70);
-    text(c, tags[index], main ? 295 : 311, 130, 27);
-    c.translate(main ? 20 : 34, 50);
+      c.lineWidth = 2.5;
+      text(c, names[index], 298, 69, 63);
+      c.strokeText(names[index], 298, 69);
+      c.letterSpacing = "2.5px";
+      text(c, tags[index], 298, 119, 23);
+      c.translate(28, 50);
+    } else {
+      text(c, names[index], 311, 73, 70);
+      text(c, tags[index], 311, 130, 27);
+      c.translate(34, 50);
+    }
     mark(c, index);
   });
   const back = ["#204fbe", "#dda11c", "#118550", "#8c48aa"][index];

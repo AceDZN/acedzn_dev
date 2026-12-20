@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useMemo, useRef } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
-  AdditiveBlending, Group, MathUtils, Mesh, Sprite, SpriteMaterial,
+  AdditiveBlending, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial,
 } from "three";
 
 import { alarm, cartridge, carriage, player, rack, switchBar } from "./hardware-model";
@@ -60,10 +60,15 @@ function hardware() {
   controls.add(board.base, status);
   controls.add(...board.levers);
   panic.add(button.base, button.cap, button.cover);
-  const slotLight = light();
-  slotLight.position.set(0, 154, 40);
-  slotLight.scale.set(131, 21, 1);
-  slotLight.material.color.set("#7bff36");
+  // A billboard cuts through the latch at an oblique camera angle.
+  // Keep this glow parallel to the lens in the face of the cartridge bay.
+  const slotLight = new Mesh(new PlaneGeometry(155, 35), new MeshBasicMaterial({
+    color: "#76ff29", map: glow, blending: AdditiveBlending, transparent: true,
+    depthWrite: false, toneMapped: false,
+  }));
+  slotLight.position.set(4, 147, 41);
+  slotLight.material.color.multiplyScalar(2.8);
+  slotLight.raycast = () => {};
   machine.add(console.base, console.handle, console.activity, slotLight, power, console.hood, console.intake);
   root.add(machine, controls, panic, shelf);
   for (const cart of carts) root.add(cart.shell, cart.shadow);
@@ -106,8 +111,12 @@ function hardware() {
     board.levers.forEach((stem, i) => {
       const angle = active === i ? .41 : hover === i ? -.18 : -.41;
       stem.rotation.x = first ? angle : damp(stem.rotation.x, angle, 20, dt);
+      // Inactive toggles park low. The selected stem slides up to the grip.
+      const depth = 24 * (1 - smoothstep(stem.rotation.x, -.41, .41));
+      stem.position.y = 60 - depth * Math.cos(stem.rotation.x);
+      stem.position.z = -39 - depth * Math.sin(stem.rotation.x);
     });
-    status.position.set((active - 1.5) * 64, 19, 73);
+    status.position.set((active - 1.5) * 64, 28, 67);
     status.visible = active >= 0;
     status.material.color.set(badgeColor[active] ?? badgeColor[0]).multiplyScalar(4.1);
     hinge = damp(hinge, egg ? -1.72 : hover === "egg" ? -.38 : 0, 14, dt);
@@ -183,24 +192,27 @@ function hardware() {
         const insert = smoothstep(p, .641, .78);
         const impact = Math.sin(Math.PI * smoothstep(p, .78, .845));
         const grow = smoothstep(p, .24, .497);
-        const release = 14.7 + lift + 27 * smoothstep(p, .019, .069);
+        // Tip the green case toward camera as the purple one slides under it.
+        const tip = launch * (1 - flip);
+        const release = 14.7 + lift + 26 * smoothstep(p, .019, .069) + 23 * launch;
         const arc = lerp(release, 302, smoothstep(p, .103, .56)) - 51 * apex;
         shell.position.set(
-          lerp(x, 157, across) + 72 * apex,
-          arc - 23 * align - 90 * insert - impact * 3.5,
-          lerp(z, 181, align) + 89 * apex,
+          lerp(x, 161, across) + 72 * apex + 27 * tip,
+          arc - 23 * align - 99 * insert - impact * 3.5,
+          lerp(z, 181, align) + 89 * apex + 14 * tip,
         );
         shell.rotation.set(
-          1.25 * (1 - flip), lerp(Math.PI + .22, -.135, flip), -.22 * apex, "YXZ",
+          1.25 * (1 - flip) - .32 * tip,
+          lerp(Math.PI + .22, -.135, flip), -.22 * apex, "YXZ",
         );
-        shell.scale.set(lerp(.29, 1.07, grow), lerp(.675, 1.02, grow), lerp(.31, 1, grow));
+        shell.scale.set(lerp(.29, 1.19, grow), lerp(.675, 1.02, grow), lerp(.31, 1, grow));
       } else if (p < deployAt) {
         // Retract the remaining three into the low front of the player.
         shell.visible = feed < 1;
         const lane = i === 3 ? 1 : i - 1;
         const enter = smoothstep(feed, 0, .52);
         const slide = smoothstep(feed, .48, 1);
-        const level = lerp(14.7 + lift, 8, enter) + 6.7 * smoothstep(feed, .44, .63);
+        const level = lerp(14.7 + lift, 7.4, enter) + 7.6 * smoothstep(feed, .48, .61);
         shell.position.set(lerp(x, -455 + 47 * lane, enter), level,
           lerp(z, 396 - lane * 7, enter) - 154 * slide);
         shadow.position.set(shell.position.x, 0, shell.position.z);
@@ -228,7 +240,6 @@ function hardware() {
     });
     status.material.dispose();
     power.material.dispose();
-    slotLight.material.dispose();
     glow.dispose();
     finishes.print.map?.dispose();
     finishes.shade.map?.dispose();

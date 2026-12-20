@@ -4,9 +4,10 @@ import { workshopMaterials } from "./workshop-model";
 // coordinates keep the fine powder-coat texture fixed to the moving parts.
 export function hardwareMaterials() {
   const paints = workshopMaterials();
-  paints.metal.roughness = .26;
-  paints.metal.metalness = .81;
-  paints.silk.roughness = .37;
+  paints.metal.roughness = .225;
+  paints.metal.metalness = .86;
+  paints.silk.roughness = .41;
+  paints.silk.metalness = .19;
   for (const paint of [paints.silk, paints.metal]) {
     paint.onBeforeCompile = shader => {
       const varyings = "varying vec3 vPart; varying float vWear;\n";

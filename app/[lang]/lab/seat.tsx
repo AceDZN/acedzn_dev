@@ -37,7 +37,7 @@ export function Seat({ room }: { room: Room }) {
 
 export function FootShadow() {
   return (
-    <mesh position={[-.443,.3075,.284]} rotation-x={-Math.PI / 2}>
+    <mesh position={[-.429,.3075,.223]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[.275,.316]} />
       <shaderMaterial transparent depthWrite={false}
         vertexShader={`

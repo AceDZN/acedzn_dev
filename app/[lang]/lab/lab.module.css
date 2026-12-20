@@ -71,16 +71,21 @@
 .lab[data-book=true]:where([data-ready=false]) .visual { background-image: url("/lab/workbook-wide.webp"); }
 .visual > div { opacity: 0; transition: opacity .35s; }
 .lab[data-ready=true] .visual > div { opacity: 1; }
+@media (min-width: 960px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 5/3) and (hover: hover) and (pointer: fine) {
+  .visual { background-color: #f2e6d9; background-size: 100% auto; background-position: center bottom; background-repeat: no-repeat; }
+  .visual::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(100% - 46vw); background: linear-gradient(#f2e6d9, #f2e6d9 calc(100% - 8vw), transparent); }
+  .lab[data-ready=true] .visual::before { display: none; }
+}
 .intro {
   position: absolute;
   top: 2.8%;
   left: 3.6vw;
   width: 34vw;
-  transition: opacity .28s 1.47s, transform .36s 1.47s;
+  transition: opacity .28s, transform .36s;
   pointer-events: none;
 }
+.lab[data-ready=true][data-transition=true][data-book=false] .intro { transition-delay: 1.47s; }
 .lab[data-book=true] .intro {
-  transition-delay: 0s;
   opacity: 0;
   transform: translateX(-10%);
   pointer-events: none;
@@ -156,7 +161,7 @@
   top: 1%;
   width: 47vw;
   height: 99%;
-  padding: 1em 1.25em 2em;
+  padding: .7em 1.25em 2.2em;
   background: linear-gradient(130deg,#f8eee6ef,#fbf5effa);
   border: 1px solid #ffffff78;
   border-radius: 1.5em 0 0 0;
@@ -171,6 +176,7 @@
   animation: slide .6s cubic-bezier(.22,.68,.2,1) both;
 }
 .lab[data-ready=true][data-transition=true] .book { animation-delay: 1.57s; }
+.book[inert] { animation: retreat .28s ease-in both; }
 .book > * { flex-shrink: 0; }
 .crumbs { gap: 1em; font-size: .91em; }
 .crumbs a { gap: .6em; }
@@ -262,16 +268,23 @@
 .book .actions button { flex: 1; }
 .book .actions > * { padding-inline: .55em; }
 .lab[data-book=true] .switches { display: none; }
+@keyframes reveal { from { opacity: .4; } }
 @keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes retreat { to { opacity: 0; transform: translateX(18%); } }
 @keyframes slide { from { opacity: 0; transform: translateX(22%); } }
 @media (max-aspect-ratio: 8/5) {
   .lab { --unit: 1vw; }
   .intro { top: 4%; }
+  .intro h1 { font-size: 4.6vw; }
+  .intro p { font-size: 1.59vw; }
   .book { font-size: 1.37vw; }
 }
 @media (min-aspect-ratio: 2/1) {
   .intro { left: max(4vw,50vw - 84svh); }
-  .book { width: min(46.1vw, 90svh); right: auto; left: 53%; }
+  .book { width: min(47vw, 90svh); right: auto; left: 53%; border-radius: 1.2em; }
+  .visual { background-size: auto 100%; background-repeat: no-repeat; background-color: #f3e3d1; }
+  .visual::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, #f3e3d1 calc(50% - 87svh), transparent calc(50% - 71svh) calc(50% + 71svh), #f3e3d1 calc(50% + 87svh)); }
+  .lab[data-ready=true] .visual::before { display: none; }
 }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab { --bar: clamp(48px,11.1vw,76px); }
@@ -294,29 +307,33 @@
   }
   .bar nav > :is(button,a) { min-height: 44px; justify-self: start; }
   .bar nav > div { display: flex; align-items: center; gap: 2em; padding-block: .8em; }
+  .visual::before { display: none; }
   .stage { max-width: 680px; margin: auto; height: auto; overflow: visible; background: var(--paper); container-type: inline-size; }
   .lab[data-book=true] .intro { display: none; }
   .intro .primary svg:first-child { display: block; }
   .intro .primary svg:last-child { display: none; }
   .intro .primary { background: #3d18bf; border-color:#381bb2; }
-  .intro { position: relative; transition: none; top: auto; left: auto; width: 100%; padding: 8.4cqw 4.5cqw 1.2cqw; }
-  .intro h1 { font-size: 9.88cqw; letter-spacing: -.04em; max-width: none; line-height: 1.04; }
-  .intro p { font-size: 3.47cqw; max-width: none; min-height: 2.5em; }
+  .intro { position: relative; transition: none; top: auto; left: auto; width: 100%; padding: 8.4cqw 4.5cqw 0; }
+  .intro h1 { font-size: 9.9cqw; letter-spacing: -.04em; max-width: none; line-height: 1.04; }
+  .intro p { font-size: 3.31cqw; max-width: none; min-height: 2.5em; }
   .intro > div:not(.actions) { font-size: 3.39cqw; }
   .actions { font-size: 3.7cqw; gap: .6em; }
   .actions > * { min-height: 44px; flex: 1; padding: .55em .45em; }
   .visual {
     position: relative;
     width: 100%;
+    background-size: cover;
     aspect-ratio: 1.1;
     background-image: url("/lab/about.webp");
-    mask-image: linear-gradient(transparent,#000 10%);
+    mask-image: linear-gradient(transparent,#000 2.4%);
   }
-  .lab[data-book=true] .visual { aspect-ratio: 1.42; background-position: center 10%; background-image: url("/lab/workbook.webp"); mask: none; }
+  .lab[data-book=true] .visual { animation: reveal .3s ease-out; aspect-ratio: 1.42; background-position: center 10%; background-image: url("/lab/workbook.webp"); mask: none; }
+  .switches[data-live=true]:not(:focus-within) { clip-path: none; pointer-events: auto; }
   .switches { position: static; transform: none; flex-wrap: wrap; justify-content: center; padding: 4cqw; }
-  .switches h2 { display: flex; gap: 1em; align-items: center; font-size: 1.24em; font-weight: 700; width: 100%; }
+  .switches h2 { display: flex; gap: 1em; align-items: center; text-transform: uppercase; letter-spacing: .13em; font-size: 2.6cqw; font-weight: 800; width: 100%; }
   .switches h2::before { content: ""; background: #5520b9; width: 2em; height: 4px; border-radius: .4em; }
-  .switches p { display: block; order: 1; font-size: 1.37em; font-weight: 680; line-height: 1.2; width: 100%; margin: .25em 0 .7em; }
+  .switches h2::after { content: ""; flex: 1; height: 1px; background: #4f372f61; }
+  .switches p { display: block; order: 1; font-size: 4.7cqw; font-weight: 680; line-height: 1.2; width: 100%; margin: .25em 0 .7em; }
   .switches button { order: 2; min-height: 44px; flex: 1 1 40%; }
   .switches button:last-child { border: 0; background: transparent; }
   .book {
@@ -329,7 +346,7 @@
     border: none;
     border-radius: 0;
     box-shadow: none;
-    font-size: 3cqw;
+    font-size: 2.96cqw;
     animation: enter .3s;
     gap: .5em;
     overflow: visible;
@@ -341,7 +358,8 @@
   .book p { font-size: 1em; }
   .stack { padding: .58em; font-size: .92em; }
   .book .actions { font-size: 1.18em; }
-  .laptop { font-size: .72em; }
+  .book .actions > * { min-height: 40px; }
+  .laptop { font-size: .68em; }
   .screen { gap: .35em; padding: 3%; }
   .lessonBrand { font-size: 1.02em; }
   .lessons button { min-height: 25px; padding: .3em .14em; }
@@ -351,7 +369,7 @@
   .showcase dd { font-size: 1.62em; }
   .showcase dt span { padding-top: 1.76em; }
   .showcase dl > div { padding: .45em 0; }
-  .showcase { gap: 4.7%; margin: .22em 0 .8em; }
+  .showcase { gap: 4.7%; margin: .12em 0 .66em; }
   .showcase dl { font-size: .89em; }
   .answers button { min-height: max(24px, 2em); }
   .book .next { min-height: 26px; font-size: 1.17em; }

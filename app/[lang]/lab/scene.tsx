@@ -58,6 +58,7 @@ function Studio({ egg, pillar }: Pick<SceneProps, "egg" | "pillar">) {
         shadow-camera-near={.1} shadow-camera-far={3}
         shadow-camera-left={-.86} shadow-camera-right={.86}
         shadow-camera-top={1.1} shadow-camera-bottom={-.62} shadow-radius={6} />
+      <pointLight position={[.108, .607, .482]} intensity={.095} distance={.66} color="#fff7ef" />
       <pointLight position={[.49, .69, .18]} distance={.8} intensity={.16} color="#ffd399" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
       <pointLight position={[-.43, .69, .22]} intensity={.13} distance={.66} color="#ffb773" />

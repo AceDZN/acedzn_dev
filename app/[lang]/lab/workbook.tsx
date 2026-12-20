@@ -67,10 +67,11 @@ function Lesson({ he }: { he: boolean }) {
   );
 }
 
-export function Workbook({ he, projects, eject }: {
+export function Workbook({ he, projects, eject, ejecting }: {
   he: boolean;
   projects: ProjectLink[];
   eject: () => void;
+  ejecting: boolean;
 }) {
   const router = useRouter();
   const lang = he ? "he" : "en";
@@ -81,7 +82,7 @@ export function Workbook({ he, projects, eject }: {
     [Layers, "23", he ? "כלי MCP" : "MCP tools"],
   ] as const;
   return (
-    <article className={styles.book} aria-labelledby="workbook-heading">
+    <article inert={ejecting} className={styles.book} aria-labelledby="workbook-heading">
       <div className={styles.crumbs}>
         <a href={`/${lang}/projects`}><ArrowLeft />{he ? "פרויקטים" : "Projects"}</a>
         <span>/</span><b>Workbook</b>

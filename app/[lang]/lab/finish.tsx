@@ -69,14 +69,14 @@ void main() {
   }
   color *= exp(-vec3(4.0, 4.3, 4.6) * sum / weights);
   // Roll off hot metal highlights and bring out detail in the darker finishes.
-  color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), .035);
+  color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.065);
   float peak = max(max(color.r, color.g), color.b);
   vec3 excess = max(vec3(0.), color - .64);
   color = min(color, .64) + .36 * excess / (.36 + excess);
   color *= 1. + .09 * smoothstep(.26,.85,peak);
-  color = pow(max(vec3(0.),color), vec3(1.145)) * vec3(1.065, 1.025, 1.015);
+  color = pow(max(vec3(0.),color), vec3(1.12)) * vec3(1.09, 1.045, .987);
   vec2 pos = vUv - .5;
-  color *= 1. - .33 * dot(pos, pos);
+  color *= 1. - .40 * dot(pos, pos);
   gl_FragColor = vec4(color, 1.);
   #include <colorspace_fragment>
   gl_FragColor.rgb += (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) * .022;

@@ -25,8 +25,9 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   const he = locale === "he";
   const [book, setBook] = useState(false);
   const [transition, setTransition] = useState(false);
+  const [ejecting, setEjecting] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [desktop, setDesktop] = useState(false);
+  const [desktop, setDesktop] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -37,9 +38,10 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   const menuToggle = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const onReady = useCallback(() => setReady(true), []);
   const onFail = useCallback(() => setFailed(true), []);
-  const live = desktop && !failed;
+  const live = desktop === true && !failed;
   const cv = `/${locale}/cv`;
 
   useEffect(() => {
@@ -58,9 +60,16 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
       updateMotion();
       setMenu(false);
     };
+    let exitTimer: number;
     const sync = (event?: Event) => {
-      setTransition(!!event);
-      setBook(location.hash === "#workbook");
+      const panel = location.hash === "#workbook";
+      const animate = !!event && !motion.matches && stage.current?.dataset.ready === "true";
+      const exit = animate && !panel && stage.current?.dataset.book === "true";
+      window.clearTimeout(exitTimer);
+      setEjecting(exit);
+      if (exit) exitTimer = window.setTimeout(() => setEjecting(false), 300);
+      setTransition(animate);
+      setBook(panel);
       setMenu(false);
       setEgg(false);
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -71,6 +80,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
     mouse.addEventListener("change", update);
     motion.addEventListener("change", updateMotion);
     return () => {
+      window.clearTimeout(exitTimer);
       window.removeEventListener("hashchange", sync);
       mouse.removeEventListener("change", update);
       motion.removeEventListener("change", updateMotion);
@@ -155,7 +165,7 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
   );
 
   return (
-    <div className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
+    <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
       data-transition={transition} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
@@ -201,8 +211,11 @@ export function Lab({ font, locale, pdf, contact, title, bio, pillars, projects 
               pillar={pillar ?? 0} onPillar={selectPillar} onLoad={() => changeView(true)} onEgg={surprise} />
           )}
         </div>
-        {book ? <Workbook he={he} projects={projects} eject={() => changeView(false)} /> : (
-          <div className={styles.switches} data-live={live && ready}>
+        {(book || ejecting) && (
+          <Workbook he={he} projects={projects} ejecting={ejecting} eject={() => changeView(false)} />
+        )}
+        {!book && (
+          <div className={styles.switches} data-live={desktop !== false && !failed}>
             <h2>{he ? "מה אני עושה" : "What I do"}</h2>
             {pillars.map((item, i) => (
               <button key={item.title} aria-pressed={i === pillar} onClick={() => selectPillar(i)}>{item.title}</button>

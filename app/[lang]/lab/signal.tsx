@@ -8,9 +8,11 @@ import { cuttingMat, walnut } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
 import { brass, engineeringPrint, fabrication, note, paperShadow, pinboard, radio, stationery, tags } from "./signal-props";
 import { base, display, guard, housing, keycap, pass, phoneSelector, selector, strapLoop } from "./signal-device";
+import type { Travel } from "./travel";
 import { beat, stations } from "./sound";
 
 type Props = {
+  travel: Travel;
   tuning: number;
   shown: boolean;
   room: "notes" | "contact";
@@ -63,6 +65,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   const paints = workshopMaterials();
   const root = new Group();
   root.scale.setScalar(.001);
+  const wall = new Group();
+  root.add(wall);
 
   function part(make: (a: Assembly) => void, at: Point, parent = root, action?: number) {
     const a = new Assembly(paints);
@@ -129,7 +133,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   let button: Group, cover: Group, stick: Group;
 
   if (notes) {
-    board = part(pinboard, [phone ? 60 : -147, 685, -34]);
+    board = part(pinboard, [phone ? 60 : -147, 685, -34], wall);
     board.rotation.set(.013, -.04, .015);
     board.scale.setScalar(phone ? 1.06 : .89);
     const shadow = paperShadow();
@@ -142,10 +146,10 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     });
   } else {
     if (!phone) {
-      part(fabrication, [-127, 627, -267]);
-      part(engineeringPrint, [197, 839, -352]).rotation.y = -.22;
+      part(fabrication, [-127, 627, -267], wall);
+      part(engineeringPrint, [197, 839, -352], wall).rotation.y = -.22;
     } else {
-      part(engineeringPrint, [-741, 684, -349]).rotation.y = .16;
+      part(engineeringPrint, [-741, 684, -349], wall).rotation.y = .16;
     }
     const unit = part(a => housing(a, phone), phone ? [43, 307, 230] : [-27, 307, 21]);
     unit.rotation.y = phone ? -.515 : -.225;
@@ -182,17 +186,19 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     part(a => { paintPortrait = pass(a); }, [-40, -66, 42], clip, 3);
   }
 
-  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number) {
+  function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number, clearance: number) {
+    // Only the desk rolls aside for the raised shoe. Keep the wall track independent.
+    wall.position.x = -clearance / root.scale.x;
     const ease = (value: number, goal: number) => reduced ? goal : MathUtils.damp(value, goal, 14, dt);
     if (notes) {
       // The board hangs on two hooks. It swings from the first until
       // the second catches, then the four cards land in reading order.
-      const drop = MathUtils.smoothstep(entry, .17, .577);
-      const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .55, .717));
+      const drop = MathUtils.smoothstep(entry, .114, .519);
+      const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .489, .663));
       board.position.y = 685 + 675 * (1 - drop) - 13 * catchHook;
       board.rotation.z = .015 - .27 * (1 - drop) + .029 * catchHook;
       papers.forEach((card, i) => {
-        const pin = MathUtils.smoothstep(entry, .426 + .068 * i, .703 + .068 * i);
+        const pin = MathUtils.smoothstep(entry, .373 + .069 * i, .655 + .069 * i);
         card.position.y = (i < 2 ? 107 : -108) + 95 * (1 - pin);
         card.rotation.z = [.007, -.012, -.018, .008][i] + (i % 2 ? -.17 : .17) * (1 - pin);
         card.scale.setScalar(.001 + .999 * pin + .08 * Math.sin(Math.PI * pin));
@@ -279,7 +285,7 @@ function action(event: ThreeEvent<MouseEvent>) {
   return null;
 }
 
-export function Signal({ room, tuning, selection, portraitMode, reduced, shown, reveal, onAction, egg, email, titles }: Props) {
+export function Signal({ travel, room, tuning, selection, portraitMode, reduced, shown, reveal, onAction, egg, email, titles }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
   const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
@@ -326,7 +332,7 @@ export function Signal({ room, tuning, selection, portraitMode, reduced, shown, 
   useEffect(() => { invalidate(); }, [selection, tuning, egg, model, invalidate]);
   useFrame((_, dt) => {
     if (shown) {
-      model.animate(dt, reduced, selection, egg, hover.current, reveal.current);
+      model.animate(dt, reduced, selection, egg, hover.current, reveal.current, travel.clearance);
       model.tune?.(tuning, dt, reduced);
     } else hover.current = null;
   });

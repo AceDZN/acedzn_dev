@@ -37,6 +37,21 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   const palm = bindWave(model);
   let cloth: ReturnType<typeof seatedTrousers> | undefined;
   let weight = 0, startWeight = 0, watchSize = 1;
+  let greeting = travel.weights.contact, startGreeting = greeting;
+  let step = travel.weights.notes, startStep = step;
+  const foot = model.getObjectByName("mixamorigLeftFoot")!;
+  const shin = foot.parent!;
+  const thigh = shin.parent!;
+  function stepOverDesk(lift: number) {
+    // Fold at the hip to clear the rolling leaf, then extend the knee
+    // slightly on the descent. Keep the sole pointing at the worktop.
+    foot.getWorldQuaternion(rotation);
+    axis.set(-1,0,0).applyQuaternion(thigh.parent!.getWorldQuaternion(parent).invert());
+    thigh.rotateOnWorldAxis(axis, .32 * lift);
+    axis.set(-1,0,0).applyQuaternion(thigh.getWorldQuaternion(parent).invert());
+    shin.rotateOnWorldAxis(axis, .54 * lift);
+    foot.quaternion.copy(shin.getWorldQuaternion(parent).invert()).multiply(rotation);
+  }
   function swing(hand: Object3D, angle: number) {
     const elbow = hand.parent!;
     hand.getWorldQuaternion(rotation);
@@ -51,6 +66,8 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         serial = travel.serial;
         head.getWorldPosition(from);
         startWeight = weight;
+        startStep = step;
+        startGreeting = greeting;
         watchSize = watch?.scale.x ?? 1;
         for (const { node, start, world } of joints) {
           read(node, start);
@@ -72,9 +89,11 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       if (seated && !cloth) cloth = seatedTrousers(model.getObjectByName("Body") as SkinnedMesh);
       weight = MathUtils.lerp(startWeight, Number(seated), t);
       cloth?.update(weight);
-      if (t > (room === "contact" ? .59 : .31)) {
-        palm.setOpen(room === "contact");
-      }
+      const targetGreeting = Number(room === "contact");
+      greeting = MathUtils.lerp(startGreeting, targetGreeting, t);
+      palm.greet(greeting);
+      const targetStep = Number(room === "notes");
+      step = MathUtils.lerp(startStep, targetStep, t);
       if (t === 1) return;
       head.getWorldPosition(to);
       for (const { node, end, world } of joints) {
@@ -96,10 +115,11 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       delta.lerpVectors(from, to, t).sub(head.getWorldPosition(to));
       delta.y += .019 * Math.sin(t * Math.PI);
       model.position.add(delta);
+      if (targetStep !== startStep) stepOverDesk(4 * t * (1 - t) * Math.abs(targetStep - startStep));
       // Lift the resting hand clear of the crossing knee. Unfold the
       // greeting away from the cheek, keeping the watch on the radius.
       const arc = Math.sin(t * Math.PI);
-      const wave = 4 * travel.weights.contact * (1 - travel.weights.contact);
+      const wave = 4 * t * (1 - t) * Math.abs(targetGreeting - startGreeting);
       const sameSeat = startWeight * Number(seated);
       swing(hand, (.376 - .31 * sameSeat) * arc);
       swing(wrist, -.47 * wave);

@@ -171,7 +171,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
   const active = station === room;
   const bench = useRef(0);
   const away = useRef(0);
-  const previous = useRef({ offset: 0, x: 0, z: 0 });
+  const previous = useRef({ offset: 0, x: 0, z: 0, clearance: 0 });
   const serial = useRef(-1);
   const reveal = useRef(1);
   useFrame(() => {
@@ -187,28 +187,33 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       // and depth of the rail, instead of replaying from an end stop.
       const offset = active && serial.current < 0 ? 1 : away.current;
       previous.current.offset = offset;
-      previous.current.x = offset === 1 ? distance : gear.current!.position.x;
+      previous.current.x = offset === 1 ? distance : gear.current!.position.x - previous.current.clearance;
       previous.current.z = offset === 1 ? 0 : gear.current!.position.z;
       serial.current = travel.serial;
     }
     // Move the incoming trolley along the back rail while the departing
     // one rolls towards the front. Leave room for the arm to clear the deck.
-    const land = station === "notes" ? .548 : station === "resume" ? .598 : .577;
-    const retire = room === "resume" ? .218 : .142;
-    const slide = active ? MathUtils.smoothstep(phase, .075, land) : MathUtils.smoothstep(phase, retire, .551);
+    const land = station === "notes" ? .505 : station === "resume" ? .535 : .56;
+    const retire = room === "resume" ? .184 : .124;
+    // The board drops from above, so it can enter before the deck clears.
+    // Ease out of the rail early and spend more time braking in frame.
+    const approach = MathUtils.smoothstep(phase, station === "notes" ? 0 : .043, land);
+    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, retire, .564);
     const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, land - .02, land + .124)) : 0;
     const offset = away.current = MathUtils.lerp(previous.current.offset, active ? 0 : 1, slide);
     const group = gear.current!;
     group.visible = offset < 1;
     group.position.x = MathUtils.lerp(previous.current.x, active ? 0 : distance, slide) - .012 * settle;
+    previous.current.clearance = station ? travel.clearance : 0;
+    group.position.x += previous.current.clearance;
     group.rotation.y = offset * (station === "archive" ? -.26 : .18);
     const cross = 4 * slide * (1 - slide) * Math.abs(previous.current.offset - Number(!active));
-    const depth = active ? station === "contact" ? .048 : -.078 : .09;
+    const depth = active ? station === "contact" ? -.037 : -.109 : .18;
     group.position.z = (1 - slide) * previous.current.z + cross * depth;
     if (station === "resume" && active) {
       // Present the clipboard closer to the lens before it hinges upright.
-      const offer = MathUtils.smoothstep(phase, .263, .498) * (1 - MathUtils.smoothstep(phase, .498, .787));
-      group.position.x -= .356 * previous.current.offset * offer;
+      const offer = MathUtils.smoothstep(phase, .13, .44) * (1 - MathUtils.smoothstep(phase, .47, .815));
+      group.position.x -= .43 * previous.current.offset * offer;
     }
     reveal.current = active ? phase : 1;
   }, -1);
@@ -217,7 +222,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} progress={bench} />}
       {(station === "contact" || station === "notes") &&
-        <Signal tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        <Signal travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
         <TapeDeck playing={props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
@@ -227,7 +232,9 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
 function Stations(props: SetProps) {
   const { room, portraitMode, travel, reduced } = props;
   const [slots, setSlots] = useState<(Room | undefined)[]>([room]);
-  if (slots[0] !== room) setSlots(reduced ? [room] : [room, slots[0]]);
+  // An interruption can leave two trolleys in view. Let both finish
+  // retracting instead of unmounting the older one mid-frame.
+  if (slots[0] !== room) setSlots(reduced ? [room] : [room, ...slots.filter(slot => slot !== room)]);
   useFrame(() => {
     if (slots.length > 1 && travel.phase >= .83) setSlots([room]);
   });
@@ -254,7 +261,7 @@ function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrai
     const weight = travel.weights[room] + (room === "archive" ? travel.weights.resume : 0);
     // Keep a cushion beneath Alex while the next seat slides in.
     // Lower the backrest before the left leaf returns to the main desk.
-    const support = MathUtils.smoothstep(weight, .018, .41) * MathUtils.smoothstep(travel.wide, .58, .91);
+    const support = MathUtils.smoothstep(weight, .014, .334) * MathUtils.smoothstep(travel.wide, .08, .375);
     chair.current!.position.y = -.69 * (1 - support);
     chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) + .13 * (1 - weight);
   });

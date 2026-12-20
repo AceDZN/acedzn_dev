@@ -97,7 +97,7 @@ function makeWorkshop() {
       lamp.position.y += 970 * Math.max(away, MathUtils.smoothstep(wide, .018, .39));
       contact.position.x += 1450 * away;
       foreground.position.y -= 780 * away;
-      seat.position.y = -.72 * Math.max(retract, MathUtils.smoothstep(wide, .12, .38));
+      seat.position.y = -.72 * MathUtils.smoothstep(wide, .095, .27);
     },
     dispose() {
       const textures = new Set<Texture>();

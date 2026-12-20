@@ -53,7 +53,7 @@ export function bindWave(model: Object3D) {
       else weights.setXYZW(i, savedWeight[0], savedWeight[1], savedWeight[2], savedWeight[3]);
     };
   });
-  const geometry = sculptPalm(source);
+  const { geometry, curl } = sculptPalm(source);
   const material = (source.material as MeshStandardMaterial).clone();
   material.color.setRGB(.85, .925, .88);
   material.emissive.setRGB(.028, .011, .004);
@@ -69,7 +69,10 @@ export function bindWave(model: Object3D) {
     body.geometry.setDrawRange(0, wave ? count : saved.count);
   }
   return {
-    setOpen,
+    greet(amount: number) {
+      setOpen(amount > .54);
+      if (openHand.visible) curl(1 - MathUtils.smoothstep(amount, .54, .996));
+    },
     dispose() {
       setOpen(false);
       openHand.removeFromParent();
@@ -218,6 +221,32 @@ function sculptPalm(source: SkinnedMesh) {
     point.lerp(front, .56 * pad).normalize();
     normal.setXYZ(i, point.x, point.y, point.z);
   }
+  // Relax the fingers as the wrist leaves the cheek. A single target
+  // keeps the watch seam fixed and gives the little finger a deeper bend.
+  const curled = position.clone(), shading = normal.clone();
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    const bend = smoothstep(y, .049, .121) * (1 - smoothstep(z, .034, .051));
+    const angle = bend * (.86 - 5 * z);
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const dy = y - .054;
+    curled.setXYZ(i, x * c + dy * s, .054 + dy * c - x * s, z * (1 - .16 * bend));
+    const nx = normal.getX(i), ny = normal.getY(i);
+    shading.setXYZ(i, nx * c + ny * s, ny * c - nx * s, normal.getZ(i));
+  }
+  // Keep the existing material program. Compiling a new morph shader
+  // during the greeting can stall the very first trip to Contact.
+  const rest = position.array.slice(), light = normal.array.slice();
+  let last = 0;
+  function curl(t: number) {
+    if (last === t) return;
+    last = t;
+    for (let i = 0; i < rest.length; i++) {
+      position.array[i] = MathUtils.lerp(rest[i], curled.array[i], t);
+      normal.array[i] = MathUtils.lerp(light[i], shading.array[i], t);
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+  }
   geometry.computeBoundingSphere();
-  return geometry;
+  return { geometry, curl };
 }

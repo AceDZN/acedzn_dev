@@ -126,6 +126,23 @@ function dress(portrait: boolean, standing: boolean) {
       a.box([x, 227, 287], [45, 9, 60], "#b88553", 2, "metal");
     }
   });
+  // Two cloth-bound journals support the elbow shared by the VCR and CV
+  // poses. They ride with the return, independent of the sliding machines.
+  const journals = piece(a => {
+    a.shadow(-137, 169, 213, 236, 308);
+    for (const i of [0, 1]) {
+      const cover = i ? "#51322a" : "#27312e";
+      a.at([-135 - 6 * i, 307 + 38 * i, 165], [0, i ? -.068 : .049, 0], () => {
+        a.box([2,19,0],[117,32,152],"#dcc39b",3);
+        for (const y of [2,36]) a.box([0,y,0],[128,4,159], cover,1,"silk");
+        a.box([-60,19,0],[11,38,159],cover,5,"silk");
+        for (const y of [10,15,24,29]) a.box([2,y,76],[114,.55,.4],"#b49475");
+        for (const z of [-61,-56,56,61]) a.box([-65.5,19,z],[.6,27,2],"#d4a85c",0,"metal");
+        if (i) a.box([23,14,79],[9,2,18],"#a3442e");
+      });
+    }
+    a.shadow(-161, 164, 85, 114, 383.6);
+  });
   const lamp = piece(a => {
     if (standing) readingCorner(a);
     else a.at([-737,908,-56],[-.275,0,0], () => {
@@ -150,15 +167,19 @@ function dress(portrait: boolean, standing: boolean) {
     const wide = travel.wide;
     const library = standing ? 0 : archive + resume + (portrait ? contact : 0);
     root.visible = wide > 0;
-    table.position.x = 1.29 * (1 - MathUtils.smoothstep(wide, 0, .485)) - notes * (portrait ? .201 : .268) - contact * .198;
+    table.position.x = 1.29 * (1 - MathUtils.smoothstep(wide, 0, .327)) - notes * (portrait ? .201 : .268) - contact * .198;
     // Retract the return first so the shoe can swing over the edge.
-    const clearance = 4 * notes * (1 - notes);
-    table.position.x += .245 * clearance + .18 * 4 * wide * (1 - wide);
+    table.position.x += travel.clearance + .062 * 4 * wide * (1 - wide);
+    const rest = standing ? 0 : archive + resume;
+    journals.visible = rest > 0;
+    journals.position.x = table.position.x + 1.28 * (1 - MathUtils.smoothstep(rest, .04, .61));
     extension.visible = notes > 0;
     extension.position.x = -1.09 * (1 - notes);
     lamp.visible = root.visible;
     lamp.position.y = -.051 * contact + .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
-    const hang = MathUtils.smoothstep(library, .005, .405);
+    // The bench already carries a board and bookshelf. Wait until they
+    // have cleared the wall before the library swings into their place.
+    const hang = MathUtils.smoothstep(library, .005, .405) * MathUtils.smoothstep(wide, .35, .74);
     books.visible = pinboard.visible = library > 0;
     books.position.set(-.426 * resume - (portrait ? .208 * contact : 0),
       .88 * (1 - hang) - (portrait ? .047 * contact : 0),0);
@@ -168,7 +189,7 @@ function dress(portrait: boolean, standing: boolean) {
     ivy.position.y = .93 * (1 - notes - contact);
     plants.visible = contact > 0;
     plants.position.y = .81 * (1 - contact);
-    front.position.set(-.055 * notes - (portrait ? .044 : .138) * contact, -.041 * notes - (portrait ? 0 : .078) * contact - .66 * (1 - wide), 0);
+    front.position.set(-.055 * notes - (portrait ? .044 : .138) * contact, -.023 * notes - (portrait ? 0 : .018) * contact - .66 * (1 - wide), 0);
   }
 
   function dispose() {

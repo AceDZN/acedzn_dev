@@ -86,7 +86,9 @@ function makeWorkshop() {
       // Split the curved desk along its seam. The lamp lifts clear
       // before the next worktop comes in from the right.
       wall.position.y = .98 * MathUtils.smoothstep(away, .31, 1);
-      const retract = MathUtils.smoothstep(away, .115, 1);
+      // The left leaf carries the CRT. Hold it outside the moving
+      // backrest until Alex has rolled into the opening in the desk.
+      const retract = MathUtils.lerp(MathUtils.smoothstep(away, .115, 1), 1, .44 * MathUtils.smoothstep(wide, .31, .73));
       left.position.x -= 1.6 * retract;
       benchLeft.position.x -= 1600 * retract;
       right.position.x += 1.45 * away;

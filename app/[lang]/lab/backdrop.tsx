@@ -129,19 +129,19 @@ function dress(portrait: boolean, standing: boolean) {
   // Two cloth-bound journals support the elbow shared by the VCR and CV
   // poses. They ride with the return, independent of the sliding machines.
   const journals = piece(a => {
-    a.shadow(-137, 169, 213, 236, 308);
+    a.shadow(-155, 169, 165, 236, 308);
     for (const i of [0, 1]) {
       const cover = i ? "#51322a" : "#27312e";
-      a.at([-135 - 6 * i, 307 + 38 * i, 165], [0, i ? -.068 : .049, 0], () => {
-        a.box([2,19,0],[117,32,152],"#dcc39b",3);
-        for (const y of [2,36]) a.box([0,y,0],[128,4,159], cover,1,"silk");
-        a.box([-60,19,0],[11,38,159],cover,5,"silk");
-        for (const y of [10,15,24,29]) a.box([2,y,76],[114,.55,.4],"#b49475");
-        for (const z of [-61,-56,56,61]) a.box([-65.5,19,z],[.6,27,2],"#d4a85c",0,"metal");
+      a.at([-153 - 5 * i, 307 + 38 * i, 165], [0, i ? -.068 : .049, 0], () => {
+        a.box([2,19,0],[79,32,152],"#dcc39b",3);
+        for (const y of [2,36]) a.box([0,y,0],[90,4,159], cover,1,"silk");
+        a.box([-41,19,0],[11,38,159],cover,5,"silk");
+        for (const y of [10,15,24,29]) a.box([2,y,76],[76,.55,.4],"#b49475");
+        for (const z of [-61,-56,56,61]) a.box([-46.5,19,z],[.6,27,2],"#d4a85c",0,"metal");
         if (i) a.box([23,14,79],[9,2,18],"#a3442e");
       });
     }
-    a.shadow(-161, 164, 85, 114, 383.6);
+    a.shadow(-171, 156, 71, 114, 383.6);
   });
   const lamp = piece(a => {
     if (standing) readingCorner(a);

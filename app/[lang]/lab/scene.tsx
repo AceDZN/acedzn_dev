@@ -86,7 +86,7 @@ const eveningLight = {
   sun: new Color("#7989ff"), fill: new Color("#5499ff"), sky: new Color("#7487ff"),
   key: new Color("#ffbe89"), rim: new Color("#82bfff"),
 };
-function Studio({ egg, pillar, progress, room, travel, dusk }: Pick<SceneProps, "egg" | "pillar" | "room"> & {
+function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" | "pillar"> & {
   dusk: RefObject<number>;
   progress: RefObject<number>; travel: Travel;
 }) {
@@ -98,10 +98,8 @@ function Studio({ egg, pillar, progress, room, travel, dusk }: Pick<SceneProps, 
   const sun = useRef<DirectionalLight>(null);
   const sky = useRef<HemisphereLight>(null);
   const bounce = useRef<PointLight>(null);
-  const bench = useRef(0);
   useFrame(() => {
-    if (!room) bench.current = progress.current;
-    const p = bench.current;
+    const p = progress.current;
     const w = travel.wide;
     const { lerp } = MathUtils;
     const lift = Math.sin(Math.PI * p);
@@ -169,7 +167,6 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
   const { room, travel, portraitMode, reduced, selection } = props;
   const gear = useRef<Group>(null);
   const active = station === room;
-  const bench = useRef(0);
   const away = useRef(0);
   const previous = useRef({ offset: 0, x: 0, z: 0, clearance: 0 });
   const serial = useRef(-1);
@@ -179,7 +176,6 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       away.current = 1;
       return;
     }
-    if (active) bench.current = props.progress.current;
     const phase = travel.phase;
     const distance = station === "resume" ? 1.12 : station ? 1.49 : 1.79;
     if (serial.current !== travel.serial) {
@@ -218,9 +214,9 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     reveal.current = active ? phase : 1;
   }, -1);
   return <>
-    {!station && <Workshop travel={travel} toggle={props.onLamp} shown={shown} progress={bench} away={away} />}
+    {!station && <Workshop travel={travel} toggle={props.onLamp} shown={shown} progress={props.progress} away={away} />}
     <group ref={gear} name={station ?? "bench-equipment"}>
-      {!station && <Hardware shown={shown} {...props} progress={bench} />}
+      {!station && <Hardware shown={shown} {...props} />}
       {(station === "contact" || station === "notes") &&
         <Signal travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
@@ -248,25 +244,28 @@ function Stations(props: SetProps) {
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}
     {standing ? <FootShadow /> : <>
-      <Chair travel={travel} room="archive" />
-      <Chair travel={travel} room="notes" portrait={portraitMode} />
-      <Chair travel={travel} room="contact" portrait={portraitMode} />
+      <Chair progress={props.progress} travel={travel} room="archive" />
+      <Chair progress={props.progress} travel={travel} room="notes" portrait={portraitMode} />
+      <Chair progress={props.progress} travel={travel} room="contact" portrait={portraitMode} />
     </>}
   </>;
 }
 
 // Build the curved armrest and cushions once, outside the camera move.
-const Chair = memo(function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrait?: boolean }) {
+const Chair = memo(function Chair({ travel, room, portrait, progress }: Pick<SetProps, "travel" | "progress"> & {
+  room: Room; portrait?: boolean;
+}) {
   const chair = useRef<Group>(null);
   useFrame(() => {
     const weight = travel.weights[room] + (room === "archive" ? travel.weights.resume : 0);
     chair.current!.visible = weight > 0;
     if (!weight) return;
-    // Keep a cushion beneath Alex while the next seat slides in.
-    // Lower the backrest before the left leaf returns to the main desk.
-    const support = MathUtils.smoothstep(weight, .014, .334) * MathUtils.smoothstep(travel.wide, .08, .375);
+    // Roll with the hips and drop the backrest before the monitor arrives.
+    const turn = 1 - travel.wide;
+    const support = MathUtils.smoothstep(weight, .014, .334) * MathUtils.smoothstep(travel.wide, .355, .688);
     chair.current!.position.y = -.69 * (1 - support);
-    chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) + .13 * (1 - weight);
+    chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) + .13 * (travel.wide - weight)
+      + turn * (.572 - .368 * progress.current);
   });
   return <group ref={chair}><Seat room={room} /></group>;
 });
@@ -277,6 +276,8 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const portraitMode = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("portrait");
   const [travel] = useState(() => new Travel(room));
   const progress = useRef(Number(room || book ? 1 : 0));
+  // Remember the last swivel angle while the bench rolls out of view.
+  const bench = useRef(Number(book));
   const entrance = useRef(0);
   const zoom = useRef(0);
   const dusk = useRef(Number(props.evening));
@@ -355,7 +356,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     // Ease twice so the camera slows during the magazine lift. Keeping a
     // linear component lets it coast through the midpoint in both directions.
     const { smoothstep } = MathUtils;
-    const p = progress.current = .64 * t.current + .12 * (
+    const p = bench.current = progress.current = .64 * t.current + .12 * (
       smoothstep(t.current, 0, 1) + smoothstep(t.current, 0, .5) + smoothstep(t.current, .5, 1)
     );
     if (props.transitioning && (book ? p >= .83 : p <= .17)) props.onArrive();
@@ -380,8 +381,8 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     <>
       {!room && !book && !props.transitioning &&
         <DeskLinks travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
-      <Studio dusk={dusk} travel={travel} room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
-      <Stations dusk={dusk} {...props} {...{ travel, progress, portraitMode }} swapPower={swapPowerRef} />
+      <Studio dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
+      <Stations progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
       <Host travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Finish />

@@ -184,6 +184,29 @@ function sculptPalm(source: SkinnedMesh) {
   for (let i = 0; i < index.count; i += 3) {
     surface.push(index.getX(i + 2), index.getX(i + 1), index.getX(i));
   }
+  // Shape the relaxed fan in wrist space before smoothing. The web stays
+  // continuous and each finger rolls toward the palm from its own base.
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    if (y <= .012) continue;
+    const thumb = smoothstep(z, .015, .049) * (1 - smoothstep(y, .069, .094));
+    const pinky = 1 - smoothstep(z, -.033, -.028);
+    const indexFinger = smoothstep(z, .010, .017);
+    const ring = (1 - smoothstep(z, -.013, -.008)) * (1 - pinky);
+    const distal = smoothstep(y, .086, .112) * (1 - thumb);
+    const height = smoothstep(y, .047, .108) * (1 - thumb);
+    const palmWidth = smoothstep(y, .012, .042) * (1 - smoothstep(y, .064, .096));
+    const squeeze = z * (.075 * palmWidth + .055 * height);
+    const pad = .19 * (z + .039) * pinky + .06 * (z + .021) * ring;
+    const bend = (.003 + .005 * pinky + .002 * ring) * distal;
+    const spread = .005 * indexFinger - .003 * ring - .0048 * pinky;
+    // Round the end of the thumb, keeping the pad facing the lens.
+    const padWeight = smoothstep(z, .032, .039) * smoothstep(y, .051, .078);
+    const thenar = Math.exp(-(((z - .016) / .014) ** 2) - (((y - .036) / .017) ** 2)) * smoothstep(x, .001, .012);
+    position.setXYZ(i, x + bend + .001 * thumb + .003 * thenar + padWeight * (x - .018) * .25,
+      y + (.007 + .003 * indexFinger - .001 * pinky) * height - .002 * thumb - .55 * padWeight * Math.max(0, y - .073),
+      z - squeeze + (pad - spread) * distal + .001 * thumb + .17 * padWeight * (z - .043) - .003 * smoothstep(y, .073, .085) * padWeight);
+  }
   // Smooth the stretched palm in place. Limit relaxation at the fingertips
   // to retain the creases, and keep the wrist rim fixed under the watch.
   const neighborhood = new Map<number, number[]>();
@@ -205,6 +228,18 @@ function sculptPalm(source: SkinnedMesh) {
       center.divideScalar(adjacent.length).lerp(point.fromBufferAttribute(position, v), .31);
       position.setXYZ(v, center.x, center.y, center.z);
     }
+  }
+  // Two shallow folds across the metacarpals taper into the thumb pad.
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i), z = position.getZ(i);
+    if (y < .017 || y > .083) continue;
+    const skin = smoothstep(position.getX(i), .002, .01);
+    const crease = (d: number) => Math.exp(-((d / .00155) ** 2));
+    const upper = crease(y - .065 + .16 * z + 6 * z * z) * (1 - smoothstep(z, .003, .019));
+    const lower = crease(y - .052 - .19 * z + 3 * z * z) * smoothstep(z, -.027, -.012);
+    const arc = crease(z - .003 - 17 * (y - .03) ** 2) * (1 - smoothstep(y, .046, .060));
+    const shade = skin * Math.max(upper, lower, arc) * (1 - smoothstep(Math.abs(z), .018, .03));
+    color.setXYZ(i, color.getX(i) * (1 - .08 * shade), color.getY(i) * (1 - .19 * shade), color.getZ(i) * (1 - .2 * shade));
   }
   geometry.setIndex(surface);
   geometry.deleteAttribute("skinIndex");

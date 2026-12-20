@@ -18,6 +18,27 @@ English (`en`) and Hebrew (`he`).
 PostHog and optional public deployment URLs are configured through the
 gitignored `.env.local` file.
 
+## Interactive workbench
+
+Open [About](http://localhost:3000/en/lab) or [אודות](http://localhost:3000/he/lab).
+The pilot has its own route and leaves the homepage in place. Follow
+[the Workbook deep link](http://localhost:3000/en/lab#workbook) to skip the opening transition.
+
+- Choose a desk switch to change the biography. Try the guarded red button with sound enabled.
+- Choose **Explore the lab**, **Projects** or a cartridge to open Workbook. Answer the Hebrew question on the laptop, then try **Next**. **Eject** or **Escape** returns to About.
+- Use **Plain resume** to read the full CV. **Download CV** links directly to the PDF.
+
+The scene uses the repository’s [Alex rig](public/Alex-figurine/alex-original-rig.glb)
+with a custom seated pose. [The lab](app/%5Blang%5D/lab) builds the room, electronics,
+printed labels, clothing artwork and lighting in Three.js. Sound effects use Web Audio
+and start muted. Keyboard controls and project details are HTML.
+
+Touch screens, narrow windows and browsers without hardware WebGL 2 use
+[WebP stills](public/lab) rendered from the scene. The phone shots have their
+own camera framing. Reduced motion skips the camera travel and idle loop.
+When changing the set, compare both languages at phone and desktop widths,
+test Back and Forward, and check the fallback with WebGL disabled.
+
 ## Alex Studio
 
 Run `pnpm dev` and open [Alex Studio](http://localhost:3000/en/alex-lab)

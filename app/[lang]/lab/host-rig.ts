@@ -1,3 +1,4 @@
+import type { Room } from "./rooms";
 import { Euler, MathUtils, Quaternion, Vector3, type Object3D, type Vector2 } from "three";
 
 const { damp, smoothstep, lerp } = MathUtils;
@@ -17,6 +18,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   );
   const trunk = model.getObjectByName("mixamorigSpine")!;
   const right = side === "Right";
+  const thenar = bone("HandThumb1");
   const thumb = right ? [
     new Euler(.201, .653, -.642),
     new Euler(.235, -.275, -.185),
@@ -46,13 +48,20 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const orientUpper = align(arm);
   const orientLower = align(forearm);
 
-  return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number) => {
-    const handScale = right ? lerp(1.18, 1.122, turn) : 1.139;
+  return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number,
+    room?: Room, wave = 0) => {
+    const waving = room === "contact" && !right;
+    const size = room === "notes" ? .73 : room ? 1.08 : 1;
+    const handScale = size * (right ? lerp(1.15, 1.055, turn) : waving ? 1.25 : 1.139);
     palm.setFromEuler(rotation.set(pitch, yaw, roll, "YXZ")).multiply(palmDown);
+    if (waving) {
+      palm.setFromEuler(rotation.set(-1.53, .1, -.27 + wave, "ZXY")).multiply(palmDown);
+      thenar.rotation.set(1.094, .06, -.124);
+    }
     for (let i = 0; i < fingers.length; i++) {
       const [base, middle, tip] = fingers[i];
-      const amount = i === 0 ? .06 + .33 * point : curl + i * .045;
-      base.rotation.set(.12 + (i - 1) * .03, 0, -amount);
+      const amount = waving ? .013 + i * .012 : i === 0 ? .06 + .33 * point : curl + i * .045;
+      base.rotation.set(waving ? -.236 * (i - 1) : .12 + (i - 1) * .03, 0, -amount);
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
     }
@@ -79,14 +88,14 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has short arms. Size the hands for the lens and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.82, turn * turn);
-    const extension = right ? lerp(.968, .926, turn * turn) : .98;
+    const length = room ? size * (right ? 1.95 : 2.1) : right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.82, turn * turn);
+    const extension = right ? lerp(.968, room ? .889 : .915, turn * turn) : .98;
     const reach = distance / ((upper + lower) * extension);
     // Ease through the minimum arm length so the elbow doesn't snap
     // into a bend when the wrist comes back toward the shoulder.
     const blend = right ? Math.max(0, .055 - Math.abs(length - reach)) : 0;
     const scale = Math.max(length, reach) + blend * blend / .22;
-    const width = right ? 1.49 : 1.5;
+    const width = room ? size * 1.35 : 1.29;
     arm.scale.setScalar(width / trunk.scale.y);
     forearm.position.copy(elbowRest).multiplyScalar(scale / width);
     hand.position.copy(wristRest).multiplyScalar(scale / width);
@@ -95,69 +104,54 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // Project the preferred bend direction onto that circle to avoid flips.
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
-    if (right) bend.set(lerp(-.897, .108, turn), lerp(-.298, -1, turn), lerp(.31, .942, turn) + .39 * Math.sin(turn * Math.PI));
+    if (room && right) bend.set(-.81, room === "archive" || room === "resume" ? -.2 : -.79, .47);
+    else if (room) bend.set(.59, -1, .42);
+    else if (right) bend.set(lerp(-.897, -.27, turn), lerp(-.298, -1, turn), lerp(.31, .83, turn) + .39 * Math.sin(turn * Math.PI));
     else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .02, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     orientUpper(elbow);
-    arm.rotateY(right ? -.38 - .77 * turn : .07);
+    arm.rotateY(room ? (right ? -.83 : .19) : right ? -.38 - .05 * turn : .07);
     orientLower(wrist.sub(forearm.getWorldPosition(elbow)));
-    forearm.rotateY(right ? .24 + .47 * turn : -.32 - .6 * turn);
+    forearm.rotateY(room ? (right ? .56 : -.71) : right ? .24 + .32 * turn : -.32 - .6 * turn);
     hand.quaternion.copy(forearm.getWorldQuaternion(parent)).invert().multiply(palm);
   };
 }
 
-// Lift the knee as the bench slides away. The shin arcs past its front edge.
-function bindKnee(model: Object3D) {
-  const thigh = model.getObjectByName("mixamorigRightUpLeg")!;
-  const shin = model.getObjectByName("mixamorigRightLeg")!;
-  const foot = model.getObjectByName("mixamorigRightFoot")!;
-  const seat = thigh.position.clone();
-  const rest = [thigh, shin, foot].map(b => b.quaternion.clone());
-  const direction = new Vector3(), goal = new Vector3();
-  const parent = new Quaternion(), world = new Quaternion();
-  const turn = new Quaternion();
-  function aim(bone: Object3D, x: number, y: number, z: number, weight: number) {
+// Solve seated legs from the knee and the ankle. Keep shoe size independent
+// of the shin length. This allows the foot to land on the stool or desk.
+function bindSeatedLeg(model: Object3D, side: "Right" | "Left") {
+  const thigh = model.getObjectByName("mixamorig" + side + "UpLeg")!;
+  const shin = model.getObjectByName("mixamorig" + side + "Leg")!;
+  const shoe = model.getObjectByName("mixamorig" + side + "Foot")!;
+  const rest = [thigh, shin, shoe].map(b => b.quaternion.clone());
+  const axis = new Vector3(), delta = new Vector3();
+  const world = new Quaternion(), parent = new Quaternion(), rotation = new Quaternion();
+  function aim(bone: Object3D, target: Vector3) {
+    const length = delta.subVectors(target, bone.getWorldPosition(axis)).length();
     bone.getWorldQuaternion(world);
-    direction.copy(up).applyQuaternion(world);
-    turn.setFromUnitVectors(direction, goal.set(x, y, z).normalize());
+    rotation.setFromUnitVectors(axis.copy(up).applyQuaternion(world), delta.normalize());
     bone.parent!.getWorldQuaternion(parent).invert();
-    bone.quaternion.slerp(world.premultiply(turn).premultiply(parent), weight);
+    bone.quaternion.copy(world.premultiply(rotation).premultiply(parent));
+    return length;
   }
-  return (weight: number) => {
+  const target = new Vector3();
+  return (knee: number[], ankle: number[], width: number, toe: number[], twist: number) => {
     thigh.quaternion.copy(rest[0]);
     shin.quaternion.copy(rest[1]);
-    foot.quaternion.copy(rest[2]);
-    // Compensate for the seated figurine’s short femur in this close lens.
-    // The knee clears the left edge first, then the shoe turns across the desk.
-    const swing = Math.sin(weight * Math.PI);
-    // Lift the knee before swinging the foot around the front corner.
-    // Both offsets vanish at rest, including when reversing back to About.
-    const lift = swing * weight;
-    const clearance = lerp(.225, .085, smoothstep(weight, .31, .735));
-    thigh.parent!.getWorldQuaternion(parent).invert();
-    goal.set(.432 * weight - clearance * swing, -.149 * weight, .524 * weight + .128 * swing);
-    thigh.position.copy(seat).add(goal.applyQuaternion(parent));
-    // Adjust bone length independently of cloth width. Preserve the shoe
-    // size as the nearer leg turns across the lens.
-    const width = 1 + .5 * weight;
-    const calf = 1 - .08 * weight;
+    shoe.quaternion.copy(rest[2]);
     thigh.scale.setScalar(width);
-    shin.scale.setScalar(calf / width);
-    shin.position.y = (.139 + .05 * weight) * (1 + .914 * weight) / width;
-    foot.position.y = (.139 + .024 * weight) * (1 + .067 * weight) / calf;
-    aim(thigh, .017, .365, -.019, weight + .246 * lift);
-    thigh.rotateY(-.11 * weight);
-    aim(shin, .168, -.16, -.02, weight);
-    shin.rotateY(.085 * weight);
-    aim(foot, .105, .031, -.018, weight);
-    foot.rotateY(.22 * weight);
-    foot.scale.setScalar((1 - .3 * weight) * (1 + .067 * weight) / calf);
+    shin.scale.setScalar(.88);
+    shin.position.y = aim(thigh, target.fromArray(knee)) / width;
+    shoe.position.y = aim(shin, target.fromArray(ankle)) / (width * .88);
+    shoe.scale.setScalar(.81);
+    aim(shoe, target.fromArray(toe));
+    shoe.rotateY(twist);
   };
 }
 
 export function bindHost(model: Object3D, initialPillar: number) {
-  const leg = bindKnee(model);
+  const near = bindSeatedLeg(model, "Right"), far = bindSeatedLeg(model, "Left");
   const spine = model.getObjectByName("mixamorigSpine")!;
   const neck = model.getObjectByName("mixamorigNeck")!;
   const head = model.getObjectByName("mixamorigHead")!;
@@ -180,7 +174,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
   let selection = initialPillar, lookX = 0, lookY = 0, surprise = 0, lift = 0, elapsed = 0;
   return {
     model,
-    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null) {
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0) {
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
@@ -192,6 +186,61 @@ export function bindHost(model: Object3D, initialPillar: number) {
       surprise = reduced ? 0 : damp(surprise, Number(egg), 14, dt);
       lookX = reduced ? 0 : damp(lookX, pointer.x * .15, 7, dt);
       lookY = reduced ? 0 : damp(lookY, pointer.y * .10, 7, dt);
+      if (room) {
+        const notes = room === "notes", contact = room === "contact";
+        const scale = notes ? 1.42 : contact ? 1.98 : 2.06;
+        const headSize = notes ? .515 : contact ? .663 : .758;
+        spine.position.copy(seatSpine);
+        spine.quaternion.copy(restSpine);
+        spine.scale.setScalar(scale);
+        neck.scale.setScalar(headSize / scale);
+        head.position.y = .119;
+        supportShoulder.position.copy(shoulderRest);
+        model.rotation.set(.06, notes ? .59 : contact ? .638 : .74, notes ? -.254 : contact ? -.333 : -.173, "ZXY");
+        model.position.set(0, 0, 0);
+        head.getWorldPosition(tip);
+        anchor.set(notes ? -.574 : contact ? -.528 : -.429, notes ? .692 : contact ? .728 : .706, .028);
+        anchor.y += .002 * idle;
+        model.position.copy(anchor).sub(tip);
+        const glance = lift * (choice % 2 ? .27 : .12);
+        head.quaternion.setFromEuler(tilt.set(-.071 - lookY + idle * .009 + glance,
+          .52 + lookX + glance, -.295 + surprise * .24, "YXZ",
+        )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
+        if (notes) {
+          near([-.482,.399,.362],[-.376,.282,.517],1.12,[-.311,.242,.586],.2);
+          far([-.371,.49,.176],[-.356,.339,.254],1.09,[-.266,.317,.278],.16);
+          right(tip.set(-.385,.354,.395), .69, .442, .68, .82, .32, 1, room);
+        } else if (contact) {
+          near([-.494,.457,.407],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
+          far([-.264,.243,.212],[-.204,.092,.348],1.45,[-.066,.064,.422],.14);
+          right(tip.set(-.371,.316,.334), .69, .442, .68, .72, .35, 1, room);
+        } else {
+          near([-.144,.462,.535],[-.012,.246,.548],1.59,[.137,.255,.548],-.12);
+          far([-.154,.31,.577],[-.155,.012,.546],1.48,[.044,.025,.368],.12);
+          right(tip.set(-.391,.293,.427), .724, .48, .49, .725, .287, 1, room);
+        }
+        if (contact) {
+          // A greeting on arrival, followed by an occasional smaller wave.
+          const phase = elapsed % 9;
+          const wave = reduced ? 0 : .27 * Math.sin(phase * 9) * (1 - smoothstep(phase, .9, 2.1));
+          left(tip.set(-.309 - wave * .135, .749 - .03 * surprise, .19), 0, 0, 0, 0, 0, 1, room, wave);
+        } else {
+          face.localToWorld(cheek.set(.047, .587, .116));
+          left(cheek, -.705, -1.313, -.205, 1.704, .799, 1, room);
+        }
+        if (watch) {
+          wrist.getWorldPosition(watch.position);
+          forearm.getWorldQuaternion(watch.quaternion);
+          watch.scale.setScalar(notes ? .73 : 1.08);
+          watch.translateY(notes ? -.016 : -.023);
+        }
+        if (portraitMode) {
+          const offset = notes ? -.02 : .017;
+          model.position.x += offset;
+          if (watch) watch.position.x += offset;
+        }
+        return;
+      }
       // Lean out of the console's path, then turn back toward the visitor.
       // Keep the head on its camera path as the chest rolls under it.
       spine.position.copy(seatSpine);
@@ -199,7 +248,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       spine.scale.setScalar(torsoScale);
       neck.scale.setScalar(lerp(.735, .694, move) / torsoScale);
       head.position.y = lerp(.078, .125, move);
-      model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.36, move), lerp(-.076, -.57, move), "ZXY");
+      model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.58, move), lerp(-.076, -.45, move), "ZXY");
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);
       anchor.set(
@@ -221,7 +270,9 @@ export function bindHost(model: Object3D, initialPillar: number) {
       supportShoulder.parent!.getWorldQuaternion(parent).invert();
       correction.set(.05, -.052, .029).applyQuaternion(parent);
       supportShoulder.position.copy(shoulderRest).addScaledVector(correction, move / spine.scale.y);
-      leg(smoothstep(t, .39, 1));
+      // Keep the hips attached to the seat. The knees turn with the
+      // pelvis below the worktop throughout the camera move.
+
       head.quaternion.setFromEuler(tilt.set(
         lerp(-.094, -.1, move) - lookY + glance * .23 + lift * .12 + idle * .01,
         lerp(.169, .918, move) + lookX + .24 * glance,

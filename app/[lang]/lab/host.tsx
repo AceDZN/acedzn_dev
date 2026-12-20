@@ -6,9 +6,11 @@ import { useThree } from "@react-three/fiber";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { AlexRig } from "@/components/alex-character";
 import { sunset } from "./sunset";
+import type { Room } from "./rooms";
 import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
 import { Watch } from "./watch";
+import { Seat } from "./seat";
 import { ponytail } from "./ponytail";
 
 const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
@@ -30,6 +32,9 @@ type HostProps = {
   pillar: number;
   egg: boolean;
   reduced: boolean;
+  room?: Room;
+  portraitMode?: boolean;
+  selection?: number;
 };
 
 // Blend the same smile into the face and inner lip. Preserve the rig's
@@ -59,7 +64,7 @@ function expression(model: Object3D) {
   };
 }
 
-export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
+export function Host({ asset, progress, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
   const actor = useRef<(ReturnType<typeof bindHost> & { dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
@@ -69,6 +74,7 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
   }, []);
   return (
     <>
+      {room && <Seat room={room} />}
       <AlexRig
         asset={asset}
         outfit={outfit}
@@ -97,7 +103,7 @@ export function Host({ asset, progress, pillar, egg, reduced }: HostProps) {
             };
           }
           actor.current.animate(progress.current, reduced, egg);
-          actor.current.update(progress.current, pillar, pointer, egg, reduced, dt, watch.current);
+          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection);
         }}
       />
       <group ref={watch}>

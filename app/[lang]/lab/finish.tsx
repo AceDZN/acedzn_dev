@@ -22,8 +22,14 @@ uniform vec2 lens;
 uniform vec2 stepSize;
 varying vec2 vUv;
 vec3 positionAt(vec2 uv) {
-  float z = clip.x / (clip.y - texture2D(depth, uv).x);
-  return vec3((uv * 2. - 1.) * lens, -1.) * z;
+  // The AO grid is half resolution, so a centre often lands exactly on
+  // a depth texel boundary. Resolve ties consistently, and reconstruct
+  // from the actual sample centre so normals stay stable on slopes.
+  ivec2 size = textureSize(depth, 0);
+  ivec2 pixel = clamp(ivec2(uv * vec2(size) + .25), ivec2(0), size - 1);
+  float z = clip.x / (clip.y - texelFetch(depth, pixel, 0).x);
+  vec2 center = (vec2(pixel) + .5) / vec2(size);
+  return vec3((center * 2. - 1.) * lens, -1.) * z;
 }
 void main() {
   vec3 p = positionAt(vUv);

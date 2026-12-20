@@ -6,7 +6,7 @@ import {
   AdditiveBlending, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial,
 } from "three";
 
-import { alarm, cartridge, carriage, player, rack, switchBar } from "./hardware-model";
+import { alarm, cartridge, player, rack, sled, switchBar } from "./hardware-model";
 import { hardwareMaterials } from "./hardware-finish";
 import { surface } from "./workshop-model";
 
@@ -72,8 +72,8 @@ function hardware() {
   machine.add(console.base, console.handle, console.activity, slotLight, power, console.hood, console.intake);
   root.add(machine, controls, panic, shelf);
   for (const cart of carts) root.add(cart.shell, cart.shadow);
-  const rails = carriage(finishes);
-  root.add(rails);
+  const tray = sled(finishes);
+  machine.add(tray);
   root.traverse(part => {
     if (part instanceof Group) part.scale.setScalar(1);
     if (part instanceof Mesh && part.material === finishes.shade) part.raycast = () => {};
@@ -97,8 +97,15 @@ function hardware() {
 
   const { smoothstep, lerp, damp } = MathUtils;
   const badgeColor = ["#4c80ff", "#ff9b45", "#54ef84", "#db5aff"];
-  const slots = [397, 327, 0, 257];
-  const deployAt = .38;
+  const deployAt = .336;
+  // Workbook takes the centre lane once Tapecut clears the intake.
+  // The other cartridges ride the hinged magazine behind it.
+  const feeds = [
+    { lane: -1, start: .009, end: .103, slot: 397 },
+    { lane: 0, start: .021, end: .115, slot: 327 },
+    { lane: 0, start: .077, end: .19, slot: null },
+    { lane: 1, start: .031, end: .138, slot: 257 },
+  ];
   let lift = 0;
   let hinge = 0;
   let first = true;
@@ -123,15 +130,7 @@ function hardware() {
     button.cover.rotation.x = hinge;
     button.cap.position.y = damp(button.cap.position.y, egg && hinge < -1 ? -10 : 0, 18, dt);
 
-    // The desktop is splitting under the player as it travels. Extend two
-    // rails across that gap before the carriage moves, then retract them.
-    const bridge = smoothstep(p, .03, .16) - smoothstep(p, .42, .6);
-    const span = 539 * p * bridge;
-    rails.visible = bridge > 0;
-    rails.position.set(93 - 156 * p - span * .5, 0, 273);
-    rails.scale.x = (span + 10) / 300;
-
-    const travel = smoothstep(p, .134, .46);
+    const travel = smoothstep(p, .18, .46);
     const settle = Math.sin(Math.PI * smoothstep(p, .46, .55));
     const unfold = smoothstep(p, .34, .56);
     machine.position.set(lerp(-459, 157, travel) + 6 * settle, 0, 274 - 90 * unfold);
@@ -140,17 +139,19 @@ function hardware() {
 
     // Fold the hood down into the base as the console opens.
     const closed = 1 - smoothstep(p, .26, .425);
+    const recess = -14 * smoothstep(p, .255, .345);
     console.hood.visible = closed > 0;
     console.hood.scale.y = closed;
-    const open = smoothstep(p, 0, .032) - smoothstep(p, .122, .18);
+    console.hood.position.z = console.intake.position.z = recess;
+    const open = smoothstep(p, 0, .032) - smoothstep(p, .169, .228);
     console.intake.visible = closed > 0;
     console.intake.scale.y = closed;
     console.intake.position.y = 42 * open;
     console.base.visible = console.handle.visible = closed < 1;
     console.base.scale.y = 1 - closed;
     console.handle.position.y = 81 * (1 - closed);
-    console.handle.scale.setScalar(1 - closed);
-    if (closed > .5) power.position.set(112, 84 * closed, 111);
+    console.handle.scale.setScalar(smoothstep(p, .346, .43));
+    if (closed > .5) power.position.set(112, 84 * closed, 111 + recess);
     else power.position.set(49, 107 * (1 - closed), 104);
     const on = smoothstep(p, .86, .95);
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
@@ -158,74 +159,75 @@ function hardware() {
     slotLight.visible = console.activity.visible = on > .5;
     power.scale.setScalar(39 * Math.abs(1 - 2 * closed) + 28 * Math.sin(Math.PI * on));
 
-    // Keep the magazine keyed to the player, telescoping up out of its
-    // rear housing. Each tray locks a fraction later than the previous one.
-    const rise = smoothstep(p, deployAt, .625);
-    const stop = Math.sin(Math.PI * smoothstep(p, .625, .7));
-    const extension = rise + .018 * stop;
-    const mount = 40 * (1 - rise);
-    shelf.visible = rise > 0;
-    shelf.position.set(machine.position.x - 38 * machine.scale.x, mount + 331 * extension,
-      machine.position.z - 127 * machine.scale.z);
-    shelf.rotation.x = -.10;
-    shelf.scale.set(.933 * machine.scale.x, .87 * extension, machine.scale.z);
+    // Swing the loaded magazine out of the rear of the case. The pivot
+    // carries every cartridge so the labels never stretch as it opens.
+    const extend = smoothstep(p, deployAt, .482);
+    const rise = smoothstep(p, .407, .59);
+    const stop = Math.sin(Math.PI * smoothstep(p, .59, .67));
+    const angle = -1.4 * (1 - rise) + .026 * stop;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const pivotY = 54 * extend + 92 * rise;
+    const pivotZ = machine.position.z - (53 + 74 * rise) * machine.scale.z;
+    const size = machine.scale.x * extend;
+    shelf.visible = extend > 0;
+    shelf.position.set(machine.position.x - 38 * size,
+      pivotY + 185 * cos * size, pivotZ + 185 * sin * size);
+    shelf.rotation.x = angle - .10;
+    shelf.scale.set(.933 * size, .87 * size, size);
 
     lift = damp(lift, hover === "load" ? 10 : 0, 16, dt);
-    const launch = smoothstep(p, .024, .24);
-    carts.forEach(({ shell, shadow }, i) => {
-      const x = -425 + i * 48;
-      const z = 447 - i * 7;
-      const workbook = i === 2;
-      const feed = smoothstep(p, .009 + i * .012, .108 + i * .012);
-      const contact = workbook ? 1 - launch : 1 - feed;
-      shadow.visible = contact > 0;
-      shadow.position.set(x, 0, z);
-      shadow.scale.setScalar(.57 * contact);
+    // Raise the selected cartridge on a physical slide, then close the
+    // clamp. The slide retracts under the deck after the latch catches.
+    const present = smoothstep(p, .445, .663);
+    const insert = smoothstep(p, .663, .78);
+    const impact = Math.sin(Math.PI * smoothstep(p, .78, .845));
+    const height = 81 + 158 * present - 59 * insert - 3.5 * impact;
+    tray.visible = height > 110 && p < .85;
+    tray.position.set(4, height - 50 * smoothstep(p, .78, .85), -3);
 
-      if (workbook) {
-        // The chosen cartridge goes over the carriage, turning its label
-        // towards camera before the narrow, straight insertion stroke.
-        const across = smoothstep(p, .18, .55);
-        const flip = smoothstep(p, .202, .50);
-        const apex = Math.sin(Math.PI * across);
-        const align = smoothstep(p, .43, .642);
-        const insert = smoothstep(p, .641, .78);
-        const impact = Math.sin(Math.PI * smoothstep(p, .78, .845));
-        const grow = smoothstep(p, .24, .497);
-        // Tip the green case toward camera as the purple one slides under it.
-        const tip = launch * (1 - flip);
-        const release = 14.7 + lift + 26 * smoothstep(p, .019, .069) + 23 * launch;
-        const arc = lerp(release, 302, smoothstep(p, .103, .56)) - 51 * apex;
-        shell.position.set(
-          lerp(x, 161, across) + 72 * apex + 27 * tip,
-          arc - 23 * align - 99 * insert - impact * 3.5,
-          lerp(z, 181, align) + 89 * apex + 14 * tip,
-        );
-        shell.rotation.set(
-          1.25 * (1 - flip) - .32 * tip,
-          lerp(Math.PI + .22, -.135, flip), -.22 * apex, "YXZ",
-        );
-        shell.scale.set(lerp(.29, 1.19, grow), lerp(.675, 1.02, grow), lerp(.31, 1, grow));
-      } else if (p < deployAt) {
-        // Retract the remaining three into the low front of the player.
+    carts.forEach(({ shell, shadow }, i) => {
+      const { lane, start, end, slot } = feeds[i];
+      const workbook = slot === null;
+      shadow.visible = false;
+      if (p < deployAt) {
+        const x = -425 + i * 48;
+        const z = 447 - i * 7;
+        const feed = smoothstep(p, start, end);
+        // Follow the angled intake. The purple cartridge first pulls back
+        // into the free strip between the green one and the player.
+        const back = i === 3 ? smoothstep(feed, 0, .24) : 0;
+        const align = smoothstep(feed, i === 3 ? .23 : 0, .56);
+        const slide = smoothstep(feed, .51, 1);
+        const offset = workbook ? 14 * smoothstep(p, .025, .074) : 0;
+        const flat = Math.max(align, back);
+        const level = lerp(14.7 + lift, 7.4, flat) + 7.6 * smoothstep(feed, .48, .57);
         shell.visible = feed < 1;
-        const lane = i === 3 ? 1 : i - 1;
-        const enter = smoothstep(feed, 0, .52);
-        const slide = smoothstep(feed, .48, 1);
-        const level = lerp(14.7 + lift, 7.4, enter) + 7.6 * smoothstep(feed, .48, .61);
-        shell.position.set(lerp(x, -455 + 47 * lane, enter), level,
-          lerp(z, 396 - lane * 7, enter) - 154 * slide);
+        shell.position.set(lerp(x, -446 + 47 * lane, align) - 19 * slide, level,
+          lerp(z + offset, 381 - lane * 7, flat) - 137 * slide);
+        shell.rotation.set(1.25 + .32 * flat, Math.PI + .22 - .08 * flat, 0, "YXZ");
+        shell.scale.set(.29, workbook ? .675 : .89, .31);
+        shadow.visible = slide < 1;
         shadow.position.set(shell.position.x, 0, shell.position.z);
-        shell.rotation.set(1.25 + .32 * enter, Math.PI + .22 - .08 * enter, 0, "YXZ");
-        shell.scale.set(.29, .89, .31);
+        shadow.scale.setScalar(.57 * (1 - slide));
+      } else if (workbook) {
+        // The transformation takes place inside the case. Keep the jaw
+        // spacing constant from the moment the top clears the opening.
+        const grow = smoothstep(p, deployAt, .469);
+        shell.visible = present > 0;
+        shell.position.set(4, height, -3).multiply(machine.scale).applyEuler(machine.rotation).add(machine.position);
+        shell.rotation.copy(machine.rotation);
+        shell.scale.set(lerp(.29, 1.19, grow), lerp(.675, 1.02, grow), lerp(.31, 1, grow))
+          .multiply(machine.scale);
       } else {
-        shell.visible = rise > 0;
-        const height = slots[i];
+        shell.visible = extend > 0;
+        const y = slot - 331;
         const click = Math.sin(Math.PI * smoothstep(p, .56 + .028 * i, .64 + .028 * i));
-        shell.position.set(shelf.position.x, mount + height * extension,
-          shelf.position.z + (5 + (331 - height) * .1) * machine.scale.z - click * 6);
-        shell.rotation.set(-.10, 0, 0, "YXZ");
-        shell.scale.set(.98 * machine.scale.x, .88 * extension, machine.scale.z);
+        const depth = 5 - y * .1 - click * 6;
+        shell.position.set(shelf.position.x,
+          shelf.position.y + (y * cos - depth * sin) * size,
+          shelf.position.z + (y * sin + depth * cos) * size);
+        shell.rotation.copy(shelf.rotation);
+        shell.scale.set(1.08 * size, .88 * size, size);
       }
     });
     first = false;

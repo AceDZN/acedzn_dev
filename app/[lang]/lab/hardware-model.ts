@@ -217,6 +217,9 @@ function foldedPlayer(paints: Finishes) {
   a.box([0, 151, -15], [182, 5, 56], "#544646", 2, "silk");
   a.box([0, 168, -15], [166, 39, 38], "#302829", 7, "silk");
   a.box([0, 183, -15], [144, 12, 39], "#3d3636", 4, "silk");
+  a.label([-61, 85, 107.2], [80, 34], [240, 78], c => {
+    text(c, "AceDZN", 120, 43, 58);
+  });
   a.box([112, 84, 107], [26, 12, 3], bronze, 1, "metal");
   a.box([112, 84, 109], [22, 8, 2], "#ff9936", 1, "bulb");
   a.box([88, 151, 47], [31, 6, 18], bronze, 2, "metal");
@@ -242,6 +245,9 @@ export function player(paints: Finishes) {
     text(c, "3 D   E N G I N E E R I N G   L A B", 156, 20, 18);
   });
   a.add(housing(240, 1), [0, 0, 0], dark, "silk");
+  // Rear saddle under the rotating magazine.
+  a.box([-31, 72, -110], [210, 136, 57], dark, 9, "silk");
+  a.bar([-128, 139, -125], [73, 139, -125], 9, bronze, "metal");
   for (const side of [-1, 1]) {
     a.add(housing(13, 0), [125 * side, 0, 0], bone, "silk");
     a.add(housing(6, 2), [133 * side, 0, 0], "#373034", "silk");
@@ -345,7 +351,7 @@ export function rack(paints: Finishes) {
   return a.build();
 }
 
-const colors = ["#544b50", "#cc8a41", "#327644", "#704589"];
+const colors = ["#544b50", "#cc8336", "#327644", "#704589"];
 const names = ["FuzzBox", "Tapecut", "Workbook", "GoEddy"];
 const tags = ["AUDIO PLAYER", "CASSETTE EDITOR", "LEARNING NETWORK", "VOICE AGENT"];
 
@@ -357,10 +363,14 @@ function mark(c: Ink, index: number) {
       c.fill(new Path2D(`M0 ${off}L45 ${off + 21}L90 ${off}v14L45 ${off + 35}L0 ${off + 14}Z`));
     }
   } else if (index === 1) {
-    c.fillStyle = "#e69d3c"; c.fillRect(0, 4, 90, 62);
+    c.fillStyle = "#e6a153";
+    c.beginPath(); c.roundRect(0, 4, 90, 62, 6); c.fill();
+    c.fillStyle = "#704024";
+    for (const x of [9, 81]) for (const y of [11, 59]) c.fillRect(x, y, 2, 3);
     c.fillStyle = dark; c.beginPath(); c.roundRect(10, 16, 70, 34, 17); c.fill();
     for (const x of [29, 61]) {
-      c.fillStyle = "#ffde9e"; c.beginPath(); c.arc(x, 33, 9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#ffde9e"; c.beginPath(); c.arc(x, 33, 10, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#71482e"; c.beginPath(); c.arc(x, 33, 3.5, 0, Math.PI * 2); c.fill();
     }
   } else {
     c.fillStyle = index === 3 ? "#f084ad" : "#fce8d1";
@@ -405,16 +415,16 @@ export function cartridge(paints: Finishes, index: number) {
       }
     }
   } else {
-    a.box([0, 0, 0], [158, height, 40], color, 11, "silk");
+    a.box([0, 0, 0], [158, height, 41], color, 10, "silk");
+    a.box([0, 25, 0], [118, 18, 42], color, 4, "silk");
     a.box([0, 0, 0], [159, height + .4, 2], "#23192d", .8, "silk");
-    for (const x of [-68, 68]) {
-      a.box([x, 2, 0], [10, height - 6, 42], color, 3, "silk");
-      screw(a, [x, height / 2 - 12, 21], 2.1);
+    for (const x of [-60, 60]) {
+      a.box([x, 29, 0], [1, 11, 41], "#4b2e23", .5, "matte");
       screw(a, [x, 13, -22], 2.1);
     }
   }
-  a.box([0, mid, 20], [main ? 134 : 126, main ? 66 : 48, 3], main ? "#194225" : "#49342b", 1, "metal");
-  a.label([0, mid, 22], [main ? 132 : 124, main ? 65 : 46], [480, 174], c => {
+  a.box([0, mid, 20], [main ? 134 : 126, main ? 66 : 46, 3], main ? "#194225" : "#49342b", 1, "metal");
+  a.label([0, mid, 22], [main ? 132 : 124, main ? 65 : 44], [480, 174], c => {
     const base = c.createLinearGradient(0, 0, 480, 174);
     base.addColorStop(0, "#c4b1a1");
     base.addColorStop(.48, "#f6eee6");
@@ -440,9 +450,18 @@ export function cartridge(paints: Finishes, index: number) {
       text(c, tags[index], 298, 119, 23);
       c.translate(28, 50);
     } else {
-      text(c, names[index], 311, 73, 70);
-      text(c, tags[index], 311, 130, 27);
-      c.translate(34, 50);
+      c.save();
+      c.translate(302, 0);
+      c.scale(.87, 1);
+      text(c, names[index], 0, 69, 71);
+      c.strokeStyle = black;
+      c.lineWidth = 2.4;
+      c.strokeText(names[index], 0, 69);
+      c.letterSpacing = "2px";
+      text(c, tags[index], 0, 128, 29);
+      c.restore();
+      c.translate(index === 1 ? 15 : 28, index === 1 ? 34 : 46);
+      c.scale(index === 1 ? 1.4 : 1.14, index === 1 ? 1.54 : 1.14);
     }
     mark(c, index);
   });
@@ -476,12 +495,20 @@ export function cartridge(paints: Finishes, index: number) {
   return { shell: a.build(), shadow: shadow.build() };
 }
 
-export function carriage(paints: Finishes) {
+// The cartridge rides a spring-loaded sled inside the player. Two brass
+// rails join its lower corners to the dark elevator below the contacts.
+export function sled(paints: Finishes) {
   const a = new Assembly(paints);
-  for (const z of [-38, 38]) {
-    a.box([0, -15, z], [300, 20, 23], dark, 4, "silk");
-    a.bar([-150, -6, z], [150, -6, z], 6, brass, "metal");
-    a.box([0, -15, z + 12], [300, 4, 1], steel, .5, "metal");
+  a.box([0, -58, 0], [184, 19, 40], "#282127", 4, "silk");
+  a.box([0, -82, 0], [154, 49, 34], "#242024", 4, "silk");
+  a.box([0, -53, 17], [179, 6, 6], bronze, 2, "metal");
+  for (const side of [-1, 1]) {
+    a.box([side * 86, -76, 0], [17, 60, 33], "#463734", 3, "silk");
+    a.box([side * 86, -75, 18], [12, 55, 4], steel, 1, "metal");
+    a.box([side * 94, -51, 1], [6, 85, 38], brass, 2, "metal");
+    a.box([side * 90, -20, 20], [13, 26, 8], brass, 3, "metal");
+    screw(a, [side * 90, -16, 24], 2.7);
+    screw(a, [side * 90, -26, 24], 2.2);
   }
   return a.build();
 }

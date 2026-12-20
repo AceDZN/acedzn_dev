@@ -51,7 +51,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const orientLower = align(forearm);
 
   return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number,
-    room?: Room, wave = 0, standing = false, portrait = false) => {
+    room?: Room, wave = 0, standing = false, portrait = false, flex = 0) => {
     const waving = room === "contact" && !right;
     const seated = room && !standing;
     const resting = right && seated;
@@ -63,7 +63,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       if (!room) thenar.rotateZ(-.193 * (1 - turn));
     }
     if (waving) {
-      palm.setFromEuler(rotation.set(-1.53, .1, -.236 + wave, "ZXY")).multiply(palmDown);
+      palm.setFromEuler(rotation.set(-1.53, .1, -.236 + wave + flex, "ZXY")).multiply(palmDown);
       thenar.rotation.set(1.094, .06, -.124);
     }
     // Keep resting fingers together so their pads follow the sloping thigh.
@@ -131,7 +131,12 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       } else if (room === "contact") {
         if (right && portrait) elbow.set(-.576,.464,.398);
         else if (right) elbow.set(-.588,.496,.315);
-        else elbow.set(-.355 - .025 * wave, portrait ? .429 : .416, .092);
+        else {
+          // Sweep the forearm from a planted elbow. A fingertip target
+          // here would drive the wrist backwards as the palm rotates.
+          elbow.set(-.355, portrait ? .429 : .416, .092);
+          wrist.copy(target).sub(elbow).applyAxisAngle(aim.set(0, 0, 1), wave).add(elbow);
+        }
       } else if (!standing) {
         if (right) elbow.set(-.604,.48,.29);
         else elbow.set(-.154,.402,.17);
@@ -344,7 +349,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
         // a little upward tilt. The elbow stays planted while the chin moves.
         const follow = Math.sin(Math.PI * smoothstep(phase, .18, .978));
         const inspect = room === "resume" ? 1 : notes ? -.48 : .54;
-        const turn = follow * (contact ? -.06 : notes ? .18 : .257);
+        const reading = room === "resume" && !portraitMode;
+        const turn = follow * (contact ? -.06 : notes ? .18 : reading ? .35 : .257);
         const standing = portraitMode && !notes && !contact;
         const scale = standing ? .863 : notes ? 1.42 : contact ? 1.98 : 2.06;
         const headSize = standing ? .538 : notes ? .515 : contact ? .707 : .758;
@@ -355,7 +361,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
         head.position.y = standing ? .099 : .091;
         supportShoulder.position.copy(shoulderRest);
         model.rotation.set(.06, standing ? .179 : notes ? .59 : contact ? .894 : .74, standing ? -.194 : notes ? -.254 : contact ? -.349 : -.173, "ZXY");
-        model.rotateY(turn * .64);
+        model.rotateY(turn * .64 - (reading ? .077 : 0));
         model.rotateZ(-turn * .34);
         model.position.set(0, 0, 0);
         head.getWorldPosition(tip);
@@ -363,6 +369,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
         if (contact && portraitMode) anchor.set(-.465,.688,.124);
         if (standing) anchor.set(-.345,.765,.096);
         anchor.y += .002 * idle - .022 * follow * inspect;
+        if (reading) anchor.add(correction.set(-.016, -.012, .016));
         anchor.x += .228 * turn;
         anchor.z += .023 * follow;
         model.position.copy(anchor).sub(tip);
@@ -414,23 +421,30 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // Drape the wrist over the knee and land both long fingers on the desk.
           right(tip, .94, 1.24, .219, .91, .402, 1, room, 0, false, portraitMode);
         } else {
-          near([-.136,.47,.54],[.022,.27,.559],1.54,[.161,.286,.541],.32,1,.15,0);
+          // Settle into a shallower cross to read the résumé. The heel
+          // follows the knee, then the toe rocks once before resting.
+          const toe = .024 * Math.sin(Math.PI * smoothstep(phase, .53, .95));
+          if (reading) near([-.178,.432,.552],[-.005,.245,.564],1.54,[.13,.28 + toe,.532],.16,1,.15,0);
+          else near([-.136,.47,.54],[.022,.27,.559],1.54,[.161,.286,.541],.32,1,.15,0);
           far([-.053,.311,.659],[-.075,.068,.514],1.29,[.04,.047,.51],.036,1,-.049);
-          // Introduce the VCR with a short point across the top of the knee.
-          // Open the index before the reach, then let the fingers settle.
-          const show = room === "archive" ? Math.sin(Math.PI * smoothstep(phase, .34, .975)) : 0;
-          tip.set(-.338 + .201 * show, .321 + .225 * show, .477 - .067 * show);
+          // Point to the VCR or introduce the printed timeline with
+          // a shorter gesture. Relax the fingers as the hand settles.
+          const show = Math.sin(Math.PI * smoothstep(phase, .26, .975)) * (reading ? .79 : 1);
+          tip.set((reading ? -.366 : -.338) + .201 * show, .321 + .225 * show, .477 - .067 * show);
           right(tip, .56 - .762 * show, .733 + .702 * show, .283 + .701 * show, 1.226 - 1.156 * show, .432 + .356 * show, 1, room);
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.25 : -.268,.597,.14), 1.311, -.2, -.802, .833, .322, 1, room, 0, true);
         } else if (contact) {
           // A greeting on arrival, followed by an occasional smaller wave.
-          const phase = Math.max(0, greeting) % 9;
-          const wave = reduced ? 0 : .27 * Math.sin(phase * 9) * (1 - smoothstep(phase, .9, 2.1));
-          tip.set((portraitMode ? -.231 : -.245) - wave * .096,
-            (portraitMode ? .817 : .778) - .03 * surprise, .216);
-          left(tip, 0, 0, 0, 0, 0, 1, room, wave, false, portraitMode);
+          const cycle = Math.max(0, greeting) % 9;
+          const amplitude = reduced ? 0 : (greeting < 9 ? 1 : .65)
+            * smoothstep(cycle, 0, .22) * (1 - smoothstep(cycle, .88, 2.18));
+          const sweep = -(.055 + .107 * Math.sin(cycle * 8)) * amplitude;
+          const flex = -.082 * Math.sin(cycle * 8 - .39) * amplitude;
+          tip.set(portraitMode ? -.234 : -.249,
+            (portraitMode ? .663 : .624) - .03 * surprise, .196);
+          left(tip, 0, 0, 0, 0, 0, 1, room, sweep, false, portraitMode, flex);
         } else {
           face.localToWorld(cheek.set(.048, .616, .099));
           left(cheek, -.952, -1.607, -.08, 1.605, .863, 1, room);

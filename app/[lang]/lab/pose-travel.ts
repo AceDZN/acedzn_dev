@@ -52,12 +52,14 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
     shin.rotateOnWorldAxis(axis, .54 * lift);
     foot.quaternion.copy(shin.getWorldQuaternion(parent).invert()).multiply(rotation);
   }
-  function swing(hand: Object3D, angle: number) {
+  function swing(hand: Object3D, angle: number, carry = 0) {
     const elbow = hand.parent!;
     hand.getWorldQuaternion(rotation);
     axis.set(0,0,1).applyQuaternion(elbow.parent!.getWorldQuaternion(parent).invert());
     elbow.rotateOnWorldAxis(axis, angle);
-    hand.quaternion.copy(elbow.getWorldQuaternion(parent).invert()).multiply(rotation);
+    // Carry the palm through the same arc as the forearm. A small
+    // counter-rotation keeps the relaxed wrist from looking rigid.
+    hand.quaternion.slerp(elbow.getWorldQuaternion(parent).invert().multiply(rotation), 1 - carry);
   }
 
   return {
@@ -113,7 +115,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         } else node.quaternion.slerp(start.quaternion, 1 - t);
       }
       delta.lerpVectors(from, to, t).sub(head.getWorldPosition(to));
-      delta.y += .019 * Math.sin(t * Math.PI);
+      // The elbow and cushion stay planted when only the deck changes.
+      const sameSeat = startWeight * Number(seated);
+      delta.y += .019 * Math.sin(t * Math.PI) * (1 - sameSeat);
       model.position.add(delta);
       if (travel.weights.notes > 0) thigh.parent!.getWorldPosition(travel.hips);
       if (targetStep !== startStep) stepOverDesk(4 * t * (1 - t) * Math.abs(targetStep - startStep));
@@ -121,10 +125,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // greeting away from the cheek, keeping the watch on the radius.
       const arc = Math.sin(t * Math.PI);
       const wave = 4 * t * (1 - t) * Math.abs(targetGreeting - startGreeting);
-      const sameSeat = startWeight * Number(seated);
       swing(hand, (.376 - .31 * sameSeat) * arc);
       const release = 1 - greeting;
-      swing(wrist, -(.645 + .95 * release * release) * wave);
+      swing(wrist, -(.47 + .66 * release * release) * wave, .86);
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);

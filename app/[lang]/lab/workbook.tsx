@@ -1,5 +1,6 @@
 import { ArrowLeft, BookOpen, Check, ChevronDown, CodeXml, ExternalLink, FileText, Languages, Layers, Maximize2, MessageCircle, Sun, Moon, X } from "lucide-react";
 import { PUBLIC_WORKBOOK_URL } from "@/lib/constants";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./lab.module.css";
@@ -111,13 +112,15 @@ function Lesson({ he }: { he: boolean }) {
   );
 }
 
-export function Workbook({ he, projects, onProject, eject, ejecting }: {
+export function Workbook({ he, projects, network, onProject, eject, ejecting }: {
   he: boolean;
   projects: ProjectLink[];
+  network: ProjectLink[];
   onProject: (slug: string) => void;
   eject: () => void;
   ejecting: boolean;
 }) {
+  const router = useRouter();
   const lang = he ? "he" : "en";
   const details = `/${lang}/projects/workbook`;
   const metrics = [
@@ -133,8 +136,17 @@ export function Workbook({ he, projects, onProject, eject, ejecting }: {
         <label className={styles.picker}>
           <span /><span>{he ? "פרויקטים פעילים" : "Active Projects"}</span><ChevronDown />
           <select aria-label={he ? "בחירת פרויקט" : "Select a project"} value="workbook"
-            onChange={(e) => onProject(e.target.value)}>
-            {projects.map((p) => <option value={p.slug} key={p.slug}>{p.name}</option>)}
+            onChange={event => {
+              const slug = event.target.value;
+              if (network.some(p => p.slug === slug)) router.push(`/${lang}/projects/${slug}`);
+              else onProject(slug);
+            }}>
+            <optgroup label={he ? "מחסניות" : "Cartridges"}>
+              {projects.map((p) => <option value={p.slug} key={p.slug}>{p.name}</option>)}
+            </optgroup>
+            <optgroup label={he ? "רשת החוברת" : "Workbook network"}>
+              {network.map((p) => <option value={p.slug} key={p.slug}>{p.name}</option>)}
+            </optgroup>
           </select>
         </label>
       </div>

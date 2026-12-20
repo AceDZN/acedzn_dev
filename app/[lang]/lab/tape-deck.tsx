@@ -310,6 +310,7 @@ function build(room: Props["room"], mobile: boolean) {
     surface.at(archive ? [370, 0, 238] : [641, 9, 310], [0, -.21, 0], () => coffee(surface));
   }
 
+  let phosphor = 1;
   let updatePicture: ((index: number) => void) | undefined;
   if (archive) {
     equipment.at([0, 311, 0], [0,0,0], () => television(equipment, mobile));
@@ -407,7 +408,8 @@ function build(room: Props["room"], mobile: boolean) {
       const picture = loadTape?.(t, selection, entry < 1) ?? selection;
       updatePicture?.(picture);
       // Fade the title card behind the player, including the curved edges.
-      finish.lit.color.setScalar(playing ? 1 - MathUtils.smoothstep(t, .36, .67) : 1);
+      phosphor = playing ? Math.min(phosphor, 1 - MathUtils.smoothstep(t, .36, .67)) : 1;
+      finish.lit.color.setScalar(phosphor);
       if (mobile) moving.scale.y = .012 + .988 * MathUtils.smoothstep(t, 0, .28);
     } else {
       if (t >= .16) print?.(title);
@@ -452,6 +454,7 @@ export function TapeDeck({room, playing, slip, selection, portraitMode, reduced,
     const arrival = vcr ? MathUtils.clamp((entry - .37) / .62, 0, 1)
       : archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
     model.animate(Math.min(t, arrival), pick, entry, slip, playing);
+    if (playing && vcr && t < 1) invalidate();
   });
 
   function hit(event: ThreeEvent<MouseEvent>) {

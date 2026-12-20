@@ -23,6 +23,7 @@ export class Travel {
   private focus = new Vector3();
   private fov = 0;
   private shift = 0;
+  private rise = 0;
   private room?: Room;
 
   constructor(room?: Room) {
@@ -38,6 +39,7 @@ export class Travel {
       this.rotation.copy(camera.quaternion);
       this.fov = camera.fov;
       this.shift = camera.view?.enabled ? camera.view.offsetX / camera.view.fullWidth : 0;
+      this.rise = camera.view?.enabled ? camera.view.offsetY / camera.view.fullHeight : 0;
       this.direction = !room || (this.room && rooms.indexOf(room) < rooms.indexOf(this.room)) ? -1 : 1;
       this.room = room;
       this.serial++;
@@ -87,6 +89,7 @@ export class Travel {
     const fov = 2 * Math.atan(heightAtFocus / (2 * range)) * 180 / Math.PI;
     camera.fov = lerp(lerp(this.fov, camera.fov, t), fov, close);
     const end = camera.view?.enabled ? camera.view.offsetX / camera.view.fullWidth : 0;
-    camera.setViewOffset(width, height, width * lerp(this.shift, end, t), 0, width, height);
+    const yEnd = camera.view?.enabled ? camera.view.offsetY / camera.view.fullHeight : 0;
+    camera.setViewOffset(width, height, width * lerp(this.shift, end, t), height * lerp(this.rise, yEnd, t), width, height);
   }
 }

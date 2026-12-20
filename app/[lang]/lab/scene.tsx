@@ -262,6 +262,8 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   const swapPowerRef = useRef(1);
   const gl = useThree(s => s.gl);
+  const invalidate = useThree(s => s.invalidate);
+  useEffect(() => { invalidate(); }, [invalidate, props.evening, props.playing, reduced]);
   const t = useRef(Number(book));
   const frames = useRef(0);
   const sample = useRef({ seconds: 0, count: 0 });
@@ -317,7 +319,10 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       camera.updateProjectionMatrix();
       travel.frame(camera, state.size.width, state.size.height);
       if (++frames.current === 3) onReady();
-      if (frames.current < 3) state.invalidate();
+      // Leave the GPU to the video while the close-up is stationary.
+      // Keep requesting frames until both camera and lighting have settled.
+      const unsettled = travel.phase < 1 || zoom.current < 1 || Math.abs(dusk.current - Number(props.evening)) > .001;
+      if (frames.current < 3 || (props.playing && !reduced && unsettled)) state.invalidate();
       return;
     }
 
@@ -390,7 +395,7 @@ export default function Scene(props: SceneProps) {
   if (!asset) return null;
   return (
     <Fallback onFail={props.onFail}>
-      <Canvas frameloop={props.reduced ? "demand" : "always"} scene={{ environmentIntensity: .235 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
+      <Canvas frameloop={props.reduced || props.playing ? "demand" : "always"} scene={{ environmentIntensity: .235 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
         gl={{ antialias: false, alpha: false }}>
         <Workbench {...props} asset={asset} />
       </Canvas>

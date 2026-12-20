@@ -13,6 +13,7 @@ import { Hardware } from "./hardware";
 
 import { TapeDeck } from "./tape-deck";
 import { Backdrop } from "./backdrop";
+import { Incident } from "./incident";
 import { Signal } from "./signal";
 import { titles, type RoomState } from "./rooms";
 
@@ -152,6 +153,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       camera.lookAt(0,.55 + (height - .90) * (portraitMode ? 0 : .24),0);
       camera.fov = 2 * Math.atan(height / 3) * 180 / Math.PI;
       if (portraitMode) camera.setViewOffset(1340,960, room === "contact" ? -205 : -173,0,1340,960);
+      else if (camera.view?.enabled) camera.clearViewOffset();
       camera.updateProjectionMatrix();
       if (++frames.current === 3) onReady();
       if (frames.current < 3) state.invalidate();
@@ -166,7 +168,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     const p = progress.current = .64 * t.current + .12 * (
       smoothstep(t.current, 0, 1) + smoothstep(t.current, 0, .5) + smoothstep(t.current, .5, 1)
     );
-    if (props.transitioning && (book ? p >= .9 : p <= .17)) props.onArrive();
+    if (props.transitioning && (book ? p >= .83 : p <= .17)) props.onArrive();
     const height = .729 - .078 * p;
     const z = 1.32 - .08 * p + .065 * Math.sin(p * Math.PI);
     const x = .605 * p;
@@ -188,6 +190,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       <Studio room={room} progress={progress} egg={props.egg} pillar={props.pillar} />
       {room ? <>
         <Backdrop view={room} portraitMode={portraitMode} />
+        {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
         {(room === "contact" || room === "notes") &&
           <Signal {...{room, selection, portraitMode, reduced, titles}} egg={props.egg} email={props.email} onAction={props.onAction} />}
         {(room === "archive" || room === "resume") &&

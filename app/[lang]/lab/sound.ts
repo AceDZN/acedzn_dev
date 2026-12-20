@@ -1,22 +1,25 @@
 // Resume audio only from an explicit user gesture.
-export function playSound(context: AudioContext, cue: "click" | "boot" | "eject" | "alarm") {
+export function playSound(context: AudioContext, cue: "click" | "boot" | "eject" | "alarm" | "tape" | "print") {
   const notes = {
     click: [870, 340],
+    print: [460, 577, 640, 641, 638, 570, 464, 460, 380, 197],
+    tape: [367, 145, 95, 122, 232, 165],
     boot: [392, 493.88, 587.33, 740],
     eject: [587.33, 392],
     alarm: [220, 164.81, 220, 164.81],
   };
-  const click = cue === "click";
+  const click = cue === "click" || cue === "print" || cue === "tape";
+  const spacing = cue === "print" ? .033 : cue === "tape" ? .052 : click ? .012 : cue === "alarm" ? .17 : .075;
   notes[cue].forEach((hz, i) => {
     const oscillator = context.createOscillator();
     const volume = context.createGain();
-    const at = context.currentTime + i * (click ? .012 : cue === "alarm" ? .17 : .075);
+    const at = context.currentTime + i * spacing;
     const length = click ? .055 : .3;
     oscillator.type = click || cue === "alarm" ? "triangle" : "sine";
     oscillator.frequency.setValueAtTime(hz, at);
     if (click) oscillator.frequency.exponentialRampToValueAtTime(80, at + length);
     volume.gain.setValueAtTime(0, at);
-    volume.gain.linearRampToValueAtTime(.08, at + .005);
+    volume.gain.linearRampToValueAtTime(click ? .052 : .08, at + .005);
     volume.gain.exponentialRampToValueAtTime(.0001, at + length);
     oscillator.connect(volume).connect(context.destination);
     oscillator.start(at);

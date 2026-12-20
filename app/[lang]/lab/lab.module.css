@@ -517,3 +517,30 @@
   .lab[data-room=resume] .stage { height: auto; max-width: none; overflow: visible; background: white; }
   .lab[data-room=resume] :is(.bar,.visual) { display: none; }
 }
+
+.repair {
+  position: absolute;
+  bottom: 4%;
+  left: 31%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.4em;
+  padding: .55em .85em;
+  overflow: hidden;
+  border: 1px solid #fffc;
+  box-shadow: 0 .24em .7em #15050247;
+  border-radius: .78em;
+  background: #2b211f;
+  color: white;
+  font-size: clamp(15px,1.1vw,21px);
+  font-weight: 610;
+}
+.repair[data-complete=true] { background: #115933; }
+.repair button { padding: .38em .67em; border: 1px solid #fffb; border-radius: .46em; }
+.repair button:hover { background: #ffffff25; }
+.repair i { position: absolute; bottom: 0; left: 0; height: 3px; background: #aaf772; width: 100%; transform-origin: left; animation: patch linear; }
+@keyframes patch { from { transform: scaleX(0); } }
+@media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
+  .repair { position: fixed; left: 50%; bottom: max(1em,env(safe-area-inset-bottom)); width: max-content; max-width: 95%; }
+}

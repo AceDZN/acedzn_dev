@@ -6,7 +6,8 @@ import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, Volume
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
 import { ProjectPanel, type LabProject } from "./projects";
-import { Workbook } from "./workbook";
+import { duration } from "./incident-timing";
+import { Workbook, type ProjectLink } from "./workbook";
 import type { Cv } from "@/lib/cv";
 import { Archive, Resume } from "./history";
 import { FieldPanels } from "./field-panels";
@@ -26,9 +27,10 @@ type Props = {
   bio: string;
   pillars: { title: string; description: string }[];
   projects: LabProject[];
+  network: ProjectLink[];
 };
 
-export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects }: Props) {
+export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, network }: Props) {
   const he = locale === "he";
   const [room, setRoom] = useState<Room>();
   const [selection, setSelection] = useState(0);
@@ -47,6 +49,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [sound, setSound] = useState(false);
   const [pillar, setPillar] = useState<number | null>(null);
   const [egg, setEgg] = useState(false);
+  const [repaired, setRepaired] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLButtonElement>(null);
@@ -92,6 +95,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       }
       setRoom(nextRoom);
       setCopied("");
+      setRepaired(false);
       setSelection(0);
       const animate = panel !== (stage.current?.dataset.book === "true") && !nextRoom && !stage.current?.dataset.room && !!event && !motion.matches && stage.current?.dataset.ready === "true";
       const exit = animate && !panel && stage.current?.dataset.book === "true";
@@ -153,12 +157,21 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   useEffect(() => {
     if (transitioning || (!book && !egg)) return;
+    const repair = room === "contact" && egg;
+    const delay = repair ? duration(selection === 1) : egg ? 2600 : 40;
     const timer = window.setTimeout(() => {
       if (egg) setEgg(false);
-      else if (audio.current?.state === "running") playSound(audio.current, "boot");
-    }, egg ? 2600 : 40);
+      if (repair) setRepaired(true);
+      if ((!egg || repair) && audio.current?.state === "running") playSound(audio.current, "boot");
+    }, delay);
     return () => clearTimeout(timer);
-  }, [egg, book, transitioning]);
+  }, [egg, book, transitioning, room, selection]);
+
+  useEffect(() => {
+    if (!repaired) return;
+    const timer = window.setTimeout(() => setRepaired(false), 2500);
+    return () => clearTimeout(timer);
+  }, [repaired]);
 
   useEffect(() => {
     if (transitioning) return;
@@ -176,15 +189,14 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       if (menu) {
         setMenu(false);
         menuToggle.current?.focus();
-      } else if (room || book) location.hash = "about";
-      else {
+      } else if (egg) {
         setEgg(false);
-        setPillar(null);
-      }
+      } else if (room || book) location.hash = "about";
+      else setPillar(null);
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, room]);
+  }, [menu, book, room, egg]);
 
   function selectPillar(index: number) {
     cue("click");
@@ -192,7 +204,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function surprise() {
-    if (book || egg) return;
+    if (book) return;
+    if (egg) return setEgg(false);
+    setRepaired(false);
     cue("alarm");
     setEgg(true);
   }
@@ -205,7 +219,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   async function onAction(index: number) {
     if (room === "contact" && index === 1) return surprise();
-    cue("click");
+    if (room === "contact" && egg && index === 2) return;
+    cue(room === "resume" ? "print" : room === "archive" ? "tape" : "click");
     if (room === "contact") {
       if (index === 2) return setSelection(value => 1 - value);
       try {
@@ -329,7 +344,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         )}
         {((book && !transitioning) || ejecting) && (
           activeProject === "workbook" || !project
-            ? <Workbook {...{he, projects, onProject, ejecting}} eject={() => changeView(false)} />
+            ? <Workbook {...{he, projects, network, onProject, ejecting}} eject={() => changeView(false)} />
             : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={() => changeView(false)} />
         )}
         {!room && !book && (
@@ -342,6 +357,14 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             <p aria-live="polite">{pillar === null ?
               he ? "מאסטרטגיה ועד להשקת המוצר." : "From strategy to shipped products." :
               pillars[pillar].description}</p>
+          </div>
+        )}
+        {room === "contact" && (egg || repaired) && (
+          <div className={styles.repair} data-complete={repaired}>
+            <span role="status">{repaired ? he ? "200 OK · הכול תקין" : "200 OK · Back online"
+              : he ? `מתקנים תקלה עם ${selection === 1 ? "4 סוכנים" : "סוכן אחד"}` : `Patching with ${selection === 1 ? "4 agents" : "1 agent"}`}</span>
+            {egg && <button onClick={() => setEgg(false)}>{he ? "איפוס" : "Reset"}</button>}
+            {egg && <i aria-hidden="true" style={{ animationDuration: duration(selection === 1) + "ms" }} />}
           </div>
         )}
         {egg && !room && <div role="status" className={styles.incident}>

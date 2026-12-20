@@ -75,9 +75,9 @@ function Contact({ selection, onAction, he, email, copied, egg }: Props) {
       <div className={styles.launch}>
         <button onClick={() => onAction(1)} aria-pressed={egg}>
           <i aria-hidden="true" />
-          <span>{he ? "הכפתור האדום בטוח ללחיצה. בא לכם לנסות?" : "The red button is safe to press. Want to try it?"}</span>
+          <span>{egg ? he ? "עצירת התיקון" : "Stop repair" : he ? "הכפתור האדום בטוח ללחיצה. בא לכם לנסות?" : "The red button is safe to press. Want to try it?"}</span>
         </button>
-        <button onClick={() => onAction(2)} aria-pressed={selection === 1} dir="ltr"
+        <button disabled={egg} onClick={() => onAction(2)} aria-pressed={selection === 1} dir="ltr"
           aria-label={he ? "הפעלת ארבעה סוכנים" : "Use four agents"}>×{selection === 1 ? 4 : 1}</button>
       </div>
     </section>

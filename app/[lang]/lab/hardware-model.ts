@@ -1,5 +1,5 @@
 import {
-  CatmullRomCurve3, ExtrudeGeometry, LatheGeometry, MeshStandardMaterial,
+  CatmullRomCurve3, ExtrudeGeometry, LatheGeometry, Mesh, MeshStandardMaterial,
   Path, Shape, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 
@@ -411,14 +411,17 @@ export function rack(paints: ReturnType<typeof hardwareMaterials>) {
   return a.build();
 }
 
-const colors = ["#52484d", "#b56828", "#31733e", "#754886"];
-const names = ["FuzzBox", "Tapecut", "Workbook", "GoEddy"];
-const tags = ["AUDIO PLAYER", "AUDIO STUDIO", "LEARNING NETWORK", "VOICE AGENT"];
+export const cartridges = [
+  { slug: "fuzzbox", name: "FuzzBox", tag: "AUDIO PLAYER", color: "#52484d" },
+  { slug: "tapecut", name: "Tapecut", tag: "AUDIO STUDIO", color: "#b56828" },
+  { slug: "workbook", name: "Workbook", tag: "LEARNING NETWORK", color: "#31733e" },
+  { slug: "goeddy", name: "GoEddy", tag: "AI TUTOR", color: "#754886" },
+] as const;
 
 export function cartridge(paints: ReturnType<typeof hardwareMaterials>, index: number) {
   const a = new Assembly(paints);
-  const color = colors[index];
-  const main = index === 2;
+  const { color, slug, name, tag } = cartridges[index];
+  const main = slug === "workbook";
   const height = main ? 91 : 68;
   const mid = main ? -4 : 4;
   if (main) {
@@ -461,44 +464,46 @@ export function cartridge(paints: ReturnType<typeof hardwareMaterials>, index: n
     }
   }
   a.box([0, mid, 20.7], [main ? 134 : 126, main ? 66 : 46, 2.5], main ? "#194225" : "#49342b", 1, "metal");
-  a.label([0, mid, 22.2], [main ? 132 : 124, main ? 65 : 44], [480, 174], c => {
-    const base = c.createLinearGradient(0, 0, 480, 174);
+  const labelHeight = main ? 174 : 246;
+  a.label([0, mid, 22.2], [main ? 132 : 124, main ? 65 : 44], [480, labelHeight], c => {
+    const base = c.createLinearGradient(0, 0, 480, labelHeight);
     base.addColorStop(0, "#c4b1a1");
     base.addColorStop(.48, "#f6eee6");
     base.addColorStop(1, "#e4d5c7");
     c.fillStyle = base;
     c.beginPath();
-    c.roundRect(0, 0, 480, 174, 16);
+    c.roundRect(0, 0, 480, labelHeight, 16);
     c.fill();
     if (!main) {
       c.fillStyle = ["#231424", "#221d21", "", "#f7f5f6"][index];
       c.beginPath();
-      c.roundRect(0, 0, 157, 174, [14, 0, 0, 14]);
+      c.roundRect(0, 0, 157, labelHeight, [14, 0, 0, 14]);
       c.fill();
+      c.translate(0, (labelHeight - 174) / 2);
     }
     if (main) {
       c.translate(0, 12);
       c.scale(1, .8);
       c.strokeStyle = black;
       c.lineWidth = 2.5;
-      text(c, names[index], 298, 69, 63);
-      c.strokeText(names[index], 298, 69);
+      text(c, name, 298, 69, 63);
+      c.strokeText(name, 298, 69);
       c.letterSpacing = "2.5px";
-      text(c, tags[index], 298, 119, 23);
-      paints.mark(c, "workbook", 23, 37, 90, 90);
+      text(c, tag, 298, 119, 23);
+      paints.mark(c, slug, 23, 37, 90, 90);
     } else {
       c.save();
       c.translate(302, 0);
       c.scale(.87, 1);
-      text(c, names[index], 0, 69, 71);
+      text(c, name, 0, 69, 71);
       c.strokeStyle = black;
       c.lineWidth = 2.4;
-      c.strokeText(names[index], 0, 69);
+      c.strokeText(name, 0, 69);
       c.letterSpacing = "2px";
-      text(c, tags[index], 0, 128, 29);
+      text(c, tag, 0, 128, 29);
       c.restore();
       const size = index === 0 ? 140 : 107;
-      paints.mark(c, names[index].toLowerCase(), (157 - size) / 2, (174 - size * 1.18) / 2, size, size * 1.18);
+      paints.mark(c, slug, (157 - size) / 2, (174 - size * 1.18) / 2, size, size * 1.18);
     }
   });
   const back = ["#2559cf", "#e79f16", "#15844f", "#984fb2"][index];
@@ -541,7 +546,24 @@ export function cartridge(paints: ReturnType<typeof hardwareMaterials>, index: n
   }
   const shadow = new Assembly(paints);
   shadow.shadow(0, 0, 250, 152, .4);
-  return { shell: a.build(), shadow: shadow.build() };
+  const shell = a.build();
+  // The reader opens the cartridge to its full height. Reveal more of
+  // the paper at either end without stretching the logo or type.
+  const print = shell.children.find(part => part instanceof Mesh && part.material === paints.print) as Mesh;
+  const uv = print.geometry.getAttribute("uv");
+  const front = print.geometry.getAttribute("position");
+  const label = Array.from({ length: uv.count }, (_, i) => i).filter(i => front.getZ(i) > 0);
+  const center = label.reduce((sum, i) => sum + uv.getY(i), 0) / label.length;
+  const original = label.map(i => uv.getY(i) - center);
+  let aperture = 1;
+  function fitLabel() {
+    const next = Math.min(1, shell.scale.y / shell.scale.x * (main ? 1.19 / 1.02 : 1.08 / .88 * 174 / labelHeight));
+    if (Math.abs(next - aperture) < .001) return;
+    aperture = next;
+    label.forEach((i, j) => uv.setY(i, center + original[j] * aperture));
+    uv.needsUpdate = true;
+  }
+  return { shell, shadow: shadow.build(), slug, height, fitLabel };
 }
 
 // The cartridge rides a spring-loaded sled inside the player. Two brass

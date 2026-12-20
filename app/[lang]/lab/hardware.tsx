@@ -6,21 +6,29 @@ import {
   AdditiveBlending, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial,
 } from "three";
 
-import { alarm, cartridge, player, rack, sled, switchBar } from "./hardware-model";
+import { alarm, cartridge, cartridges, player, rack, sled, switchBar } from "./hardware-model";
 import { hardwareMaterials } from "./hardware-finish";
 import { surface } from "./workshop-model";
 
 type Props = {
   progress: RefObject<number>;
+  swapPower: RefObject<number>;
   pillar: number;
   reduced?: boolean;
   egg: boolean;
+  activeProject: string;
+  onProject: (slug: string) => void;
+  onEmployer: (index: number) => void;
   onLoad: () => void;
+  onEject: () => void;
   onPillar: (index: number) => void;
   onEgg: () => void;
 };
 
-type Hit = "load" | "egg" | number | null;
+type Hit = "load" | "eject" | "egg" | number | null | typeof cartridges[number]["slug"] | { employer: number };
+const employers = [3, 2, 4]; // Magisto, Wibbitz, Initial Rewards
+const fullHeight = 91 * 1.02;
+const rackHeight = 68 * .88;
 
 function hardware() {
   const finishes = hardwareMaterials();
@@ -28,7 +36,7 @@ function hardware() {
   const button = alarm(finishes);
   const console = player(finishes);
   const shelf = rack(finishes);
-  const carts = Array.from({ length: 4 }, (_, i) => cartridge(finishes, i));
+  const carts = cartridges.map((_, i) => cartridge(finishes, i));
   const glow = surface(64, 64, c => {
     const grad = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     grad.addColorStop(0, "#ffffff");
@@ -50,6 +58,12 @@ function hardware() {
   }
   const status = light();
   const power = light();
+  const reflection = new Mesh(new PlaneGeometry(61, 40), new MeshBasicMaterial({
+    color: "#ffc87b", transparent: true, blending: AdditiveBlending, depthWrite: false,
+  }));
+  reflection.rotation.y = .07;
+  reflection.raycast = () => {};
+  shelf.add(reflection);
   power.position.set(49, 107, 104);
 
   // Keep the entire mechanism in millimetres until the outermost group.
@@ -84,8 +98,22 @@ function hardware() {
   controls.position.set(-89, 0, 395);
   controls.rotation.y = .086;
 
-  function hit(e: ThreeEvent<MouseEvent>): Hit {
+  function hit(e: ThreeEvent<MouseEvent>, p: number): Hit {
     const assembly = e.object.parent;
+    if (p >= .99) {
+      if (assembly === shelf) {
+        const local = shelf.worldToLocal(e.point.clone());
+        const i = Math.round((-8 - local.y) / 52);
+        if (employers[i] && Math.abs(local.x - 147) <= 35 && Math.abs(local.y + 8 + 52 * i) <= 24) {
+          return { employer: employers[i] };
+        }
+      }
+      const i = carts.findIndex(c => c.shell === assembly);
+      if (i < 0 || i === changing) return null;
+      if (i === loaded) return changing < 0 ? "eject" : null;
+      return carts[i].slug;
+    }
+    if (p !== 0) return null;
     if (assembly?.parent === controls) {
       const local = controls.worldToLocal(e.point.clone());
       return MathUtils.clamp(Math.round(local.x / 64 + 1.5), 0, 3);
@@ -107,15 +135,79 @@ function hardware() {
   // Workbook takes the centre lane once Tapecut clears the intake.
   // The other cartridges ride the hinged magazine behind it.
   const feeds = [
-    { lane: -1, start: .009, end: .103, slot: 397 },
-    { lane: 0, start: .021, end: .115, slot: 327 },
-    { lane: 0, start: .077, end: .19, slot: null },
-    { lane: 1, start: .031, end: .138, slot: 257 },
+    { lane: -1, start: .009, end: .103 },
+    { lane: 0, start: .021, end: .115 },
+    { lane: 0, start: .077, end: .19 },
+    { lane: 1, start: .031, end: .138 },
   ];
+  // One shell per project. A zero slot denotes the reader, other values
+  // are the heights of the three openings on the back of the magazine.
+  const slots = [397, 327, 0, 257];
+  let loaded = slots.indexOf(0);
+  let changing = -1;
+  let exchange = 0;
+  const pull = carts.map(() => 0);
+
+  function seat(index: number) {
+    slots[loaded] = slots[index];
+    slots[index] = 0;
+    loaded = index;
+    changing = -1;
+    exchange = 0;
+  }
+
+  function swapCartridges(height: number) {
+    // The outgoing cartridge passes above the incoming one, keeping the
+    // two in separate depth lanes while they cross the magazine rails.
+    const out = carts[loaded].shell, incoming = carts[changing].shell;
+    const t = exchange;
+    const rackY = incoming.position.y;
+    const rackZ = incoming.position.z;
+    const seatX = out.position.x;
+    const seatZ = out.position.z;
+    const rackX = incoming.position.x;
+    const high = Math.max(rackY + 28, 324);
+    const rise = smoothstep(t, .2, .54);
+    const settle = smoothstep(t, .62, .81);
+    const store = smoothstep(t, .77, .98);
+    out.position.set(
+      lerp(seatX, rackX, rise),
+      lerp(lerp(height, high, rise), rackY, settle),
+      seatZ + 19 * rise - (seatZ + 19 - 128) * smoothstep(t, .51, .73) - (128 - rackZ) * store,
+    );
+    out.rotation.set(lerp(0, shelf.rotation.x, rise), lerp(machine.rotation.y, 0, rise), 0);
+    out.scale.set(lerp(1.19, 1.08, rise), lerp(fullHeight, rackHeight, rise) / carts[loaded].height, 1);
+    const draw = smoothstep(t, .04, .26);
+    const align = smoothstep(t, .25, .58);
+    const slide = smoothstep(t, .56, .73);
+    incoming.position.set(
+      lerp(rackX, seatX, align), lerp(rackY, height, align),
+      lerp(rackZ, 128, draw) + (seatZ - 128) * slide,
+    );
+    incoming.rotation.set(lerp(shelf.rotation.x, 0, align), machine.rotation.y * align, 0);
+    incoming.scale.set(lerp(1.08, 1.19, align), lerp(rackHeight, fullHeight, align) / carts[changing].height, 1);
+  }
+
   let lift = 0;
   let hinge = 0;
   let first = true;
-  function animate(dt: number, p: number, active: number, egg: boolean, hover: Hit) {
+  function animate(dt: number, p: number, active: number, egg: boolean, hover: Hit, slug: string, reduced: boolean) {
+    const requested = carts.findIndex(c => c.slug === slug);
+    if (requested >= 0 && (requested !== loaded || changing >= 0) && (first || reduced || p < deployAt)) {
+      seat(requested);
+    } else if (changing < 0 && p >= .99 && requested >= 0 && requested !== loaded) {
+      changing = requested;
+    }
+    if (changing >= 0) {
+      // Keep the current changeover continuous even if a second click
+      // arrives, and lock before the magazine folds on an early eject.
+      exchange = Math.max(exchange + Math.min(dt, .06) / .82, 1 - smoothstep(p, seatedAt, .99));
+      if (exchange >= 1) seat(changing);
+    }
+    const employer = hover && typeof hover === "object" ? employers.indexOf(hover.employer) : -1;
+    reflection.visible = employer >= 0;
+    reflection.position.set(147.5, -8 - employer * 52, 17.5);
+    reflection.material.opacity = damp(reflection.material.opacity, employer >= 0 ? .22 : 0, 25, dt);
     const clear = smoothstep(p, .02, .27);
     controls.position.z = 391 + 360 * clear;
     controls.visible = clear < 1;
@@ -161,7 +253,8 @@ function hardware() {
     console.handle.scale.setScalar(smoothstep(p, .346, .43));
     if (closed > .5) power.position.set(112, 84 * closed, 111 + recess);
     else power.position.set(49, 107 * (1 - closed), 104);
-    const on = smoothstep(p, powerAt, .95);
+    const powerOff = smoothstep(exchange, 0, .12) - smoothstep(exchange, .86, 1);
+    const on = smoothstep(p, powerAt, .95) * (1 - powerOff);
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
     power.material.color.set(on > .5 ? "#7dff44" : "#ff9e45").multiplyScalar(4.2);
     slotLight.visible = console.activity.visible = on > .5;
@@ -188,15 +281,18 @@ function hardware() {
     // clamp. The slide retracts under the deck after the latch catches.
     const present = smoothstep(p, .512, presentedAt);
     const insert = smoothstep(p, presentedAt, seatedAt);
-    const retract = smoothstep(p, seatedAt, powerAt);
+    const retract = smoothstep(p, seatedAt, powerAt) * (1 - powerOff);
     const impact = Math.sin(Math.PI * retract);
-    const height = 81 + 158 * present - 59 * insert - 3.5 * impact;
+    const advance = smoothstep(exchange, .1, .32) - smoothstep(exchange, .73, .9);
+    const height = 81 + 158 * present - 59 * insert - 3.5 * impact + 50 * advance;
     tray.visible = height > 110 && retract < 1;
     tray.position.set(4, height - 50 * retract, -3);
 
-    carts.forEach(({ shell, shadow }, i) => {
-      const { lane, start, end, slot } = feeds[i];
-      const workbook = slot === null;
+    carts.forEach(({ shell, shadow, height: housing, slug }, i) => {
+      const { lane, start, end } = feeds[i];
+      const workbook = slug === "workbook";
+      const slot = slots[i];
+      pull[i] = damp(pull[i], hover === slug && i !== changing && i !== loaded ? 10 : 0, 18, dt);
       shadow.visible = false;
       if (p < deployAt) {
         const x = -417 + i * 45;
@@ -219,26 +315,31 @@ function hardware() {
         shadow.visible = slide < 1;
         shadow.position.set(shell.position.x, 0, shell.position.z);
         shadow.scale.setScalar(.57 * (1 - slide));
-      } else if (workbook) {
+      } else if (i === loaded) {
         // The transformation takes place inside the case. Keep the jaw
         // spacing constant from the moment the top clears the opening.
         shell.visible = present > 0;
         shell.position.set(4, height, -3).multiply(machine.scale).applyEuler(machine.rotation).add(machine.position);
         shell.rotation.copy(machine.rotation);
-        shell.scale.set(1.19, 1.02, 1).multiply(machine.scale);
+        shell.scale.set(1.19, fullHeight / housing, 1).multiply(machine.scale);
       } else {
         shell.visible = extend > 0;
         const y = slot - 331;
         const click = Math.sin(Math.PI * smoothstep(p, .604 + .024 * i, .676 + .024 * i));
-        const depth = 5 - y * .163 - click * 6;
+        const depth = 5 - y * .163 - click * 6 + pull[i];
         shell.position.set(shelf.position.x,
           shelf.position.y + (y * cos - depth * sin) * size,
           shelf.position.z + (y * sin + depth * cos) * size);
         shell.rotation.copy(shelf.rotation);
-        shell.scale.set(1.08 * size, .88 * size, size);
+        shell.scale.set(1.08 * size, rackHeight / housing * size, size);
       }
     });
+    if (changing >= 0) swapCartridges(height);
+    if (p > deployAt) {
+      for (const cart of carts) if (cart.shell.visible) cart.fitLabel();
+    }
     first = false;
+    return 1 - powerOff;
   }
 
   function dispose() {
@@ -257,7 +358,10 @@ function hardware() {
   return { root, animate, hit, dispose, applyMarks: finishes.applyMarks };
 }
 
-export function Hardware({ progress, pillar, egg, reduced, onLoad, onPillar, onEgg }: Props) {
+export function Hardware({
+  progress, swapPower: swapPowerRef, pillar, egg, reduced = false, activeProject,
+  onProject, onEmployer, onLoad, onEject, onPillar, onEgg,
+}: Props) {
   const model = useMemo(() => hardware(), []);
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<Hit>(null);
@@ -269,18 +373,20 @@ export function Hardware({ progress, pillar, egg, reduced, onLoad, onPillar, onE
   }, [canvas, model]);
 
   useFrame((_, dt) => {
-    if (progress.current > 0 && hover.current !== null) {
+    if (progress.current > 0 && progress.current < .99 && hover.current !== null) {
       hover.current = null;
       canvas.style.removeProperty("cursor");
     }
-    model.animate(reduced ? 1 : dt, progress.current, pillar, egg, reduced ? null : hover.current);
+    swapPowerRef.current = model.animate(
+      reduced ? 1 : dt, progress.current, pillar, egg, reduced ? null : hover.current, activeProject, reduced,
+    );
   });
 
   return (
     <primitive object={model.root}
       onPointerMove={(event: ThreeEvent<PointerEvent>) => {
         event.stopPropagation();
-        hover.current = progress.current === 0 ? model.hit(event) : null;
+        hover.current = model.hit(event, progress.current);
         canvas.style.setProperty("cursor", hover.current === null ? "" : "pointer");
       }}
       onPointerOut={() => {
@@ -288,13 +394,17 @@ export function Hardware({ progress, pillar, egg, reduced, onLoad, onPillar, onE
         canvas.style.removeProperty("cursor");
       }}
       onClick={(event: ThreeEvent<MouseEvent>) => {
-        if (progress.current !== 0) return;
-        const key = model.hit(event);
+        const key = model.hit(event, progress.current);
         if (key === null) return;
         event.stopPropagation();
+        hover.current = null;
+        canvas.style.removeProperty("cursor");
         if (key === "load") onLoad();
+        else if (key === "eject") onEject();
         else if (key === "egg") onEgg();
-        else onPillar(key);
+        else if (typeof key === "number") onPillar(key);
+        else if (typeof key === "object") onEmployer(key.employer);
+        else onProject(key);
       }}
     />
   );

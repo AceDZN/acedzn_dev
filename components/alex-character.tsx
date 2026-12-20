@@ -24,10 +24,11 @@ export type AlexProps = {
   paused?: boolean;
   blink?: number;
   /** Optional procedural motion applied after the animation mixer. */
+  shirtArt?: (canvas: HTMLCanvasElement) => void;
   onPose?: (model: Object3D, dt: number) => void;
 };
 
-function bindCharacter(scene: Object3D, previousRig: boolean) {
+function bindCharacter(scene: Object3D, previousRig: boolean, shirtArt: AlexProps["shirtArt"]) {
   const model = clone(scene);
   const bucket = model.getObjectByName("BucketHat")!;
   const hair = model.getObjectByName("SweptHair") as Mesh;
@@ -63,7 +64,7 @@ function bindCharacter(scene: Object3D, previousRig: boolean) {
         if (lift) bone.rotateOnAxis(axis, angle * lift);
       }
     },
-    wardrobe: previousRig ? null : bindWardrobe(model),
+    wardrobe: previousRig ? null : bindWardrobe(model, shirtArt),
     dress(hat: AlexProps["hat"]) {
       bucket.visible = hat === "Bucket";
       hair.visible = !previousRig || hat === "None";
@@ -120,11 +121,11 @@ function bindMotion(
   };
 }
 
-export function AlexCharacter({ previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink, onPose }: AlexProps) {
+export function AlexCharacter({ previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink, onPose, shirtArt }: AlexProps) {
   const { scene, animations } = useGLTF(previousRig
     ? "/Alex-figurine/alex-dynamic.glb"
     : "/Alex-figurine/alex-original-rig.glb");
-  const rig = useMemo(() => bindCharacter(scene, previousRig), [scene, previousRig]);
+  const rig = useMemo(() => bindCharacter(scene, previousRig, shirtArt), [scene, previousRig, shirtArt]);
   const mixer = useMemo(() => new AnimationMixer(rig.model), [rig]);
   const actions = useMemo(() => Object.fromEntries(
     animations.map((clip) => [clip.name, mixer.clipAction(clip)]),

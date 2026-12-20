@@ -4,6 +4,7 @@ import { useRef, type RefObject } from "react";
 import type { Group } from "three";
 import { useThree } from "@react-three/fiber";
 import { AlexCharacter } from "@/components/alex-character";
+import { sunset } from "./sunset";
 import { bindHost } from "./host-rig";
 
 const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
@@ -23,6 +24,7 @@ export function Host({ progress, pillar, egg, reduced }: HostProps) {
     <>
       <AlexCharacter
         outfit={outfit}
+        shirtArt={sunset}
         pose="Sitting"
         expression={egg ? "Scared" : "Smile"}
         strength={egg ? .95 : .84}
@@ -35,14 +37,14 @@ export function Host({ progress, pillar, egg, reduced }: HostProps) {
       />
       <group ref={watch}>
         <mesh receiveShadow>
-          <cylinderGeometry args={[.027, .032, .024, 32]} />
+          <cylinderGeometry args={[.029, .034, .023, 32]} />
           <meshStandardMaterial color="#29211c" roughness={.62} />
         </mesh>
-        <mesh position-x={-.027} rotation-z={Math.PI / 2}>
+        <mesh position-x={-.03} rotation-z={Math.PI / 2}>
           <cylinderGeometry args={[.018, .019, .009, 40]} />
           <meshStandardMaterial color="#e8bd83" roughness={.28} metalness={.84} />
         </mesh>
-        <mesh position-x={-.032} rotation-z={Math.PI / 2}>
+        <mesh position-x={-.035} rotation-z={Math.PI / 2}>
           <cylinderGeometry args={[.016, .0165, .002, 40]} />
           <meshStandardMaterial color="#0f1521" roughness={.14} metalness={.33} />
         </mesh>

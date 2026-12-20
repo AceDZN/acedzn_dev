@@ -18,6 +18,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const right = side === "Right";
   const upper = forearm.position.length();
   const lower = hand.position.length();
+  const elbowRest = forearm.position.clone(), wristRest = hand.position.clone();
   const shoulder = new Vector3(), wrist = new Vector3(), elbow = new Vector3();
   const aim = new Vector3(), bend = new Vector3();
   const rotation = new Euler(), palm = new Quaternion(), parent = new Quaternion();
@@ -55,18 +56,21 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has very short arms. Keep its hands the same size and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const scale = Math.max(right ? 1.38 : lerp(1.2, 1.47, turn * turn), distance / ((upper + lower) * .98));
-    arm.scale.setScalar(scale / torsoScale);
-    hand.scale.setScalar(handScale / scale);
+    const scale = Math.max(right ? 1.38 : lerp(1.2, 1.47, turn * turn), distance / ((upper + lower) * (right ? .984 - turn * turn * .061 : .98)));
+    const width = Math.min(1.65, scale);
+    arm.scale.setScalar(width / torsoScale);
+    forearm.position.copy(elbowRest).multiplyScalar(scale / width);
+    hand.position.copy(wristRest).multiplyScalar(scale / width);
+    hand.scale.setScalar(handScale / width);
     // The elbow lies on a circle around the shoulder-to-wrist axis.
     // Project the preferred bend direction onto that circle to avoid flips.
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
-    bend.set(right ? -1 + .36 * turn : .15, -1.33 - turn, lerp(-.08, right ? 1.32 : .08, turn));
+    bend.set(right ? -1 - .25 * turn : .15, -1.33 - turn, lerp(-.08, right ? 1.54 : .08, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
     orientUpper(elbow);
-    arm.rotateY(right ? -.38 - .48 * turn : .4);
+    arm.rotateY(right ? -.38 + .14 * turn : .4);
     orientLower(wrist.sub(forearm.getWorldPosition(elbow)));
     forearm.rotateY(right ? -.26 * turn : -.82 * turn);
     hand.quaternion.copy(forearm.getWorldQuaternion(parent)).invert().multiply(palm);
@@ -114,7 +118,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       model.rotation.y = lerp(-.22, .85, move);
       head.quaternion.setFromEuler(tilt.set(
         .025 - lookY + glance * .23 + lift * .12 + idle * .01,
-        lerp(-.07, .27, move) + lookX + .24 * glance,
+        lerp(-.07, .35, move) + lookX + .24 * glance,
         lerp(-.15, -.255, move) + surprise * .22, "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
@@ -123,13 +127,13 @@ export function bindHost(model: Object3D, initialPillar: number) {
       const pull = smoothstep(t, 0, .32);
       const support = smoothstep(t, .19, .57);
       tip.set(
-        lerp(lerp(-.186 + .064 * selection, -.095, pull), .046, reach),
-        lerp(lerp(.397 + .048 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
-        lerp(lerp(.374, .274 - .045 * glance, pull), .285 + .027 * Math.cos(toggle - .5), reach),
+        lerp(lerp(-.186 + .064 * selection, -.095, pull), .228, reach),
+        lerp(lerp(.393 + .048 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .36 + .026 * toggle, reach),
+        lerp(lerp(.367, .274 - .045 * glance, pull), .305 + .027 * Math.cos(toggle - .5), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(.105, -.23, turn), lerp(-.24 + .15 * selection, 1.42, turn),
+        tip, lerp(.20, -.23, turn), lerp(-.24 + .15 * selection, 1.42, turn),
         .04 + turn, 1 - pull, .4 + .21 * support, turn,
       );
 

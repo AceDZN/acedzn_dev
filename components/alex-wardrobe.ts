@@ -336,7 +336,7 @@ function fabricTexture(photo?: HTMLImageElement) {
 }
 
 // Each actor owns its materials and only the three selected textures.
-export function bindWardrobe(model: Object3D) {
+export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElement) => void) {
   model.updateMatrixWorld(true);
   const canvas = model.getObjectByName("PrintedCanvas") as Mesh;
   const body = model.getObjectByName("Body") as SkinnedMesh;
@@ -391,7 +391,8 @@ export function bindWardrobe(model: Object3D) {
   function apply(slot: Slot, index: number, image?: HTMLImageElement) {
     const current = samplers[slot].value;
     const map = image || !(current instanceof CanvasTexture) ? fabricTexture(image) : current;
-    if (!image) printFabric(map.image, slot, index);
+    if (shirtArt && slot === "shirt" && !image) shirtArt(map.image);
+    else if (!image) printFabric(map.image, slot, index);
     map.needsUpdate = true;
     if (map !== current) {
       samplers[slot].value = map;
@@ -406,8 +407,8 @@ export function bindWardrobe(model: Object3D) {
       uniforms.hatRepeats.value = hat.name === "Sol" ? 8 : hat.name === "Pink Asanoha" ? 4 : 7;
     } else if (slot === "shirt") {
       uniforms.topStyle.value = index;
-      uniforms.teeColor.value.set(shirts[index].color);
-      uniforms.chestPrint.value = !!image;
+      uniforms.teeColor.value.set(shirtArt ? "#19171f" : shirts[index].color);
+      uniforms.chestPrint.value = !!image || !!shirtArt;
       uniforms.allOver.value = shirts[index].print === "gecko";
     } else {
       uniforms.legStyle.value = index;

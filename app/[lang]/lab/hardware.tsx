@@ -49,7 +49,7 @@ function hardware() {
   }
   const status = light();
   const power = light();
-  power.position.set(-56, 81, 109);
+  power.position.set(49, 107, 109);
 
   // Keep the entire mechanism in millimetres until the outermost group.
   const root = new Group();
@@ -134,17 +134,17 @@ function hardware() {
       const { start, end, height, hop } = arcs[i];
       const t = smoothstep(p, start, end);
       const fly = Math.sin(t * Math.PI);
-      const x = -413 + i * 50;
+      const x = -423 + i * 48;
       const z = 443 - i * 7;
       const insert = smoothstep(p, .64, .78);
       const depth = workbook ? 181 : 63;
       shell.position.set(
-        lerp(x, workbook ? 157 : 169, t),
+        lerp(x, workbook ? 157 : 169, t) + (workbook ? 78 : 0) * fly,
         lerp((workbook ? 23 : 19) + lift, height, t) + fly * hop - (workbook ? 129 * insert : 0),
         lerp(z, depth, t) + (workbook ? 226 : 185) * fly,
       );
       shell.rotation.set(lerp(-1.12, 0, t), lerp(Math.PI, workbook ? -.135 : 0, t), .09 * (1 - t));
-      shell.scale.set(lerp(.32, 1, t), lerp(.79, workbook ? 1 : .89, t), lerp(.31, 1, t));
+      shell.scale.set(lerp(.30, 1, t), lerp(.79, workbook ? 1 : .89, t), lerp(.31, 1, t));
       shadow.visible = t < .35;
       shadow.position.set(x, 0, z);
       shadow.scale.setScalar(.57 * Math.max(0, 1 - t / .35));

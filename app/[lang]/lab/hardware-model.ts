@@ -121,6 +121,15 @@ export function alarm(paints: Finishes) {
   const acrylic = new MeshStandardMaterial({
     color: "#ffe9dc", roughness: .13, metalness: .18, transparent: true, opacity: .16, depthWrite: false,
   });
+  acrylic.onBeforeCompile = (shader) => {
+    // Acrylic reflects far more of the studio at grazing angles.
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+      float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
+      diffuseColor.a = .075 + .55 * rim;
+      outgoingLight += vec3(1., .88, .71) * rim;
+      #include <opaque_fragment>
+    `);
+  };
   shield.box([0, 28, 43], [102, 62, 86], "white", 9, acrylic);
   for (const x of [-48, 48]) {
     shield.bar([x, 0, 83], [x, 52, 83], .8, steel);
@@ -161,23 +170,23 @@ export function player(paints: Finishes) {
   });
   a.box([0, 74, 96], [240, 97, 7], "#a2856e", 3.5, "metal");
   a.box([0, 74, 98], [234, 92, 7], "#393032", 3.5, "silk");
-  a.label([37, 81, 101.7], [101, 29], [360, 102], c => {
+  a.label([-47, 96, 101.7], [89, 25], [360, 102], c => {
     text(c, "AceDZN", 180, 55, 83, "#fff0dc");
   });
-  a.box([-95, 81, 103], [33, 70, 6], brass, 3, "metal");
-  bezel(a, [-95, 81, 106], 10);
-  a.ball([-95, 81, 108], 7, steel);
-  a.label([-94, 105, 106.2], [21, 10], [96, 42], c => {
+  a.box([88, 81, 103], [33, 70, 6], brass, 3, "metal");
+  bezel(a, [88, 81, 106], 10);
+  a.ball([88, 81, 108], 7, steel);
+  a.label([88, 105, 106.2], [21, 10], [96, 42], c => {
     text(c, "ON", 48, 22, 39);
   });
-  a.label([-94, 56, 106.2], [23, 10], [96, 42], c => {
+  a.label([88, 56, 106.2], [23, 10], [96, 42], c => {
     text(c, "OFF", 48, 22, 37);
   });
-  bezel(a, [-56, 81, 102], 6);
+  bezel(a, [49, 107, 102], 6);
   for (const x of [-109, 109]) {
     for (const y of [37, 110]) screw(a, [x, y, 102], 2.5);
   }
-  for (let x = 0; x < 7; x++) a.box([45 + 7 * x, 46, 102], [2.8, 10, 2], black, 1);
+  for (let x = 0; x < 7; x++) a.box([-93 + 7 * x, 46, 102], [2.8, 10, 2], black, 1);
   const activity = new Assembly(paints);
   activity.box([0, 145, 50.85], [51, 3, 7], "#a3ff66", 1, "bulb", [.25, 0, 0]);
   const toggle = new Assembly(paints);
@@ -185,7 +194,7 @@ export function player(paints: Finishes) {
   toggle.cylinder([0, 20, 0], 5, 14, brass, "metal", undefined, 4);
   toggle.ball([0, 27, 0], 5, brass);
   const handle = toggle.build();
-  handle.position.set(-95, 81, 110);
+  handle.position.set(88, 81, 110);
   return { base: a.build(), handle, activity: activity.build() };
 }
 

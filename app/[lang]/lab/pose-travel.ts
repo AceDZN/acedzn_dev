@@ -1,5 +1,5 @@
 import { MathUtils, Quaternion, Vector3, type Object3D, type SkinnedMesh } from "three";
-import { openPalm } from "./wave";
+import { bindWave } from "./wave";
 import { seatedTrousers } from "./trousers";
 import type { Travel } from "./travel";
 import type { Room } from "./rooms";
@@ -34,7 +34,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   const axis = new Vector3(0, 0, 1);
   const parent = new Quaternion(), rotation = new Quaternion();
   let serial = travel.serial, blended = false;
-  let palm: (() => void) | undefined;
+  const palm = bindWave(model);
   let cloth: ReturnType<typeof seatedTrousers> | undefined;
   let weight = 0, startWeight = 0, watchSize = 1;
   function swing(hand: Object3D, angle: number) {
@@ -73,8 +73,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       weight = MathUtils.lerp(startWeight, Number(seated), t);
       cloth?.update(weight);
       if (t > (room === "contact" ? .59 : .31)) {
-        if (room === "contact") palm ??= openPalm(model);
-        else if (palm) { palm(); palm = undefined; }
+        palm.setOpen(room === "contact");
       }
       if (t === 1) return;
       head.getWorldPosition(to);
@@ -114,7 +113,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
     },
     dispose() {
       cloth?.dispose();
-      palm?.();
+      palm.dispose();
     },
   };
 }

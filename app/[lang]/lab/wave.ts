@@ -3,23 +3,33 @@ import { MathUtils, Mesh, Vector3, type MeshStandardMaterial, type Object3D, typ
 // The toy's left fingers are joined by a web of triangles. Mirror the
 // higher-resolution, separated digits from its other hand in wrist space.
 // Both the cut and the new palm belong to this Contact instance only.
-export function openPalm(model: Object3D) {
+export function bindWave(model: Object3D) {
   const body = model.getObjectByName("Body") as SkinnedMesh;
   const source = model.getObjectByName("WavingHand") as SkinnedMesh;
   const left = model.getObjectByName("mixamorigLeftHand")!;
   const saved = body.geometry.index!;
-  const kept = [];
+  // detailHand gave this actor private geometry. Pack the closed fingers
+  // at the end once so the greeting only needs to change the draw range.
+  const fingers: number[] = [];
+  let count = 0;
   const boundary = new Set<number>();
   const joints = body.geometry.attributes.skinIndex;
   const trim = body.skeleton.bones.map(bone => bone.name.startsWith("mixamorigLeftHand"));
   for (let i = 0; i < saved.count; i += 3) {
     const a = saved.getX(i), b = saved.getX(i + 1), c = saved.getX(i + 2);
-    if (trim[joints.getX(a)] && trim[joints.getX(b)] && trim[joints.getX(c)]) continue;
-    kept.push(a, b, c);
+    if (trim[joints.getX(a)] && trim[joints.getX(b)] && trim[joints.getX(c)]) {
+      fingers.push(a, b, c);
+      continue;
+    }
+    saved.array[count++] = a;
+    saved.array[count++] = b;
+    saved.array[count++] = c;
     if (trim[joints.getX(a)]) boundary.add(a);
     if (trim[joints.getX(b)]) boundary.add(b);
     if (trim[joints.getX(c)]) boundary.add(c);
   }
+  saved.array.set(fingers, count);
+  saved.needsUpdate = true;
   // The extended forearm would otherwise pull alternate rim vertices
   // away from the short wrist. Bind the entire cut to a ring beneath the
   // watch, and restore the exact blend when the fingers close again.
@@ -28,40 +38,44 @@ export function openPalm(model: Object3D) {
   const joint = body.skeleton.bones.findIndex(bone => bone === left);
   const intoWrist = body.skeleton.boneInverses[joint];
   const back = intoWrist.clone().invert();
-  const rim = new Vector3();
-  const restore = Array.from(boundary, i => {
+  const bindRim = Array.from(boundary, i => {
     const xyz = new Vector3().fromBufferAttribute(positions, i);
     const savedWeight = [0, 1, 2, 3].map(j => weights.getComponent(i, j));
     const first = joints.getX(i);
-    rim.copy(xyz).applyMatrix4(intoWrist);
+    const rim = xyz.clone().applyMatrix4(intoWrist);
     rim.y = -.014;
     rim.applyMatrix4(back);
-    positions.setXYZ(i, rim.x, rim.y, rim.z);
-    joints.setX(i, joint);
-    weights.setXYZW(i, 1, 0, 0, 0);
-    return () => {
-      positions.setXYZ(i, xyz.x, xyz.y, xyz.z);
-      joints.setX(i, first);
-      weights.setXYZW(i, savedWeight[0], savedWeight[1], savedWeight[2], savedWeight[3]);
+    return (wave: boolean) => {
+      const point = wave ? rim : xyz;
+      positions.setXYZ(i, point.x, point.y, point.z);
+      joints.setX(i, wave ? joint : first);
+      if (wave) weights.setXYZW(i, 1, 0, 0, 0);
+      else weights.setXYZW(i, savedWeight[0], savedWeight[1], savedWeight[2], savedWeight[3]);
     };
   });
-  positions.needsUpdate = joints.needsUpdate = weights.needsUpdate = true;
-  body.geometry.setIndex(kept);
-
   const geometry = sculptPalm(source);
   const material = (source.material as MeshStandardMaterial).clone();
   material.color.setRGB(.85, .925, .88);
   material.emissive.setRGB(.028, .011, .004);
   const openHand = new Mesh(geometry, material);
   openHand.castShadow = openHand.receiveShadow = true;
+  openHand.visible = false;
   left.add(openHand);
-  return () => {
-    openHand.removeFromParent();
-    material.dispose();
-    geometry.dispose();
-    for (const reset of restore) reset();
+  function setOpen(wave: boolean) {
+    if (openHand.visible === wave) return;
+    openHand.visible = wave;
+    for (const bind of bindRim) bind(wave);
     positions.needsUpdate = joints.needsUpdate = weights.needsUpdate = true;
-    body.geometry.setIndex(saved);
+    body.geometry.setDrawRange(0, wave ? count : saved.count);
+  }
+  return {
+    setOpen,
+    dispose() {
+      setOpen(false);
+      openHand.removeFromParent();
+      material.dispose();
+      geometry.dispose();
+    },
   };
 }
 

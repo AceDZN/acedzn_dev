@@ -101,8 +101,8 @@ const neckLight = `
   vec3 radial = normalize(delta - throatHeight * axis);
   float key = smoothstep(-.44,.89,dot(radial,normalize(vec3(-.94,.3,.24))));
   float rimLight = pow(max(0., dot(radial,normalize(vec3(-.89,.3,-.18)))),3.);
-  float falloff = .72 + .28 * smoothstep(-.64,.4,throatHeight);
-  vec3 neckLight = vec3(.59,.253,.113) * (.57 + .85 * key) * falloff + rimLight * vec3(1.,.61,.32);
+  float falloff = (.74 + .26 * smoothstep(-.64,.4,throatHeight)) * (1. - .35 * smoothstep(.31,1.04,throatHeight));
+  vec3 neckLight = vec3(.69,.269,.13) * (.52 + .82 * key) * falloff + rimLight * vec3(.87,.51,.32);
 `;
 
 // Costume adjustments for the seated pose and the close lens.
@@ -291,13 +291,48 @@ export function portrait(model: Object3D, gaze: Vector2) {
       gl_FragColor.a = .15;
     `);
   };
+
+  // The ear spans the head, hairline and separate helix inserts. Their
+  // bind coordinates differ, but share the same warm, translucent rim.
+  function earLight(name: string, mask: string) {
+    const mesh = model.getObjectByName(name) as Mesh;
+    const skin = mesh.material = material(name).clone();
+    skin.onBeforeCompile = shader => {
+      shader.vertexShader = "varying vec3 headPoint;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>", "#include <begin_vertex>\nheadPoint = position;");
+      shader.fragmentShader = "varying vec3 headPoint;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
+        vec3 p = vec3(abs(headPoint.x), headPoint.yz);
+        float ear = ${mask};
+        outgoingLight += ear * (.114 + .88 * diffuseColor.r) * vec3(.94,.305,.132);
+        #include <opaque_fragment>
+        gl_FragColor.a = 1. - .78 * ear;
+      `);
+    };
+    skin.customProgramCacheKey = () => name;
+    return skin;
+  }
+  const crown = earLight("HeadAndPonytail",
+    "1. - smoothstep(.77,1.19,length((p - vec3(.816,.38,-.13)) * vec3(6.3,3.17,4.54)))");
+  const roots = earLight("HairRoots", "smoothstep(.765,.878,p.x) * smoothstep(.066,.19,p.z)");
+  const helix = earLight("Helix1", "1.");
+  (model.getObjectByName("Helix-1") as Mesh).material = helix;
+  const mouth = model.getObjectByName("MouthInterior") as Mesh;
+  const lips = mouth.material = (mouth.material as MeshStandardMaterial).clone();
+  lips.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+      float lip = smoothstep(.15,.56,diffuseColor.r);
+      outgoingLight += lip * vec3(.404,.113,.099);
+      #include <opaque_fragment>
+      gl_FragColor.a = 1. - .665 * lip;
+    `);
+  };
   const portrait = model.getObjectByName("Face") as Mesh;
   const sculpt = portrait.material = (portrait.material as MeshStandardMaterial).clone();
-  sculpt.roughness = .63;
-  sculpt.normalScale.multiplyScalar(.53);
+  sculpt.roughness = .585;
+  sculpt.normalScale.multiplyScalar(.33);
   const teeth = model.getObjectByName("UpperTeeth") as Mesh;
   const ivory = teeth.material = (teeth.material as MeshStandardMaterial).clone();
-  ivory.emissive.setRGB(.354, .295, .238);
+  ivory.emissive.setRGB(.469, .343, .269);
   ivory.roughness = .35;
   // Keep the interproximal edges in shade even in the strong fill light.
   ivory.onBeforeCompile = shader => {
@@ -314,8 +349,9 @@ export function portrait(model: Object3D, gaze: Vector2) {
     `);
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
       float edge = 1. - smoothstep(.2, .67, max(0., dot(normal, normalize(vViewPosition))));
-      outgoingLight *= 1. - .704 * edge;
+      outgoingLight *= 1. - .67 * edge;
       #include <opaque_fragment>
+      gl_FragColor.a = .585;
     `);
   };
   // Catchlight confined to the blue irises, so it disappears on blink.
@@ -329,39 +365,48 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float iris = (1. - smoothstep(.022, .035, length(local)))
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
         float skin = smoothstep(.015,.22,diffuseColor.r - diffuseColor.b);
-        vec3 scattering = diffuseColor.rgb * vec3(1.35, 1.275, 1.388);
-        outgoingLight = mix(outgoingLight, scattering, skin * .34);
+        vec3 scattering = diffuseColor.rgb * vec3(1.51, 1.285, 1.38);
+        outgoingLight = mix(outgoingLight, scattering, skin * .412);
+        // Skin under the brim gets softer fill than the exposed cheek.
+        // Keep the bright side warm as the key moves with the camera.
+        float brow = smoothstep(.85,.973,portraitPoint.y);
+        outgoingLight += skin * brow * diffuseColor.rgb * vec3(.18,.26,.39);
+        float sunlit = smoothstep(.64,1.23,outgoingLight.r);
+        outgoingLight *= 1. - sunlit * skin * vec3(.025,.196,.186);
         // A broad window reflected in the cheek and on the lip of the nose.
         vec3 windowHalf = normalize(normalize(vViewPosition) + normalize(vec3(-.44,.53,1.)));
         float sheen = pow(max(0., dot(normal, windowHalf)), 58.);
-        outgoingLight += skin * vec3(.11,.091,.077) * sheen;
+        outgoingLight += skin * (vec3(.031,.031,.038) * sheen + vec3(.14,.116,.108) * pow(sheen, 3.));
         // A warm, grazing fill on the sunward cheek, ear and jaw.
         float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
         float rimLight = smoothstep(-.15,.72, dot(normal,normalize(vec3(-1.,.47,-.23))));
-        outgoingLight += vec3(.331,.141,.066) * skin * rimLight * (.1 + .9 * rim);
+        outgoingLight += vec3(.44,.182,.08) * skin * rimLight * (.1 + .9 * rim);
         float lip = 1. - smoothstep(.018,.045, length((portraitPoint.xy - vec2(0., .586)) * vec2(.32, 1.)));
-        outgoingLight *= mix(vec3(1.), vec3(1.21,.902,.985), lip);
+        outgoingLight *= mix(vec3(1.), vec3(1.42,.99,1.22), lip);
         // Broken stubble and a peach undertone on the beard line.
         vec2 grainUV = portraitPoint.xy * vec2(450.,270.) + portraitPoint.z * 98.;
         float grain = fract(52.982 * fract(dot(floor(grainUV),vec2(.06711,.00584))));
         float beard = 1. - smoothstep(.055,.108,abs(portraitPoint.x));
         beard *= 1. - smoothstep(.49,.568,portraitPoint.y);
-        outgoingLight *= mix(vec3(1.), vec3(1.04,1.026,1.135), skin) * (1. + .052 * (grain-.5) * skin);
-        outgoingLight *= 1. + beard * .32 * (grain - .4);
+        outgoingLight *= mix(vec3(1.), vec3(1.055,1.021,1.141), skin) * (1. + .052 * (grain-.5) * skin);
+        outgoingLight *= 1. + beard * .17 * (grain - .4);
         // The iris lives in the painted face. Move the optical centre
         // inside its mask without disturbing the lids or the blink shapes.
         vec2 lensPoint = local - gaze;
         float r = length(lensPoint);
-        float pupil = 1. - smoothstep(.009, .013, r);
+        float pupil = 1. - smoothstep(.009, .012, r);
         float ring = 1. - smoothstep(.019, .023, r);
-        vec3 blue = vec3(.01, .078, .17) + smoothstep(-.002, .019, -local.y) * vec3(.041,.118,.203);
-        vec3 reflection = vec3(1.5, 1.7, 2.) * (1. - smoothstep(.0019, .0053, distance(lensPoint,vec2(-.005,.005))));
-        vec3 lens = mix(vec3(.004,.01,.019), blue, ring * (1. - pupil)) + reflection;
-        outgoingLight = mix(outgoingLight, lens, .94 * iris);
+        vec3 blue = vec3(.029, .089, .16) + smoothstep(-.002, .019, -local.y) * vec3(.069,.118,.156);
+        vec3 reflection = vec3(1.79, 2.03, 2.2) * (1. - smoothstep(.0021, .0054, distance(lensPoint,vec2(-.007,.006))));
+        vec3 lens = mix(vec3(.006,.013,.019), blue, ring * (1. - pupil)) + reflection;
         float lid = (1. - smoothstep(.016,.037,abs(local.y))) * (1. - smoothstep(.045,.066,abs(local.x)));
         float socket = 1. - smoothstep(.03,.105,length(local));
-        outgoingLight *= 1. + (.57 * lid + .27 * socket) * (1. - iris);
+        outgoingLight *= 1. + (.46 * lid + .247 * socket);
+        float sclera = lid * (1. - smoothstep(.028,.155,diffuseColor.r - diffuseColor.b));
+        outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.22,1.18,1.17), .704 * sclera);
+        outgoingLight = mix(outgoingLight, lens, .97 * iris);
         #include <opaque_fragment>
+        gl_FragColor.a = .54 - .399 * socket;
       `);
   };
   const hat = material("PrintedCanvas");
@@ -389,5 +434,9 @@ export function portrait(model: Object3D, gaze: Vector2) {
     sculpt.dispose();
     ivory.dispose();
     throat.dispose();
+    lips.dispose();
+    crown.dispose();
+    roots.dispose();
+    helix.dispose();
   };
 }

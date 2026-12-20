@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import type { Group } from "three";
 import { useThree } from "@react-three/fiber";
 import { AlexCharacter } from "@/components/alex-character";
@@ -8,6 +8,17 @@ import { sunset } from "./sunset";
 import { bindHost } from "./host-rig";
 
 const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
+
+function screenPrint(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("2d")!;
+  context.save();
+  context.fillStyle = "#19171f";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.translate(canvas.width * .1, canvas.height * .026);
+  context.scale(.8, .755);
+  sunset(canvas);
+  context.restore();
+}
 
 type HostProps = {
   progress: RefObject<number>;
@@ -20,18 +31,22 @@ export function Host({ progress, pillar, egg, reduced }: HostProps) {
   const actor = useRef<ReturnType<typeof bindHost> | null>(null);
   const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
+  useEffect(() => () => actor.current?.dispose(), []);
   return (
     <>
       <AlexCharacter
         outfit={outfit}
-        shirtArt={sunset}
+        shirtArt={screenPrint}
         pose="Sitting"
         expression={egg ? "Scared" : "Smile"}
         strength={egg ? .95 : .84}
         paused={reduced}
         hat="Bucket"
         onPose={(model, dt) => {
-          if (actor.current?.model !== model) actor.current = bindHost(model, pillar);
+          if (actor.current?.model !== model) {
+            actor.current?.dispose();
+            actor.current = bindHost(model, pillar);
+          }
           actor.current.update(progress.current, pillar, pointer, egg, reduced, dt, watch.current);
         }}
       />

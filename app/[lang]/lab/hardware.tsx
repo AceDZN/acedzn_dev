@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useMemo, useRef } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
-  AdditiveBlending, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial,
+  AdditiveBlending, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector3,
 } from "three";
 
 import { alarm, cartridge, cartridges, player, rack, sled, switchBar } from "./hardware-model";
@@ -147,11 +147,48 @@ function hardware() {
   let changing = -1;
   let exchange = 0;
   const pull = carts.map(() => 0);
+  const held = new Vector3();
+  let carried = -1;
+  let delivered = false;
+  let overDeck = false;
+
+  function grab(e: ThreeEvent<PointerEvent>, canvas: HTMLCanvasElement) {
+    const index = carts.findIndex(cart => cart.shell === e.object.parent);
+    if (index < 0 || index === loaded || changing >= 0 || carried >= 0) return;
+    const camera = e.camera;
+    const origin = carts[index].shell.getWorldPosition(new Vector3()).project(camera);
+    const start = e.point.clone().project(camera);
+    const offset = origin.sub(start);
+    // Project onto a plane in front of the player. Test a second plane
+    // through the intake so the dragged shell cannot block its own drop.
+    const foreground = machine.localToWorld(new Vector3(0, 120, 180)).project(camera).z;
+    const deck = machine.localToWorld(new Vector3(0, 120, 28)).project(camera).z;
+    const target = new Vector3();
+    return {
+      move(event: PointerEvent) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) * 2 / rect.width - 1;
+        const y = 1 - (event.clientY - rect.top) * 2 / rect.height;
+        machine.worldToLocal(target.set(x, y, deck).unproject(camera));
+        overDeck = Math.abs(target.x) < 143 && target.y >= 0 && target.y <= 235;
+        root.worldToLocal(held.set(x + offset.x, y + offset.y, foreground).unproject(camera));
+        carried = index;
+      },
+      release(drop: boolean) {
+        delivered = drop && overDeck && carried === index;
+        overDeck = false;
+        if (!delivered) carried = -1;
+        return delivered ? carts[index].slug : null;
+      },
+    };
+  }
 
   function seat(index: number) {
     slots[loaded] = slots[index];
     slots[index] = 0;
     loaded = index;
+    carried = -1;
+    delivered = false;
     changing = -1;
     exchange = 0;
   }
@@ -258,6 +295,7 @@ function hardware() {
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
     power.material.color.set(on > .5 ? "#7dff44" : "#ff9e45").multiplyScalar(4.2);
     slotLight.visible = console.activity.visible = on > .5;
+    slotLight.scale.setScalar(overDeck ? 2.55 : 1);
     power.scale.setScalar((39 - 4 * on) * Math.abs(1 - 2 * closed) + 28 * Math.sin(Math.PI * on));
 
     // Swing the loaded magazine out of the rear of the case. The pivot
@@ -335,6 +373,14 @@ function hardware() {
       }
     });
     if (changing >= 0) swapCartridges(height);
+    if (carried >= 0) {
+      const shell = carts[carried].shell;
+      // Hold the dropped cartridge clear until the old one has risen.
+      const follow = delivered ? 1 - smoothstep(exchange, .4, .73) : 1;
+      shell.position.lerp(held, follow);
+      shell.rotation.x *= 1 - follow;
+      shell.rotation.y = lerp(shell.rotation.y, .25, follow);
+    }
     if (p > deployAt) {
       for (const cart of carts) if (cart.shell.visible) cart.fitLabel();
     }
@@ -355,7 +401,7 @@ function hardware() {
     finishes.print.map?.dispose();
     finishes.shade.map?.dispose();
   }
-  return { root, animate, hit, dispose, applyMarks: finishes.applyMarks };
+  return { root, animate, hit, grab, dispose, applyMarks: finishes.applyMarks };
 }
 
 export function Hardware({
@@ -365,14 +411,18 @@ export function Hardware({
   const model = useMemo(() => hardware(), []);
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<Hit>(null);
+  const cancelDrag = useRef<(() => void) | null>(null);
+  const dragged = useRef(false);
   const invalidate = useThree(s => s.invalidate);
   useEffect(() => model.applyMarks(invalidate), [model, invalidate]);
+  useEffect(() => () => cancelDrag.current?.(), [activeProject, model]);
   useEffect(() => () => {
     canvas.style.removeProperty("cursor");
     model.dispose();
   }, [canvas, model]);
 
   useFrame((_, dt) => {
+    if (progress.current < .99) cancelDrag.current?.();
     if (progress.current > 0 && progress.current < .99 && hover.current !== null) {
       hover.current = null;
       canvas.style.removeProperty("cursor");
@@ -382,18 +432,70 @@ export function Hardware({
     );
   });
 
+  function beginDrag(event: ThreeEvent<PointerEvent>) {
+    if (event.button !== 0 || !event.isPrimary || cancelDrag.current) return;
+    dragged.current = false;
+    if (progress.current < .99) return;
+    const grab = model.grab(event, canvas);
+    if (!grab) return;
+    event.stopPropagation();
+    const { pointerId, clientX, clientY } = event;
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    canvas.setPointerCapture(pointerId);
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      if (!dragged.current && Math.hypot(e.clientX - clientX, e.clientY - clientY) < 6) return;
+      dragged.current = true;
+      hover.current = null;
+      grab.move(e);
+      canvas.style.cursor = "grabbing";
+      invalidate();
+    };
+    const finish = (drop: boolean) => {
+      listeners.abort();
+      cancelDrag.current = null;
+      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+      canvas.style.removeProperty("cursor");
+      const slug = grab.release(drop && progress.current >= .99);
+      if (slug) onProject(slug);
+      invalidate();
+    };
+    const cancel = () => {
+      dragged.current = true;
+      finish(false);
+    };
+    cancelDrag.current = cancel;
+    canvas.addEventListener("pointermove", move, { signal });
+    canvas.addEventListener("pointerup", e => {
+      if (e.pointerId !== pointerId) return;
+      move(e);
+      finish(true);
+    }, { signal });
+    canvas.addEventListener("pointercancel", cancel, { signal });
+    canvas.addEventListener("lostpointercapture", cancel, { signal });
+    window.addEventListener("blur", cancel, { signal });
+  }
+
   return (
     <primitive object={model.root}
+      onPointerDown={beginDrag}
       onPointerMove={(event: ThreeEvent<PointerEvent>) => {
         event.stopPropagation();
+        if (cancelDrag.current) return;
         hover.current = model.hit(event, progress.current);
         canvas.style.setProperty("cursor", hover.current === null ? "" : "pointer");
       }}
       onPointerOut={() => {
+        if (cancelDrag.current) return;
         hover.current = null;
         canvas.style.removeProperty("cursor");
       }}
       onClick={(event: ThreeEvent<MouseEvent>) => {
+        if (dragged.current) {
+          event.stopPropagation();
+          return;
+        }
         const key = model.hit(event, progress.current);
         if (key === null) return;
         event.stopPropagation();

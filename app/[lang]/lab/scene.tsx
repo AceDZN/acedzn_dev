@@ -1,8 +1,8 @@
 "use client";
 
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { DataTexture, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type PerspectiveCamera } from "three";
+import { DataTexture, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { originalRig } from "@/components/alex-character";
@@ -56,27 +56,37 @@ function studioMap() {
   return map;
 }
 
-function Studio({ egg, pillar }: Pick<SceneProps, "egg" | "pillar">) {
+function Studio({ egg, pillar, progress }: Pick<SceneProps, "egg" | "pillar"> & { progress: RefObject<number> }) {
+  // The shade comes into the foreground at the end of the camera move.
+  const practical = useRef<PointLight>(null);
+  const key = useRef<PointLight>(null);
+  useFrame(() => {
+    const p = progress.current;
+    const lift = Math.sin(Math.PI * p);
+    practical.current!.position.set(.505 - .874 * p, .727 + .34 * lift, -.045 + .034 * p);
+    practical.current!.intensity = .094 + .056 * p;
+    key.current!.position.set(.212 + .103 * p, .703, .51 - .152 * p);
+  });
   const map = useMemo(() => studioMap(), []);
   useEffect(() => () => map.dispose(), [map]);
   return (
     <>
       <primitive object={map} attach="environment" />
       <color attach="background" args={["#f4ddca"]} />
-      <directionalLight position={[.65, .54, 1.6]} color="#f3f9ff" intensity={.69} />
-      <hemisphereLight args={["#d8e7ff", "#ffd2af", .34]} />
-      <directionalLight position={[-1.6, 1.97, .82]} intensity={3.15} color={egg ? "#ff4d29" : "#ffecde"}
+      <directionalLight position={[.65, .54, 1.6]} color="#f3f9ff" intensity={.45} />
+      <hemisphereLight args={["#d8e7ff", "#ffd2af", .305]} />
+      <directionalLight position={[-1.24, 1.89, .77]} intensity={3.28} color={egg ? "#ff4d29" : "#ffecde"}
         castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.00035} shadow-normalBias={.0014}
         shadow-camera-near={.1} shadow-camera-far={5}
         shadow-camera-left={-1} shadow-camera-right={1}
         shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={8} />
-      <directionalLight position={[-.73, .73, -1.55]} color="#ffdec2" intensity={4.67}
+      <directionalLight position={[-.85, .59, -1.65]} color="#ffe3c7" intensity={5.9}
         castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0003} shadow-normalBias={.0015}
         shadow-camera-near={.1} shadow-camera-far={3}
         shadow-camera-left={-.86} shadow-camera-right={.86}
         shadow-camera-top={1.1} shadow-camera-bottom={-.62} shadow-radius={6} />
-      <pointLight position={[-.03, .664, .436]} intensity={.106} distance={.56} color="#fff5f1" />
-      <pointLight position={[.49, .69, .18]} distance={.8} intensity={.09} color="#ffd399" />
+      <pointLight ref={key} intensity={.13} distance={.93} color="#fffbfb" />
+      <pointLight ref={practical} distance={.64} color="#ffcd94" />
       <pointLight position={[-.085, .415, .48]} distance={.32} intensity={.006} color={["#699bff","#ffb641","#54f1bf","#cb84ff"][pillar]} />
       <pointLight position={[-.43, .69, .22]} intensity={.13} distance={.66} color="#ffb773" />
     </>
@@ -136,7 +146,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   return (
     <>
-      <Studio egg={props.egg} pillar={props.pillar} />
+      <Studio progress={progress} egg={props.egg} pillar={props.pillar} />
       <Workshop progress={progress} />
       <Hardware {...props} progress={progress} />
       <Host {...props} progress={progress} />

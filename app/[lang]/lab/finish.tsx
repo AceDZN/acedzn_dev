@@ -89,6 +89,15 @@ void main() {
     }
     color /= taps;
   }
+  // Restore the weave, fine hairs and small lettering after multisampling.
+  // Clamp local contrast so silhouettes do not acquire a bright fringe.
+  if (blur < .5) {
+    vec2 dx = vec2(stepSize.x * 1.65, 0.);
+    vec2 dy = vec2(0., stepSize.y * 1.65);
+    vec3 low = .25 * (texture2D(image, vUv + dx).rgb + texture2D(image, vUv - dx).rgb
+          + texture2D(image, vUv + dy).rgb + texture2D(image, vUv - dy).rgb);
+    color += clamp(.438 * (color - low), -.15 * color, .148 * color);
+  }
   color *= exp(-vec3(4.7, 5.28, 5.87) * sum / max(weights, .01));
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.115);
@@ -101,7 +110,7 @@ void main() {
   color *= 1. - .40 * dot(pos, pos);
   gl_FragColor = vec4(color, 1.);
   #include <colorspace_fragment>
-  gl_FragColor.rgb += (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) * .022;
+  gl_FragColor.rgb += (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) * .014;
 }
 `;
 

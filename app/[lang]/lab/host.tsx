@@ -18,8 +18,8 @@ function screenPrint(canvas: HTMLCanvasElement) {
   context.save();
   context.fillStyle = "#19171f";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.translate(canvas.width * .195, canvas.height * .049);
-  context.scale(.61, .58);
+  context.translate(canvas.width * .195, canvas.height * .069);
+  context.scale(.61, .521);
   sunset(canvas);
   context.restore();
 }

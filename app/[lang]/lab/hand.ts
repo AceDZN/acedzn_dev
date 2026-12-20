@@ -65,7 +65,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
   const releaseArm = blendWrist(model.getObjectByName("Body") as SkinnedMesh, false);
   const skin = hand.material = (originalSkin as MeshStandardMaterial).clone();
   const wrist = hand.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");
-  skin.color.setRGB(.76, .825, .84);
+  skin.color.setRGB(.707, .867, .887);
   skin.roughness = .51;
   skin.onBeforeCompile = shader => {
     shader.uniforms.palmFrame = { value: hand.skeleton.boneInverses[wrist] };
@@ -95,14 +95,16 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float joint = min(abs(knuckle - 73.), abs(knuckle - 96.));
       float lines = (1. - smoothstep(.35,3.8,joint)) * (.5 + .5 * cos(3.2 * knuckle));
       float grain = fract(52.982 * fract(dot(floor(palm * 3.), vec3(.06711,.00584,.0531))));
-      diffuseColor.rgb *= 1. + .095 * (grain - .5) - .18 * lines;
+      diffuseColor.rgb *= 1. + .105 * (grain - .5) - .28 * lines;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.79,.36,.25), plate) * (1. - .37 * edge);
       roughnessFactor -= .22 * plate;
-      float cuff = 1. - smoothstep(9., 33., palm.y);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.54,.235,.1), cuff);
+      float cuff = 1. - smoothstep(7., 24., palm.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
       roughnessFactor += .085 * cuff;
     `).replace("#include <opaque_fragment>", `
-      outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.08,1.04,1.02), .22 * cuff);
+      outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.01,1.12,1.14), .168 * cuff);
+      outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .18 * cuff);
+      outgoingLight *= 1. - .21 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
       #include <opaque_fragment>
     `);
   };

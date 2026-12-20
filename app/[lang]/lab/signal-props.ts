@@ -21,7 +21,7 @@ export function aerial(a: Assembly, x: number, y: number, z: number, slim: boole
   });
 }
 
-function radio(a: Assembly) {
+export function radio(a: Assembly) {
   a.shadow(0, 0, 300, 208, .9);
   a.shadow(0, 5, 244, 145, 1);
   for (const x of [-54, 54]) for (const z of [-43, 43]) a.cylinder([x, 6, z], 12, 12, graphite, "silk");
@@ -71,9 +71,8 @@ export function bookReturn(a: Assembly, portrait: boolean) {
 }
 
 export function stationery(a: Assembly, portrait: boolean, notes: boolean) {
-  const x = notes ? (portrait ? 189 : -71) : -327;
+  const x = notes ? (portrait ? 189 : -130) : -327;
   const z = notes ? 148 : 42;
-  if (notes) a.at([portrait ? 353 : 117, 307, 153], [0, -.27, 0], () => radio(a));
   if (!notes && portrait) return;
   a.at([x, 307, z], [0, notes ? .08 : -.08, 0], () => {
     a.shadow(0, 0, 204, 174, .8);

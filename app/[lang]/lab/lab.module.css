@@ -645,3 +645,33 @@
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab[data-playing=true] .visual { display: none; }
 }
+
+.visual .radio {
+  position: absolute;
+  left: 84%;
+  top: 66%;
+  width: 16%;
+  height: 23%;
+  background: transparent;
+  border: none;
+}
+.radio b {
+  position: absolute;
+  top: 15%;
+  left: 26%;
+  width: 57%;
+  height: 31%;
+  background: #151a13;
+  display: grid;
+  place-items: center;
+  border-radius: .25em;
+  font: 700 2.05cqw monospace;
+  transform: skewY(2deg);
+  text-shadow: 0 0 .45em currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radio b { animation: radio .29s ease-out 4; }
+}
+@keyframes radio {
+  from { box-shadow: 0 0 .85em currentColor; }
+}

@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Group, MathUtils, Mesh, type Material, type Texture } from "three";
-import { Assembly, workshopMaterials, type Point } from "./workshop-model";
+import { Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, type Material, type Texture } from "three";
+import { Assembly, surface, workshopMaterials, type Point } from "./workshop-model";
 import { cuttingMat, walnut } from "./workshop-room";
 import { fountainPen } from "./workshop-props";
-import { brass, engineeringPrint, fabrication, note, paperShadow, pinboard, stationery, tags } from "./signal-props";
+import { brass, engineeringPrint, fabrication, note, paperShadow, pinboard, radio, stationery, tags } from "./signal-props";
 import { base, display, guard, housing, keycap, pass, phoneSelector, selector, strapLoop } from "./signal-device";
+import { beat, stations } from "./sound";
 
 type Props = {
+  tuning: number;
   shown: boolean;
   room: "notes" | "contact";
   selection: number;
@@ -21,6 +23,41 @@ type Props = {
   email: string;
   titles: string[];
 };
+
+// The display is a small texture on the radio itself. Redraw only during
+// the jingle, then leave the dial tuned until the next click.
+function receiver(unit: Group) {
+  const map = surface(288, 135, () => {});
+  const c = map.image.getContext("2d")!;
+  const display = new Mesh(new PlaneGeometry(96, 45), new MeshBasicMaterial({ map, toneMapped: false }));
+  unit.add(display);
+  display.position.set(7, 97, 76.35);
+  display.visible = false;
+  let last = 0, elapsed = 0, frame = -1;
+  return (tuning: number, dt: number, reduced: boolean) => {
+    display.visible = tuning !== 0;
+    if (last !== tuning) { last = tuning; elapsed = 0; frame = -1; }
+    if (!tuning) return;
+    const station = stations[(tuning - 1) % stations.length];
+    const duration = station.melody.length * beat;
+    elapsed = reduced ? duration : Math.min(duration, elapsed + dt);
+    const tick = Math.floor(elapsed * 30);
+    if (frame === tick) return;
+    frame = tick;
+    c.fillStyle = "#131715";
+    c.fillRect(0, 0, 288, 135);
+    c.fillStyle = station.light;
+    c.font = "bold 59px monospace";
+    c.textAlign = "center";
+    c.fillText(station.name, 144, 64);
+    for (let i = 0; i < 20; i++) {
+      const pulse = Math.exp(-5 * (elapsed / beat % 1));
+      const h = 6 + (13 + 34 * pulse) * (.5 + .5 * Math.sin(tick * .7 + i * .93));
+      c.fillRect(16 + i * 13, 120 - h, 8, h);
+    }
+    map.needsUpdate = true;
+  };
+}
 
 function assemble(notes: boolean, phone: boolean, email: string, titles: string[]) {
   const paints = workshopMaterials();
@@ -53,6 +90,12 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     pen.position.set(152, 311 - 299 * pen.scale.y, 497);
   }
   const deskItems = part(a => stationery(a, phone, notes), [0, 0, 0]);
+  let tune: ReturnType<typeof receiver> | undefined;
+  if (notes) {
+    const unit = part(radio, [phone ? 353 : 58, 307, 153], root, 4);
+    unit.rotation.y = -.27;
+    tune = receiver(unit);
+  }
   if (!notes && !phone) {
     // The elbow swings past the mug. Use a low tumbler at the front edge.
     deskItems.scale.set(.86, .83, .86);
@@ -216,7 +259,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     tether.lift = lift;
     tether.slide = slide;
   }
-  return { root, animate, dispose, loadPortrait, pull };
+  return { root, animate, dispose, loadPortrait, pull, tune };
 }
 
 function action(event: ThreeEvent<MouseEvent>) {
@@ -227,7 +270,7 @@ function action(event: ThreeEvent<MouseEvent>) {
   return null;
 }
 
-export function Signal({ room, selection, portraitMode, reduced, shown, reveal, onAction, egg, email, titles }: Props) {
+export function Signal({ room, tuning, selection, portraitMode, reduced, shown, reveal, onAction, egg, email, titles }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
   const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
@@ -237,7 +280,7 @@ export function Signal({ room, selection, portraitMode, reduced, shown, reveal, 
   useEffect(() => () => drag.current?.(), [model, reduced, shown]);
 
   function liftBadge(event: ThreeEvent<PointerEvent>) {
-    if (reduced || !event.isPrimary || event.button !== 0 || action(event) !== 3 || drag.current) return;
+    if (room !== "contact" || reduced || !event.isPrimary || event.button !== 0 || action(event) !== 3 || drag.current) return;
     event.stopPropagation();
     const { clientX, clientY, pointerId } = event;
     const scale = 900 / canvas.clientHeight;
@@ -271,10 +314,12 @@ export function Signal({ room, selection, portraitMode, reduced, shown, reveal, 
     canvas.style.removeProperty("cursor");
     model.dispose();
   }, [canvas, model]);
-  useEffect(() => { invalidate(); }, [selection, egg, model, invalidate]);
+  useEffect(() => { invalidate(); }, [selection, tuning, egg, model, invalidate]);
   useFrame((_, dt) => {
-    if (shown) model.animate(dt, reduced, selection, egg, hover.current, reveal.current);
-    else hover.current = null;
+    if (shown) {
+      model.animate(dt, reduced, selection, egg, hover.current, reveal.current);
+      model.tune?.(tuning, dt, reduced);
+    } else hover.current = null;
   });
   if (!shown) return null;
   return <primitive object={model.root}
@@ -284,7 +329,7 @@ export function Signal({ room, selection, portraitMode, reduced, shown, reveal, 
       event.stopPropagation();
       if (drag.current) return;
       hover.current = action(event);
-      canvas.style.setProperty("cursor", hover.current === 3 ? (reduced ? "" : "grab") : hover.current === null ? "" : "pointer");
+      canvas.style.setProperty("cursor", room === "contact" && hover.current === 3 ? (reduced ? "" : "grab") : hover.current === null ? "" : "pointer");
     }}
     onPointerOut={() => {
       if (drag.current) return;
@@ -293,7 +338,7 @@ export function Signal({ room, selection, portraitMode, reduced, shown, reveal, 
     }}
     onClick={(event: ThreeEvent<MouseEvent>) => {
       const hit = action(event);
-      if (hit !== null && hit !== 3) {
+      if (hit !== null && (room === "notes" || hit !== 3)) {
         event.stopPropagation();
         onAction(hit);
       }

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { playSound } from "./sound";
+import { playSound, stations, tuneRadio } from "./sound";
 import { ProjectPanel, type LabProject } from "./projects";
 import { duration } from "./incident-timing";
 import { Workbook, type ProjectLink } from "./workbook";
@@ -98,6 +98,7 @@ type Props = {
 export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, network }: Props) {
   const he = locale === "he";
   const [room, setRoom] = useState<Room>();
+  const [tuning, setTuning] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selection, setSelection] = useState(0);
   const [activeProject, setActiveProject] = useState("workbook");
@@ -117,6 +118,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [egg, setEgg] = useState(false);
   const [repaired, setRepaired] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const stopRadio = useRef<() => void>(undefined);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const explore = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -185,6 +187,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       setDetail(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
       if (panel) setActiveProject(slug);
       setRoom(nextRoom);
+      stopRadio.current?.();
+      setTuning(0);
       setPlaying(false);
       setCopied("");
       setRepaired(false);
@@ -224,6 +228,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       void ctx.resume();
       playSound(ctx, "click");
     } else {
+      stopRadio.current?.();
       void audio.current?.suspend();
     }
     setSound(!sound);
@@ -324,6 +329,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       setPlaying(true);
       return;
     }
+    if (room === "notes" && index === 4) {
+      stopRadio.current?.();
+      if (sound && audio.current) stopRadio.current = tuneRadio(audio.current, tuning % stations.length);
+      setTuning(value => value + 1);
+      return;
+    }
     if (room === "contact" && index === 1) return surprise();
     if (room === "contact" && egg && index === 2) return;
     cue(room === "resume" ? "print" : "click");
@@ -420,13 +431,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </section>}
         <div className={styles.visual} dir="ltr" aria-hidden={live}>
           {live && (
-            <Scene playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
+            <Scene tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onReady, onFail }}
               pillar={pillar ?? 0} onPillar={selectPillar} activeProject={activeProject} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
               onLoad={() => changeView(true)} onEgg={surprise} />
           )}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
           {room && mode === "mobile" && !playing && (
-            <TouchTargets {...{room, he, selection, onAction}} />
+            <TouchTargets {...{room, he, selection, tuning, onAction}} />
           )}
           {!room && mode === "mobile" && !playing && (book ? (
             <>
@@ -499,7 +510,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
 // Hit areas follow the physical controls in each portrait render. The panels
 // below expose the same actions as text for keyboard and screen reader users.
-function TouchTargets({ room, he, selection, onAction }: {
+function TouchTargets({ room, he, selection, tuning, onAction }: {
+  tuning: number;
   room: Room;
   he: boolean;
   selection: number;
@@ -515,7 +527,12 @@ function TouchTargets({ room, he, selection, onAction }: {
         [he ? "מספר הסוכנים" : "Toggle agents", 2, 60, 64, 17, 20],
       ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
         .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 25.1 + 26.6 * Math.floor(i / 2), 22, 22]);
+  const station = tuning ? stations[(tuning - 1) % stations.length] : null;
   return <>
+    {room === "notes" && <button className={styles.radio} onClick={() => onAction(4)}
+      aria-label={(he ? "החלפת תחנה" : "Tune radio") + (station ? " · " + station.name : "")}>
+      {station && <b key={tuning} style={{color: station.light}}>{station.name}</b>}
+    </button>}
     {room === "archive" && <span key={selection} className={styles.channel} aria-hidden="true"
       style={{ backgroundImage: selection > 0 && selection < 3 ? `url(/lab/reel-${selection}.webp)` : undefined }}>
       {selection > 2 && <b>{reels[selection].title}<small>VHS · {reels[selection].time}</small></b>}

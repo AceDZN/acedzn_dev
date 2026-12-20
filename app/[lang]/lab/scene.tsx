@@ -23,6 +23,7 @@ import { rooms, titles, type Room, type RoomState } from "./rooms";
 type SceneProps = RoomState & {
   book: boolean;
   playing: boolean;
+  tuning: number;
   slip?: string;
   reduced: boolean;
   pillar: number;
@@ -185,7 +186,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} progress={bench} />}
       {(station === "contact" || station === "notes") &&
-        <Signal room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        <Signal tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
         <TapeDeck playing={props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>

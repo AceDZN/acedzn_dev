@@ -26,3 +26,31 @@ export function playSound(context: AudioContext, cue: "click" | "boot" | "eject"
     oscillator.stop(at + length);
   });
 }
+
+// The three stations share a short cue with the radio's bouncing meter.
+// Use one gain envelope per note, with no looping or network audio.
+export const stations = [
+  { name: "ACE FM", light: "#68ffce", melody: [392, 493.88, 587.33, 783.99, 659.26, 587.33, 493.88, 587.33] },
+  { name: "8 BIT", light: "#ffad52", melody: [329.63, 392, 493.88, 659.26, 587.33, 392, 246.94, 329.63] },
+  { name: "LO-FI", light: "#ff82dc", melody: [440, 415.3, 329.63, 277.18, 329.63, 246.94, 220, 164.81] },
+];
+export const beat = .145;
+
+export function tuneRadio(context: AudioContext, station: number) {
+  const output = context.createGain();
+  output.connect(context.destination);
+  stations[station].melody.forEach((frequency, i) => {
+    const at = context.currentTime + beat * i;
+    const note = context.createOscillator();
+    const gain = context.createGain();
+    note.type = station === 1 ? "triangle" : "sine";
+    note.frequency.value = frequency;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(.055, at + .012);
+    gain.gain.exponentialRampToValueAtTime(.0001, at + beat * 1.8);
+    note.connect(gain).connect(output);
+    note.start(at);
+    note.stop(at + beat * 1.8);
+  });
+  return () => output.disconnect();
+}

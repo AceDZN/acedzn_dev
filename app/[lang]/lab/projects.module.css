@@ -5,59 +5,8 @@
 .panel > a span:nth-of-type(1) svg { color: #171318; }
 .panel > a span:nth-of-type(2) svg { color: #0968bf; }
 .panel > a span:nth-of-type(3) svg { color: #b53355; }
-.chat {
-  height: 18.9em;
-  padding: 1em;
-  display: flex;
-  flex-direction: column;
-  border-radius: .43em;
-  overflow: hidden;
-  gap: .75em;
-  background: linear-gradient(170deg,#fff,#e7e4ff);
-  color: #2b3250;
-  font-size: 1em;
-  justify-content: space-between;
-  align-items: center;
-}
-.chat > div, .panel .chat button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .55em;
-}
-.chat > div { width: 100%; }
-.chat > div:first-child { justify-content: flex-start; }
-.chat > div img { height: 2.5em; width: 2.5em; }
-.chat > div strong { font-size: 1.42em; letter-spacing: -.03em; }
-.chat > div span { margin-left: auto; }
-.chat > strong {
-  padding: .67em;
-  font-size: 1.61em;
-  color: #fff;
-  background: #6543ca;
-  border-radius: .8em .8em .8em .07em;
-  box-shadow: 0 .28em .8em #37138723;
-  letter-spacing: -.03em;
-}
-.chat > span { font-size: 1.15em; color: #5b4779; }
-.chat button {
-  flex: 1;
-  min-height: 24px;
-  color: #391679;
-  background: #fff;
-  padding: .75em .16em;
-  border-radius: .63em;
-  font-weight: 680;
-  font-size: 1.2em;
-  border: 1px solid #623daa6b;
-  box-shadow: 0 .18em .15em #3011691e;
-}
-.chat button[aria-pressed=true] { color: #982111; background: #ffe7e1; }
-.chat button:hover { border-color: #7541ec; }
 .panel button:active { transform: translateY(.07em); }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
-  .chat { height: 17.7em; gap: .57em; padding: .8em; }
-  .chat > strong { font-size: 1.5em; }
   .panel > a { font-size: .855em; }
   .panel > a svg { width: 1.22em; }
 }
@@ -77,23 +26,8 @@
 .panel[data-project=tapecut] h1 img { padding: .1em; }
 @media (min-width: 960px) and (min-aspect-ratio: 5/3) and (hover: hover) and (pointer: fine) {
   .panel[data-project=fuzzbox] { padding-bottom: .75em; gap: .57em; }
+  .panel[data-project=goeddy] { padding-bottom: .65em; gap: .45em; }
 }
-.panel .resize {
-  height: max(2.2em, 24px);
-  width: max(2.2em, 24px);
-  flex: none;
-  padding: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  color: inherit;
-}
-.panel .resize:hover { background: #93939a42; }
 .panel dialog button { min-height: 44px; min-width: 44px; }
-.panel dialog .chat { height: auto; padding: 1em; gap: 1em; }
 .hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-@media (max-width: 600px) {
-  .panel dialog .chat > div:last-child { flex-direction: column; }
-  .panel dialog .chat button { width: 100%; }
-  .panel dialog .chat .resize { width: 44px; }
-}
+.panel[data-project=goeddy] h2 { font-size: 1.5em; }

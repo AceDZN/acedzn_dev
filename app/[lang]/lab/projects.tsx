@@ -1,12 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import {
-  ArrowLeft, ArrowRight, AudioLines, Bot, ChevronDown, CodeXml, Cpu, ExternalLink,
-  FileAudio, Folder, Globe, Languages, Maximize2, Mic, Music2, X,
+  ArrowLeft, AudioLines, ChevronDown, CodeXml, Cpu, ExternalLink,
+  FileAudio, Folder, Globe, Music2,
 } from "lucide-react";
 import type { Project } from "@/lib/projects";
+import { GoEddy, offerings } from "./goeddy";
 import { FuzzBox } from "./fuzzbox";
 import { Tapecut } from "./tapecut";
 import styles from "./lab.module.css";
@@ -41,86 +42,16 @@ function summary(slug: string, he: boolean) {
     stack: [0, 1, 2],
   } as const;
   return {
-    heading: he ? "מורה פרטי לשיחה באנגלית" : "A tutor for spoken English",
-    stats: [
-      [Mic, "Voice", he ? "שיחה בזמן אמת" : "live dialogue"],
-      [Languages, "CEFR", he ? "תוכנית לימודים" : "curriculum"],
-      [Bot, "AI", he ? "תרגול מותאם" : "adaptive practice"],
-    ],
+    heading: he ? "שיעורים בשיחה עם מורה AI" : "Interactive lessons with an AI tutor",
     stack: [0, 1, 3],
   } as const;
-}
-
-function Demo({ he, children }: { he: boolean; children: (resize: ReactNode) => ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <>
-      {children(
-        <button className={paper.resize} aria-label={he ? "הגדלת הדגמה" : "Expand demo"} aria-haspopup="dialog"
-          onClick={() => { setExpanded(true); dialog.current?.showModal(); }}>
-          <Maximize2 />
-        </button>
-      )}
-      <dialog className={styles.reader} ref={dialog} onClose={() => setExpanded(false)}
-        aria-label={he ? "הדגמה מוגדלת" : "Expanded demo"}>
-        {expanded && children(
-          <button className={paper.resize} aria-label={he ? "סגירה" : "Close demo"} onClick={() => dialog.current?.close()}>
-            <X />
-          </button>
-        )}
-      </dialog>
-    </>
-  );
-}
-
-const practice = [
-  { question: "Would you like a drink?", yes: "Water, please.", no: "I’m seven." },
-  { question: "Where are you going?", yes: "To the park.", no: "At noon." },
-  { question: "When is your birthday?", yes: "In June.", no: "In London." },
-];
-
-function Conversation({ he }: { he: boolean }) {
-  const [index, setIndex] = useState(0);
-  const [result, setResult] = useState("");
-  const focusAnswers = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    focusAnswers.current?.querySelector("button")?.focus({ preventScroll: true });
-    focusAnswers.current = null;
-  }, [index, result]);
-  const { question, yes, no } = practice[index];
-  return (
-    <Demo he={he}>{resize => (
-      <div className={paper.chat}>
-        <div><Image alt="" width={44} height={44} src="/lab/marks/goeddy.png" unoptimized />
-          <strong>GoEddy</strong><span>{index + 1} / {practice.length}</span>{resize}</div>
-        <strong lang="en">{question}</strong>
-        <span aria-live="polite">
-          {result === yes ? he ? "כל הכבוד!" : "Well done!" : result ? he ? "נסו שוב" : "Try again" :
-            he ? "בחרו את התשובה המתאימה" : "Choose a reply"}
-        </span>
-        <div>{result === yes ? (
-          <button onClick={event => {
-            focusAnswers.current = event.currentTarget.parentElement;
-            setIndex((index + 1) % practice.length);
-            setResult("");
-          }}>
-            {index === practice.length - 1 ? he ? "שוב" : "Replay" : he ? "הבא" : "Next"}<ArrowRight />
-          </button>
-        ) : (index % 2 ? [yes, no] : [no, yes]).map(reply => (
-          <button key={reply} lang="en" aria-pressed={result === reply} onClick={event => {
-            if (reply === yes) focusAnswers.current = event.currentTarget.parentElement;
-            setResult(reply);
-          }}>{reply}</button>
-        ))}</div>
-      </div>
-    )}</Demo>
-  );
 }
 
 export function ProjectPanel({ he, project, projects, onProject, eject, ejecting }: Props) {
   const lang = he ? "he" : "en";
   const { slug, name, description, url, technologies, status } = project;
+  const [mode, setMode] = useState(0);
+  const offering = slug === "goeddy" ? offerings(he)[mode] : undefined;
   const info = summary(slug, he);
   const preview = status === "coming-soon";
   return (
@@ -140,11 +71,11 @@ export function ProjectPanel({ he, project, projects, onProject, eject, ejecting
         <Image src={`/lab/marks/${slug}.png`} alt="" width={144} height={144} unoptimized />{name}
       </h1>
       <h2>{info.heading}</h2>
-      <p>{info.description ?? description}</p>
+      {!offering && <p>{info.description ?? description}</p>}
       {info.stats ? (
         <div className={styles.showcase}>
           <div className={styles.laptop} dir="ltr">
-            {slug === "goeddy" ? <Conversation he={he} /> : <Tapecut he={he} />}
+            <Tapecut he={he} />
           </div>
           <dl>
             {info.stats.map(([Icon, value, label]) => (
@@ -152,7 +83,7 @@ export function ProjectPanel({ he, project, projects, onProject, eject, ejecting
             ))}
           </dl>
         </div>
-      ) : <FuzzBox he={he} />}
+      ) : offering ? <GoEddy he={he} mode={mode} change={setMode} /> : <FuzzBox he={he} />}
       <a className={styles.stack} href={`/${lang}/projects/${slug}`} title={he ? "פרטי הפרויקט" : "Project details"}>
         <b><span className={paper.hidden}>{he ? "פרטי הפרויקט " : "Project details "}</span>{he ? "טכנולוגיות" : "Tech Stack"}</b>
         {info.stack.map((index, i) => {
@@ -164,8 +95,8 @@ export function ProjectPanel({ he, project, projects, onProject, eject, ejecting
         <ArrowLeft className={paper.details} />
       </a>
       <div className={styles.actions}>
-        <a className={styles.primary} href={url} target="_blank" rel="noopener noreferrer">
-          <ExternalLink />{he ? (preview ? "הצצה ל־" : "לאתר ") : preview ? "Preview " : "Visit "}{name}
+        <a className={styles.primary} href={offering?.url ?? url} target="_blank" rel="noopener noreferrer">
+          <ExternalLink />{offering?.action ?? <>{he ? (preview ? "הצצה ל־" : "לאתר ") : preview ? "Preview " : "Visit "}{name}</>}
         </a>
         <button onClick={eject}><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M2 15 12 3l10 12zM2 18h20v3H2z" /></svg>{he ? "חזרה למעבדה" : "Eject"}</button>
       </div>

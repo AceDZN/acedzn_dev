@@ -185,7 +185,7 @@ function dress(portrait: boolean, standing: boolean) {
     lamp.position.y = -.051 * contact + .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
     // Only clear the wall for the whiteboard or the reading corner.
     // Blend the bench and library anchors directly on every other path.
-    const clear = MathUtils.smoothstep(wide - library, .05, .78);
+    const clear = MathUtils.smoothstep(wide - library, .205, .925);
     wall.visible = clear < 1;
     wall.position.y = .98 * clear;
     // Redirecting Projects → Résumé to About resets the bench while

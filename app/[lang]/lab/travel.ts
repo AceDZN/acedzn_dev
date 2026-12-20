@@ -71,6 +71,9 @@ export class Travel {
     const tape = this.room === "archive";
     const wave = this.room === "contact";
     const { notes, contact } = this.weights;
+    // Follow the face while the knee clears the desk. Widen again just
+    // as the foot comes down, keeping the hand and greeting in frame.
+    const passingDesk = !this.room || board || wave;
     const sharedSeat = (printer || tape) && this.start.archive + this.start.resume > .99;
     // Clear the centre column before the résumé text enters.
     const arc = Math.sin(Math.PI * (sharedSeat ? smoothstep(this.phase, 0, .798) : t));
@@ -95,6 +98,7 @@ export class Travel {
     const lead = printer ? .256 : board ? .286 : tape ? .215 : wave ? .174 : .042;
     const rise = printer ? -.029 : board ? .013 : tape ? -.012 : .004;
     if (sharedSeat) this.focus.set(-.309,.657,.111);
+    else if (passingDesk) this.focus.set(x + lead * wide - .095, y + rise + .06, .08);
     else this.focus.set(x + lead * wide, y + rise, .04);
     if (camera.rotation.order !== "YXZ") camera.rotation.reorder("YXZ");
     const dx = camera.position.x - this.focus.x;
@@ -105,7 +109,7 @@ export class Travel {
     camera.rotation.x = lerp(camera.rotation.x, pitch, close);
     camera.rotation.x += (sharedSeat ? .008 : .032) * Math.sin(2 * Math.PI * t) * arc;
     camera.rotation.z += .024 * glide * Math.cos(t * Math.PI);
-    const heightAtFocus = (sharedSeat ? .7 : printer ? .821 : board ? .868 : wave ? .782 : .797) * Math.max(1, 1.72 * height / width);
+    const heightAtFocus = (sharedSeat ? .7 : printer ? .821 : board ? .667 : wave ? .692 : .649) * Math.max(1, 1.72 * height / width);
     const fov = 2 * Math.atan(heightAtFocus / (2 * range)) * 180 / Math.PI;
     camera.fov = lerp(lerp(this.fov, camera.fov, t), fov, close);
     const end = camera.view?.enabled ? camera.view.offsetX / camera.view.fullWidth : 0;

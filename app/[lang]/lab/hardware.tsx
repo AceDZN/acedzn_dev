@@ -97,7 +97,13 @@ function hardware() {
 
   const { smoothstep, lerp, damp } = MathUtils;
   const badgeColor = ["#4c80ff", "#ff9b45", "#54ef84", "#db5aff"];
-  const deployAt = .336;
+  // Share the same mechanical stops on the way back out. The slide
+  // reaches the top as the magazine settles, then locks before power.
+  const deployAt = .30;
+  const uprightAt = .643;
+  const presentedAt = .711;
+  const seatedAt = .815;
+  const powerAt = .86;
   // Workbook takes the centre lane once Tapecut clears the intake.
   // The other cartridges ride the hinged magazine behind it.
   const feeds = [
@@ -134,7 +140,7 @@ function hardware() {
 
     const travel = smoothstep(p, .18, .46);
     const settle = Math.sin(Math.PI * smoothstep(p, .46, .55));
-    const unfold = smoothstep(p, .34, .56);
+    const unfold = smoothstep(p, .28, .60);
     machine.position.set(lerp(-459, 159, travel) + 6 * settle, 0, 274 - 93 * unfold);
     machine.rotation.y = lerp(.14, .04, travel);
     machine.scale.set(lerp(.57, 1, unfold), lerp(.4, 1, unfold), lerp(.6, 1, unfold));
@@ -155,7 +161,7 @@ function hardware() {
     console.handle.scale.setScalar(smoothstep(p, .346, .43));
     if (closed > .5) power.position.set(112, 84 * closed, 111 + recess);
     else power.position.set(49, 107 * (1 - closed), 104);
-    const on = smoothstep(p, .86, .95);
+    const on = smoothstep(p, powerAt, .95);
     console.handle.rotation.x = Math.PI / 2 + (.5 - on);
     power.material.color.set(on > .5 ? "#7dff44" : "#ff9e45").multiplyScalar(4.2);
     slotLight.visible = console.activity.visible = on > .5;
@@ -163,9 +169,9 @@ function hardware() {
 
     // Swing the loaded magazine out of the rear of the case. The pivot
     // carries every cartridge so the labels never stretch as it opens.
-    const extend = smoothstep(p, deployAt, .482);
-    const rise = smoothstep(p, .407, .59);
-    const stop = Math.sin(Math.PI * smoothstep(p, .59, .67));
+    const extend = smoothstep(p, deployAt, .443);
+    const rise = smoothstep(p, .33, uprightAt);
+    const stop = Math.sin(Math.PI * smoothstep(p, uprightAt, presentedAt));
     const angle = -1.4 * (1 - rise) + .026 * stop;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const pivotY = 54 * extend + 86 * rise;
@@ -180,12 +186,13 @@ function hardware() {
     lift = damp(lift, hover === "load" ? 10 : 0, 16, dt);
     // Raise the selected cartridge on a physical slide, then close the
     // clamp. The slide retracts under the deck after the latch catches.
-    const present = smoothstep(p, .445, .663);
-    const insert = smoothstep(p, .663, .78);
-    const impact = Math.sin(Math.PI * smoothstep(p, .78, .845));
+    const present = smoothstep(p, .512, presentedAt);
+    const insert = smoothstep(p, presentedAt, seatedAt);
+    const retract = smoothstep(p, seatedAt, powerAt);
+    const impact = Math.sin(Math.PI * retract);
     const height = 81 + 158 * present - 59 * insert - 3.5 * impact;
-    tray.visible = height > 110 && p < .85;
-    tray.position.set(4, height - 50 * smoothstep(p, .78, .85), -3);
+    tray.visible = height > 110 && retract < 1;
+    tray.position.set(4, height - 50 * retract, -3);
 
     carts.forEach(({ shell, shadow }, i) => {
       const { lane, start, end, slot } = feeds[i];
@@ -215,16 +222,14 @@ function hardware() {
       } else if (workbook) {
         // The transformation takes place inside the case. Keep the jaw
         // spacing constant from the moment the top clears the opening.
-        const grow = smoothstep(p, deployAt, .469);
         shell.visible = present > 0;
         shell.position.set(4, height, -3).multiply(machine.scale).applyEuler(machine.rotation).add(machine.position);
         shell.rotation.copy(machine.rotation);
-        shell.scale.set(lerp(.29, 1.19, grow), lerp(.675, 1.02, grow), lerp(.31, 1, grow))
-          .multiply(machine.scale);
+        shell.scale.set(1.19, 1.02, 1).multiply(machine.scale);
       } else {
         shell.visible = extend > 0;
         const y = slot - 331;
-        const click = Math.sin(Math.PI * smoothstep(p, .56 + .028 * i, .64 + .028 * i));
+        const click = Math.sin(Math.PI * smoothstep(p, .604 + .024 * i, .676 + .024 * i));
         const depth = 5 - y * .1 - click * 6;
         shell.position.set(shelf.position.x,
           shelf.position.y + (y * cos - depth * sin) * size,

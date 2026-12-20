@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Component, memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Color, DataTexture, type DirectionalLight, type HemisphereLight, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -248,17 +248,20 @@ function Stations(props: SetProps) {
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}
     {standing ? <FootShadow /> : <>
-      {(slots.includes("archive") || slots.includes("resume")) && <Chair travel={travel} room="archive" />}
-      {slots.includes("notes") && <Chair travel={travel} room="notes" portrait={portraitMode} />}
-      {slots.includes("contact") && <Chair travel={travel} room="contact" portrait={portraitMode} />}
+      <Chair travel={travel} room="archive" />
+      <Chair travel={travel} room="notes" portrait={portraitMode} />
+      <Chair travel={travel} room="contact" portrait={portraitMode} />
     </>}
   </>;
 }
 
-function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrait?: boolean }) {
+// Build the curved armrest and cushions once, outside the camera move.
+const Chair = memo(function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrait?: boolean }) {
   const chair = useRef<Group>(null);
   useFrame(() => {
     const weight = travel.weights[room] + (room === "archive" ? travel.weights.resume : 0);
+    chair.current!.visible = weight > 0;
+    if (!weight) return;
     // Keep a cushion beneath Alex while the next seat slides in.
     // Lower the backrest before the left leaf returns to the main desk.
     const support = MathUtils.smoothstep(weight, .014, .334) * MathUtils.smoothstep(travel.wide, .08, .375);
@@ -266,7 +269,7 @@ function Chair({ travel, room, portrait }: { travel: Travel; room: Room; portrai
     chair.current!.position.x = (portrait ? (room === "notes" ? .064 : .045) : 0) + .13 * (1 - weight);
   });
   return <group ref={chair}><Seat room={room} /></group>;
-}
+});
 
 function Workbench(props: SceneProps & { asset: GLTF }) {
   const { book, reduced, onReady, onFail } = props;

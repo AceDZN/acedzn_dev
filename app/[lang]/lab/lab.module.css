@@ -372,7 +372,7 @@
   .console, .levers, .alarm, .cartridge { display: block; position: absolute; }
   .console { left: 0; top: 43%; width: 25%; height: 21%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
-  .cartridge { left: 61%; top: 52%; width: 25%; height: 18%; }
+  .cartridge { left: 60%; top: 48%; width: 25%; height: 18%; }
   .levers { left: 12.75%; top: 64.6%; width: 33.6%; height: 21%; display: flex; }
   .levers button { position: relative; flex: 1; --led: #308aff; }
   .levers button:nth-child(2) { --led: #ff9b45; }

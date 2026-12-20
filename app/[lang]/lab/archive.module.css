@@ -11,25 +11,59 @@
 .directory button { min-height: 2.35em; padding-inline: .5em; border-radius: .45em; }
 .directory button:hover { background: #ffffffac; }
 .directory svg { width: 1.1em; }
+.directory > div { display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+.directory > div button { justify-content: center; min-width: 2.35em; }
+.directory strong { min-width: 5em; justify-content: center; }
 .rack {
+  --row: 2.61em;
+  --gap: .43em;
+  --pad: .25em;
   position: relative;
-  padding: .33em;
-  max-height: min(34svh, 16.3em);
-  overflow: auto;
+  display: grid;
+  grid-auto-rows: var(--row);
+  gap: var(--gap);
+  height: calc(3 * var(--row) + 2 * (var(--gap) + var(--pad)));
+  padding: var(--pad);
+  overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #71472c63 #80584418;
-  scroll-snap-type: y proximity;
-  scroll-padding: .33em;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  scroll-padding: var(--pad);
 }
-.rack button { scroll-snap-align: start; }
+.rack button {
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  padding: 0 .65em;
+  background: var(--face);
+  border: var(--edge);
+  border-radius: .58em;
+  box-shadow: var(--relief);
+  font-size: .94em;
+  text-align: start;
+  scroll-snap-align: start;
+}
+.rack button:hover { border-color: #513721; background: #fff; }
+.rack button:active { box-shadow: inset 0 2px 4px #34201b38; }
+.rack button[data-selected=true] { background: #eee7ff; border-color: #4638d6; }
 .rack button strong { line-height: 1.12; }
+.rack button span {
+  display: grid;
+  place-items: center;
+  width: 2.45em;
+  height: 1.82em;
+  flex: none;
+  border-radius: .38em;
+  border: var(--edge);
+  box-shadow: inset 0 .13em .22em #8b614630;
+  background: #fff7eb;
+}
 .rack button span i { width: 1.55em; height: 1.55em; background: center/contain no-repeat; border-radius: .3em; }
 .rack button span b { font: 600 .91em ui-monospace, monospace; }
-.rack.rack button small { width: auto; font-variant-numeric: tabular-nums; }
-.rack.rack button:has(i) span { background: #fff7eb; }
+.rack button[data-selected=true] span:where(:not(:has(i))) { background: #0736d1; color: white; }
+.rack small { margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
 .rack button:focus-visible { outline-offset: 0; }
-
+.play { display: none; }
 /* Matches the camera in frameReceiver. The iframe fits completely inside
    the curved aperture, with a small black border at the corners. */
 .receiver {
@@ -83,11 +117,22 @@
   .transport { gap: 0; font-size: 14px; }
   .transport :is(a,button) { height: 44px; padding: 0 .45em; min-width: 40px; justify-content: center; }
   .directory { font-size: max(14px,.92em); }
-  .rack { max-height: min(42svh, 16em); overscroll-behavior: auto; padding: .35em; }
-  .rack.rack button span { width: 3em; height: 2.1em; background: #fdf6ee; color: #342b28; }
-  .rack.rack button:first-child span { background: #452acc; color: white; }
+  .directory { margin: 0; }
+  .directory button { min-height: 40px; }
+  .directory > div button { min-width: 36px; }
+  .rack { --row: max(44px, 3.13em); overscroll-behavior: auto; }
+  .rack button { gap: .63em; padding: 0 .56em; font-size: .9em; }
+  .rack button[data-selected=true] { background: var(--face); border: var(--edge); box-shadow: -.24em 0 #5220bf, var(--relief); }
+  .rack button span { width: 5.36em; height: 2.66em; }
+  .rack button span[data-cover] { background: url("/lab/tape-covers.svg") 0 50% / 300% 100% no-repeat; border: none; }
+  .rack button span[data-cover="1"] { background-position-x: 50%; }
+  .rack button span[data-cover="2"] { background-position-x: 100%; }
+  .rack button span[data-cover] > * { display: none; }
+  .rack small { min-width: 3.9em; }
+  .rack button .play { display: block; border-radius: 50%; width: 1.7em; height: 1.7em; padding: .38em; background: #201916; color: white; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .rack { scroll-behavior: smooth; }
   .receiver[data-live=true] { animation: signal .18s .69s ease-out backwards; }
   .receiver[data-live=false] { animation: signal .27s ease-out; }
 }

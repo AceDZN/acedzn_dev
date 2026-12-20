@@ -50,7 +50,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   }
   if (panel) {
     // Keep the labels behind the swinging board until its right edge clears them.
-    const landing = room === "notes" ? 1040 : room === "archive" ? 949 : 876;
+    const landing = room === "notes" ? 1040 : room === "archive" ? 1070 : 876;
     const hinge = direction > 0 ? "left center" : "right center";
     const start = mobile ? "translateY(18px)" :
       `perspective(1300px) translateX(${direction * 18}%) rotateY(${direction * 21}deg)`;

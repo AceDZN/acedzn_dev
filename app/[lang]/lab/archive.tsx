@@ -1,5 +1,5 @@
-import { ArrowRight, CassetteTape, ExternalLink, Play, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ArrowRight, CassetteTape, ChevronDown, ChevronUp, ExternalLink, Play, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { reels } from "./reels";
 import s from "./history.module.css";
 import a from "./archive.module.css";
@@ -12,6 +12,16 @@ type Deck = {
 
 export function Archive({ he, selection, play, playing }: Deck & { playing: boolean }) {
   const list = useRef<HTMLDivElement>(null);
+  const [first, setFirst] = useState(0);
+  function browse(direction: number) {
+    const rack = list.current!;
+    const end = reels.length - 3;
+    const start = direction === 1 && first === end ? 0
+      : direction === -1 && first === 0 ? end
+      : Math.min(end, Math.max(0, first + direction * 3));
+    const cards = rack.querySelectorAll("button");
+    rack.scrollTo({ top: cards[start].offsetTop - cards[0].offsetTop });
+  }
   useEffect(() => {
     const rack = list.current;
     const button = rack?.querySelector<HTMLButtonElement>("[data-selected=true]");
@@ -27,14 +37,23 @@ export function Archive({ he, selection, play, playing }: Deck & { playing: bool
       <h1 id="room-heading" tabIndex={-1}>{he ? "קפסולת זמן." : <>Time<br/> capsule.</>}</h1>
       <p>{he ? "יותר מ־20 שנות יצירה ברשת." : "20+ years of building for the web."}</p>
       <div className={a.directory}>
-        <strong><CassetteTape />{reels.length} {he ? "קלטות" : "tapes"}</strong>
+        <div>
+          <button aria-label={he ? "קלטות קודמות" : "Previous tapes"} onClick={() => browse(-1)}><ChevronUp /></button>
+          <strong dir="ltr" aria-live="polite">{first + 1}–{first + 3} / {reels.length}</strong>
+          <button aria-label={he ? "קלטות נוספות" : "More tapes"} onClick={() => browse(1)}><ChevronDown /></button>
+        </div>
         <button onClick={() => play((selection + 1 + Math.floor(Math.random() * (reels.length - 1))) % reels.length)}>
           <Shuffle />{he ? "קלטת בהפתעה" : "Surprise me"}
         </button>
       </div>
-      <div ref={list} className={s.tapes + " " + a.rack} role="group" aria-label={he ? "סרטוני פרויקטים" : "Project tapes"}>
-        {reels.map(({id, title, he: local, time, mark}, i) => (
-          <button key={id} data-selected={selection === i} aria-pressed={playing && selection === i} onClick={() => play(i)}
+      <div ref={list} className={a.rack} onScroll={event => {
+        const rack = event.currentTarget;
+        const [first, second] = rack.querySelectorAll("button");
+        const step = second.offsetTop - first.offsetTop;
+        if (step) setFirst(Math.min(reels.length - 3, Math.max(0, Math.round(rack.scrollTop / step))));
+      }} role="group" aria-label={he ? "סרטוני פרויקטים" : "Project tapes"}>
+        {reels.map(({id, title, he: local, time, year, mark}, i) => (
+          <button key={id} title={`${he ? local : title} · ${time}`} data-selected={selection === i} aria-pressed={playing && selection === i} onClick={() => play(i)}
             onKeyDown={event => {
               const target = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: reels.length - 1 };
               if (!Object.hasOwn(target, event.key)) return;
@@ -43,10 +62,10 @@ export function Archive({ he, selection, play, playing }: Deck & { playing: bool
               const buttons = list.current?.querySelectorAll("button");
               buttons?.[(index + reels.length) % reels.length].focus();
             }}>
-            <span>{mark ? <i style={{ backgroundImage: `url(/lab/marks/${mark}.png)` }} /> :
+            <span aria-hidden="true" data-cover={i < 3 ? i : undefined}>{mark ? <i style={{ backgroundImage: `url(/lab/marks/${mark}.png)` }} /> :
               i === 0 ? <Play fill="currentColor" /> : <b dir="ltr">{String(i+1).padStart(2, "0")}</b>}</span>
             <strong>{he ? local : title}</strong>
-            <small dir="ltr">{time}</small><Play className={s.play} fill="currentColor" />
+            <small dir="ltr" aria-label={(he ? "שנת העלאה " : "Uploaded ") + year}>{year}</small><Play className={a.play} fill="currentColor" />
           </button>
         ))}
       </div>

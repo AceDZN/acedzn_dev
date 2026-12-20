@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="100" viewBox="0 0 600 100">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#33256f"/><stop offset=".47" stop-color="#bc8de1"/><stop offset=".68" stop-color="#ffb384"/><stop offset="1" stop-color="#462187"/>
+    </linearGradient>
+    <linearGradient id="slope" x1=".3" y1=".2" x2=".45" y2="1">
+      <stop stop-color="#856abf"/><stop offset="1" stop-color="#16143f"/>
+    </linearGradient>
+    <radialGradient id="amber" cx=".6" cy=".36" r=".65">
+      <stop stop-color="#ffa516"/><stop offset=".48" stop-color="#803706"/><stop offset="1" stop-color="#27120c"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1=".6" x2=".3" y2=".12">
+      <stop stop-color="#251818"/><stop offset=".6" stop-color="#673817"/><stop offset=".95" stop-color="#ff9f0e"/><stop offset="1" stop-color="#ffeb93"/>
+    </linearGradient>
+    <radialGradient id="flash">
+      <stop stop-color="#fff"/><stop offset=".16" stop-color="#ffffad"/><stop offset="1" stop-color="#ffc11a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".75" y2="1">
+      <stop stop-color="#74edb3"/><stop offset=".54" stop-color="#0c9353"/><stop offset="1" stop-color="#022e25"/>
+    </linearGradient>
+    <pattern id="tiles" width="80" height="46" patternUnits="userSpaceOnUse">
+      <path fill="#00302d" d="M0 0h80v46H0z"/>
+      <path fill="url(#glass)" d="M0 0l40 23v46L0 46zM40 23 80 0H0z"/>
+      <path fill="#00ba64" d="M40 23 80 0v46z"/>
+    </pattern>
+    <linearGradient id="veil" x2=".9" y2=".3">
+      <stop stop-color="#073630"/><stop offset=".75" stop-color="#458a64" stop-opacity="0"/><stop offset="1" stop-color="#135a46" stop-opacity=".3"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h200v100H0z"/>
+  <circle cx="136" cy="49" r="17" fill="#fff1c1"/>
+  <path fill="#8262ab" d="M0 69 52 32 73 47 97 26 142 61 184 26 200 45V100H0Z"/>
+  <path fill="url(#slope)" d="M0 99 68 42 82 49 111 18 135 53 151 48 200 88v12H0Z"/>
+  <path fill="#ffdabf" d="M90 43 111 18 135 53 118 38 117 43 109 32 104 43 103 35Z"/>
+  <path fill="#191439" d="M0 83 50 47 95 82 147 63 167 43 200 54V100H0Z"/>
+  <path fill="#2e2058" d="M200 86 122 72 90 87 47 69 0 82v18h200Z"/>
+  <path fill="url(#amber)" d="M200 0h200v100H200z"/>
+  <path fill="url(#ribbon)" d="M200 19C273-3 304 99 400 25v75H200Z"/>
+  <path fill="url(#ribbon)" d="M200 46C270 8 311 122 400 36v64H200Z"/>
+  <path fill="none" stroke="#ffda6c" d="M200 20C273-2 304 100 400 26M200 44C270 6 311 120 400 34"/>
+  <ellipse fill="url(#flash)" cx="318" cy="57" rx="48" ry="14"/>
+  <path fill="url(#tiles)" d="M400 0h200v100H400z"/>
+  <path fill="url(#veil)" d="M400 0h200v100H400z"/>
+</svg>

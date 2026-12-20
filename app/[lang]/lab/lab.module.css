@@ -696,3 +696,4 @@
   .lab .bar, .lab .stage { transition: background-color .7s; }
   .lab[data-ready=false] .visual::after { transition: opacity .65s; }
 }
+.lab[data-playing=true][data-ready=false] .visual { background-image: none; }

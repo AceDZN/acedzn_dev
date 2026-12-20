@@ -13,9 +13,8 @@
   text-shadow: 0 .014em #735a48, 0 .028em .02em #5e321f20;
 }
 .archive h1 { margin-inline-start: .075em; font-size: 5.25em; line-height: .78; }
-.archive p { font-size: 1.33em; margin: .59em 0 .8em .4em; }
-.tapes { display: grid; gap: .48em; }
-.tapes button, .timeline button, .actions > *, .archive .blue, .skills button {
+.archive p { font-size: 1.33em; margin: .59em 0 .26em .4em; }
+.timeline button, .actions > *, .archive .blue, .skills button {
   display: flex;
   align-items: center;
   border: var(--edge);
@@ -24,14 +23,8 @@
   box-shadow: var(--relief);
   transition: transform .14s, box-shadow .14s, background-color .16s;
 }
-.tapes button { min-height: 2.73em; gap: .8em; padding: .35em .48em; text-align: start; font-size: .95em; }
-.tapes button span { display: grid; place-items: center; min-width: 2.4em; height: 1.82em; border: var(--edge); border-radius: .46em; box-shadow: inset 0 .13em .22em #8b614630; }
-.tapes button svg { width: 1em; }
-.tapes button[data-selected=true] { background: #eee7ff; border-color: #4638d6; }
-.tapes button[data-selected=true] span { background: var(--blue); color: white; }
-.tapes small { margin-inline-start: auto; white-space: nowrap; width: 6.5em; padding: .3em 0 .3em .66em; border-left: var(--edge); font-weight: 540; }
 .actions > *, .archive .blue { padding: .55em .94em; justify-content: center; gap: .55em; font-weight: 660; }
-.archive .blue { margin: 1em auto 0; width: 78%; font-size: 1.14em; }
+.archive .blue { margin: .56em auto 0; width: 78%; font-size: 1.14em; }
 .archive .blue, .actions .blue {
   background: linear-gradient(174deg,#0846ec,#0527bd);
   color: white;
@@ -93,10 +86,10 @@
 .detail b { display: flex; gap: .55em; align-items: center; min-height: 2em; }
 .detail i[data-brand="modlin"] { width: 4.85em; aspect-ratio: 2.5; background-size: cover; background-position: center 43.6%; }
 .detail p { margin-top: .4em; text-wrap: pretty; }
-.timeline button:hover, .skills button:hover, .tapes button:hover { background-color: white; border-color: #513721; }
+.timeline button:hover, .skills button:hover { background-color: white; border-color: #513721; }
 .actions > :hover, .archive .blue:hover { filter: brightness(1.09); }
-.actions > :active, .archive .blue:active, .tapes button:active, .skills button:active, .timeline button:active { transform: translateY(.1em); box-shadow: inset 0 2px 4px #34201b38; }
-.ribbon, .inscription, .play, .print { display: none; }
+.actions > :active, .archive .blue:active, .skills button:active, .timeline button:active { transform: translateY(.1em); box-shadow: inset 0 2px 4px #34201b38; }
+.ribbon, .inscription, .print { display: none; }
 .skills button { gap: .3em; }
 .skills button svg { width: 1.1em; }
 .skills button:nth-of-type(2) svg { fill: #6d20bc; color: #6d20bc; }
@@ -106,12 +99,6 @@
   .ribbon { display: flex; align-items: center; font-weight: 750; font-size: 2.36cqw; gap: .7em; margin-bottom: .6em; letter-spacing: .11em; text-transform: uppercase; }
   .ribbon::after { content: ""; flex: 1; height: 1px; background: #57341870; }
   .inscription { display: block; font-size: .97em; line-height: 1.2; margin-bottom: 1.1em; }
-  .tapes { gap: .42em; }
-  .tapes button { font-size: .9em; padding: .25em .66em .25em .48em; gap: .75em; min-height: 3.24em; }
-  .tapes button span { flex: none; border-radius: .32em; }
-  .tapes button[data-selected=true] { background: var(--face); border: var(--edge); box-shadow: -.23em 0 #5220bf, var(--relief); }
-  .tapes button .play { display: block; border-radius: 50%; width: 1.7em; height: 1.7em; padding: .38em; background: #201916; color: white; }
-  .tapes small { width: 6.4em; }
   .archive .blue, .actions .blue { background: linear-gradient(#5a24d4,#4616bb); border-color: #4616bb; }
   .archive h1 { font-size: 2.82em; margin: 0; line-height: 1.04; }
   .archive br { display: none; }
@@ -138,7 +125,6 @@
   .actions { justify-content: stretch; margin: .66em 0 0; font-size: 1.07em; }
   .actions > * { flex: 1; min-height: 44px; padding-inline: .4em; white-space: nowrap; }
   .actions .blue { flex: 1.35; }
-  .tapes button { min-height: 44px; }
 }
 @media print {
   .resume { display: none; }

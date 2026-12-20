@@ -307,7 +307,7 @@ function build(room: Props["room"], mobile: boolean) {
     surface.at(archive ? [684, -288, 71] : [636, -288, 40], [0, -.083, 0], () => cuttingMat(surface));
     surface.at(archive ? [552, -288, 367] : [459, -288, 239], [0, .26, 0], () => fountainPen(surface));
     surface.at(archive ? [697, 0, 82] : [447, -13, 496], [0, -.39, 0], () => folio(surface));
-    surface.at(archive ? [370, 0, 238] : [641, 9, 310], [0, -.21, 0], () => coffee(surface));
+    surface.at(archive ? [365, 0, 323] : [641, 9, 310], [0, -.21, 0], () => coffee(surface));
   }
 
   let phosphor = 1;

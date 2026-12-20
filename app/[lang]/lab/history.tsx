@@ -71,16 +71,18 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
             );
           })}
         </div>
-        <button className={s.range} aria-controls="career-timeline" onClick={event => {
-          setPast(!earlier);
-          if (detail !== undefined) setDetail(undefined);
-          if (!event.detail) requestAnimationFrame(() => timeline.current?.querySelector("button")?.focus());
-        }}>
-          <span>{employers.slice(other, earlier ? recentCount : undefined).map((name, i) =>
-            <Mark key={name} index={other + i} />)}</span>
-          {range}<ArrowRight/>
-        </button>
-        <div className={s.ribbon}>{he ? "מיומנויות" : "Skills"}</div>
+        <div className={s.rangeRow}>
+          <div className={s.ribbon}>{he ? "מיומנויות" : "Skills"}</div>
+          <button className={s.range} aria-controls="career-timeline" onClick={event => {
+            setPast(!earlier);
+            if (detail !== undefined) setDetail(undefined);
+            if (!event.detail) requestAnimationFrame(() => timeline.current?.querySelector("button")?.focus());
+          }}>
+            <span>{employers.slice(other, earlier ? recentCount : undefined).map((name, i) =>
+              <Mark key={name} index={other + i} />)}</span>
+            {range}<ArrowRight/>
+          </button>
+        </div>
         <div className={s.skills}>
           <b>{he ? "מיומנויות" : "Skills"}</b>
           {skills.map(({label},i) => <button key={label} aria-expanded={detail === i + roles.length}

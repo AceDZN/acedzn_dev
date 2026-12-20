@@ -41,7 +41,7 @@ edit [alex-wardrobe.ts](components/alex-wardrobe.ts). The viewer applies
 the prints at runtime to `public/Alex-figurine/alex-original-rig.glb`.
 Photo-based designs use a small `*-swatch.webp` preview and load the matching
 full texture from [prints](public/Alex-figurine/prints) when selected.
-The portfolio scene uses a separate, lighter `alex-rigged.glb`.
+The homepage uses the original crossed-arm figurine in `public/alex-figurine.glb`.
 
 ## Checks
 

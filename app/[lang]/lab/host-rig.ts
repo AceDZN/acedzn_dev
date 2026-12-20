@@ -1,5 +1,5 @@
 import type { Room } from "./rooms";
-import { Euler, MathUtils, Quaternion, Vector3, type Object3D, type Vector2 } from "three";
+import { Euler, MathUtils, Quaternion, Vector3, type Object3D, Vector2 } from "three";
 
 const { damp, smoothstep, lerp } = MathUtils;
 const torsoScale = 1.62;
@@ -19,6 +19,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const trunk = model.getObjectByName("mixamorigSpine")!;
   const right = side === "Right";
   const thenar = bone("HandThumb1");
+  const thumbRest = thenar.quaternion.clone();
   const thumb = right ? [
     new Euler(.201, .653, -.642),
     new Euler(.235, -.275, -.185),
@@ -52,10 +53,11 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     room?: Room, wave = 0, standing = false) => {
     const waving = room === "contact" && !right;
     const size = standing ? .568 : room === "notes" ? .73 : room ? 1.08 : 1;
-    const handScale = size * (right ? lerp(1.15, room ? 1.055 : 1.118, turn) : waving ? 1.25 : 1.139);
+    const handScale = size * (right ? lerp(1.15, room ? 1.055 : 1.118, turn) : waving ? 1.17 : 1.139);
     palm.setFromEuler(rotation.set(pitch, yaw, roll, "YXZ")).multiply(palmDown);
+    if (!right) thenar.quaternion.copy(thumbRest);
     if (waving) {
-      palm.setFromEuler(rotation.set(-1.53, .1, -.27 + wave, "ZXY")).multiply(palmDown);
+      palm.setFromEuler(rotation.set(-1.53, .1, -.236 + wave, "ZXY")).multiply(palmDown);
       thenar.rotation.set(1.094, .06, -.124);
     }
     for (let i = 0; i < fingers.length; i++) {
@@ -90,21 +92,21 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     for (let i = 2; i >= 0; i--) wrist.applyQuaternion(index[i].quaternion).add(index[i].position);
     wrist.multiplyScalar(-handScale).applyQuaternion(palm).add(target);
     arm.getWorldPosition(shoulder);
-    const width = room ? size * (standing ? 1.55 : 1.35) : 1.29;
+    const width = room ? size * (standing ? 1.55 : right ? 1.46 : 1.49) : lerp(1.33,1.39,turn);
     arm.scale.setScalar(width / trunk.scale.y);
     hand.scale.setScalar(handScale / width);
     if (room) {
       // Rest each elbow against its support in the set. Preserve wrist
       // targets as the shoulders move with the head and the breath.
       if (room === "notes") {
-        if (right) elbow.set(-.593,.454,.247);
-        else elbow.set(-.409,.471,.133);
+        if (right) elbow.set(-.619,.446,.218);
+        else elbow.set(-.37,.516,.179);
       } else if (room === "contact") {
-        if (right) elbow.set(-.609,.493,.288);
-        else elbow.set(-.355 - .034 * wave,.429,.039);
+        if (right) elbow.set(-.612,.454,.271);
+        else elbow.set(-.356 - .025 * wave,.474,.057);
       } else if (!standing) {
         if (right) elbow.set(-.623,.478,.238);
-        else elbow.set(-.183,.349,.186);
+        else elbow.set(-.162,.365,.173);
       } else if (right) elbow.set(-.533,.62,.14);
       else elbow.set(room === "archive" ? -.193 : -.155, room === "archive" ? .75 : .77, .114);
       forearm.position.set(0, elbow.distanceTo(shoulder) / width, 0);
@@ -187,6 +189,63 @@ function bindSeatedLeg(model: Object3D, side: "Right" | "Left") {
   };
 }
 
+// Lead a turn with the eyes. The head follows through more slowly, then
+// resolves the gesture with a small nod as the visitor regains eye contact.
+function bindAttention() {
+  const gaze = new Vector2();
+  const pose = { gaze, yaw: 0, pitch: 0, roll: 0, interest: 0 };
+  let previousRoom: Room | undefined;
+  let previousPick: number | undefined;
+  let sinceEntry = 0, sincePick = 0;
+  function update(dt: number, room: Room | undefined, pick: number, cursor: Vector2,
+    still: boolean, progress: number, power: number, surprise: number) {
+    const entering = room !== previousRoom || previousPick === undefined;
+    const step = Math.min(dt, .06);
+    // A direct URL starts in the final pose. On later visits the body is
+    // still turning at .95 s, just as the greeting starts.
+    if (entering) sinceEntry = previousPick === undefined ? .77 : 0;
+    else sinceEntry += step;
+    sincePick = entering || pick < 0 ? 2 : pick !== previousPick ? 0 : sincePick + step;
+    previousRoom = room;
+    previousPick = pick;
+    if (still) {
+      sinceEntry = sincePick = 2;
+      gaze.set(0, 0);
+      pose.yaw = pose.pitch = pose.roll = pose.interest = 0;
+      return;
+    }
+
+    // Follow the printer all the way through its feed. The other actions
+    // settle sooner. On the pinboard, glance up or down at the selected row.
+    const hold = room === "resume" ? .84 : room === "archive" ? .56 : .42;
+    const action = smoothstep(sincePick, 0, .09) * (1 - smoothstep(sincePick, hold, hold + .3));
+    const arriving = 1 - smoothstep(sinceEntry, .89, 1.44);
+    const swap = room ? 0 : (1 - power) * smoothstep(progress, .7, .9);
+    const watch = Math.max(room && room !== "contact" ? arriving * .48 : 0, action, swap);
+    const topRow = room === "notes" && pick < 2;
+    const targetPitch = topRow ? -.08 : room === "resume" ? .1 : room === "archive" ? .065 : .165;
+    const targetYaw = room === "notes" ? (pick % 2 ? .29 : .205)
+      : room ? .225 : progress > .5 ? .167 : -.245 + .047 * pick;
+    const nod = Math.sin(Math.PI * smoothstep(sincePick, hold + .11, hold + .52));
+    const greeting = room === "contact" ? Math.sin(Math.PI * smoothstep(sinceEntry, .95, 1.49)) : 0;
+    const breath = Math.sin(1.63 * sinceEntry + .3 * Math.sin(sinceEntry));
+    const turn = room ? 0 : Math.sin(Math.PI * smoothstep(progress, .07, .91));
+    const focus = Math.max(watch, turn, surprise);
+    const x = cursor.x * (1 - focus), y = cursor.y * (1 - focus);
+    const yaw = .098 * x + targetYaw * watch + surprise * .17 + .009 * Math.sin(sinceEntry * .86);
+    const pitch = -.066 * y + targetPitch * watch + .046 * nod + .063 * greeting
+      + .011 * breath - .062 * surprise;
+    const roll = .043 * watch + .046 * greeting - .014 * Math.sin(sinceEntry * 1.27);
+    pose.yaw = damp(pose.yaw, yaw, 9, step);
+    pose.pitch = damp(pose.pitch, pitch, 11, step);
+    pose.roll = damp(pose.roll, roll, 9, step);
+    pose.interest = damp(pose.interest, Math.max(watch, turn, greeting), 13, step);
+    gaze.x = damp(gaze.x, .003 * x + .019 * targetYaw * watch + .0035 * turn + .004 * surprise, 34, step);
+    gaze.y = damp(gaze.y, .002 * y - .019 * targetPitch * watch - .0035 * turn - .003 * surprise, 34, step);
+  }
+  return { pose, update };
+}
+
 export function bindHost(model: Object3D, initialPillar: number) {
   const near = bindSeatedLeg(model, "Right"), far = bindSeatedLeg(model, "Left");
   const spine = model.getObjectByName("mixamorigSpine")!;
@@ -208,21 +267,29 @@ export function bindHost(model: Object3D, initialPillar: number) {
   model.traverse(part => {
     if (part.type === "Mesh" || part.type === "SkinnedMesh") part.castShadow = part.receiveShadow = true;
   });
-  let selection = initialPillar, lookX = 0, lookY = 0, surprise = 0, lift = 0, elapsed = 0;
+  const attention = bindAttention();
+  let greeting = 0, waving = false;
+  let selection = initialPillar, surprise = 0, lift = 0, elapsed = 0;
   return {
     model,
+    attention: attention.pose,
     update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1) {
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
       const toggle = smoothstep(t, .86, .95) * swapPower;
       elapsed += dt;
+      if (room === "contact") {
+        if (!waving) greeting = elapsed === dt ? 0 : -.84;
+        else greeting += dt;
+      }
+      waving = room === "contact";
       const idle = reduced ? 0 : Math.sin(elapsed * 1.68);
       selection = reduced ? pillar : damp(selection, pillar, 10, dt);
       lift = reduced ? 0 : damp(lift, Math.min(1, Math.abs(pillar - selection) * 3), 25, dt);
       surprise = reduced ? 0 : damp(surprise, Number(egg), 14, dt);
-      lookX = reduced ? 0 : damp(lookX, pointer.x * .15, 7, dt);
-      lookY = reduced ? 0 : damp(lookY, pointer.y * .10, 7, dt);
+      attention.update(dt, room, room ? choice : pillar, pointer, reduced, t, swapPower, surprise);
+      const { yaw, pitch, roll: lean } = attention.pose;
       if (room) {
         const notes = room === "notes", contact = room === "contact";
         const standing = portraitMode && !notes && !contact;
@@ -244,14 +311,13 @@ export function bindHost(model: Object3D, initialPillar: number) {
         // Sit forward on the cushion and preserve the head anchor by
         // offsetting the lumbar joint in its parent's local frame.
         if (!standing && !notes && !contact) {
-          correction.set(.018, -.013, .179);
+          correction.set(.099, -.051, .266);
           model.position.add(correction);
           spine.parent!.getWorldQuaternion(parent).invert();
           spine.position.sub(correction.applyQuaternion(parent));
         }
-        const glance = lift * (choice % 2 ? .27 : .12);
-        head.quaternion.setFromEuler(tilt.set(-.071 - lookY + idle * .009 + glance,
-          .52 + lookX + glance, -.295 + surprise * .24, "YXZ",
+        head.quaternion.setFromEuler(tilt.set(-.071 + pitch,
+          .52 + yaw, -.295 + lean + surprise * .24, "YXZ",
         )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
         if (standing) {
           // The portrait is a full-length mini figure resting against the monitor.
@@ -263,26 +329,26 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // on the desk and the toe reaches across the raised mat.
           near([-.501,.391,.378],[-.367,.28,.558],1.13,[-.313,.229,.617],.2,1,-.36);
           far([-.38,.495,.185],[-.356,.369,.254],1.09,[-.277,.308,.278],.16);
-          right(tip.set(-.385,.354,.395), .69, .442, .68, .82, .32, 1, room);
+          right(tip.set(-.409,.36,.403), .964, .457, -.575, 1.5, .586, 1, room);
         } else if (contact) {
           near([-.523,.449,.391],[-.389,.26,.533],1.49,[-.301,.216,.589],.15);
           far([-.352,.215,.192],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-          right(tip.set(-.369,.315,.345), .802, .236, .175, 1.69, .762, 1, room);
+          right(tip.set(-.39,.301,.31), .947, .36, -.47, 1.65, .572, 1, room);
         } else {
-          near([-.18,.462,.55],[.052,.283,.551],1.466,[.18,.306,.538],.49,1,.47);
-          far([-.203,.33,.461],[-.175,.086,.553],1.52,[.04,.048,.47],.036,1,-.049);
-          right(tip.set(-.417,.310,.469), .935, .17, -.649, 1.79, .516, 1, room);
+          near([-.142,.463,.543],[.022,.269,.56],1.65,[.16,.287,.547],.23,1,.09);
+          far([-.104,.288,.625],[-.13,.068,.515],1.50,[.04,.047,.51],.036,1,-.049);
+          right(tip.set(-.384,.307,.453), .996, .217, -.771, 1.25, .368, 1, room);
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.215 : -.173,.593,.238), 1.18, -.17, -.053, .58, .179, 1, room, 0, true);
         } else if (contact) {
           // A greeting on arrival, followed by an occasional smaller wave.
-          const phase = elapsed % 9;
+          const phase = Math.max(0, greeting) % 9;
           const wave = reduced ? 0 : .27 * Math.sin(phase * 9) * (1 - smoothstep(phase, .9, 2.1));
-          left(tip.set(-.308 - wave * .145, .747 - .03 * surprise, .19), 0, 0, 0, 0, 0, 1, room, wave);
+          left(tip.set(-.249 - wave * .134, .806 - .03 * surprise, .216), 0, 0, 0, 0, 0, 1, room, wave);
         } else {
           face.localToWorld(cheek.set(.048, .616, .099));
-          left(cheek, -.705, -1.313, -.205, 1.704, .799, 1, room);
+          left(cheek, -.658, -1.223, -.023, 1.605, .863, 1, room);
         }
         if (watch) {
           wrist.getWorldPosition(watch.position);
@@ -341,9 +407,9 @@ export function bindHost(model: Object3D, initialPillar: number) {
       far([-.179,.201,.179],[-.132,.028,.172],1.32,[.023,.017,.153],.17,fold);
 
       head.quaternion.setFromEuler(tilt.set(
-        lerp(-.094, -.1, move) - lookY + glance * .23 + lift * .12 + idle * .01,
-        lerp(.169, .918, move) + lookX + .24 * glance,
-        lerp(-.219, -.315, move) + surprise * .22, "YXZ",
+        lerp(-.094, -.1, move) + pitch + glance * .23,
+        lerp(.169, .918, move) + yaw + .24 * glance,
+        lerp(-.219, -.315, move) + lean + surprise * .22, "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
       // The 64 mm pitch of the angled switch bank has both X and Z components.
@@ -372,20 +438,21 @@ export function bindHost(model: Object3D, initialPillar: number) {
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(-.033, -.468, point), lerp(-.66 + pivot * (1 - pull), 1.241, sweep),
-        lerp(.21, 1.129, turn), 1.244 * (1 - pull) + 1.402 * reach, lerp(.6, 1.087, support), turn,
+        tip, lerp(.049, -.486, point), lerp(-.443 + pivot * (1 - pull), 1.241, sweep),
+        lerp(.361, 1.058, turn), 1.244 * (1 - pull) + 1.361 * reach, lerp(.6, 1.039, support), turn,
       );
 
       // A cheek-local target lets the supporting hand follow the gaze.
       face.localToWorld(cheek.set(.048, .613, .097));
       tip.set(-.057 - move * .155, .332 + .051 * glance, .169).lerp(cheek, support);
       left(
-        tip, lerp(-.067, -.602, support), lerp(-1.28, -1.39, support),
-        lerp(-.423, .114, support), lerp(.56, 1.75, support), lerp(.52, .826, support), support,
+        tip, lerp(-.067, -.526, support), lerp(-1.28, -1.39, support),
+        lerp(-.423, .168, support), lerp(.56, 1.75, support), lerp(.52, .826, support), support,
       );
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);
+        watch.scale.setScalar(1);
         watch.translateY(-.021);
         watch.rotateY(.256 * (1 - support));
       }

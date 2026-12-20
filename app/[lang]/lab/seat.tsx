@@ -1,5 +1,20 @@
 import { RoundedBox } from "@react-three/drei";
+import { CatmullRomCurve3, Vector3 } from "three";
 import type { Room } from "./rooms";
+
+// The padded return passes just in front of the fingers, then curves
+// back into the seat. A narrow welt follows the leather around the bend.
+const rail = [
+  [-.499,.218,.323],[-.485,.289,.436],[-.446,.307,.530],
+  [-.375,.323,.575],[-.339,.32,.584],[-.314,.297,.583],
+  [-.316,.205,.562],[-.358,.152,.418],[-.45,.136,.255],
+];
+const pad = new CatmullRomCurve3(rail.map(([x, y, z]) => new Vector3(x, y, z)));
+const welt = new CatmullRomCurve3(pad.getSpacedPoints(88).map((point, i) => {
+  const tangent = pad.getTangentAt(i / 88);
+  const outward = new Vector3(-.28, .08, 1).projectOnPlane(tangent);
+  return point.add(outward.setLength(.0207));
+}));
 
 export function Seat({ room }: { room: Room }) {
   if (room === "notes") return (
@@ -40,9 +55,21 @@ export function Seat({ room }: { room: Room }) {
           <RoundedBox args={[.49,.35,.145]} radius={.043} position={[0,.159,-.131]} rotation-x={-.17} castShadow receiveShadow>
             <meshStandardMaterial color="#30282a" roughness={.48} />
           </RoundedBox>
-          <RoundedBox args={[.108,.279,.321]} radius={.039} position={[-.149,.163,.064]} castShadow receiveShadow>
+          <RoundedBox args={[.108,.279,.321]} radius={.039} position={[-.149,.163,.064]} rotation-x={-.22} castShadow receiveShadow>
             <meshStandardMaterial color="#302629" roughness={.45} />
           </RoundedBox>
+          <group rotation-y={-.66}>
+            <group position={[.564,-.135,-.102]}>
+              <mesh castShadow receiveShadow>
+                <tubeGeometry args={[pad,88,.021,20]} />
+                <meshStandardMaterial color="#302629" roughness={.425} />
+              </mesh>
+              <mesh receiveShadow>
+                <tubeGeometry args={[welt,88,.0013,8]} />
+                <meshStandardMaterial color="#44352e" roughness={.5} />
+              </mesh>
+            </group>
+          </group>
         </>
       )}
     </group>

@@ -1,7 +1,8 @@
 "use client";
 
+import { seatedTrousers } from "./trousers";
 import { useEffect, useRef, type RefObject } from "react";
-import type { Group, Mesh, Object3D } from "three";
+import type { Group, Mesh, Object3D, SkinnedMesh } from "three";
 import { useThree } from "@react-three/fiber";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { AlexRig } from "@/components/alex-character";
@@ -46,7 +47,7 @@ function expression(model: Object3D) {
   const mouth = model.getObjectByName("MouthInterior") as Mesh;
   const brow = face.morphTargetDictionary!;
   const features = face.morphTargetInfluences!;
-  return (p: number, still: boolean, startled: boolean) => {
+  return (p: number, still: boolean, startled: boolean, interest: number) => {
     // Demand rendering has no idle frames for the rig’s smile to settle.
     if (still) {
       for (const mesh of [face, mouth]) {
@@ -57,16 +58,18 @@ function expression(model: Object3D) {
       }
     }
     const smile = features[brow.Smile];
-    const glance = Math.sin(Math.PI * p);
+    const glance = Math.max(interest, Math.sin(Math.PI * p));
     const open = smile * (.046 + .017 * p - .039 * glance);
     features[brow.JawOpen] = open;
     mouth.morphTargetInfluences![mouth.morphTargetDictionary!.JawOpen] = open;
-    features[brow.BrowLeft] = (.12 + .38 * glance) * smile;
-    features[brow.BrowRight] = .17 * smile;
+    const eyesOpen = 1 - Math.max(features[brow.BlinkLeft], features[brow.BlinkRight]);
+    features[brow.BrowLeft] = (.245 + .29 * glance) * smile * eyesOpen;
+    features[brow.BrowRight] = (.26 + .09 * glance) * smile * eyesOpen;
   };
 }
 
 export function Host({ asset, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
+  const trousers = useRef<ReturnType<typeof seatedTrousers> | null>(null);
   const actor = useRef<(ReturnType<typeof bindHost> & { dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   const pointer = useThree(state => state.pointer);
@@ -94,7 +97,7 @@ export function Host({ asset, progress, swapPower, pillar, egg, reduced, room, p
           if (actor.current?.model !== model) {
             actor.current?.dispose();
             const bound = bindHost(model, pillar);
-            const disposePortrait = portrait(model);
+            const disposePortrait = portrait(model, bound.attention.gaze);
             const disposePalm = room === "contact" ? openPalm(model) : undefined;
             const hair = ponytail();
             model.getObjectByName("HeadMount")!.add(hair);
@@ -106,12 +109,17 @@ export function Host({ asset, progress, swapPower, pillar, egg, reduced, room, p
                 hair.geometry.dispose();
                 hair.material.dispose();
                 disposePalm?.();
+                trousers.current?.dispose();
+                trousers.current = null;
                 disposePortrait();
               },
             };
           }
-          actor.current.animate(progress.current, reduced, egg);
           actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current);
+          if (!portraitMode && (room === "archive" || room === "resume") && !trousers.current) {
+            trousers.current = seatedTrousers(model.getObjectByName("Body") as SkinnedMesh);
+          }
+          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest);
         }}
       />
       <group ref={watch}>

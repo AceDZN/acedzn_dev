@@ -59,15 +59,16 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   }
   const tag = new Group(), loop = new Group(), clip = new Group();
   const tether = { held: false, lift: 0, slide: 0 };
-  let angle = 0, speed = 0, swing = 0, spin = 0;
+  let angle = 0, speed = 0, swing = 0, spin = 0, previousEntry = 1;
 
   let paintPortrait: ReturnType<typeof pass>;
+  let board: Group;
   const papers: Group[] = [];
   const marks: Group[] = [];
   let button: Group, cover: Group, stick: Group;
 
   if (notes) {
-    const board = part(pinboard, [phone ? 60 : -147, 685, -34]);
+    board = part(pinboard, [phone ? 60 : -147, 685, -34]);
     board.rotation.set(.013, -.04, .015);
     board.scale.setScalar(phone ? 1.06 : .89);
     titles.slice(0, 4).forEach((title, i) => {
@@ -117,6 +118,12 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   function animate(dt: number, reduced: boolean, selected: number, egg: boolean, hover: number | null, entry: number) {
     const ease = (value: number, goal: number) => reduced ? goal : MathUtils.damp(value, goal, 14, dt);
     if (notes) {
+      // The board hangs on two hooks. It swings from the first until
+      // the second catches, then the four cards land in reading order.
+      const drop = MathUtils.smoothstep(entry, .31, .695);
+      const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .67, .84));
+      board.position.y = 685 + 675 * (1 - drop) - 13 * catchHook;
+      board.rotation.z = .015 - .27 * (1 - drop) + .029 * catchHook;
       papers.forEach((card, i) => {
         const pin = MathUtils.smoothstep(entry, .52 + .058 * i, .81 + .058 * i);
         card.position.y = (i < 2 ? 107 : -108) + 95 * (1 - pin);
@@ -128,6 +135,13 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         marks[i].visible = marks[i].scale.x > .01;
       });
     } else {
+      // A short tug on the lanyard when the trolley brakes. Let the
+      // same hinge used for dragging settle the pass back onto the mat.
+      if (!reduced && !tether.held && entry >= .754 && previousEntry < .754) {
+        speed = 5.6;
+        spin = -2.1;
+      }
+      previousEntry = entry;
       // Substep the spring so a slow frame cannot launch the badge.
       // The cloth loses most of its energy each time it hits the desk.
       if (!reduced && (tether.held || angle || swing || speed || spin)) {

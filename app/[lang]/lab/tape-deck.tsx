@@ -204,6 +204,7 @@ function build(room: Props["room"], mobile: boolean) {
   const equipment = new Assembly(finish);
   const root = new Group();
   const moving = new Group();
+  const clip = new Group();
   let advance: ReturnType<typeof roller> | undefined;
   root.scale.setScalar(.001);
   root.position.y = .307;
@@ -231,7 +232,16 @@ function build(room: Props["room"], mobile: boolean) {
     }
   } else {
     printer(equipment);
-    surface.at(mobile ? [-62, 294, -15] : [719, 325, -139], [-.19,-.49,-.14], () => clipboard(surface, mobile));
+    const stand = new Assembly(finish);
+    stand.at([0, 306, 0], [0,0,0], () => clipboard(stand, mobile));
+    const board = stand.build();
+    board.scale.setScalar(1);
+    clip.add(board);
+    clip.rotation.set(-.19,-.49,-.14);
+    const hinge = new Vector2(mobile ? -62 : 719, mobile ? -15 : -139);
+    clip.position.set(hinge.x, mobile ? 294 : 325, hinge.y);
+    clip.translateY(-306);
+    root.add(clip);
     const paper = new Assembly(finish);
     paper.label([0, 0, 0], [161, 249], [387, 600], cvSlip, undefined, false, new PlaneGeometry(161, 249, 1, 40));
     const slip = paper.build();
@@ -268,11 +278,16 @@ function build(room: Props["room"], mobile: boolean) {
     finish.shade.map?.dispose();
     for (const material of Object.values(finish)) if (typeof material !== "function") material.dispose();
   }
-  function animate(t: number, selection: number) {
+  function animate(t: number, selection: number, entry: number) {
     if (archive) {
+      // Turn the glass to the viewer as the VCR hits the end stop.
+      const tune = MathUtils.smoothstep(entry, .48, .88);
+      machine.rotation.y = -.32 - .49 * (1 - tune) + .046 * Math.sin(tune * Math.PI);
       moving.children.forEach((frame, i) => { frame.visible = i === selection; });
       moving.scale.y = .012 + .988 * MathUtils.smoothstep(t, 0, .28);
     } else {
+      const unfold = MathUtils.smoothstep(entry, .48, .86);
+      clip.rotation.x = -.19 - 1.26 * (1 - unfold) + .08 * Math.sin(unfold * Math.PI);
       // Retract and advance the paper in short steps, like a thermal printer.
       const feed = MathUtils.smoothstep(t, .18, .84);
       const length = 1 - .94 * (MathUtils.smoothstep(t, 0, .16) - feed);
@@ -305,7 +320,7 @@ export function TapeDeck({room, selection, portraitMode, reduced, shown, reveal,
     // Bring the phosphor up from a horizontal scanline and advance a
     // fresh sheet as the printer rolls to a stop.
     const arrival = archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
-    model.animate(Math.min(t, arrival), selection);
+    model.animate(Math.min(t, arrival), selection, entry);
   });
 
   function hit(event: ThreeEvent<MouseEvent>) {

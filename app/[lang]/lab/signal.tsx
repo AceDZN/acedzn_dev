@@ -105,8 +105,9 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   if (notes) {
     // The far shoe rests on the cutting mat with its heel on the desk.
     part(a => {
-      a.shadow(0, 0, 208, 86, 307.6);
-      a.shadow(42, 0, 134, 91, 310.7);
+      a.shadow(0, 2, 254, 103, 307.6);
+      a.shadow(-13, 3, 148, 60, 308);
+      a.shadow(50, 13, 143, 90, 310.7);
     }, [phone ? -278 : -342, 0, 250]);
   }
   const tag = new Group(), loop = new Group(), clip = new Group();

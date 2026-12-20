@@ -63,10 +63,13 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       palm.setFromEuler(rotation.set(-1.53, .1, -.236 + wave, "ZXY")).multiply(palmDown);
       thenar.rotation.set(1.094, .06, -.124);
     }
+    // Keep resting fingers together so their pads follow the sloping thigh.
+    const grouped = resting && room !== "contact";
+    const curlStep = grouped ? .019 : resting ? .054 : .045;
     for (let i = 0; i < fingers.length; i++) {
       const [base, middle, tip] = fingers[i];
-      const amount = waving ? .013 + i * .012 : i === 0 ? .06 + .33 * point : curl + i * (resting ? .054 : .045);
-      base.rotation.set(waving ? -.236 * (i - 1) : .12 + (i - 1) * .03, 0, -amount);
+      const amount = waving ? .013 + i * .012 : i === 0 ? .06 + .33 * point : curl + i * curlStep;
+      base.rotation.set(waving ? -.236 * (i - 1) : grouped ? .05 - (i - 1) * .012 : .12 + (i - 1) * .03, 0, -amount);
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
       // Let the index arc over the toggle, with more of the bend
@@ -154,13 +157,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     upperSkin ??= arm.getObjectByName(side + "ArmSkin");
     lowerSkin ??= forearm.getObjectByName(side + "ForeArmSkin");
     if (upperSkin) upperSkin.scale.y = seated ? lerp(1, forearm.position.y / upper, waving ? 1 : .745) : 1;
-    if (lowerSkin) {
-      lowerSkin.scale.y = seated ? hand.position.y / lower : 1;
-      // Shorten the inside of a tight elbow fold, leaving the wrist fixed.
-      const pad = !right && seated && (room === "archive" || room === "resume") ? .016 : 0;
-      lowerSkin.position.y = pad;
-      lowerSkin.scale.y -= pad / lower;
-    }
+    if (lowerSkin) lowerSkin.scale.y = seated ? hand.position.y / lower : 1;
     orientUpper(elbow);
     arm.rotateY(standing ? (right ? -1.11 : -1.373) : room ? (right ? -1.625 : waving ? .585 : -.712) : right ? -.58 - .95 * turn : .07);
     orientLower(wrist.sub(forearm.getWorldPosition(elbow)));
@@ -379,7 +376,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // on the desk and the toe reaches across the raised mat.
           near([-.501,.391,.378],[-.367,.28,.558],1.13,[-.313,.229,.617],.2,1,-.36);
           far([-.38,.495,.185],[-.356,.369,.254],1.09,[-.277,.308,.278],.16);
-          right(tip.set(-.389,.354,.399), .385, 1.112, .53, .963, .346, 1, room);
+          right(tip.set(-.389,.326,.421), .573, .988, .195, 1.175, .368, 1, room);
         } else if (contact) {
           if (portraitMode) {
             near([-.467,.433,.471],[-.422,.296,.581],1.64,[-.35,.324,.621],.18,1,.12);
@@ -396,8 +393,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // Introduce the VCR with a short point across the top of the knee.
           // Open the index before the reach, then let the fingers settle.
           const show = room === "archive" ? Math.sin(Math.PI * smoothstep(phase, .34, .975)) : 0;
-          tip.set(-.299 + .162 * show, .362 + .184 * show, .505 - .095 * show);
-          right(tip, .378 - .58 * show, .898 + .537 * show, .502 + .482 * show, .948 - .878 * show, .355 + .433 * show, 1, room);
+          tip.set(-.340 + .203 * show, .324 + .222 * show, .483 - .073 * show);
+          right(tip, .510 - .712 * show, .748 + .687 * show, .090 + .894 * show, .960 - .890 * show, .316 + .472 * show, 1, room);
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.253 : -.267,.596,.127), 1.322, .143, -1.008, .367, .146, 1, room, 0, true);

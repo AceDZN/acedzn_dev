@@ -79,3 +79,34 @@ export function seatedTrousers(body: SkinnedMesh) {
   update(1);
   return { update, dispose: () => update(0) };
 }
+
+// Blend calf and thigh continuously across the fold. The artist's weights
+// include a little hip influence, which is kept intact toward the waistband.
+export function softenKnees(body: SkinnedMesh) {
+  const { position, skinIndex, skinWeight } = body.geometry.attributes;
+  const { bones, boneInverses } = body.skeleton;
+  const p = new Vector3();
+  for (const side of ["Right", "Left"]) {
+    const thigh = bones.findIndex(b => b.name === "mixamorig" + side + "UpLeg");
+    const shin = bones.findIndex(b => b.name === "mixamorig" + side + "Leg");
+    for (let i = 0; i < position.count; i++) {
+      const first = skinIndex.getX(i);
+      if (first !== thigh && first !== shin) continue;
+      p.fromBufferAttribute(position, i).applyMatrix4(boneInverses[shin]);
+      const span = side === "Left" ? .084 : .058;
+      const influence = 1 - MathUtils.smoothstep(Math.abs(p.y), .034, .071);
+      if (influence <= 0) continue;
+      let thighSlot = -1, calfSlot = -1;
+      for (let j = 0; j < 4; j++) {
+        const joint = skinIndex.getComponent(i, j);
+        if (joint === thigh) thighSlot = j;
+        if (joint === shin) calfSlot = j;
+      }
+      if (thighSlot < 0 || calfSlot < 0) continue;
+      const a = skinWeight.getComponent(i, thighSlot), b = skinWeight.getComponent(i, calfSlot);
+      const w = MathUtils.lerp(b, (a + b) * MathUtils.smoothstep(p.y, -span, span), influence);
+      skinWeight.setComponent(i, thighSlot, a + b - w);
+      skinWeight.setComponent(i, calfSlot, w);
+    }
+  }
+}

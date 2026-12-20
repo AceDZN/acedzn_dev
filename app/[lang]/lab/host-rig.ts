@@ -78,9 +78,13 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     aim.normalize();
     // The toy has short arms. Size the hands for the lens and extend
     // the sleeves only as needed, leaving a slight bend near full reach.
-    const length = right ? 1.1 : lerp(1.46, 1.81, turn * turn);
+    const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.81, turn * turn);
     const extension = right ? lerp(.968, .915, turn * turn) : .98;
-    const scale = Math.max(length, distance / ((upper + lower) * extension));
+    const reach = distance / ((upper + lower) * extension);
+    // Ease through the minimum arm length so the elbow doesn't snap
+    // into a bend when the wrist comes back toward the shoulder.
+    const blend = right ? Math.max(0, .055 - Math.abs(length - reach)) : 0;
+    const scale = Math.max(length, reach) + blend * blend / .22;
     const width = right ? 1.49 : 1.5;
     arm.scale.setScalar(width / torsoScale);
     forearm.position.copy(elbowRest).multiplyScalar(scale / width);
@@ -90,7 +94,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // Project the preferred bend direction onto that circle to avoid flips.
     const a = upper * scale, b = lower * scale;
     const along = (distance * distance + a * a - b * b) / (2 * distance);
-    if (right) bend.set(lerp(-.897, -.01, turn), lerp(-.298, -1, turn), lerp(.31, .215, turn));
+    if (right) bend.set(lerp(-.897, -.01, turn), lerp(-.298, -1, turn), lerp(.31, .84, turn) + .39 * Math.sin(turn * Math.PI));
     else bend.set(lerp(.91, 1.31, turn), lerp(-1.18, -1, turn), lerp(.531, .19, turn));
     bend.addScaledVector(aim, -aim.dot(bend)).normalize();
     elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
@@ -199,18 +203,29 @@ export function bindHost(model: Object3D, initialPillar: number) {
       // Pinch the 14 mm cap and lift to clear the bank.
       const pull = smoothstep(t, 0, .32);
       const support = smoothstep(t, .19, .57);
+      const release = smoothstep(t, 0, .075) * (1 - smoothstep(t, .09, .32));
+      // Bring the forearm around the front of the sliding player. Lead
+      // with the knuckles while the elbow follows the shoulders.
+      const sweep = smoothstep(t, .07, .41);
+      const point = smoothstep(t, .38, .81);
+      // Turn around the selected cap as the arm reaches across the bank,
+      // preserving the fingertip offset in the local frame of the pinch.
+      const pivot = .18 * selection;
+      const sin = Math.sin(pivot), cos = Math.cos(pivot);
+      const gripX = -.18642 + .06376 * selection - .01068 * cos + .01234 * sin;
+      const gripZ = .37866 - .0055 * selection + .01068 * sin + .01234 * cos;
       // The power toggle pivots on the player, which is yawed by .04.
       // Follow the cap in world space with the pad against its left side.
       const angle = toggle - .5;
       const depth = .027 * Math.cos(angle);
       tip.set(
-        lerp(lerp(-.1971 + .06376 * selection, -.095, pull), .2529 + depth * Math.sin(.04), reach),
-        lerp(lerp(.384 + .055 * lift, .372, pull) + .047 * Math.sin(pull * Math.PI), .374 + .027 * Math.sin(angle), reach),
-        lerp(lerp(.391 - .0055 * selection, .274 - .045 * glance, pull), .2928 + depth * Math.cos(.04), reach),
+        lerp(lerp(gripX, -.086 + .082 * support, pull), .2529 + depth * Math.sin(.04), reach),
+        lerp(lerp(.365 + .055 * lift, .401 - .025 * support, pull) + .036 * release, .374 + .027 * Math.sin(angle), reach),
+        lerp(lerp(gripZ, .414 - .043 * support, pull), .2928 + depth * Math.cos(.04), reach),
       );
       const turn = smoothstep(t, 0, .72);
       right(
-        tip, lerp(-.033, -.45, turn), lerp(-.66, 1.161, turn),
+        tip, lerp(-.033, -.45, point), lerp(-.66 + pivot * (1 - pull), 1.161, sweep),
         lerp(.21, .93, turn), 1.244 * (1 - pull) + 1.023 * reach, lerp(.6, 1.014, support), turn,
       );
 

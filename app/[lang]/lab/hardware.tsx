@@ -118,9 +118,10 @@ function hardware() {
     board.levers.forEach((stem, i) => {
       const angle = active === i ? .41 : hover === i ? -.18 : -.41;
       stem.rotation.x = first ? angle : damp(stem.rotation.x, angle, 20, dt);
-      // Inactive toggles park low. The selected stem slides up to the grip.
-      const depth = 24 * (1 - smoothstep(stem.rotation.x, -.41, .41));
-      stem.position.y = 60 - depth * Math.cos(stem.rotation.x);
+      // Keep the caps level as the selected stem tilts toward the grip.
+      const raised = smoothstep(stem.rotation.x, -.41, .41);
+      const depth = 24 * (1 - raised);
+      stem.position.y = 60 - depth * Math.cos(stem.rotation.x) - 19 * raised;
       stem.position.z = -39 - depth * Math.sin(stem.rotation.x);
     });
     status.position.set((active - 1.5) * 64, 28, 67);

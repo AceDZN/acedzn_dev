@@ -131,8 +131,12 @@ function bindKnee(model: Object3D) {
     // Compensate for the seated figurine’s short femur in this close lens.
     // The knee clears the left edge first, then the shoe turns across the desk.
     const swing = Math.sin(weight * Math.PI);
+    // Lift the knee before swinging the foot around the front corner.
+    // Both offsets vanish at rest, including when reversing back to About.
+    const lift = swing * weight;
+    const clearance = lerp(.225, .085, smoothstep(weight, .31, .735));
     thigh.parent!.getWorldQuaternion(parent).invert();
-    goal.set(.432 * weight - .205 * swing, -.149 * weight, .524 * weight + .112 * swing);
+    goal.set(.432 * weight - clearance * swing, -.149 * weight, .524 * weight + .128 * swing);
     thigh.position.copy(seat).add(goal.applyQuaternion(parent));
     // Adjust bone length independently of cloth width. Preserve the shoe
     // size as the nearer leg turns across the lens.
@@ -142,7 +146,7 @@ function bindKnee(model: Object3D) {
     shin.scale.setScalar(calf / width);
     shin.position.y = (.139 + .05 * weight) * (1 + .914 * weight) / width;
     foot.position.y = (.139 + .024 * weight) * (1 + .067 * weight) / calf;
-    aim(thigh, .017, .365, -.019, weight);
+    aim(thigh, .017, .365, -.019, weight + .246 * lift);
     thigh.rotateY(-.11 * weight);
     aim(shin, .168, -.16, -.02, weight);
     shin.rotateY(.085 * weight);
@@ -217,7 +221,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       supportShoulder.parent!.getWorldQuaternion(parent).invert();
       correction.set(.05, -.052, .029).applyQuaternion(parent);
       supportShoulder.position.copy(shoulderRest).addScaledVector(correction, move / spine.scale.y);
-      leg(smoothstep(t, .416, .924));
+      leg(smoothstep(t, .39, 1));
       head.quaternion.setFromEuler(tilt.set(
         lerp(-.094, -.1, move) - lookY + glance * .23 + lift * .12 + idle * .01,
         lerp(.169, .918, move) + lookX + .24 * glance,

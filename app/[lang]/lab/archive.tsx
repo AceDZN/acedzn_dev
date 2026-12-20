@@ -13,7 +13,9 @@ type Deck = {
 export function Archive({ he, selection, play, playing, seek }: Deck & { playing: boolean; seek: (index: number) => void }) {
   const list = useRef<HTMLDivElement>(null);
   const { second, tapes, sections, offset, url } = channelFor(selection);
-  const [first, setFirst] = useState(0);
+  const [page, setPage] = useState({ offset, first: 0 });
+  if (page.offset !== offset) setPage({ offset, first: 0 });
+  const first = page.offset === offset ? page.first : 0;
   const selected = selection - offset;
   const active = tapes[selected >= first && selected < first + 3 ? selected : first].stop;
   function scrollToTape(start: number) {
@@ -49,7 +51,6 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
         {[he ? "פרויקטים" : "Projects", he ? "ביקורשת" : "Bikoreshet"].map((label, i) =>
           <button key={label} aria-pressed={Number(second) === i} onClick={() => {
             if (Number(second) === i) return;
-            setFirst(0);
             seek(i ? projects.length : 0);
           }}><bdi>CH 0{i + 1}</bdi>{label}</button>
         )}
@@ -84,7 +85,7 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
         const rack = event.currentTarget;
         const [top, next] = rack.querySelectorAll("button");
         const step = next.offsetTop - top.offsetTop;
-        if (step) setFirst(Math.min(tapes.length - 3, Math.max(0, Math.round(rack.scrollTop / step))));
+        if (step) setPage({ offset, first: Math.min(tapes.length - 3, Math.max(0, Math.round(rack.scrollTop / step))) });
       }} role="group" aria-label={second ? he ? "שידורי ביקורשת" : "Bikoreshet videos" : he ? "סרטוני פרויקטים" : "Project tapes"}>
         {tapes.map(({id, title, he: local, time, period, color, mark}, i) => (
           <button key={id} style={{ "--stripe": color } as CSSProperties} title={`${he ? local : title} · ${time}`} data-selected={selected === i} aria-pressed={playing && selected === i} onClick={() => play(offset + i)}

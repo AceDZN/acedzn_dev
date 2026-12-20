@@ -9,7 +9,7 @@ import { ProjectPanel, type LabProject } from "./projects";
 import { duration } from "./incident-timing";
 import { Workbook, type ProjectLink } from "./workbook";
 import type { Cv } from "@/lib/cv";
-import { projects, reels } from "./reels";
+import { projects as projectTapes, reels } from "./reels";
 import { Archive, Receiver } from "./archive";
 import { employers, Resume, resumeItems } from "./history";
 import { FieldPanels } from "./field-panels";
@@ -175,10 +175,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     };
     let exitTimer: number;
     const sync = (event?: Event) => {
-      const [slug, company] = location.hash.slice(1).split("/");
+      const [slug, detail] = location.hash.slice(1).split("/");
       const panel = projects.some(project => slug === project.slug);
       const nextRoom = rooms.find(key => key === slug);
-      const companyIndex = employers.indexOf(company);
+      const companyIndex = employers.indexOf(detail);
       if (event && !mouse.matches && !motion.matches) {
         const previous = stage.current?.querySelector<HTMLElement>("." + styles.previous);
         if (previous?.parentElement) {
@@ -195,7 +195,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       setPlaying(false);
       setCopied("");
       setRepaired(false);
-      setSelection(0);
+      setSelection(nextRoom === "archive" && detail === "bikoreshet" ? projectTapes.length : 0);
       const animate = panel !== (stage.current?.dataset.book === "true") && !nextRoom && !stage.current?.dataset.room && !!event && !motion.matches && stage.current?.dataset.ready === "true";
       const exit = animate && !panel && stage.current?.dataset.book === "true";
       window.clearTimeout(exitTimer);
@@ -382,6 +382,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     : roles[detail]?.company.split(" (החוברת)")[0] ?? skills[detail - roles.length]?.label;
   const languageTarget = room === "resume" && detail !== undefined && employers[detail]
     ? "resume/" + employers[detail]
+    : room === "archive" && selection >= projectTapes.length ? "archive/bikoreshet"
     : room ?? (book ? activeProject : "");
 
   const controls = (
@@ -491,6 +492,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         {room === "archive" && playing && <Receiver {...{he, selection}} live={live && ready} play={onAction} stop={ejectTape} />}
         {room === "archive" && <Archive {...{he, selection, playing}} play={onAction} seek={index => {
           cue("tape");
+          const broadcast = index >= projectTapes.length;
+          if (broadcast !== (selection >= projectTapes.length)) {
+            location.hash = broadcast ? "archive/bikoreshet" : "archive";
+            return;
+          }
           setPlaying(false);
           setSelection(index);
         }} />}
@@ -556,9 +562,9 @@ function TouchTargets({ room, he, selection, tuning, onAction }: {
       aria-label={(he ? "החלפת תחנה" : "Tune radio") + (station ? " · " + station.name : "")}>
       {station && <b key={tuning} style={{color: station.light}}>{station.name}</b>}
     </button>}
-    {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projects.length} aria-hidden="true"
+    {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projectTapes.length} aria-hidden="true"
       style={{ backgroundImage: reels[selection].mark ? `url(/lab/reel-${reels[selection].mark}.webp)` : undefined }}>
-      {selection > 0 && !reels[selection].mark && <b>{selection >= projects.length && <small>BIKORESHET · CH 02</small>}{reels[selection].title}<small>{reels[selection].period} · {reels[selection].time}</small></b>}
+      {selection > 0 && !reels[selection].mark && <b>{selection >= projectTapes.length && <small>BIKORESHET · CH 02</small>}{reels[selection].title}<small>{reels[selection].period} · {reels[selection].time}</small></b>}
     </span>}
     {room === "resume" && selection > 0 && <span key={selection} className={styles.feed} aria-hidden="true" />}
     {room === "contact" && <span className={styles.agents} data-team={selection === 1} aria-hidden="true" />}

@@ -54,12 +54,39 @@ function blendWrist(mesh: SkinnedMesh, palm: boolean) {
   };
 }
 
+// Blend the middle and distal knuckles over the width of a finger.
+// The factory weights have a short hard edge just behind each joint
+// which leaves a ridge when the fingertip curls over a small switch.
+function roundKnuckles(hand: SkinnedMesh) {
+  const { position, skinWeight, skinIndex } = hand.geometry.attributes;
+  const { bones, boneInverses } = hand.skeleton;
+  const joint = new Vector3();
+  const digits = bones.map(bone => {
+    const name = bone.name.match(/^(mixamorigRightHand(?:Index|Middle|Ring|Pinky))[123]$/)?.[1];
+    if (!name) return;
+    return [1, 2, 3].map(i => bones.findIndex(b => b.name === name + i));
+  });
+  for (let i = 0; i < position.count; i++) {
+    const digit = digits[skinIndex.getX(i)];
+    if (!digit) continue;
+    const [base, middle, tip] = digit;
+    const bend = joint.fromBufferAttribute(position, i).applyMatrix4(boneInverses[middle]).y;
+    if (bend < -.012) continue;
+    const end = joint.fromBufferAttribute(position, i).applyMatrix4(boneInverses[tip]).y;
+    const flex = MathUtils.smoothstep(bend, -.012, .012);
+    const curl = MathUtils.smoothstep(end, -.011, .01);
+    skinIndex.setXYZW(i, base, middle, tip, 0);
+    skinWeight.setXYZW(i, 1 - flex, flex * (1 - curl), flex * curl, 0);
+  }
+}
+
 // The separate pointing hand has vertex colors and no UVs. Measure its
 // fingertips in wrist space before skinning so details follow every curl.
 export function detailHand(hand: SkinnedMesh, model: Object3D) {
   const originalSkin = hand.material;
 
   const releaseHand = blendWrist(hand, true);
+  roundKnuckles(hand);
   const releaseArm = blendWrist(model.getObjectByName("Body") as SkinnedMesh, false);
   const skin = hand.material = (originalSkin as MeshStandardMaterial).clone();
   const wrist = hand.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");

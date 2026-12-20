@@ -19,6 +19,7 @@ const welt = new CatmullRomCurve3(pad.getSpacedPoints(88).map((point, i) => {
 export function Seat({ room }: { room: Room }) {
   if (room === "notes") return (
     <group position={[-.631,.296,.093]}>
+      <ContactShadow position={[-.016,.0186,.009]} size={[.274,.278]} />
       <mesh castShadow receiveShadow>
         <cylinderGeometry args={[.153,.158,.036,48]} />
         <meshStandardMaterial color="#261b1a" roughness={.57} />
@@ -43,6 +44,7 @@ export function Seat({ room }: { room: Room }) {
   );
   return (
     <group position={[-.564,room === "contact" ? .155 : .135,.102]} rotation-y={.66}>
+      {room === "contact" && <ContactShadow position={[-.09,.0536,.012]} size={[.236,.352]} />}
       <RoundedBox args={[.465,.106,.47]} radius={.048} castShadow receiveShadow>
         <meshStandardMaterial color="#292126" roughness={.52} />
       </RoundedBox>
@@ -82,9 +84,13 @@ export function Seat({ room }: { room: Room }) {
 }
 
 export function FootShadow() {
+  return <ContactShadow position={[-.422,.3075,.192]} size={[.228,.346]} />;
+}
+
+function ContactShadow({ position, size }: { position: [number, number, number]; size: [number, number] }) {
   return (
-    <mesh position={[-.429,.3075,.223]} rotation-x={-Math.PI / 2}>
-      <planeGeometry args={[.275,.316]} />
+    <mesh position={position} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={size} />
       <shaderMaterial transparent depthWrite={false}
         vertexShader={`
           varying vec2 coord;

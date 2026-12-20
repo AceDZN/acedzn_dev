@@ -1,4 +1,4 @@
-import { MathUtils, Matrix4, type SkinnedMesh, Vector3 } from "three";
+import { Bone, MathUtils, Matrix4, type SkinnedMesh, Vector3 } from "three";
 
 // Recover the volume inside the bend of the foreground knee. The supplied
 // character was skinned standing up. In this deep seated pose the fabric
@@ -10,8 +10,8 @@ export function seatedTrousers(body: SkinnedMesh) {
   const { skinIndex, skinWeight, position, normal } = body.geometry.attributes;
   const offsets: number[] = [];
   const { bones, boneInverses } = body.skeleton;
-  const thigh = bones.findIndex(b => b.name === "mixamorigRightUpLeg");
-  const shin = bones.findIndex(b => b.name === "mixamorigRightLeg");
+  const thigh = bones.findIndex(b => b.name === "RightThighSkin");
+  const shin = bones.findIndex(b => b.name === "RightShinSkin");
   const skin = new Matrix4();
   const p = new Vector3(), n = new Vector3();
   body.updateWorldMatrix(true, false);
@@ -83,16 +83,44 @@ export function seatedTrousers(body: SkinnedMesh) {
 // Blend calf and thigh continuously across the fold. The artist's weights
 // include a little hip influence, which is kept intact toward the waistband.
 export function softenKnees(body: SkinnedMesh) {
-  const { position, skinIndex, skinWeight } = body.geometry.attributes;
+  const { position, skinIndex, skinWeight, normal } = body.geometry.attributes;
   const { bones, boneInverses } = body.skeleton;
-  const p = new Vector3();
+  const p = new Vector3(), n = new Vector3(), radial = new Vector3();
   for (const side of ["Right", "Left"]) {
     const thigh = bones.findIndex(b => b.name === "mixamorig" + side + "UpLeg");
     const shin = bones.findIndex(b => b.name === "mixamorig" + side + "Leg");
+    const fromShin = boneInverses[shin].clone().invert();
+    // Let the fabric follow the full solved length of the leg, without
+    // stretching the ankle, shoe or laces along the same axis.
+    for (const index of [thigh, shin]) {
+      const joint = bones[index];
+      const skin = new Bone();
+      skin.name = side + (index === thigh ? "Thigh" : "Shin") + "Skin";
+      joint.add(skin);
+      bones[index] = skin;
+      body.geometry.addEventListener("dispose", () => {
+        bones[index] = joint;
+        skin.removeFromParent();
+      });
+    }
     for (let i = 0; i < position.count; i++) {
       const first = skinIndex.getX(i);
       if (first !== thigh && first !== shin) continue;
       p.fromBufferAttribute(position, i).applyMatrix4(boneInverses[shin]);
+      // Relax the sculpted zigzag on the stretched calf. Retain a
+      // little gathering above the turn-up and its original sharp edge.
+      const ease = MathUtils.smoothstep(p.y, -.018, .047) * (1 - MathUtils.smoothstep(p.y, .102, .125));
+      if (ease > 0) {
+        const center = side === "Right" ? -.007 : .007;
+        radial.set(p.x - center, 0, p.z).normalize();
+        const radius = MathUtils.lerp(Math.hypot(p.x - center, p.z), .045, .62 * ease);
+        p.x = radial.x * radius + center;
+        p.z = radial.z * radius;
+        n.fromBufferAttribute(normal, i).lerp(radial.transformDirection(fromShin), .68 * ease).normalize();
+        normal.setXYZ(i, n.x, n.y, n.z);
+        radial.copy(p).applyMatrix4(fromShin);
+        position.setXYZ(i, radial.x, radial.y, radial.z);
+      }
       const span = side === "Left" ? .084 : .058;
       const influence = 1 - MathUtils.smoothstep(Math.abs(p.y), .034, .071);
       if (influence <= 0) continue;

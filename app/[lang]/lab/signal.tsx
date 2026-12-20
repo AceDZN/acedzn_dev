@@ -105,10 +105,11 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   if (notes) {
     // The far shoe rests on the cutting mat with its heel on the desk.
     part(a => {
-      a.shadow(0, 2, 254, 103, 307.6);
-      a.shadow(-13, 3, 148, 60, 308);
-      a.shadow(50, 13, 143, 90, 310.7);
-    }, [phone ? -278 : -342, 0, 250]);
+      a.shadow(-15, 6, 228, 115, 307.6);
+      a.shadow(-34, 1, 103, 87, 308);
+      a.shadow(45, 20, 176, 101, 310.7);
+      a.shadow(54, 28, 139, 76, 311);
+    }, [phone ? -268 : -332, 0, 265]);
   }
   if (!notes) {
     // The relaxed fingers curl onto the walnut, just inside the desk edge.

@@ -5,7 +5,7 @@
 .panel > a span:nth-of-type(1) svg { color: #171318; }
 .panel > a span:nth-of-type(2) svg { color: #0968bf; }
 .panel > a span:nth-of-type(3) svg { color: #b53355; }
-.mixer, .player, .chat {
+.chat {
   height: 18.9em;
   padding: 1em;
   display: flex;
@@ -13,94 +13,17 @@
   border-radius: .43em;
   overflow: hidden;
   gap: .75em;
-}
-.mixer {
-  --accent: #ffc05c;
-  background: #17131c;
-  color: #fff9f0;
-}
-.player {
-  --accent: #ebff03;
-  background: radial-gradient(circle at 74% -15%, #67112f, #210c1c 66%);
-  color: #fff3e8;
-}
-.transport, .switches, .chat > div, .panel :is(.transport,.switches,.chat) button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .55em;
-}
-.transport { font-size: 1.08em; font-variant-numeric: tabular-nums; }
-.transport > b { flex: 1; font-size: 1.2em; letter-spacing: -.02em; }
-.transport button {
-  color: #161014;
-  width: max(24px, 2.75em);
-  height: max(24px, 2.75em);
-  border-radius: .55em;
-  background: var(--accent);
-  box-shadow: 0 .2em .15em #0006, inset 0 .1em .06em #fff7;
-}
-.transport button svg { fill: currentColor; }
-.player .transport button { border-radius: 50%; }
-.tracks {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: .25em;
-  position: relative;
-  background: repeating-linear-gradient(to right,#ffffff0a 0 1px, transparent 1px 6.25%);
-}
-.tracks > span {
-  position: absolute;
-  inset: -.18em auto -.18em var(--position,0%);
-  width: 2px;
-  background: #fff;
-}
-.tracks > span::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -.16em;
-  transform: translateX(-50%);
-  border: .4em solid transparent;
-  border-top-color: currentColor;
-}
-.panel .tracks svg {
-  color: #63ddc7;
-  width: 100%;
-  height: 30%;
-  background: #34736839;
-  border-radius: .35em;
-  flex: 1;
-  stroke: currentColor;
-  stroke-width: .68;
-  transition: opacity .2s;
-}
-.tracks svg:nth-child(2) { color: #d39bee; background: #a96bc53b; }
-.tracks svg:nth-child(3) { color: #87cffe; background: #5ea7d542; }
-.tracks svg[data-muted=true] { opacity: .2; }
-.panel .player .tracks svg { color: var(--accent); background: #220c2099; }
-.switches button {
-  height: 2.76em;
-  flex: 1;
-  border: 1px solid #fcf9ff42;
-  border-radius: .55em;
-  background: #fff1;
-  font-size: 1.05em;
-  font-weight: 650;
-}
-.switches button[aria-pressed=true] {
-  background: var(--accent);
-  color: #160c18;
-  box-shadow: inset 0 .1em .15em #ffffff66;
-}
-.chat {
   background: linear-gradient(170deg,#fff,#e7e4ff);
   color: #2b3250;
   font-size: 1em;
   justify-content: space-between;
   align-items: center;
+}
+.chat > div, .panel .chat button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
 }
 .chat > div { width: 100%; }
 .chat > div:first-child { justify-content: flex-start; }
@@ -131,12 +54,10 @@
 }
 .chat button[aria-pressed=true] { color: #982111; background: #ffe7e1; }
 .chat button:hover { border-color: #7541ec; }
-.transport button:hover, .switches button:hover { filter: brightness(1.13); }
 .panel button:active { transform: translateY(.07em); }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
-  .mixer, .player, .chat { height: 17.7em; gap: .57em; padding: .8em; }
+  .chat { height: 17.7em; gap: .57em; padding: .8em; }
   .chat > strong { font-size: 1.5em; }
-  .switches button { gap: .24em; min-height: 24px; font-size: 1.06em; }
   .panel > a { font-size: .855em; }
   .panel > a svg { width: 1.22em; }
 }
@@ -154,6 +75,9 @@
   box-shadow: inset 0 .018em .018em #fff6, 0 .029em #110e0e, .014em .062em .05em #271d185c;
 }
 .panel[data-project=tapecut] h1 img { padding: .1em; }
+@media (min-width: 960px) and (min-aspect-ratio: 5/3) and (hover: hover) and (pointer: fine) {
+  .panel[data-project=fuzzbox] { padding-bottom: .75em; gap: .57em; }
+}
 .panel .resize {
   height: max(2.2em, 24px);
   width: max(2.2em, 24px);
@@ -172,7 +96,4 @@
   .panel dialog .chat > div:last-child { flex-direction: column; }
   .panel dialog .chat button { width: 100%; }
   .panel dialog .chat .resize { width: 44px; }
-  .panel dialog .transport { font-size: .88em; }
-  .panel dialog .switches button { font-size: .92em; }
-  .panel dialog .player, .panel dialog .mixer { gap: .92em; height: 20em; }
 }

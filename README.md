@@ -24,9 +24,13 @@ Open [About](http://localhost:3000/en/lab) or [אודות](http://localhost:3000
 The pilot has its own route and leaves the homepage in place. Follow
 [the Workbook deep link](http://localhost:3000/en/lab#workbook) to skip the opening transition.
 
-- Choose a desk switch to change the biography. Try the guarded red button with sound enabled.
-- Choose **Explore the lab**, **Projects** or a cartridge to open Workbook. Answer the Hebrew question on the laptop, then try **Next**. **Eject** or **Escape** returns to About.
-- Use **Plain resume** to read the full CV. **Download CV** links directly to the PDF.
+- Try the four desk switches to change the biography. The red button triggers a rollback.
+- Open **Projects** and try the Hebrew exercise on the laptop. Load **GoEddy**, **Tapecut** or **FuzzBox** using the picker, tap the rack, or drag a cartridge into the desktop player. Choose **Eject** or press **Escape** to return to About.
+- In [Archive](http://localhost:3000/en/lab#archive), choose a tape. Opening the player loads the video from YouTube.
+- Choose an employer plaque to open a career entry, or open the [résumé](http://localhost:3000/en/lab#resume) directly. The printer downloads a PDF. The plain CV remains available at `/en/cv` and `/he/cv`.
+- Select a pin in [Notes](http://localhost:3000/en/lab#notes) for its diagram. In [Contact](http://localhost:3000/en/lab#contact), try the red button with one or four repair agents. The form opens a draft in your email client.
+
+See [brand credits](public/lab/marks/credits.txt) for the artwork sources.
 
 The scene uses the repository’s [Alex rig](public/Alex-figurine/alex-original-rig.glb)
 with a custom seated pose. [The lab](app/%5Blang%5D/lab) builds the room, electronics,

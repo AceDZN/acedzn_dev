@@ -240,12 +240,16 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     } else setSelection(index);
   }
 
+  const languageTarget = room === "resume" && employer !== undefined
+    ? "resume/" + employers[employer]
+    : room ?? (book ? activeProject : "");
+
   const controls = (
     <>
       <button aria-label={he ? "צלילים" : "Sound"} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
-      <a href={`/${he ? "en" : "he"}/lab${room ? "#" + room : book ? "#" + activeProject : ""}`} dir="ltr"
+      <a href={`/${he ? "en" : "he"}/lab${languageTarget ? "#" + languageTarget : ""}`} dir="ltr"
         aria-label={he ? "English" : "עברית"}>EN · HE</a>
     </>
   );
@@ -384,13 +388,13 @@ function TouchTargets({ room, he, selection, onAction }: {
   onAction: (index: number) => void;
 }) {
   const targets: [string, number, number, number, number, number][] = room === "archive"
-    ? [[he ? "הקלטת הבאה" : "Next tape", (selection + 1) % 3, 64, 43, 33, 42]]
+    ? [[he ? "הקלטת הבאה" : "Next tape", (selection + 1) % 3, 65, 42, 41, 52]]
     : room === "resume"
-      ? [[he ? "הורדת PDF" : "Download PDF", 0, 74, 54, 39, 50]]
+      ? [[he ? "הורדת PDF" : "Download PDF", 0, 77, 54, 39, 54]]
       : room === "contact" ? [
-        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 70, 26, 30, 28],
-        [he ? "הכפתור האדום" : "Red button", 1, 79, 62, 16, 22],
-        [he ? "מספר הסוכנים" : "Toggle agents", 2, 62, 59, 17, 21],
+        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 71, 26, 33, 29],
+        [he ? "הכפתור האדום" : "Red button", 1, 79, 62, 17, 22],
+        [he ? "מספר הסוכנים" : "Toggle agents", 2, 61, 59, 18, 21],
       ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
         .map((title, i) => [title, i, 56 + 25 * (i % 2), 24 + 24 * Math.floor(i / 2), 22, 21]);
   return targets.map(([label, index, x, y, w, h]) => (

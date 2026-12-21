@@ -124,11 +124,11 @@ const cartridgeArt: Partial<Record<LabProject["icon"], typeof BookOpen>> = {
 function Shelf({ he, title, collection, apps }: { he: boolean; title: string; collection?: LabProject; apps: LabProject[] }) {
   return (
     <section className={s.shelf}>
-      <h2>{collection ? <Link scroll={false} href={href(he, "projects/" + collection.slug)}>{title} <ArrowRight /></Link> : title}</h2>
+      <h2>{collection ? <Link prefetch={false} scroll={false} href={href(he, "projects/" + collection.slug)}>{title} <ArrowRight /></Link> : title}</h2>
       <div className={s.tray}>
         {apps.map(({ id, slug, name, icon }) => {
           const Icon = cartridgeArt[icon] ?? Layers;
-          return <Link scroll={false} key={id} className={s.cartridge} data-icon={icon} href={href(he, "projects/" + slug)}>
+          return <Link prefetch={false} scroll={false} key={id} className={s.cartridge} data-icon={icon} href={href(he, "projects/" + slug)}>
             <Icon aria-hidden="true" />
             <span>{name}</span>
           </Link>;

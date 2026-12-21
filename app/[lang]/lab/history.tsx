@@ -67,7 +67,7 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
           {visible.map(({ company, title, start, end }, index) => {
             const i = first + index;
             return (
-              <Link key={company} scroll={false} onClick={() => setPast(earlier)}
+              <Link key={company} prefetch={false} scroll={false} onClick={() => setPast(earlier)}
                 href={href(he, detail === i ? "resume" : "resume/" + employers[i])} aria-expanded={detail === i}>
                 <Mark index={i} />
                 <span><b>{company.split(" (החוברת)")[0]}</b>{title}</span>

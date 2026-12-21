@@ -45,7 +45,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   if (live) {
     // The prop hit areas travel with the camera until it rounds the corner.
     visual.inert = moving;
-  } else {
+  } else if (!mobile) {
     animations.push(visual.animate([
       { transform: `translateX(${direction * 2.7}%) scale(.948)` },
       { transform: "none" },
@@ -166,7 +166,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const stage = useRef<HTMLDivElement>(null);
   // Keep the last decoded portrait in place until the next one can paint.
   // Navigation and the new panel remain usable on a slow connection.
-  const photo = useRef<{ image: string; position: string } | null>(null);
+  const photo = useRef<{ image: string; position: string; index: number } | null>(null);
   useLayoutEffect(() => {
     if (mode !== "mobile") return;
     const layer = stage.current?.querySelector<HTMLElement>("." + styles.previous);
@@ -176,6 +176,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const position = current.backgroundPosition;
     const url = image.match(/^url\(["']?([^"')]+)["']?\)$/)?.[1];
     if (!url || photo.current?.image === image) return;
+    const index = views.indexOf(room ?? (book ? "projects" : "about"));
     const previous = photo.current;
     if (previous) {
       layer.style.backgroundImage = previous.image;
@@ -183,26 +184,32 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       layer.style.opacity = "1";
     }
     let cancelled = false;
-    let fade: Animation | undefined;
+    let slide: Animation | undefined;
     const poster = new window.Image();
     poster.src = url;
     poster.decode().then(() => {
       if (cancelled) return;
-      photo.current = { image, position };
+      photo.current = { image, position, index };
       layer.style.opacity = "0";
       if (previous && !reduced) {
-        fade = layer.animate([
+        // Move both opaque portraits as one strip. Crossfading two different
+        // poses briefly superimposes the faces, especially on a cold load.
+        const direction = (index < previous.index ? -1 : 1) * (he ? -1 : 1);
+        layer.style.setProperty("--incoming", image);
+        layer.style.setProperty("--position", position);
+        layer.style.setProperty("--offset", direction * 100 + "%");
+        slide = layer.animate([
           { opacity: 1, transform: "none" },
-          { opacity: 0, transform: "scale(1.035)" },
-        ], { duration: 310, easing: "ease-out" });
+          { opacity: 1, transform: `translateX(${-direction * 100}%)` },
+        ], { duration: 320, easing: "cubic-bezier(.25,.7,.22,1)" });
       }
     }).catch(() => { if (!cancelled) layer.style.opacity = "0"; });
     return () => {
       cancelled = true;
-      fade?.cancel();
+      slide?.cancel();
       layer.style.opacity = "0";
     };
-  }, [mode, room, book, cartridge, evening, playing, reduced]);
+  }, [mode, room, book, cartridge, evening, playing, reduced, he]);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);

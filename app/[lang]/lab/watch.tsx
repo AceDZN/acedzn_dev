@@ -40,23 +40,23 @@ export function Watch() {
   const { leather, dial } = useMemo(() => finishes(), []);
   useEffect(() => () => { leather.dispose(); dial.dispose(); }, [leather, dial]);
   return (
-    <>
+    <group position-y={-.005} scale={[.958, .96, .958]}>
       <mesh receiveShadow>
-        <cylinderGeometry args={[.028, .032, .022, 40, 1, true]} />
+        <cylinderGeometry args={[.028, .0305, .022, 40, 1, true]} />
         <meshStandardMaterial map={leather} roughness={.51} bumpMap={leather} bumpScale={.0006} />
       </mesh>
       {/* A hollow strap follows the tapered forearm. Solid cylinder caps
           would cut across the skin when viewed down the wrist. */}
       <mesh>
-        <cylinderGeometry args={[.025, .029, .022, 40, 1, true]} />
-        <meshStandardMaterial color="#37241c" side={BackSide} />
+        <cylinderGeometry args={[.022, .024, .022, 40, 1, true]} />
+        <meshStandardMaterial color="#603b26" side={BackSide} />
       </mesh>
       <mesh position-y={.011} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[.025, .028, 40]} />
+        <ringGeometry args={[.022, .028, 40]} />
         <meshStandardMaterial color="#4a3022" />
       </mesh>
       <mesh position-y={-.011} rotation-x={Math.PI / 2}>
-        <ringGeometry args={[.029, .032, 40]} />
+        <ringGeometry args={[.024, .0305, 40]} />
         <meshStandardMaterial color="#392117" />
       </mesh>
       <mesh position-x={-.03} rotation-z={Math.PI / 2}>
@@ -71,6 +71,6 @@ export function Watch() {
         <cylinderGeometry args={[.003, .003, .0035, 16]} />
         <meshStandardMaterial color="#dca665" roughness={.31} metalness={.85} />
       </mesh>
-    </>
+    </group>
   );
 }

@@ -136,10 +136,8 @@ export function portrait(model: Object3D, gaze: Vector2) {
       .replace("fabricTransform * vec4(position,", "fabricTransform * vec4(clothRest,");
     Object.assign(shader.uniforms, neckFrames);
     shader.uniforms.elbowFrame = { value: model.getObjectByName("mixamorigLeftForeArm")!.matrixWorld };
-    shader.uniforms.indexFrame = { value: model.getObjectByName("mixamorigRightHandIndex3")!.matrixWorld };
-    shader.uniforms.ringFrame = { value: model.getObjectByName("mixamorigRightHandRing3")!.matrixWorld };
     shader.uniforms.skinDetail = { value: detail };
-    shader.fragmentShader = wristVarying + frames + "uniform mat4 elbowFrame, indexFrame, ringFrame; uniform sampler2D skinDetail;\n" + shader.fragmentShader
+    shader.fragmentShader = wristVarying + frames + "uniform mat4 elbowFrame; uniform sampler2D skinDetail;\n" + shader.fragmentShader
       .replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
         // Keep high-frequency weave in bind space. The stitch lines and
@@ -286,15 +284,6 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float side = smoothstep(-.15,.72,dot(normal,normalize(vec3(-1.,.47,-.23))));
         outgoingLight += (exposed * vec3(.32,.15,.071) + bareCotton * vec3(.069,.048,.036))
           * side * (.09 + .91 * grazing);
-        // Short-range contact occlusion under the curled fingertips.
-        // The two joint frames travel with the hand as it lifts off the lap.
-        vec3 first = (viewMatrix * indexFrame[3]).xyz;
-        vec3 span = (viewMatrix * ringFrame[3]).xyz - first;
-        vec3 offset = -vViewPosition - first;
-        float width = length(span);
-        float alongSpan = clamp(dot(offset, span) / max(.00001, width * width), 0., 1.);
-        float gap = length(offset - span * alongSpan);
-        outgoingLight *= 1. - .56 * cloth * (1. - smoothstep(.01, 1.86 * width, gap));
         float softEdge = neck * smoothstep(-.4,.6,collarEdge);
         ${neckLight}
         outgoingLight = mix(outgoingLight, neckLight, softEdge);

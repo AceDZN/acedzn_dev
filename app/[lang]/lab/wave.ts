@@ -141,32 +141,67 @@ function joinHand(body: SkinnedMesh, source: SkinnedMesh, side: "Left" | "Right"
   const thumb = source.skeleton.bones.map(bone => bone.name.startsWith("mixamorigRightHandThumb"));
   // Centers across the knuckles in the plane of the palm (mm). The
   // donor hand was sculpted for a pinch with prominent bent joints.
-  const profiles: Record<string, [number, number, number, number, number]> = {
-    Index: [-15.9, .024, 94, 114, -2],
-    Middle: [.2, .049, 98, 119, 4],
-    Ring: [16, .049, 94, 114, 5.5],
-    Pinky: [29.6, .059, 83, 100, 7],
+  const profiles: Record<string, [number, number, number, number, number, number]> = {
+    // transverse center, splay, MCP, PIP, DIP, left fingertip correction
+    Index: [-15.9, .024, 70, 94, 114, -2],
+    Middle: [.2, .049, 72, 98, 119, 4],
+    Ring: [16, .049, 68, 94, 114, 5.5],
+    Pinky: [29.6, .059, 65, 84, 100, 7],
   };
+  const knuckles = Object.values(profiles);
   const digits = source.skeleton.bones.map(bone => profiles[bone.name.slice(18, -1)]);
   const axis = new Vector3(0, 1, 0);
 
   for (let i = 0; i < position.count; i++) {
-    point.fromBufferAttribute(position, i).applyMatrix4(frame);
+    point.fromBufferAttribute(position, i).applyMatrix4(frame).applyAxisAngle(axis, .475).multiplyScalar(1000);
+    const { x, y, z } = point;
     const profile = digits[skinIndex.getX(i)];
     if (profile) {
-      point.applyAxisAngle(axis, .475).multiplyScalar(1000);
-      const [across, slope, mid, last, length] = profile;
-      const y = point.y;
+      const [across, slope, root, mid, last, length] = profile;
       const center = across + slope * (y - 80);
-      const base = smoothstep(y, mid - 22, mid - 6);
+      // Carve the shafts between joints. Preserve the distal pads and
+      // the leading edge of the index that makes contact with switches.
+      const base = smoothstep(y, root + 1, root + 11);
       const distal = smoothstep(y, mid, last + 2);
-      const swell = Math.exp(-(((y - mid) / 5) ** 2));
-      point.z += (point.z - center) * base * (.14 * distal - .115 * swell - .038);
+      const pip = Math.exp(-(((y - mid) / 4.9) ** 2));
+      const dip = Math.exp(-(((y - last) / 3.6) ** 2));
+      point.z += (z - center) * base * (-.105 - .029 * pip + .016 * dip + .114 * distal);
+      const back = 1 - smoothstep(x, 1, 7);
+      point.x += base * back * (.52 - .62 * pip - .68 * dip) * (1 - smoothstep(y, last, last + 5));
       if (mirror) point.y += length * distal;
-      point.multiplyScalar(.001).applyAxisAngle(axis, -.475);
     }
+    // Sculpt the four metacarpal heads and the fine extensor ridges
+    // leading to them. Fall off across the web rather than displacing
+    // each finger as a separate piece at its base.
+    if (y > 12 && y < 88 && x < 4) {
+      const dorsal = 1 - smoothstep(x, -9, 4);
+      const fan = smoothstep(y, 12, 68);
+      for (const [across, , root] of knuckles) {
+        const d = z - across * (.39 + .61 * fan);
+        const prominence = Math.exp(-((d / 5.6) ** 2 + ((y - root + 3) / 7) ** 2));
+        const tendon = Math.exp(-((d / 2.9) ** 2 + ((y - 47) / 15) ** 2));
+        point.x -= dorsal * (1.46 * prominence + .58 * tendon);
+      }
+    }
+    // The palm has a hollow between two pads, with a fuller thumb
+    // side. Ease the sudden flare from the cylindrical donor wrist.
+    if (y < 65) {
+      // Ease the wrist into the thenar and hypothenar pads with an
+      // oval section. The donor has a big step at the palm heel.
+      if (y < 35) {
+        const taper = smoothstep(y, 7, 34);
+        const width = 18.1 + .042 * Math.max(0, y - 7) ** 2;
+        const radius = Math.hypot(x, z);
+        point.z *= MathUtils.lerp(width / radius, 1, taper);
+        point.x *= MathUtils.lerp(16.6 / radius, 1, taper);
+      }
+      const hollow = Math.exp(-(((z - 3) / 12) ** 2 + ((y - 42) / 14) ** 2));
+      const pad = Math.exp(-(((z + 14) / 8) ** 2 + ((y - 35) / 16) ** 2));
+      point.x += smoothstep(x, 2, 12) * (1.9 * pad - 2.3 * hollow);
+    }
+    point.multiplyScalar(.001).applyAxisAngle(axis, -.475);
     // Lower the interdigital folds relative to the finger pads.
-    point.y -= (mirror ? .006 : .003) * smoothstep(point.y, .028, .072) * (1 - smoothstep(point.y, .076, .11));
+    point.y -= (mirror ? .004 : .002) * smoothstep(point.y, .028, .072) * (1 - smoothstep(point.y, .076, .11));
     if (mirror) point.z *= -1;
 
     // Lengthen the distal thumb slightly beyond the dense web.
@@ -183,7 +218,7 @@ function joinHand(body: SkinnedMesh, source: SkinnedMesh, side: "Left" | "Right"
   const sums = new Float32Array(position.count * 3);
   const degree = new Uint8Array(position.count);
   for (const i of index.array) degree[i]++;
-  for (let pass = 0; pass < (mirror ? 5 : 3); pass++) {
+  for (let pass = 0; pass < (mirror ? 4 : 3); pass++) {
     sums.fill(0);
     for (let k = 0; k < index.count; k++) {
       const i = index.getX(k), j = index.getX(k % 3 === 2 ? k-2 : k+1);
@@ -265,8 +300,23 @@ function joinHand(body: SkinnedMesh, source: SkinnedMesh, side: "Left" | "Right"
       attr.copyAt(i, attr, shared);
     }
   }
-  const bend = lower.map(({angle}, i) => vertex(middle+i, angle, -.004, .0175, .5));
-  const upper = ring(palm.rim, offset, .004, .017, 1);
+  const bend = lower.map(({angle}, i) => vertex(middle+i, angle, -.005, .0176, .48));
+  const upper = ring(palm.rim, offset, .003, .0174, .87);
+  // Blend the proximal palm into the last loop. Match both the surface
+  // normals and the weight gradient so flexion does not leave a hard rim.
+  for (let i = offset; i < middle; i++) {
+    point.fromBufferAttribute(attrs.position, i).applyMatrix4(intoWrist);
+    if (point.y < .006 || point.y > .024) continue;
+    const flex = smoothstep(point.y, .003, .024);
+    radial.set(point.x, 0, point.z).transformDirection(back);
+    point.fromBufferAttribute(attrs.normal, i).lerp(radial, .83 * (1 - flex)).normalize();
+    attrs.normal.setXYZ(i, point.x, point.y, point.z);
+    if (attrs.skinIndex.getX(i) === joint && attrs.skinWeight.getX(i) > .999) {
+      const share = .13 * (1 - flex);
+      attrs.skinIndex.setXYZW(i, joint, forearm, 0, 0);
+      attrs.skinWeight.setXYZW(i, 1 - share, share, 0, 0);
+    }
+  }
   for (const loop of [lower, bend, upper]) loop.sort((a, b) => a.angle - b.angle);
   const faces = sleeve.faces;
   const before = faces.length;

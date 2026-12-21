@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
-  type Matrix4, type Object3D,
+  type Matrix4, type Object3D, type SkinnedMesh,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import type { Travel } from "./travel";
@@ -13,23 +13,57 @@ const segments = [
   ["Arm", "ForeArm", .036, .029],
   ["ForeArm", "Hand", .029, .024],
   ["Hand", "HandMiddle1", .029, .032],
-  ["HandMiddle1", "HandMiddle3", .028, .019],
-  // The pointing finger reaches well past the curled knuckles at the switch.
-  ["HandIndex2", "HandIndex4", .012, .009],
   ["UpLeg", "Leg", .06, .049],
   ["Leg", "Foot", .051, .044],
   ["Foot", "ToeBase", .045, .04],
 ] as const;
-const endpoints = ["Left", "Right"].flatMap(side =>
+const sides = ["Left", "Right"];
+const limbs: { name: string; radius: number }[] = sides.flatMap(side =>
   segments.flatMap(([start, end, r1, r2]) => [
     { name: "mixamorig" + side + start, radius: r1 },
     { name: "mixamorig" + side + end, radius: r2 },
   ])
 );
 
+const fingers = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+const perHand = fingers.length * 3;
+const endpoints = limbs.concat(sides.flatMap(side =>
+  fingers.flatMap(finger => [.010, .008, .0065].map((radius, i) => ({
+    name: `mixamorig${side}Hand${finger}${i + 1}`,
+    radius: radius * (finger === "Thumb" ? 1.35 : finger === "Pinky" ? .9 : 1),
+  })))
+));
+
+// The fingertips end well before their terminal bones, and the mirrored
+// hand has different proportions. Fit the centres once to the sewn mesh.
+function fitFingers(body: SkinnedMesh, centers: Vector3[]) {
+  const { position, skinIndex, skinWeight, handPosition } = body.geometry.attributes;
+  const { bones, boneInverses } = body.skeleton;
+  const slots = bones.map(bone => endpoints.findIndex((point, i) => i >= limbs.length && point.name === bone.name));
+  const counts = new Uint32Array(centers.length);
+  const point = new Vector3();
+  for (const center of centers) center.setScalar(0);
+  for (let i = 0; i < position.count; ++i) {
+    if (handPosition.getY(i) < .025) continue;
+    for (let k = 0; k < 4; ++k) {
+      if (skinWeight.getComponent(i, k) <= .5) continue;
+      const bone = skinIndex.getComponent(i, k);
+      const slot = slots[bone];
+      if (slot < 0) break;
+      point.fromBufferAttribute(position, i).applyMatrix4(body.bindMatrix).applyMatrix4(boneInverses[bone]);
+      centers[slot].add(point);
+      counts[slot]++;
+      break;
+    }
+  }
+  centers.forEach((center, i) => center.divideScalar(counts[i] || 1));
+}
+
 function contacts() {
   const points = endpoints.map(() => new Vector4(0, 0, 0, 0));
-  const position = new Vector3(), low = new Vector3(), high = new Vector3();
+  const centers = endpoints.map(() => new Vector3());
+  const bounds = () => [new Vector3(), new Vector3(), new Vector3()];
+  const position = new Vector3(), low = bounds(), high = bounds();
   let rig: Object3D | undefined;
   let bones: (Object3D | undefined)[] = [];
   return {
@@ -39,21 +73,25 @@ function contacts() {
       if (hips !== rig) {
         rig = hips;
         bones = endpoints.map(({ name }) => hips?.getObjectByName(name));
+        const body = scene.getObjectByName("Body") as SkinnedMesh | undefined;
+        if (body?.geometry.attributes.handPosition) fitFingers(body, centers);
       }
-      low.setScalar(Infinity);
-      high.setScalar(-Infinity);
+      for (const box of low) box.setScalar(Infinity);
+      for (const box of high) box.setScalar(-Infinity);
       for (let i = 0; i < points.length; ++i) {
         const world = bones[i]?.matrixWorld;
         if (!world) {
           points[i].set(0, 0, 0, 0);
           continue;
         }
-        position.setFromMatrixPosition(world).applyMatrix4(view);
+        position.copy(centers[i]).applyMatrix4(world).applyMatrix4(view);
         const radius = endpoints[i].radius * world.getMaxScaleOnAxis();
         points[i].set(position.x, position.y, position.z, radius);
-        // Outside three radii the whole capsule contributes zero.
-        low.min(position.addScalar(-3 * radius));
-        high.max(position.addScalar(6 * radius));
+        // Evaluate the finer capsules only in a small box around each hand.
+        const box = i < limbs.length ? 0 : i < limbs.length + perHand ? 1 : 2;
+        const reach = (box ? 7 : 3) * radius;
+        low[box].min(position.addScalar(-reach));
+        high[box].max(position.addScalar(2 * reach));
       }
     },
   };
@@ -71,12 +109,13 @@ void main() {
 // samples in view space keeps contact shadows consistent as the camera moves.
 const ambient = `
 uniform sampler2D depth;
+uniform sampler2D image;
 uniform vec2 clip;
 uniform vec2 lens;
 uniform vec2 shift;
 uniform vec3 lamp;
 uniform vec4 limbs[${endpoints.length}];
-uniform vec3 low, high;
+uniform vec3 low[3], high[3];
 uniform vec2 stepSize;
 varying vec2 vUv;
 vec3 positionAt(vec2 uv) {
@@ -89,24 +128,45 @@ vec3 positionAt(vec2 uv) {
   vec2 center = (vec2(pixel) + .5) / vec2(size) + shift;
   return vec3((center * 2. - 1.) * lens, -1.) * z;
 }
+float capsule(vec3 p, vec3 n, int i, bool finger) {
+  vec4 a = limbs[i], axis = limbs[i + 1] - a;
+  float t = clamp(dot(p - a.xyz, axis.xyz) / max(.00001, dot(axis.xyz, axis.xyz)), 0., 1.);
+  vec4 nearest = a + axis * t;
+  vec3 delta = nearest.xyz - p;
+  float inverseDistance = inversesqrt(max(.000001, dot(delta, delta)));
+  float size = nearest.w * inverseDistance;
+  // Fade inside the capsule where a deep knee bend compresses the cloth.
+  float angle = min(1., size) * smoothstep(1. / 3., .63, size);
+  // At intermediate distances a row of fingers blocks more of the
+  // hemisphere than a single sphere at the closest joint.
+  float area = finger ? min(1., size) * smoothstep(1. / 7., .48, size) : angle * angle;
+  float fade = 1. - smoothstep(1.18, 2.4, size);
+  area *= finger ? fade : fade * fade;
+  float horizon = clamp(.16 + dot(n, delta) * inverseDistance, 0., 1.);
+  return horizon * area;
+}
 float contact(vec3 p, vec3 n) {
-  if (any(lessThan(p, low)) || any(greaterThan(p, high))) return 0.;
   float coverage = 0.;
-  for (int i = 0; i < ${endpoints.length}; i += 2) {
-    vec4 a = limbs[i], axis = limbs[i + 1] - a;
-    float t = clamp(dot(p - a.xyz, axis.xyz) / max(.00001, dot(axis.xyz, axis.xyz)), 0., 1.);
-    vec4 nearest = a + axis * t;
-    vec3 delta = nearest.xyz - p;
-    float inverseDistance = inversesqrt(max(.000001, dot(delta, delta)));
-    float size = nearest.w * inverseDistance;
-    // Limit the falloff to three radii and fade inside the capsule
-    // where a deep knee bend can compress the cloth past the axis.
-    float angle = min(1., size) * smoothstep(1. / 3., .63, size);
-    angle *= 1. - smoothstep(1.18, 2.4, size);
-    // Only shadow surfaces facing the limb. This also excludes the
-    // skin on the outside of the capsule itself.
-    float horizon = clamp(.16 + dot(n, delta) * inverseDistance, 0., 1.);
-    coverage = max(coverage, horizon * angle * angle);
+  if (all(greaterThan(p, low[0])) && all(lessThan(p, high[0]))) {
+    for (int i = 0; i < ${limbs.length}; i += 2) {
+      coverage = max(coverage, capsule(p, n, i, false));
+    }
+  }
+  for (int side = 0; side < 2; ++side) {
+    if (any(lessThan(p, low[side+1])) || any(greaterThan(p, high[side+1]))) continue;
+    // Skin already has painted occlusion and a reduced weight in alpha.
+    // Preserve the soft light between knuckles when the hand closes.
+    float receiver = textureLod(image, vUv, 0.).a;
+    if (receiver < .56) continue;
+    // Combine the solid angles of adjacent fingers without counting
+    // the shared joint twice or drawing a solid band between the pads.
+    float openSky = 1.;
+    for (int j = 0; j < ${perHand}; j += 3) {
+      int i = ${limbs.length} + side * ${perHand} + j;
+      float shade = max(capsule(p, n, i, true), capsule(p, n, i + 1, true));
+      openSky *= 1. - shade;
+    }
+    coverage = max(coverage, 1. - openSky);
   }
   return coverage;
 }
@@ -249,7 +309,7 @@ function buffers() {
     vertexShader, fragmentShader: ambient,
     uniforms: {
       stepSize: { value: step }, depth: { value: frame.depthTexture }, clip: { value: clip },
-      lamp: { value: lamp }, shift: { value: shift }, lens: { value: lens },
+      image: { value: frame.texture }, lamp: { value: lamp }, shift: { value: shift }, lens: { value: lens },
       limbs: { value: rig.points }, low: { value: rig.low }, high: { value: rig.high },
     },
   }));

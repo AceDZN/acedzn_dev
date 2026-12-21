@@ -14,6 +14,16 @@ function read(node: Object3D, into: ReturnType<typeof transform>) {
   into.scale.copy(node.scale);
 }
 
+// Lead with the index and let the last joint of each finger settle
+// after its knuckle. The wrist turns just behind the forearm.
+function handDelay(name: string) {
+  if (name.endsWith("Hand")) return .026;
+  const digit = /Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/.exec(name);
+  if (!digit) return 0;
+  const order = ["Index", "Thumb", "Middle", "Ring", "Pinky"].indexOf(digit[1]);
+  return .024 * (order - 2) + .018 * (Number(digit[2]) - 1);
+}
+
 // Keep the animation mixer and the two-bone solvers working on clean poses.
 // Save the displayed pose before the mixer advances, then blend after IK.
 // Interpolate wrist and head orientation independently of shoulder roll.
@@ -25,6 +35,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   const joints = nodes.map(node => ({
     node, start: transform(), end: transform(),
     world: /(?:Head|Arm|Hand|Leg|Foot)$/.test(node.name),
+    delay: handDelay(node.name),
   }));
   const head = model.getObjectByName("mixamorigHead")!;
   const wrist = model.getObjectByName("mixamorigLeftHand")!;
@@ -108,21 +119,24 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       }
       // Parents are visited first. Store the local destination again
       // before applying its world-space interpolant.
-      for (const { node, start, end, world } of joints) {
+      const arc = 4 * t * (1 - t);
+      for (const { node, start, end, world, delay } of joints) {
         node.position.lerp(start.position, 1 - t);
         node.scale.lerp(start.scale, 1 - t);
+        // Fade the offset at both ends so redirected moves begin at the
+        // displayed pose and the final frame lands on the exact IK target.
+        const turn = t - delay * arc;
         if (world) {
-          rotation.slerpQuaternions(start.quaternion, end.quaternion, t);
+          rotation.slerpQuaternions(start.quaternion, end.quaternion, turn);
           end.quaternion.copy(node.quaternion);
           node.parent!.getWorldQuaternion(parent).invert();
           node.quaternion.multiplyQuaternions(parent, rotation);
-        } else node.quaternion.slerp(start.quaternion, 1 - t);
+        } else node.quaternion.slerp(start.quaternion, 1 - turn);
       }
       delta.lerpVectors(from, to, t).sub(head.getWorldPosition(to));
       // The captured pose includes any unfinished swing. As that pose
       // blends out, open up the remaining range for the next gesture.
       const inherited = startLift * (1 - t);
-      const arc = 4 * t * (1 - t);
       const swingArc = arc * (1 - inherited);
       swingLift = inherited + swingArc;
       // The elbow and cushion stay planted when only the deck changes.

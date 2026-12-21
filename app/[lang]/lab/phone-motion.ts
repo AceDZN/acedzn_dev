@@ -3,7 +3,7 @@ import styles from "./lab.module.css";
 
 type Portrait = {
   scene: number;
-  intro: HTMLElement | null;
+  panel: HTMLElement | null;
   image: string;
   position: string;
   top: number;
@@ -55,7 +55,7 @@ export function usePhoneMotion(
     const style = getComputedStyle(visual);
     const from = last.current;
     const to = {
-      intro: stage.querySelector<HTMLElement>("." + styles.intro),
+      panel: stage.querySelector<HTMLElement>(":scope > :is(article,section):not([inert])"),
       scene, image: style.backgroundImage, position: style.backgroundPosition,
       top: visual.offsetTop, height: visual.offsetHeight,
     };
@@ -103,32 +103,37 @@ export function usePhoneMotion(
       const start = `translateY(${from.top - to.top}px) scaleY(${from.height / to.height})`;
       const timing = { id: "lab-phone", duration, easing: "cubic-bezier(.42,0,.3,1)", fill: "both" } as const;
       layout.push(visual.animate([{ transform: start }, { transform: "none" }], timing));
+      // Keep the old copy in frame until the camera moves. Only the
+      // destination owns live controls, IDs, media and form fields.
+      if (from.panel && !from.panel.isConnected && (from.scene === 0 || scene !== 0)) {
+        outgoing = from.panel.cloneNode(true) as HTMLElement;
+        outgoing.inert = true;
+        outgoing.setAttribute("aria-hidden", "true");
+        outgoing.classList.add(styles.departing);
+        outgoing.querySelectorAll("form,iframe,video,audio,dialog").forEach(el => el.remove());
+        outgoing.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+        if (from.scene !== 0) outgoing.style.top = from.height + "px";
+        stage.append(outgoing);
+        const depart = outgoing.animate([
+          { transform: "none", opacity: 1 },
+          { transform: `translateY(${from.scene === 0 ? -from.top : -10}px)`, opacity: 0 },
+        ], from.scene === 0 ? timing : { ...timing, duration: 235, easing: "ease-in" });
+        depart.onfinish = () => outgoing?.remove();
+        layout.push(depart);
+      }
       if (from.top !== to.top) {
-        // The old heading has already unmounted. Let it leave with the
-        // desk, keeping one accessible heading and the new links active.
-        if (from.intro) {
-          outgoing = from.intro.cloneNode(true) as HTMLElement;
-          outgoing.inert = true;
-          outgoing.setAttribute("aria-hidden", "true");
-          outgoing.classList.add(styles.departing);
-          stage.append(outgoing);
-          layout.push(outgoing.animate([
-            { transform: "none", opacity: 1 },
-            { transform: `translateY(${to.top - from.top}px)`, opacity: 0 },
-          ], timing));
-        }
         const below = stage.querySelector(`:scope > :is(article,section,.${styles.switches}):not(.${styles.intro})`);
         const dy = from.top + from.height - to.top - to.height;
         if (below) layout.push(below.animate([{ translate: `0 ${dy}px` }, { translate: "none" }], timing));
       }
       // The new route is already usable. Bring in its text as the
       // incoming props enter frame, on the same clock as the pose strip.
-      const panel = stage.querySelector(":scope > :is(article,section):not([inert])");
+      const panel = to.panel;
       if (panel) {
         layout.push(panel.animate([
           { opacity: 0, transform: "translateY(10px)" },
           { opacity: 1, transform: "none" },
-        ], { id: "lab-phone", duration: 350, delay: scene === 0 ? 110 : 198,
+        ], { id: "lab-phone", duration: 350, delay: scene === 0 || from.scene === 0 ? 0 : 175,
           easing: "cubic-bezier(.25,.65,.22,1)", fill: "backwards" }));
       }
       for (const a of layout) a.pause();

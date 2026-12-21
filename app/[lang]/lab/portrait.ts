@@ -317,15 +317,15 @@ export function portrait(model: Object3D, gaze: Vector2) {
         vec3 rim = vec3(.105,.099,.105) * (.21 + .79 * grazing) * fleece;
         // A broad fabric lobe keeps detail visible on the shadow side.
         // Tint reflected light from the tabletop under the sleeves.
-        vec3 jersey = vec3(.031,.021,.018) * (.58 + .42 * skylight) * (1. + .67 * ridge);
+        vec3 jersey = vec3(.036,.026,.024) * (.62 + .38 * skylight) * (1. + .67 * ridge);
         outgoingLight = mix(outgoingLight, jersey, .35 * bareCotton);
-        outgoingLight += bareCotton * (.74 * rim + jersey * .27);
+        outgoingLight += bareCotton * (.72 * rim + jersey * .31);
         outgoingLight *= 1. + bareCotton * (grain + .225 * ridge) + cloth * (.76 * grain + .095 * fold);
         outgoingLight *= 1. - .08 * hem;
         float exposed = smoothstep(.08,.16,warm) * smoothstep(361., 385., p.y);
         vec3 skin = diffuseColor.rgb * vec3(.96, 1.12, 1.12);
         outgoingLight = mix(outgoingLight, skin, .16 * exposed);
-        outgoingLight *= mix(vec3(1.),vec3(.999,1.045,1.067) * (.862 + .18 * skylight),arm);
+        outgoingLight *= mix(vec3(1.),vec3(.999,1.045,1.067) * (.81 + .21 * skylight),arm);
         // Match the hand and arm at their overlap under a grazing light.
         outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .19 * wrist);
         float side = smoothstep(-.15,.72,dot(normal,normalize(vec3(-1.,.47,-.23))));
@@ -447,11 +447,11 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float brow = smoothstep(.85,.973,portraitPoint.y);
         outgoingLight += skin * brow * diffuseColor.rgb * vec3(.18,.26,.39);
         float sunlit = smoothstep(.64,1.23,outgoingLight.r);
-        outgoingLight *= 1. - sunlit * skin * vec3(.055,.11,.119);
+        outgoingLight *= 1. - sunlit * skin * vec3(.091,.132,.14);
         // A broad window reflected in the cheek and on the lip of the nose.
         vec3 windowHalf = normalize(normalize(vViewPosition) + normalize(vec3(-.44,.53,1.)));
         float sheen = pow(max(0., dot(normal, windowHalf)), 58.);
-        outgoingLight += skin * (vec3(.042,.038,.04) * sheen + vec3(.082,.077,.062) * pow(sheen, 2.));
+        outgoingLight += skin * (vec3(.033,.031,.033) * sheen + vec3(.082,.077,.062) * pow(sheen, 2.));
         // A warm, grazing fill on the sunward cheek, ear and jaw.
         float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
         float rimLight = smoothstep(-.15,.72, dot(normal,normalize(vec3(-1.,.47,-.23))));
@@ -460,7 +460,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         vec2 cheek = (vec2(abs(portraitPoint.x), portraitPoint.y) - vec2(.14,.78)) * vec2(10.,17.);
         float flush = exp(-dot(cheek,cheek));
         float spots = texture2D(skinDetail, 2.12 * portraitPoint.xy + portraitPoint.z * vec2(.55,.31)).g;
-        outgoingLight *= 1. + skin * ((.023 - spots) * (.23 + .14 * flush) + flush * vec3(.034,-.056,-.038));
+        outgoingLight *= 1. + skin * ((.023 - spots) * (.29 + .17 * flush) + flush * vec3(.034,-.056,-.038));
         float lip = 1. - smoothstep(.018,.045, length((portraitPoint.xy - vec2(0., .586)) * vec2(.32, 1.)));
         outgoingLight *= mix(vec3(1.), vec3(1.23,.97,1.08), lip);
         // Broken stubble and a peach undertone on the beard line.

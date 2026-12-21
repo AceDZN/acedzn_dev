@@ -44,6 +44,8 @@ async function tour(mobile) {
         assert(frame.sheet.includes("/lab/motion/" + theme + pair + ".webp"), frame.sheet);
         assert.equal(frame.poses, 20);
         await clip.evaluate(a => a.finished);
+        await page.waitForFunction(() => !document.getAnimations().some(a => a.id === "lab-motion"));
+        assert.equal(await lab.locator("[inert][aria-hidden=true] h1").count(), 0, path);
       } else await page.waitForTimeout(mobile ? 1100 : 1900);
       assert.deepEqual(errors, []);
       await lab.locator("h1:visible").first().waitFor();

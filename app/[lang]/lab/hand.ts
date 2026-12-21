@@ -26,7 +26,11 @@ export const wristBlend = `
   vec3 surfaceNormal = normalize(mix(normal, wristNormal, wristMix));
   float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 12.);
   outgoingLight += skinWeightMask * gloss * (vec3(.076,.058,.049) + .028 * gloss);
-  outgoingLight *= 1. - skinWeightMask * (pigment.g * vec3(.26,.39,.46) - .011 + pigment.r * hairMask);
+  // Keep the diffuse skin detail under the warm key. Compress the
+  // brightest band before the scene-wide highlight rolloff clips it.
+  float hot = smoothstep(.52, 1.18, outgoingLight.r);
+  outgoingLight *= 1. - skinWeightMask * hot * vec3(.135,.123,.104);
+  outgoingLight *= 1. - skinWeightMask * (pigment.g * vec3(.31,.445,.515) - .011 + pigment.r * hairMask);
 `;
 
 export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) {

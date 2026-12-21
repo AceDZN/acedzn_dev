@@ -575,8 +575,15 @@
   transform-origin: top center;
 }
 .visual[inert]:has(.previous) { z-index: 1; }
-.lab .stage .intro.departing {
+.lab .stage > .departing {
   position: absolute;
+  inset-inline: 0;
+  max-height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+  animation: none;
+}
+.lab .stage .intro.departing {
   display: block;
   visibility: visible;
   opacity: 1;

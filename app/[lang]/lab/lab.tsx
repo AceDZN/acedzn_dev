@@ -6,7 +6,7 @@ import { cartridges, employers, hasCartridge, href, notes, portfolioPaths } from
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
-import { Component, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
@@ -58,6 +58,55 @@ function matchPortraits(from: Portrait, to: Portrait, width: number) {
     return `translate(${dx}px, ${dy}px) scale(${scale})`;
   }
   return [frame(a), frame(b)];
+}
+
+function portraitFor(path: string): Portrait {
+  const section = path.split("/")[0];
+  return views.find(view => view === section) ?? "about";
+}
+
+// The URL changes immediately. For a phone room change, finish the short
+// push-in on the current panel before switching the text and portrait together.
+// Inner links, initial loads and reduced motion always render the URL directly.
+function usePhoneCut(target: string, animate: boolean, root: RefObject<HTMLElement | null>) {
+  const [shown, setShown] = useState(target);
+  const from = portraitFor(shown), to = portraitFor(target);
+  const moving = animate && from !== to;
+  if (!moving && shown !== target) setShown(target);
+
+  useLayoutEffect(() => {
+    if (!moving) return;
+    const layer = root.current?.querySelector<HTMLElement>("." + styles.previous);
+    const panel = root.current?.querySelector(`.${styles.stage} > :is(article,section):not([inert])`);
+    const visual = layer?.parentElement;
+    // Start fetching during the push-in. Slow or failed decodes cannot hold
+    // the route open because the switch runs on its own timer.
+    const slug = target.split("/")[1];
+    const poster = to === "projects" && hasCartridge(slug) ? slug : to;
+    const folder = root.current?.dataset.evening === "true" ? "night/" : "";
+    new window.Image().src = `/lab/${folder}${poster}.webp`;
+    const duration = 150;
+    const timer = window.setTimeout(() => setShown(target), duration);
+    const fade = panel?.animate([{ opacity: 1 }, { opacity: .45 }], {
+      id: "lab-phone", duration, easing: "ease-in", fill: "forwards",
+    });
+    let push: Animation | undefined;
+    if (layer && visual) {
+      const current = getComputedStyle(visual);
+      layer.style.backgroundImage = current.backgroundImage;
+      layer.style.backgroundPosition = current.backgroundPosition;
+      const [out] = matchPortraits(from, to, visual.clientWidth);
+      push = layer.animate([{ transform: "none", opacity: 1 }, { transform: out, opacity: 1 }], {
+        id: "lab-phone", duration, easing: "cubic-bezier(.32,.08,.25,1)", fill: "forwards",
+      });
+    }
+    return () => {
+      window.clearTimeout(timer);
+      fade?.cancel();
+      push?.cancel();
+    };
+  }, [from, moving, root, target, to]);
+  return moving ? shown : target;
 }
 
 // Start after the route change has committed the new panel, before its first
@@ -137,7 +186,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const he = locale === "he";
   const router = useRouter();
   const pathname = usePathname();
-  const path = pathname.split("/").slice(2).join("/").replace(/\/$/, "");
+  const [mode, setMode] = useState<"mobile" | "poster" | "webgl" | null>(null);
+  const [reduced, setReduced] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const destination = pathname.split("/").slice(2).join("/").replace(/\/$/, "");
+  const path = usePhoneCut(destination, mode === "mobile" && !reduced, stage);
   const [section, slug] = path.split("/");
   const room = rooms.find(key => key === section);
   const book = section === "projects";
@@ -165,8 +218,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [transition, setTransition] = useState(false);
   const [ejecting, setEjecting] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [mode, setMode] = useState<"mobile" | "poster" | "webgl" | null>(null);
-  const [reduced, setReduced] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [sound, setSound] = useState(false);
@@ -189,7 +240,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
   // Keep the last decoded portrait sharp while the next one loads. The
   // panels and navigation remain independent of the image request.
   const photo = useRef<{ image: string; position: string; view: Portrait } | null>(null);
@@ -199,8 +249,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       return;
     }
     const layer = stage.current?.querySelector<HTMLElement>("." + styles.previous);
-    const incoming = stage.current?.querySelector<HTMLElement>("." + styles.incoming);
-    if (!layer?.parentElement || !incoming) return;
+    if (!layer?.parentElement) return;
     const visual = layer.parentElement;
     const current = getComputedStyle(visual);
     const image = current.backgroundImage;
@@ -211,18 +260,19 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const previous = photo.current;
     const next = { image, position, view } as const;
     let cancelled = false;
-    let exit: Animation | undefined;
     let arrival: Animation | undefined;
     const reveal = () => {
-      layer.style.opacity = incoming.style.opacity = "0";
-      layer.style.backgroundImage = incoming.style.backgroundImage = "none";
-      exit?.cancel();
+      layer.style.opacity = "0";
+      layer.style.transform = "none";
+      layer.style.backgroundImage = "none";
       arrival?.cancel();
       visual.inert = false;
     };
     if (previous && previous.image !== image) {
       layer.style.backgroundImage = previous.image;
       layer.style.backgroundPosition = previous.position;
+      layer.style.transform = view === previous.view || reduced
+        ? "none" : matchPortraits(previous.view, view, visual.clientWidth)[0];
       layer.style.opacity = "1";
       visual.inert = true;
     }
@@ -235,27 +285,17 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       window.clearTimeout(timeout);
       photo.current = next;
       if (!previous || view === previous.view || reduced || !visual.inert) return reveal();
-      const [out, into] = matchPortraits(previous.view, view, visual.clientWidth);
-      incoming.style.backgroundImage = image;
-      incoming.style.backgroundPosition = position;
-      // Switch at the same eye line, with no overlap between poses.
-      const cut = 180;
-      exit = layer.animate([{ transform: "none" }, { transform: out }], {
-        id: "lab-phone", duration: cut, easing: "cubic-bezier(.32,.08,.25,1)", fill: "forwards",
-      });
-      arrival = incoming.animate([
-        { transform: into, opacity: 1 },
-        { transform: "none", opacity: 1 },
-      ], {
-        id: "lab-phone", delay: cut, duration: 260, easing: "cubic-bezier(.25,.65,.22,1)", fill: "forwards",
+      const [, into] = matchPortraits(previous.view, view, visual.clientWidth);
+      layer.style.backgroundImage = image;
+      layer.style.backgroundPosition = position;
+      arrival = layer.animate([{ transform: into }, { transform: "none" }], {
+        id: "lab-phone", duration: 260, easing: "cubic-bezier(.25,.65,.22,1)", fill: "forwards",
       });
       arrival.onfinish = () => { if (!cancelled) reveal(); };
     }).catch(() => { if (!cancelled) reveal(); });
     return () => {
       cancelled = true;
       window.clearTimeout(timeout);
-      // A reversal starts from the more visible of the two shots.
-      if (arrival?.playState === "running" && arrival.effect?.getComputedTiming().progress === null) photo.current = previous;
       reveal();
     };
   }, [mode, room, book, cartridge, evening, playing, reduced]);
@@ -320,6 +360,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   // Reset transient controls before painting the next route. The initial
   // render (including the static HTML) already reflects its URL.
+  const [menuPath, setMenuPath] = useState(destination);
+  if (menuPath !== destination) {
+    setMenuPath(destination);
+    setMenu(false);
+  }
   const [previousPath, setPreviousPath] = useState(path);
   if (previousPath !== path) {
     const [previous] = previousPath.split("/");
@@ -336,7 +381,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setRadioOpen(false);
     setCopied("");
     setRepaired(false);
-    setMenu(false);
     setEgg(false);
   }
 
@@ -373,7 +417,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       const entrance = panel?.animate([
         { opacity: .65, transform: `translate(${(he ? -direction : direction) * 10}px, 6px)` },
         { opacity: 1, transform: "none" },
-      ], { id: "lab-phone", duration: 410, easing: "cubic-bezier(.32,.04,.16,1)" });
+      ], { id: "lab-phone", duration: 260, easing: "cubic-bezier(.32,.04,.16,1)" });
       return () => entrance?.cancel();
     }
     const view = enterView(stage.current, he ? -direction : direction, live, room);
@@ -720,10 +764,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
               <span />
             </button>}
-          {mode === "mobile" && <>
-            <span aria-hidden="true" className={styles.previous} />
-            <span aria-hidden="true" className={styles.incoming} />
-          </>}
+          {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
           {!live && !book && (!room || room === "notes") && (
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}

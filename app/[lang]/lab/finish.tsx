@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
+  Box3, DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
   type Matrix4, type Object3D, type SkinnedMesh,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
@@ -36,13 +36,17 @@ const endpoints = limbs.concat(sides.flatMap(side =>
 
 // Each hand has its own proportions. Estimate shadow centres once from
 // the vertices controlled by each joint in the Blender skin.
-function fitFingers(body: SkinnedMesh, centers: Vector3[]) {
+function fitFingers(body: SkinnedMesh, centers: Vector3[], radii: number[]) {
   const { position, skinIndex, skinWeight, handPosition } = body.geometry.attributes;
   const { bones, boneInverses } = body.skeleton;
   const slots = bones.map(bone => endpoints.findIndex((point, i) => i >= limbs.length && point.name === bone.name));
   const counts = new Uint32Array(centers.length);
+  const bounds = endpoints.slice(limbs.length).map(() => new Box3());
   const point = new Vector3();
-  for (const center of centers) center.setScalar(0);
+  centers.forEach((center, i) => {
+    center.setScalar(0);
+    radii[i] = endpoints[i].radius;
+  });
   for (let i = 0; i < position.count; ++i) {
     if (handPosition.getY(i) < .025) continue;
     for (let k = 0; k < 4; ++k) {
@@ -52,16 +56,25 @@ function fitFingers(body: SkinnedMesh, centers: Vector3[]) {
       if (slot < 0) break;
       point.fromBufferAttribute(position, i).applyMatrix4(body.bindMatrix).applyMatrix4(boneInverses[bone]);
       centers[slot].add(point);
+      bounds[slot - limbs.length].expandByPoint(point);
       counts[slot]++;
       break;
     }
   }
-  centers.forEach((center, i) => center.divideScalar(counts[i] || 1));
+  centers.forEach((center, i) => {
+    if (!counts[i]) return;
+    center.divideScalar(counts[i]);
+    // Bones run along local Y. Fit the pad to the average transverse
+    // diameter so the short fingers do not cast thumb-sized shadows.
+    const span = bounds[i - limbs.length].getSize(point);
+    radii[i] = .25 * (span.x + span.z);
+  });
 }
 
 function contacts() {
   const points = endpoints.map(() => new Vector4(0, 0, 0, 0));
   const centers = endpoints.map(() => new Vector3());
+  const radii = endpoints.map(point => point.radius);
   const bounds = () => [new Vector3(), new Vector3(), new Vector3()];
   const position = new Vector3(), low = bounds(), high = bounds();
   let rig: Object3D | undefined;
@@ -74,7 +87,7 @@ function contacts() {
         rig = hips;
         bones = endpoints.map(({ name }) => hips?.getObjectByName(name));
         const body = scene.getObjectByName("Body") as SkinnedMesh | undefined;
-        if (body?.geometry.attributes.handPosition) fitFingers(body, centers);
+        if (body?.geometry.attributes.handPosition) fitFingers(body, centers, radii);
       }
       for (const box of low) box.setScalar(Infinity);
       for (const box of high) box.setScalar(-Infinity);
@@ -85,7 +98,7 @@ function contacts() {
           continue;
         }
         position.copy(centers[i]).applyMatrix4(world).applyMatrix4(view);
-        const radius = endpoints[i].radius * world.getMaxScaleOnAxis();
+        const radius = radii[i] * world.getMaxScaleOnAxis();
         points[i].set(position.x, position.y, position.z, radius);
         // Evaluate the finer capsules only in a small box around each hand.
         const box = i < limbs.length ? 0 : i < limbs.length + perHand ? 1 : 2;
@@ -114,6 +127,7 @@ uniform vec2 clip;
 uniform vec2 lens;
 uniform vec2 shift;
 uniform vec3 lamp;
+uniform vec3 key;
 uniform vec4 limbs[${endpoints.length}];
 uniform vec3 low[3], high[3];
 uniform vec2 stepSize;
@@ -135,15 +149,21 @@ float capsule(vec3 p, vec3 n, int i, bool finger) {
   vec3 delta = nearest.xyz - p;
   float inverseDistance = inversesqrt(max(.000001, dot(delta, delta)));
   float size = nearest.w * inverseDistance;
+  // At contact a rounded pad fills the hemisphere. Farther away,
+  // its projected area falls off with the square of the distance.
+  float angularRadius = min(1., size);
+  float area = angularRadius * angularRadius;
+  // Between joints the occluder also spans the length of a phalanx.
+  // Treat that extra strip as a partial cylinder, tapering at both ends.
+  if (finger) area = mix(area, angularRadius, .64 * (1. - abs(2. * t - 1.)));
+  area *= finger ? smoothstep(1. / 7., .36, size) : smoothstep(1. / 3., .58, size);
   // Fade inside the capsule where a deep knee bend compresses the cloth.
-  float angle = min(1., size) * smoothstep(1. / 3., .63, size);
-  // At intermediate distances a row of fingers blocks more of the
-  // hemisphere than a single sphere at the closest joint.
-  float area = finger ? min(1., size) * smoothstep(1. / 7., .48, size) : angle * angle;
   float fade = 1. - smoothstep(1.18, 2.4, size);
   area *= finger ? fade : fade * fade;
-  float horizon = clamp(.16 + dot(n, delta) * inverseDistance, 0., 1.);
-  return horizon * area;
+  vec3 direction = delta * inverseDistance;
+  float horizon = clamp(.22 * angularRadius + dot(n, direction), 0., 1.);
+  float window = smoothstep(.22, .94, dot(direction, key));
+  return horizon * area * (.91 + .49 * window);
 }
 float contact(vec3 p, vec3 n) {
   float coverage = 0.;
@@ -154,21 +174,19 @@ float contact(vec3 p, vec3 n) {
   }
   for (int side = 0; side < 2; ++side) {
     if (any(lessThan(p, low[side+1])) || any(greaterThan(p, high[side+1]))) continue;
-    // Skin already has shading and a reduced weight in alpha.
-    // Preserve the soft light between knuckles when the hand closes.
+    // Leave some bounced light in the webbing between curled fingers.
     float receiver = textureLod(image, vUv, 0.).a;
-    if (receiver < .56) continue;
     // Combine the solid angles of adjacent fingers without counting
     // the shared joint twice or drawing a solid band between the pads.
     float openSky = 1.;
     for (int j = 0; j < ${perHand}; j += 3) {
       int i = ${limbs.length} + side * ${perHand} + j;
       float shade = max(capsule(p, n, i, true), capsule(p, n, i + 1, true));
-      openSky *= 1. - shade;
+      openSky *= 1. - min(1., shade);
     }
     // The tight core under a fingertip can sit inside the broader
     // palm shadow. Keep that extra occlusion where the two overlap.
-    float digits = 1. - openSky;
+    float digits = (1. - openSky) * mix(.79, 1.51, smoothstep(.54, .92, receiver));
     coverage = max(coverage, digits) + .31 * min(coverage, digits);
   }
   return coverage;
@@ -188,7 +206,6 @@ void main() {
   float occlusion = 0.;
   // Nearby geometry on the window side cuts more light than the
   // same obstruction on the fill side. Reuse the spiral samples.
-  vec3 key = normalize(vec3(-.58, 1., .36));
   for (int i = 0; i < 20; ++i) {
     float t = (float(i) + 1.) / 20.;
     vec2 offset = (.00135 + .089 * t * t) * ray / (-p.z * lens * 2.);
@@ -199,8 +216,8 @@ void main() {
     // Emphasize the first few millimetres under a base or sole
     // without extending its shadow out along the tabletop.
     float falloff = 1. - smoothstep(.016, .116, r);
-    float detail = 1. - smoothstep(.006, .037, r);
-    occlusion += contribution * falloff * (.94 + .42 * blocker + .36 * detail);
+    float detail = 1. - smoothstep(.003, .024, r);
+    occlusion += contribution * falloff * (.94 + .42 * blocker + .74 * detail);
     ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
   }
   // Reuse the AO normals for grazing highlights from the moving lamp
@@ -241,7 +258,7 @@ void main() {
       vec2 tap = uv + vec2(float(i), float(j)) * stepSize;
       vec4 sampleAO = texture2D(shadows, tap);
       vec2 gap = (tap - vUv) / stepSize;
-      float w = (1. - smoothstep(.001, .012, abs(z * .4 - sampleAO.g))) / (1. + dot(gap,gap));
+      float w = (1. - smoothstep(.0006, .006, abs(z * .4 - sampleAO.g))) / (1. + dot(gap,gap));
       sum += sampleAO.rba * w;
       weights += w;
     }
@@ -277,10 +294,10 @@ void main() {
   vec3 light = sum / max(weights, .01);
   float hero = 1. - smoothstep(1.36, 1.68, z);
   float edge = light.g * (1. - .74 * smoothstep(.11, .86, color.r));
-  color += hero * edge * (1. - light.b) * vec3(1.26, .77, .42);
+  color += hero * edge * max(0., 1. - light.b) * vec3(1.26, .77, .42);
   float density = sceneColor.a * light.r * mix(.53, 1., hero);
   // Ease off where the depth spiral already picked up a crease.
-  density += .142 * light.b * mix(.6, 1., sceneColor.a) / (1. + 6. * density);
+  density += .183 * light.b * mix(.6, 1., sceneColor.a) / (1. + 5. * density);
   color *= exp(-vec3(7.29, 8.14, 8.98) * density);
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.089);
@@ -304,15 +321,17 @@ function buffers() {
   const frame = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType, depthTexture: new DepthTexture(1, 1), samples: 4,
   });
-  const ao = new WebGLRenderTarget(1, 1, { depthBuffer: false });
+  // Eight-bit depth rounds away the gap between a fingertip and its
+  // support. Preserve millimetre differences during bilateral upsampling.
+  const ao = new WebGLRenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
   const size = new Vector2(), step = new Vector2(), lens = new Vector2(), clip = new Vector2();
-  const shift = new Vector2(), lamp = new Vector3();
+  const shift = new Vector2(), lamp = new Vector3(), key = new Vector3();
   const rig = contacts();
   const shade = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: ambient,
     uniforms: {
       stepSize: { value: step }, depth: { value: frame.depthTexture }, clip: { value: clip },
-      image: { value: frame.texture }, lamp: { value: lamp }, shift: { value: shift }, lens: { value: lens },
+      image: { value: frame.texture }, lamp: { value: lamp }, key: { value: key }, shift: { value: shift }, lens: { value: lens },
       limbs: { value: rig.points }, low: { value: rig.low }, high: { value: rig.high },
     },
   }));
@@ -325,7 +344,7 @@ function buffers() {
     },
   }));
   return {
-    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, rig,
+    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, rig,
     setLibraryFocus(weight: number) {
       library.value = weight;
     },
@@ -359,6 +378,7 @@ export function Finish({ travel }: { travel: Travel }) {
     gl.setRenderTarget(frame);
     gl.render(scene, camera);
     target.rig.update(scene, camera.matrixWorldInverse);
+    target.key.set(-1.32, 2.28, .81).transformDirection(camera.matrixWorldInverse);
     // Include the off-axis projection used to compose the portrait and console.
     shift.set(projection[8] * .5, projection[9] * .5);
     const practical = scene.getObjectByName("deskLampLight");

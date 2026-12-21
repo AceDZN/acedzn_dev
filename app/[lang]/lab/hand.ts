@@ -50,7 +50,9 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float depth = palm.x * .89 + palm.z * .457;
       float digit = smoothstep(-26.,-23.,acrossDigit);
       float arc = sin(.398 * (acrossDigit - 1.2));
-      vec3 offset = abs(palm.y - row + .82 * arc - .105 * depth);
+      float ridge = .5 + .5 * cos(.407 * (acrossDigit - 1.2));
+      float tendon = ridge * smoothstep(17., 51., palm.y) * (1. - smoothstep(55., 76., palm.y));
+      vec3 offset = abs(palm.y - row + .82 * arc - .105 * depth + .14 * sin(palm.z * 2.1));
       float innerFold = min(offset.y, offset.z);
       float flutes = digit * (1. - smoothstep(.08, 1.2, min(innerFold, .48 + abs(innerFold - 2.))));
       float joint = min(offset.x, innerFold);
@@ -58,12 +60,16 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float warmth = digit * (1. - smoothstep(1.,7.5,joint)) * (1. - plate);
       float grain = fract(52.982 * fract(dot(floor(palm * 3.), vec3(.06711,.00584,.0531))));
       float inside = smoothstep(-1., 10., depth);
-      float transverse = abs(palm.y - 55. - .13*acrossDigit + .004*acrossDigit*acrossDigit);
-      float thenar = abs(acrossDigit + 4. + .019 * pow(abs(palm.y - 35.), 2.));
+      // Creases fade toward the sides. Light on the dorsal knuckles
+      // breaks into four separate highlights as the fingers flex.
+      float dorsal = (1. - smoothstep(-7., 1., depth)) * digit;
+      float head = dorsal * ridge * (1. - smoothstep(1., 10., offset.x));
+      float transverse = abs(palm.y - 54. - .185*acrossDigit + .006*acrossDigit*acrossDigit + .54*sin(.34*acrossDigit));
+      float thenar = abs(acrossDigit + 5. + .024 * pow(abs(palm.y - 35.), 2.) + .37*sin(.37*palm.y));
       float fold = min(transverse, thenar + max(0.,palm.y - 54.));
       float diagonal = abs(palm.y - 43. + .37 * acrossDigit + .004 * acrossDigit * acrossDigit);
       fold = min(fold, diagonal + max(0., abs(acrossDigit - 2.) - 15.));
-      float crease = .53 * inside * (1. - smoothstep(.03, 1.4, fold))
+      float crease = .74 * inside * (1. - smoothstep(.03, 1.4, fold))
         * (1. - smoothstep(15., 28., abs(acrossDigit))) * smoothstep(13., 27., palm.y);
       // Soft fill between the index finger and the base of the thumb.
       float web = smoothstep(-23.,-12.,acrossDigit) * (1. - smoothstep(-12.,-2.,acrossDigit))
@@ -72,13 +78,16 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       vec2 hollow = (vec2(acrossDigit, palm.y) - vec2(6.,45.)) / vec2(16.,19.);
       float cup = inside * exp(-dot(hollow,hollow));
       float pad = inside * smoothstep(18., 38., palm.y) * (1. - smoothstep(55., 78., palm.y));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.523,.222,.117), .67 * pad);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.598,.264,.137), .74 * pad);
       diffuseColor.rgb *= 1. - vec3(.084,.146,.175) * crease;
       diffuseColor.rgb *= 1. + .063 * (grain - .5) - .065 * lines;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.596,.299,.218), plate) * (1. - .106 * edge);
+      float nailBed = smoothstep(-1.72, -.41, plateUV.y);
+      vec3 enamel = mix(vec3(.493,.217,.149), vec3(.626,.333,.227), nailBed);
+      diffuseColor.rgb = mix(diffuseColor.rgb, enamel, plate) * (1. - .124 * edge);
+      roughnessFactor -= .043 * head;
       roughnessFactor -= .25 * plate;
       float freeEdge = smoothstep(-.59, -.37, plateUV.y) * plate;
-      diffuseColor.rgb += vec3(.102, .096, .085) * freeEdge;
+      diffuseColor.rgb += vec3(.084, .081, .068) * freeEdge;
       float cuff = 1. - smoothstep(7., 24., palm.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
       roughnessFactor += .085 * cuff;
@@ -102,7 +111,10 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
         * pow(max(0.,dot(normal,normalize(vec3(-.5,.73,.54)))),5.);
       // Blush at the joints, cooler fine folds on the backs of the
       // knuckles, and a little translucent red at the fingertips.
-      outgoingLight *= 1. - vec3(.114,.152,.176) * cup;
+      outgoingLight *= 1. - vec3(.071,.105,.128) * cup;
+      outgoingLight *= 1. + vec3(.083,-.023,-.063) * head + .078 * tendon * dorsal;
+      outgoingLight += vec3(.058,.033,.015) * pad * (1. - cup);
+      outgoingLight *= 1. - .053 * dorsal * lines;
       outgoingLight *= 1. + vec3(.037,-.054,-.065) * warmth;
       outgoingLight *= 1. - mix(lines * .034, flutes * .121, inside);
       outgoingLight *= 1. - vec3(.062,.107,.119) * crease;

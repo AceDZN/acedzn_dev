@@ -34,8 +34,8 @@ const endpoints = limbs.concat(sides.flatMap(side =>
   })))
 ));
 
-// The fingertips end well before their terminal bones, and the mirrored
-// hand has different proportions. Fit the centres once to the sewn mesh.
+// Each hand has its own proportions. Estimate shadow centres once from
+// the vertices controlled by each joint in the Blender skin.
 function fitFingers(body: SkinnedMesh, centers: Vector3[]) {
   const { position, skinIndex, skinWeight, handPosition } = body.geometry.attributes;
   const { bones, boneInverses } = body.skeleton;
@@ -154,7 +154,7 @@ float contact(vec3 p, vec3 n) {
   }
   for (int side = 0; side < 2; ++side) {
     if (any(lessThan(p, low[side+1])) || any(greaterThan(p, high[side+1]))) continue;
-    // Skin already has painted occlusion and a reduced weight in alpha.
+    // Skin already has shading and a reduced weight in alpha.
     // Preserve the soft light between knuckles when the hand closes.
     float receiver = textureLod(image, vUv, 0.).a;
     if (receiver < .56) continue;
@@ -166,7 +166,10 @@ float contact(vec3 p, vec3 n) {
       float shade = max(capsule(p, n, i, true), capsule(p, n, i + 1, true));
       openSky *= 1. - shade;
     }
-    coverage = max(coverage, 1. - openSky);
+    // The tight core under a fingertip can sit inside the broader
+    // palm shadow. Keep that extra occlusion where the two overlap.
+    float digits = 1. - openSky;
+    coverage = max(coverage, digits) + .31 * min(coverage, digits);
   }
   return coverage;
 }

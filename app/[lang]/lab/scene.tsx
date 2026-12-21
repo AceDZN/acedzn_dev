@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Color, DataTexture, type DirectionalLight, type HemisphereLight, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { installBody } from "./wave";
 import { originalRig } from "@/components/alex-character";
 import { frameReceiver } from "./receiver-camera";
 import { DeskLinks, type DeskActions } from "./desk-links";
@@ -200,8 +201,8 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     }
     // Move the incoming trolley along the back rail while the departing
     // one rolls towards the front. Leave room for the arm to clear the deck.
-    const land = station === "notes" ? .505 : station === "resume" ? .535 : .56;
-    const retire = room === "resume" ? .184 : room === "notes" ? .19 : !room ? .198 : .144;
+    const land = station === "notes" ? .469 : station === "resume" ? .511 : station ? .52 : .56;
+    const retire = room === "resume" ? .184 : room === "notes" ? .19 : !room ? .198 : room === "contact" ? .22 : .173;
     // The board drops from above, so it can enter before the deck clears.
     // Ease out of the rail early and spend more time braking in frame.
     const approach = MathUtils.smoothstep(phase, station === "notes" ? 0 : .043, land);
@@ -433,7 +434,13 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
 // even if the model is blocked, and a failed download can be retried on remount.
 let cached: Promise<GLTF> | undefined;
 function loadRig() {
-  return cached ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(originalRig)
+  if (cached) return cached;
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return cached = Promise.all([loader.loadAsync(originalRig), loader.loadAsync("/lab/alex-body.glb")])
+    .then(([asset, layer]) => {
+      installBody(asset.scene, layer.scene);
+      return asset;
+    })
     .catch(error => {
       cached = undefined;
       throw error;

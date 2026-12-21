@@ -218,25 +218,30 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       wall.position.x -= 1060 * away;
       // Keep the board on the rear rail until the elbow is behind the knee.
       wall.position.z = -240 * (1 - MathUtils.smoothstep(travel.weights.notes, .56, 1));
-      const drop = Math.min(MathUtils.smoothstep(entry, .114, .519),
+      const drop = Math.min(MathUtils.smoothstep(entry, .063, .469),
         1 - MathUtils.smoothstep(away, .01, .71));
-      const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .489, .663));
+      const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .451, .641));
       board.position.y = 685 + 675 * (1 - drop) - 13 * catchHook;
       board.rotation.z = .015 - .27 * (1 - drop) + .029 * catchHook;
       papers.forEach((card, i) => {
-        const pin = MathUtils.smoothstep(entry, .373 + .069 * i, .655 + .069 * i);
+        const pin = MathUtils.smoothstep(entry, .268 + .048 * i, .569 + .048 * i);
         card.position.y = (i < 2 ? 107 : -108) + 95 * (1 - pin);
         card.rotation.z = [.007, -.012, -.018, .008][i] + (i % 2 ? -.17 : .17) * (1 - pin);
-        card.scale.setScalar(.001 + .999 * pin + .08 * Math.sin(Math.PI * pin));
+        // Carry the paper in at its printed size. A gentle tilt flattens
+        // against the cork as the pin seats.
+        card.scale.setScalar(.94 + .06 * pin);
         card.position.z = ease(card.position.z, 24 + (i === hover ? 13 : i === selected ? 5 : 0));
-        card.rotation.x = ease(card.rotation.x, i === hover ? -.095 : i === selected ? -.044 : 0);
+        card.rotation.x = ease(card.rotation.x, -.28 * (1 - pin) + (i === hover ? -.095 : i === selected ? -.044 : 0));
         marks[i].scale.x = ease(marks[i].scale.x, i === selected ? 1 : 0);
         marks[i].visible = !phone && marks[i].scale.x > .01;
       });
     } else {
       // The greeting passes through the terminal's resting position.
       // Follow the arm phase in both directions, including reversals.
-      const clear = MathUtils.smoothstep(travel.weights.contact, .56, .965);
+      // Start the trolley while the wrist is low, keeping its near edge
+      // clear until the elbow has lifted above the case.
+      const approach = MathUtils.smoothstep(travel.weights.contact, .12, .64);
+      const clear = .38 * approach + .62 * MathUtils.smoothstep(travel.weights.contact, .55, .965);
       terminal.position.x = (phone ? 43 : -27) + 555 * (1 - clear);
       // A small bounce as the trolley brakes.
       if (!reduced && !tether.held && entry >= .754 && previousEntry < .754) {

@@ -151,7 +151,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // Lift the resting hand clear of the crossing knee. Unfold the
       // greeting away from the cheek, keeping the watch on the radius.
       const wave = arc * (targetGreeting - startGreeting) ** 2;
-      swing(hand, (.376 - .31 * sameSeat) * swingArc);
+      swing(hand, (.376 - .31 * sameSeat) * swingArc, .62);
       const release = 1 - greeting;
       // A wide sweep would put the wrist through the cartridge rack.
       // Fold the arm in toward the torso while crossing the bench.

@@ -1,168 +1,175 @@
 {
   "id": "agent-pipelines",
   "slug": "agent-pipelines",
-  "title": "Can we undo the agent’s work?",
-  "titleHe": "איך מבטלים פעולה של סוכן?",
-  "date": "2026-12-21",
+  "title": "Let me finish",
+  "titleHe": "תן לי לסיים משפט",
+  "date": "2026-12-18",
   "tags": [
+    "goeddy",
     "adlc",
-    "agents",
-    "engineering"
+    "voice-agents",
+    "ai"
   ],
-  "excerpt": "A bug lands in the wrong queue. An engineer moves it. Then someone rolls back the agent. Whose change survives?",
-  "excerptHe": "סוכן מעביר באג לצוות הלא נכון. מפתחת מתקנת את השיוך. אחר כך מחזירים את הסוכן לגרסה הקודמת. מה קורה לתיקון שלה?",
-  "readTime": 3,
+  "excerpt": "A student pauses halfway through a sentence. The tutor knows the next word. So does the student, given another two seconds.",
+  "excerptHe": "אני יודע איך אומרים את זה באנגלית. נו, שנייה, זה על קצה הלשון. למה גילית לי?",
+  "readTime": 2,
   "published": true,
   "content": [
     {
       "type": "paragraph",
-      "content": "Suppose a new version of a triage agent routes a batch of bug reports to the wrong team. By the time I spot the problem, an engineer has already moved one of those reports to the right queue. I want a rollback that leaves her fix alone."
+      "content": "Try saying this out loud in a language you’re learning."
+    },
+    {
+      "type": "quote",
+      "content": "Yesterday I went to the…"
     },
     {
       "type": "paragraph",
-      "content": "That’s the first test I’d write. It changes what I need to store from the very first run."
+      "content": "Hold it there for a couple of seconds. You know the place. You can picture it. You were there yesterday, for crying out loud. By the time you remember the word, the very helpful voice in your ear has already suggested “supermarket.”"
     },
     {
       "type": "paragraph",
-      "content": "I use ADLC here to mean agent development life cycle. It covers how I design, build and verify an agent, how much of the job I let it automate, and how the team monitors and reverses its actions."
+      "content": "It was the pharmacy."
+    },
+    {
+      "type": "paragraph",
+      "content": "I led the team that built GoEddy at TinyTap. One of the things I find fascinating about building a voice tutor is how easily I can make a demo feel faster while making the lesson worse. In a demo I’m usually speaking a language I know, asking a question I’ve already decided to ask. Real students get to the middle of a sentence and discover they’re missing a verb."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "Give the agent one decision"
+      "content": "Here’s a test I’d put in the next release"
     },
     {
       "type": "paragraph",
-      "content": "Take a bug tracker where new reports start in the triage queue. I’d give the agent the report and a versioned directory of team responsibilities. It can suggest a queue and point to the sentence that supports its choice. If ownership is unclear, it leaves the report in triage."
+      "content": "Record two people reading the exact same exchange. In the first recording the student says “Yesterday I went to the pharmacy” and the tutor asks “What did you buy?” In the second, the tutor starts asking the question while the student is still halfway through “pharmacy.”"
     },
     {
       "type": "paragraph",
-      "content": "The application checks that the queue exists and the sentence appears in the report. It moves the ticket only if its revision still matches the one the agent read. In that same transaction, it records the original queue, the new queue, the resulting revision and the agent version."
+      "content": "Run the transcripts past a reviewer. Both look fine. Play the audio. You’ll have an opinion about the second tutor pretty quickly."
+    },
+    {
+      "type": "paragraph",
+      "content": "This is where the agent development life cycle, or ADLC, gets interesting for me. The most valuable test might be a ten-second audio file. Keep the timing intact. Replay the student’s track against the next build and record when the tutor’s audio actually comes out of the speaker. A log of when the server generated the first word won’t tell you what the student heard."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "Try to fool it with one word"
+      "content": "I’d also record the opposite case"
     },
     {
       "type": "paragraph",
-      "content": "For this example, the Export team owns file generation and the Editor team owns page layout. I’d ask both teams to agree on the expected result for each test before seeing the agent’s answer."
-    },
-    {
-      "type": "list",
-      "ordered": false,
-      "items": [
-        "The preview looks fine. The exported PDF is blank. Route to Export.",
-        "The last page is blank in the editor before I hit Export. Route to Editor.",
-        "The last page is blank. Keep in triage.",
-        "An engineer moves the ticket while the agent is reading it. Reject the stale write."
-      ]
+      "content": "“Yesterday I went to the… how do you say בית מרקחת in English?”"
     },
     {
       "type": "paragraph",
-      "content": "If a second agent drafts a reply, I’d give it the confirmed queue and the original ticket. A suggestion from the first agent could still be rejected. I’d test that handoff by moving a ticket myself between the two steps. Which team did the reply name?"
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "Turn on writes one queue at a time"
+      "content": "Please answer immediately. I just asked for help."
     },
     {
       "type": "paragraph",
-      "content": "I’d keep suggestions hidden from the team at first. At the end of the day I’d compare them with the decisions people actually made. Then I’d let engineers approve proposed moves. Once the team trusts the Export cases, I’d automate just those and watch how often engineers reroute them. I’d also sample tickets nobody touched. A quiet queue can hide a lot of mistakes."
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "Rehearse the rollback"
+      "content": "Voice systems can use silence or the meaning of the words to estimate when someone has finished a turn. A language teacher has another piece of information available. What are we practicing? If the point of this exercise is to remember the names of places in town, “pharmacy” is practically the whole lesson. If we’re practicing the past tense, I’m fine with a little help on the noun."
     },
     {
       "type": "paragraph",
-      "content": "Imagine an update starts sending every mention of Export to that team. I’d disable automatic moves, restore the previous agent version and pull the list of moves made by the faulty version."
+      "content": "After release I’d watch for students starting to speak again just as the tutor starts talking. A spike after an update would give me a reason to pause the rollout. It could be a student trying to finish a sentence. It could also be an enthusiastic “yes!” I’d need to listen to a few consented examples before calling it a regression."
     },
     {
       "type": "paragraph",
-      "content": "For each move, the recovery job restores the original queue only if the ticket revision still matches the one recorded immediately after the move. It checks and writes in a single operation. Anything that changed goes to a person for review."
+      "content": "I’d bring a teacher into the release review with a pair of headphones and a very specific question. At what point would you have helped?"
     },
     {
       "type": "paragraph",
-      "content": "That ticket the engineer fixed now has a newer revision. The recovery job skips it. That’s the detail I’d want to see in a demo before we switch on automatic routing."
+      "content": "I’d save the clips where two teachers disagree. That’s probably where I’ve forgotten to tell the agent what the lesson is about."
     }
   ],
   "contentHe": [
     {
       "type": "paragraph",
-      "content": "נניח שגרסה חדשה של סוכן למיון באגים העבירה שורה של דיווחים לצוות הלא נכון. עד ששמתי לב לבעיה, מפתחת בצוות כבר העבירה את אחד הדיווחים לצוות הנכון. כשאני מבטל את הפעולות של הסוכן, אני רוצה שהתיקון שלה יישאר במקומו."
+      "content": "נסו רגע להיזכר איך אומרים בית מרקחת באנגלית."
     },
     {
       "type": "paragraph",
-      "content": "זו הבדיקה הראשונה שהייתי כותב. היא קובעת אילו נתונים אצטרך לשמור כבר מהריצה הראשונה."
+      "content": "עכשיו דמיינו שאני עומד לידכם וברגע שאתם פותחים את הפה אני אומר ״פַארְמֶסִי״."
     },
     {
       "type": "paragraph",
-      "content": "כאן אני משתמש במונח ADLC במשמעות של Agent Development Life Cycle, מחזור החיים של פיתוח סוכן. מבחינתי הוא כולל את התכנון, הפיתוח והבדיקות, את ההחלטה מה הסוכן רשאי לעשות בעצמו ואת הדרך שבה הצוות עוקב אחרי הפעולות שלו ומבטל אותן במקרה הצורך."
+      "content": "נו, באמת. עוד שנייה הייתי מגיע לזה לבד."
+    },
+    {
+      "type": "paragraph",
+      "content": "בתור מי שהוביל עם הצוות שלו ב־TinyTap את הפיתוח של GoEddy, יש משהו שמאוד מעניין אותי בשיחות עם מורה קולי. אני יכול לשפר את זמן התגובה שלו, לעשות דמו שנראה הרבה יותר מרשים ועל הדרך לקלקל את השיעור."
+    },
+    {
+      "type": "paragraph",
+      "content": "בדמו אני בדרך כלל יודע מה אני עומד להגיד. בשיעור אנגלית קורה לי שאני מגלה באמצע המשפט שאין לי מושג איך אני הולך לסיים אותו."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "נותנים לסוכן החלטה אחת"
+      "content": "מה שומעים באוזניות?"
     },
     {
       "type": "paragraph",
-      "content": "ניקח מערכת שבה כל דיווח חדש על באג נכנס לתור מיון ראשוני. הסוכן יקבל את הדיווח ואת הגרסה העדכנית של מסמך חלוקת האחריות בין הצוותים. הוא יוכל להציע לאיזה תור להעביר את הדיווח ולהצביע על המשפט שעליו ביסס את ההחלטה. אם לא ברור מי אחראי, הדיווח יישאר בתור המיון."
+      "content": "הנה בדיקה שהייתי מכניס לתהליך הפיתוח של הסוכן. מקליטים פעמיים את אותה שיחה קצרה."
+    },
+    {
+      "type": "quote",
+      "content": "Yesterday I went to the pharmacy."
+    },
+    {
+      "type": "quote",
+      "content": "What did you buy?"
     },
     {
       "type": "paragraph",
-      "content": "בקוד של המערכת הייתי בודק שהתור קיים, שהמשפט מופיע בדיווח ושמספר הגרסה של הדיווח לא השתנה מאז שהסוכן קרא אותו. באותה טרנזקציה שבה הדיווח עובר תור, המערכת שומרת את תור המקור, את תור היעד, את מספר הגרסה של הדיווח אחרי ההעברה ואת גרסת הסוכן."
+      "content": "בהקלטה הראשונה המורה מחכה שהתלמיד יסיים לדבר. בשנייה הוא מתחיל לשאול את השאלה כשאנחנו עוד באמצע המילה pharmacy."
+    },
+    {
+      "type": "paragraph",
+      "content": "תנו למישהו לקרוא את התמלול ולדרג את איכות השיחה. עכשיו שימו לו אוזניות."
+    },
+    {
+      "type": "paragraph",
+      "content": "כשמדברים על מחזור החיים של סוכן AI, מה שמכונה ADLC, מעניין אותי במיוחד מה נכנס לבדיקות של הגרסה הבאה. במקרה הזה הייתי שומר עשר שניות של אודיו, כולל השקט באמצע. בכל גרסה הייתי משמיע לסוכן את ההקלטה של התלמיד ובודק מתי שומעים את המורה ברמקול. הזמן שבו השרת התחיל לייצר תשובה לא יגיד לי מתי המורה נכנס לילד בדברים."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "מנסים להכשיל אותו במילה אחת"
+      "content": "ויש גם מקרה הפוך"
+    },
+    {
+      "type": "quote",
+      "content": "Yesterday I went to the… רגע, איך אומרים בית מרקחת באנגלית?"
     },
     {
       "type": "paragraph",
-      "content": "בדוגמה שלנו צוות הייצוא אחראי על יצירת הקבצים וצוות העריכה אחראי על פריסת העמודים. הייתי מבקש משני הצוותים להסכים מראש מה אמור לקרות בכל אחד מהמקרים הבאים, עוד לפני שהם רואים מה הסוכן מציע."
-    },
-    {
-      "type": "list",
-      "ordered": false,
-      "items": [
-        "התצוגה המקדימה תקינה. קובץ ה־PDF שקיבלתי אחרי הייצוא ריק. הדיווח עובר לצוות הייצוא.",
-        "העמוד האחרון ריק כבר במסך העריכה, עוד לפני שלחצתי על ייצוא. הדיווח עובר לצוות העריכה.",
-        "העמוד האחרון ריק. הדיווח נשאר בתור המיון.",
-        "מפתחת העבירה את הדיווח בזמן שהסוכן קרא אותו. המערכת דוחה את בקשת ההעברה של הסוכן."
-      ]
+      "content": "עכשיו דווקא תענה לי. ביקשתי עזרה."
     },
     {
       "type": "paragraph",
-      "content": "אם סוכן נוסף מנסח תשובה, הייתי מעביר לו את הפנייה המקורית ואת השיוך שאושר בפועל. ההצעה של הסוכן הראשון עוד עלולה להידחות. כדי לבדוק את המעבר בין הסוכנים הייתי משנה בעצמי את השיוך בין שני השלבים. איזה צוות הופיע בתשובה?"
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "מתחילים מתור אחד"
+      "content": "יש מערכות שמזהות שסיימנו לדבר לפי משך השתיקה ויש כאלה שמתחשבות גם במה שאמרנו. למורה יש עוד מידע שיכול לשנות את ההחלטה. מה בכלל מתרגלים היום?"
     },
     {
       "type": "paragraph",
-      "content": "בהתחלה הייתי שומר את ההצעות של הסוכן בלי להציג אותן לצוות. בסוף היום הייתי משווה אותן להחלטות שהצוות קיבל בפועל. בשלב הבא הייתי מאפשר למפתחים לאשר כל העברה בנפרד. כשהצוות כבר סומך על ההצעות להעביר דיווחים לצוות הייצוא, הייתי מפעיל העברה אוטומטית רק לתור הזה ובודק באיזו תדירות המפתחים מעבירים את הדיווחים הלאה. הייתי דוגם גם דיווחים שאיש לא נגע בהם. קל לפספס טעויות בתור שקט."
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "מתרגלים חזרה לאחור"
+      "content": "אחרי שהגרסה עולה הייתי בודק באיזו תדירות התלמיד חוזר לדבר בדיוק כשהמורה פותח את הפה. אם פתאום יש קפיצה, הייתי עוצר את ההפצה ובודק מה קרה. אולי התלמיד ניסה להשלים משפט ואולי הוא פשוט ענה בהתלהבות ״כן!״. כדי להבדיל ביניהם הייתי מקשיב לכמה דוגמאות שקיבלנו אישור להקליט ולבדוק."
     },
     {
       "type": "paragraph",
-      "content": "נניח שאחרי עדכון הסוכן מתחיל להעביר לצוות הייצוא כל דיווח שמופיעה בו המילה ייצוא. הייתי עוצר את ההעברות האוטומטיות, מחזיר את הסוכן לגרסה הקודמת ושולף את רשימת ההעברות שביצעה הגרסה התקולה."
+      "content": "אם לומדים שמות של מקומות בעיר, בזה שגילית לי איך אומרים בית מרקחת פתרת לי כמעט את כל התרגיל. אם עובדים על פעלים בזמן עבר, מבחינתי זרוק לי את המילה ונמשיך."
     },
     {
       "type": "paragraph",
-      "content": "תהליך השחזור מחזיר דיווח לתור המקורי רק אם מספר הגרסה שלו עדיין זהה למספר שנשמר מיד אחרי ההעברה. הבדיקה והעדכון מתבצעים בפעולה אחת. כל דיווח שהשתנה בינתיים עובר לבדיקה ידנית."
+      "content": "הייתי נותן לשני מורים לאנגלית לשמוע את אותה הקלטה ומבקש מכל אחד לעצור אותה ברגע שבו היה מתערב. דווקא את הקטעים שבהם הם לא מסכימים הייתי שומר. יש סיכוי טוב ששם שכחתי להסביר לסוכן מה מטרת השיעור."
+    }
+  ],
+  "sources": [
+    {
+      "title": "GoEddy · How spoken lessons work",
+      "url": "https://www.goeddy.com/en/faq"
     },
     {
-      "type": "paragraph",
-      "content": "לדיווח שאותה מפתחת כבר תיקנה יש עכשיו מספר גרסה חדש. תהליך השחזור מדלג עליו. זה הפרט שהייתי רוצה לראות בהדגמה לפני שמפעילים את הניתוב האוטומטי."
+      "title": "OpenAI · Voice activity detection",
+      "url": "https://developers.openai.com/api/docs/guides/realtime-vad"
+    },
+    {
+      "title": "LangChain · The Agent Development Lifecycle",
+      "url": "https://www.langchain.com/blog/the-agent-development-lifecycle"
     }
   ]
 }

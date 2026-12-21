@@ -30,6 +30,7 @@ export interface BlogPost {
   readTime: number;
   content: BlogContentBlock[];
   contentHe?: BlogContentBlock[];
+  sources?: { title: string; url: string }[];
   published: boolean;
 }
 

@@ -30,14 +30,15 @@
 .label::before { content: ""; width: 2.9em; height: .36em; border-radius: 1em; background: var(--violet); }
 .index h1, .reader h1 {
   font-weight: 800;
-  font-size: 3.25em;
+  font-size: 2.85em;
   letter-spacing: -.053em;
   line-height: 1;
   margin-block: .14em .18em;
   outline: none;
   text-wrap: balance;
 }
-.index > p { text-wrap: pretty; }
+.sources a { color: var(--violet); text-decoration: underline; text-underline-offset: .18em; }
+.sources a:hover { text-decoration-thickness: .14em; }
 .feature, .reader {
   background: var(--sheet);
   border: 1px solid var(--line);
@@ -50,35 +51,12 @@
   background-image: radial-gradient(#976f4e27 .8px, transparent .9px);
   background-size: .59em .59em;
 }
-.example { min-width: 0; }
-.sample { font-size: .76em; font-weight: 550; color: var(--muted); margin-top: .36em; }
-.example legend { font-weight: 750; line-height: 1.17; font-size: 1.19em; letter-spacing: -.03em; }
-.toggle, .toggle label, .entry, .feature a, .archive summary, .toolbar, .toolbar > *, .next {
+.entry, .feature a, .archive summary, .toolbar, .toolbar > *, .next {
   display: flex;
   align-items: center;
 }
-.toggle { gap: .17em; width: fit-content; background: var(--paper); border: 1px solid var(--line); padding: .12em; border-radius: 2em; margin: .72em 0; }
-.toggle label {
-  padding: .43em 1em;
-  position: relative;
-  min-height: 2.2em;
-  cursor: pointer;
-  font-size: .79em;
-  font-weight: 690;
-  border-radius: 2em;
-}
-.toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-.toggle label:has(:focus-visible) { outline: 3px solid var(--violet); outline-offset: 3px; }
-.toggle label:has(:checked) { color: white; background: #5221c2; }
-.plot { display: none; font-size: .85em; font-weight: 570; }
-.example:has(label:first-child input:checked) .toggle + .plot,
-.example:has(label:last-child input:checked) .plot:last-child { display: block; }
-.plot > div { display: grid; grid-template-columns: 5em auto 2em; gap: .5em; align-items: center; margin: .22em 0; }
-.plot span, .plot i { display: block; height: .85em; border-radius: .16em; background: #97826725; }
-.plot i { background: #7039dc; transform-origin: left; }
-.plot > div:nth-child(2) i { background: #00887d; }
-.plot > p { min-height: 1.35em; margin-block: .65em; color: var(--muted); }
-.feature a { gap: .75em; border-top: 1px solid var(--line); min-height: 2.65em; color: var(--violet); font-weight: 765; padding-block: .5em; }
+.feature a { gap: .75em; color: var(--violet); font-weight: 765; font-size: 1.35em; line-height: 1.16; letter-spacing: -.025em; }
+.feature p { margin-block: .65em .8em; text-wrap: pretty; line-height: 1.45; }
 .feature a svg, .archive summary svg, .next svg { margin-inline-start: auto; }
 .collection {
   padding-inline: .45em;
@@ -88,13 +66,13 @@
 }
 .entry { min-height: 3.55em; gap: .75em; padding: .58em .65em; border-bottom: 1px solid var(--line); line-height: 1.2; font-weight: 710; }
 .entry svg:first-child { color: var(--violet); }
-/* Echo the three folded corners below the featured pilot. */
-.collection > .entry:nth-child(1) svg:first-child { color: #a14d00; }
-[data-evening=true] .collection > .entry:nth-child(1) svg:first-child { color: #ffbb56; }
-.collection > .entry:nth-child(2) svg:first-child { color: #046941; }
-[data-evening=true] .collection > .entry:nth-child(2) svg:first-child { color: #50dfac; }
-.collection > .entry:nth-child(3) svg:first-child { color: #2052ce; }
-[data-evening=true] .collection > .entry:nth-child(3) svg:first-child { color: #92bafa; }
+/* Echo the folded corners of the four notes on the board. */
+.collection > .entry:nth-child(2) svg:first-child { color: #a14d00; }
+[data-evening=true] .collection > .entry:nth-child(2) svg:first-child { color: #ffbb56; }
+.collection > .entry:nth-child(3) svg:first-child { color: #046941; }
+[data-evening=true] .collection > .entry:nth-child(3) svg:first-child { color: #50dfac; }
+.collection > .entry:nth-child(4) svg:first-child { color: #2052ce; }
+[data-evening=true] .collection > .entry:nth-child(4) svg:first-child { color: #92bafa; }
 .entry small, .entry span:nth-last-child(2), .byline, .toolbar span, .next span {
   font-size: .77em;
   color: var(--muted);
@@ -166,11 +144,10 @@
     border-radius: 0;
   }
   .index { padding: 5cqw 4cqw; }
-  .index h1 { font-size: 9cqw; }
+  .index h1 { font-size: 8cqw; }
   .collection { padding: 0; border: none; background: transparent; }
   .entry { padding-inline: .15em; gap: .5em; min-height: 4em; }
   .feature { padding: 1em 4cqw .35em; }
-  .toggle label { min-height: 38px; font-size: .88em; }
   .feature a { min-height: 44px; }
   .reader { scroll-margin-top: var(--bar); }
   .toolbar { top: var(--bar); padding: .3em 5cqw; background: var(--paper); }
@@ -179,8 +156,3 @@
   .body { padding: 1.45em 5cqw 2.5em; }
   .body h1 { font-size: 2em; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .plot i { animation: grow .32s ease-out; }
-  .plot:dir(rtl) i { transform-origin: right; }
-}
-@keyframes grow { from { transform: scaleX(0); } }

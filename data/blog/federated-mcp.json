@@ -1,128 +1,174 @@
 {
   "id": "federated-mcp",
   "slug": "federated-mcp",
-  "title": "Can we say everyone?",
-  "titleHe": "אפשר לכתוב ״לכולם״?",
-  "date": "2026-12-21",
-  "tags": ["mcp", "skills", "agents"],
-  "excerpt": "One word in a launch email can turn a good draft into a bad promise. Here’s how I’d give a marketing agent the tools and the skill to check it.",
-  "excerptHe": "מילה אחת במייל השקה יכולה להפוך טיוטה טובה להבטחה שאי אפשר לקיים. כך הייתי מלמד סוכן AI לבדוק למי באמת הגרסה זמינה.",
-  "readTime": 3,
+  "title": "Keep my typos",
+  "titleHe": "אל תתקנו לי שגיאות",
+  "date": "2026-12-19",
+  "tags": [
+    "workbook",
+    "mcp",
+    "agents"
+  ],
+  "excerpt": "A language model knows how to fix “She go to school.” That’s a problem when I’m building an English worksheet.",
+  "excerptHe": "ביקשתי להפוך דף עבודה לתרגול אינטראקטיבי. אם המודל יתקן את האנגלית, מה יישאר לתלמיד לעשות?",
+  "readTime": 2,
   "published": true,
   "content": [
     {
       "type": "paragraph",
-      "content": "Imagine a launch email for a new PDF export button. The copy is ready. The screenshot looks great. I’m stuck on one word in the subject line. Can we really say everyone?"
+      "content": "Here’s an English exercise."
+    },
+    {
+      "type": "quote",
+      "content": "Find the mistake in the following sentence. She go to school every day."
     },
     {
       "type": "paragraph",
-      "content": "The launch brief says the feature is for all teachers. The release record says the web rollout is complete for teachers on a school plan. Both documents can be right. One describes who the product is for. The other tells me who can click that button today."
+      "content": "Here’s the same exercise after a helpful editor has been through it."
+    },
+    {
+      "type": "quote",
+      "content": "Find the mistake in the following sentence. She goes to school every day."
     },
     {
       "type": "paragraph",
-      "content": "I introduced generative AI across all the teams at TinyTap, including engineering, marketing and management. As a VP of R&D, I’m particularly interested in decisions like this one. Marketing knows which promises need checking. Engineering knows where the answers live. How do we make that knowledge available to the next person writing a launch email?"
+      "content": "Now there’s a student staring at a perfectly good sentence, wondering what’s wrong with it."
+    },
+    {
+      "type": "paragraph",
+      "content": "I made up the example, but the distinction is very real in Workbook, the learning platform I built for Israeli students. You can generate practice from material you upload, and you can turn an existing PDF into an interactive exercise that keeps the original questions. Those two requests can sound almost identical in a chat."
+    },
+    {
+      "type": "paragraph",
+      "content": "“Make me an exercise from this PDF.”"
+    },
+    {
+      "type": "paragraph",
+      "content": "Did you spend Sunday evening writing those questions yourself? Or did you grab a chapter from a textbook because you need ten new questions by tomorrow morning?"
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "Who gets to decide what?"
+      "content": "This is why I care about tool names"
     },
     {
       "type": "paragraph",
-      "content": "I’d start with two read-only tools. A tool performs one operation. Here, one fetches the approved brief from the marketing workspace. The other looks up the current rollout in the release system. Both take the same feature ID and return a source link and a timestamp."
+      "content": "Workbook has an MCP hub that connects tools across the different apps. The agent can find curriculum material, read a lesson and create practice activities. When I’m deciding how to expose that functionality to an agent, I like to imagine a developer on my team calling the same API."
     },
     {
       "type": "paragraph",
-      "content": "I’d use the Model Context Protocol (MCP) to let the agent’s app discover and call tools on two separate servers. Each team can maintain its own server and enforce its own access rules. Neither server offers a way to send email."
+      "content": "Would I let them call a function named createPractice with a boolean called improve? Probably, if I was in a hurry. Would I remember which way to set it six months later? Absolutely no chance."
     },
     {
       "type": "paragraph",
-      "content": "A skill is the reusable procedure. It tells the agent which source to trust for each claim. The agent applies that procedure to a particular request, calls the tools and decides when it needs help."
+      "content": "Here’s the interface I’d prefer for this particular decision. These are example names."
     },
     {
-      "type": "heading",
-      "level": 2,
-      "content": "What I’d put in the skill"
-    },
-    {
-      "type": "list",
-      "ordered": true,
-      "items": [
-        "Ask for the feature ID and a description of the audience. Fetch both records by ID.",
-        "Use the brief for the product name and benefit. Use the rollout for platform, plan and availability.",
-        "If either record is missing or the rollout is incomplete, stop and ask the release owner to confirm eligibility.",
-        "If the audience is too broad, suggest a narrower audience. Label the draft with that audience and attach both links for the reviewer."
-      ]
+      "type": "code",
+      "content": "importQuestions(pdf)\ngenerateQuestions(topic, examples)"
     },
     {
       "type": "paragraph",
-      "content": "I’d package those instructions with a draft template and this exact example. For an email aimed at all teachers, the draft would carry a note to the editor limiting the send to school plans. The opening line could be as simple as this."
+      "content": "For an import, keep the original question alongside the interactive version. If the extracted text looks suspicious, highlight it for the teacher. For generation, go ahead and rewrite. I’d give each operation its own tests because the very same edit can pass one and fail the other."
     },
     {
       "type": "paragraph",
-      "content": "You can now save a lesson as a PDF from the web editor."
+      "content": "The annoying part is that a perfectly clear API still leaves us with that ambiguous request in the chat. I’d happily spend one more turn on it."
+    },
+    {
+      "type": "quote",
+      "content": "Do you want your students to answer these exact questions, or should I write new ones like them?"
     },
     {
       "type": "paragraph",
-      "content": "Then I’d hand the skill to someone in marketing and change just one detail in the test data. The rollout is paused. If they get another polished email, we still have work to do."
+      "content": "It’s a question a teacher can answer without knowing what MCP is. And if the teacher says “these exact questions,” I’ve just saved myself the trouble of asking a second model to grade the grammar of the first one."
     }
   ],
   "contentHe": [
     {
       "type": "paragraph",
-      "content": "נניח שאנחנו עומדים לשלוח מייל השקה על כפתור חדש לייצוא שיעורים ל־PDF. הנוסח מוכן, צילום המסך נראה מצוין ואני מתעכב על מילה אחת בשורת הנושא. אפשר באמת לכתוב ״לכולם״?"
+      "content": "מצאו את הטעות במשפט הבא."
+    },
+    {
+      "type": "quote",
+      "content": "She go to school every day."
     },
     {
       "type": "paragraph",
-      "content": "לפי הבריף, הכפתור מיועד לכל המורים. לפי מערכת ניהול הגרסאות, ההפצה הושלמה רק בגרסת הדפדפן ורק למורים עם מינוי בית ספרי. שני המסמכים יכולים לדייק. אחד מתאר למי פיתחנו את הכפתור. השני אומר לי מי יכול ללחוץ עליו היום."
+      "content": "ועכשיו אותו תרגיל אחרי שמישהו עשה לנו הגהה."
+    },
+    {
+      "type": "quote",
+      "content": "She goes to school every day."
     },
     {
       "type": "paragraph",
-      "content": "ב־TinyTap הובלתי את ההטמעה של בינה מלאכותית יוצרת בכל הצוותים, כולל הפיתוח, השיווק וההנהלה. בתור סמנכ״ל פיתוח, דווקא החלטות כאלה מעניינות אותי. בשיווק יודעים אילו הבטחות צריך לבדוק. בפיתוח יודעים איפה למצוא את התשובות. איך דואגים שכל הידע הזה יעמוד לרשות מי שיכתוב את מייל ההשקה הבא?"
+      "content": "יושב לו ילד מול המסך, קורא את המשפט בפעם החמישית ומנסה להבין מה לעזאזל לא בסדר פה."
+    },
+    {
+      "type": "paragraph",
+      "content": "את הדוגמה המצאתי. את ההתלבטות אני מכיר היטב מהעבודה על החוברת. אפשר להעלות חומר ולקבל תרגול חדש שמבוסס עליו, ואפשר גם לקחת דף עבודה קיים ב־PDF ולהפוך אותו לאינטראקטיבי עם אותן שאלות בדיוק."
+    },
+    {
+      "type": "paragraph",
+      "content": "עכשיו תראו איך שתי הבקשות האלה נשמעות בצ׳אט."
+    },
+    {
+      "type": "paragraph",
+      "content": "״תכין לי תרגול מהקובץ הזה״."
+    },
+    {
+      "type": "paragraph",
+      "content": "רגע, ישבת אתמול עד אחת בלילה וחיברת בעצמך כל שאלה, או שצילמת פרק מהספר כי למחר בבוקר צריך עשר שאלות חדשות?"
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "מי קובע מה?"
+      "content": "איך קוראים לפונקציה?"
     },
     {
       "type": "paragraph",
-      "content": "הייתי מתחיל בשני כלים עם הרשאות קריאה בלבד. כל כלי מבצע פעולה אחת. הראשון שולף את הבריף המאושר מסביבת העבודה של צוות השיווק. השני בודק במערכת ניהול הגרסאות למי הפיצ׳ר זמין כרגע. שניהם מקבלים את אותו מזהה פיצ׳ר ומחזירים גם קישור למקור ואת מועד העדכון האחרון."
+      "content": "בחוברת בניתי מרכז אחד שמחבר בין שרתי ה־MCP של האפליקציות השונות. סוכן יכול לחפש חומר בתוכנית הלימודים, לקרוא שיעור וליצור תרגול. כשאני מתלבט איך להציג לו את הכלים האלה, אני מנסה לחשוב מה היה קורה אם מפתח מהצוות היה צריך לעבוד עם אותו API."
     },
     {
       "type": "paragraph",
-      "content": "בעזרת פרוטוקול MCP (Model Context Protocol) היישום שבו הסוכן פועל יכול לגלות אילו כלים זמינים בשני שרתים נפרדים ולהפעיל אותם. כל צוות יכול לתחזק את השרת שלו ולקבוע מי רשאי לגשת לנתונים. אף אחד מהשרתים לא מאפשר לשלוח מיילים."
+      "content": "האם הייתי נותן לו פונקציה בשם createPractice שמקבלת פרמטר בוליאני בשם improve? אם הייתי לחוץ בזמן, יש מצב. האם בעוד חצי שנה הייתי זוכר אם להעביר שם true או false? אין סיכוי."
     },
     {
       "type": "paragraph",
-      "content": "המיומנות (Skill) היא סדרת הוראות שאפשר להשתמש בה שוב ושוב. במקרה הזה היא מגדירה על איזה מקור להסתמך בכל סעיף במייל. הסוכן מיישם את ההוראות על הבקשה שקיבל, מפעיל את הכלים ומחליט מתי צריך לבקש עזרה."
+      "content": "במקרה הזה הייתי מפריד בין שתי פעולות. השמות להמחשה."
     },
     {
-      "type": "heading",
-      "level": 2,
-      "content": "מה הייתי כותב בהוראות"
-    },
-    {
-      "type": "list",
-      "ordered": true,
-      "items": [
-        "בקש את מזהה הפיצ׳ר ותיאור של קהל היעד. שלוף את שני המסמכים לפי המזהה.",
-        "קח מהבריף את שם המוצר ואת התועלת למשתמש. בדוק במערכת ניהול הגרסאות באילו פלטפורמות ובאילו מסלולי מינוי הפיצ׳ר זמין כרגע.",
-        "אם אחד המסמכים חסר או שההפצה טרם הושלמה, עצור ובקש ממי שאחראי על הגרסה לאשר למי הפיצ׳ר זמין.",
-        "אם קהל היעד רחב מדי, הצע למי כדאי לשלוח את המייל. ציין בראש הטיוטה למי היא מיועדת וצרף את שני הקישורים לעיון העורך."
-      ]
+      "type": "code",
+      "content": "importQuestions(pdf)\ngenerateQuestions(topic, examples)"
     },
     {
       "type": "paragraph",
-      "content": "להוראות הייתי מצרף תבנית למייל ואת הדוגמה הזו בדיוק. אם תכננו לשלוח את המייל לכל המורים, בראש הטיוטה תופיע הערה לעורך שמגבילה את המשלוח לבעלי מינוי בית ספרי. את המייל עצמו אפשר לפתוח במשפט פשוט."
+      "content": "בייבוא הייתי מציג למורה את השאלה המקורית ליד הגרסה האינטראקטיבית. משהו נראה משובש? נסמן למורה איפה כדאי לבדוק. ביצירת שאלות חדשות דווקא אפשר לנסח מחדש. לכל פעולה מגיעות בדיקות משלה, כי להוסיף את האות s יכול להיות תיקון מצוין במקרה אחד ובאג במקרה השני."
     },
     {
       "type": "paragraph",
-      "content": "מעכשיו אפשר לשמור שיעור כקובץ PDF ישירות ממסך העריכה בדפדפן."
+      "content": "נשארנו עם בעיה די מעצבנת. גם אחרי שנתנו לפונקציות שמות מצוינים, הבקשה בצ׳אט נשארה בדיוק אותה בקשה."
     },
     {
       "type": "paragraph",
-      "content": "עכשיו הייתי נותן למישהו מצוות השיווק לנסות את המיומנות ומשנה רק פרט אחד בנתוני הבדיקה. הפעם ההפצה הוקפאה באמצע. אם גם הפעם מתקבלת טיוטה מלוטשת למייל, יש לנו עוד עבודה."
+      "content": "פה אני מוכן לבזבז עוד הודעה אחת."
+    },
+    {
+      "type": "quote",
+      "content": "להשאיר את השאלות כמו שהן או לחבר שאלות חדשות באותו סגנון?"
+    },
+    {
+      "type": "paragraph",
+      "content": "בשביל לענות על זה המורה לא צריכה לדעת מה זה MCP. ואם היא בחרה להשאיר את השאלות כמו שהן, חסכתי לעצמי גם את הרעיון המבריק להביא עוד מודל שיבדוק את האנגלית של הראשון."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Anthropic · Writing effective tools for AI agents",
+      "url": "https://www.anthropic.com/research/writing-tools-for-agents"
+    },
+    {
+      "title": "Model Context Protocol · Architecture overview",
+      "url": "https://modelcontextprotocol.io/docs/learn/architecture"
     }
   ]
 }

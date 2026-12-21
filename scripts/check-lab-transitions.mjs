@@ -117,9 +117,8 @@ async function tour(mobile) {
     // A full note should stay inside the same scene and leave its back link
     // below the sticky header, even when the article starts partway down a phone.
     await visit("/en/notes");
-    await page.getByRole("radio", { name: "Teachers", exact: true }).check();
-    await page.getByText("One teacher made all 30 prints.").waitFor();
-    await page.locator('a[href="/en/notes/ai-at-work"]').click();
+    await page.locator('a[href="/en/notes/ai-lead"]').click();
+    await page.locator('article[data-note="ai-lead"] a[href="/en/notes/ai-at-work"]').click();
     const article = page.locator('article[data-note="ai-at-work"]');
     await article.locator("h2").first().waitFor();
     const back = article.getByRole("link", { name: "All notes" });

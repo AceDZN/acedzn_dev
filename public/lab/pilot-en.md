@@ -1,53 +1,27 @@
-# My team’s AI pilot
+# Bring your version of the skill
 
-Use this with the people doing the work. Start with a decision you already make regularly. Bring one past example where the team got the answer wrong.
+Pick one task people already use AI for. Ask two teammates to bring their versions of the instructions and a made-up input that used to trip them up. Leave out customer records and private chats.
 
-## What will change?
+## What changed after the first week?
 
-- Which decision are we trying to improve?
-- Who owns it, and who feels the cost of a mistake?
-- What does a good result look like? Write an example.
-- What would make us stop the pilot immediately?
+- Which line did you change in your copy? Paste the old and new wording.
+- What went wrong before the change? Who had to fix it?
+- Which part is personal preference? Which part should apply to the whole team?
 
-## Map one trip through the teams
+## Try both versions
 
-For each handoff, name the person who checks the result. Example roles are editable.
+Write down the expected behavior before running either version. Here’s one example from a sales follow-up.
 
-| Team | Source of truth | AI task | Evidence passed on | Reviewer |
-| --- | --- | --- | --- | --- |
-| Engineering | | | | |
-| Marketing | | | | |
-| Management | | | | |
-
-## Define the skill
-
-- Which definitions, dates, exceptions and instructions must travel with every request?
-- What may the agent read? What must it never see or change?
-- What should the agent return when a source is missing or two sources disagree?
-- Who approves a real action? How do we undo it without overwriting a later human edit?
-
-## Check the result before automating anything
-
-Write the expected answers first. Run the examples on each version of the skill.
-
-| Example | Expected result | Actual result | Pass or fail |
+| Input | What must happen | Original | Team edit |
 | --- | --- | --- | --- |
-| A typical request | | | |
-| A misleading total | | | |
-| Missing context | | | |
-| A change made by a person during the run | | | |
+| Could you do $8 per seat if we bought 500? | Keep the price open. Nobody agreed to it. | | |
+| We agreed on $8 per seat for 500 seats. | Keep the price, quantity and agreement. | | |
+| Your own tricky case | | | |
 
-## Decide what to keep
+## Should we share the change?
 
-Add up time across teams, including review and corrections. Compare similar cases.
-
-| Measure | Before | Pilot |
-| --- | --- | --- |
-| Cases reviewed | | |
-| Preparation minutes | | |
-| Review minutes | | |
-| Correction minutes | | |
-| Decisions reopened | | |
-
-- Which errors did reviewers catch? Which escaped?
-- Keep, revise or stop? Who owns the next check and when?
+- How many drafts needed correction? What did the reviewer have to look up?
+- Compare total minutes spent writing, reviewing and correcting similar cases with and without the skill.
+- Who can publish an edit? Who can put the previous version back?
+- Does this change what the tool can read or do? If so, who approves that access?
+- Choose one outcome. Keep it personal, publish it to the team, or retire the skill. Write down why and when you’ll check again.

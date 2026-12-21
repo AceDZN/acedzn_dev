@@ -214,7 +214,7 @@ export function note(a: Assembly, title: string, i: number, shadow: MeshBasicMat
     if (rtl) c.translate(-305, 0);
     const slug = notes[i];
     if (slug === "ai-at-work") {
-      // One teacher, thirty prints. The bars mirror the pilot exercise.
+      // Compare time spent by the two teams.
       c.stroke(new Path2D("M357 107V225H465"));
       c.fillStyle = tags[i];
       c.fillRect(375, 121, 30, 98);

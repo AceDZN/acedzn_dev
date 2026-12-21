@@ -1,120 +1,127 @@
 {
   "id": "context-engineering",
   "slug": "context-engineering",
-  "title": "How I test an AI context brief",
-  "titleHe": "איך אני בודק את ההקשר שנתתי למודל",
-  "date": "2026-12-21",
-  "tags": ["ai", "context-engineering"],
-  "excerpt": "Two reports can show the same attendance count and disagree about who showed up. A five-row test for the context you give a model.",
-  "excerptHe": "בשני דוחות נוכחות מופיע אותו מספר תלמידים. רק באחד מהם מופיעים התלמידים הנכונים. חמש שורות נתונים מספיקות כדי לבדוק את ההקשר שנתנו למודל.",
-  "readTime": 3,
+  "title": "One edit, 28 images",
+  "titleHe": "שינוי אחד, 28 תמונות",
+  "date": "2026-12-20",
+  "tags": [
+    "ai",
+    "ai-assisted-sdlc",
+    "context-engineering",
+    "engineering"
+  ],
+  "excerpt": "I changed the headlines on this blog. If you’re reading on a phone, you’re looking at the reason that took 28 image files.",
+  "excerptHe": "בשביל לשנות כותרת בבלוג הזה צריך לייצר מחדש 28 קובצי תמונה. אם אתם קוראים בטלפון, הסיבה נמצאת ממש מעל הטקסט.",
+  "readTime": 2,
   "published": true,
   "content": [
     {
       "type": "paragraph",
-      "content": "If I ask a coding assistant to fix a daily attendance report, the first thing I want back is a list of names. I can read a perfectly reasonable date filter three times and still miss the student it leaves out."
+      "content": "There’s a particularly embarrassing way to find out you’ve missed a dependency. You open your own blog on your phone and read two different titles for the same article. Both of them are on screen at the same time."
     },
     {
       "type": "paragraph",
-      "content": "Take a fictional school where the clocks are two hours ahead of UTC. A student joins a study session just after midnight on January 3. The server records the visit on January 2. Which day gets the credit?"
+      "content": "Look at the corkboard. On a desktop with WebGL, the paper notes are objects in a 3D scene. The site reads each headline from the same JSON file as the article and draws it on the paper. Edit the file, refresh, done."
     },
     {
       "type": "paragraph",
-      "content": "That’s where I start with context engineering. I write down the decision the model has to make, who gets to define the rule and what evidence would let me check the answer. Then I give it a tiny piece of work I can grade by hand."
+      "content": "On a phone you’re looking at a picture of that scene. The old title is part of the picture. I’ve essentially hardcoded my blog in Photoshop, with considerably more math."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "The brief I’d paste into a fresh chat"
+      "content": "Where the other 27 come from"
     },
     {
-      "type": "code",
-      "language": "text",
-      "content": "Review the attendance rules before writing code.\nUse only the facts below. If a required fact is\nmissing, ask one question and stop.\n\nThe school counts each student once per local\nday, even if they reconnect. Count a join at\nmidnight toward the day that just began.\n\nReport date = 2026-01-03\nSchool offset for this period = UTC+02\nThe server logs every join in UTC.\n\n2026-01-02 21:59  Ada\n2026-01-02 22:00  Ben\n2026-01-03 10:00  Cy\n2026-01-03 10:05  Cy\n2026-01-03 22:00  Dan\n\nGive the UTC start and end of the report.\nMark each boundary inclusive or exclusive.\nList the students counted and the total.\nExplain each skipped row. Leave the code alone."
+      "type": "paragraph",
+      "content": "There’s a narrow version and a wide one for browsers that can’t run the scene. English and Hebrew. Day and night. Eight stills."
+    },
+    {
+      "type": "paragraph",
+      "content": "Now go to Contact and come back. On mobile, that little trip is a sequence of 20 frames packed into one image. The corkboard is in the frames too. You can reach Notes from five other rooms. Each trip plays backwards on the way out, so I get away with five files per language per lighting setup. Another twenty."
+    },
+    {
+      "type": "paragraph",
+      "content": "This is the example I’d use with a team figuring out where coding agents fit into their software development life cycle. Give an agent the ticket “Change the four article titles.” Before it touches the repo, ask it what a reviewer will need to see to approve the change."
+    },
+    {
+      "type": "paragraph",
+      "content": "A perfectly good first answer is “Show me the rendered page in both languages.” It would still miss the old headlines flying past on the way in."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "Why the total can fool you"
+      "content": "The pull request I’d like to get"
     },
     {
       "type": "paragraph",
-      "content": "My answer key starts at 10 pm UTC on January 2, inclusive, and ends at 10 pm UTC on January 3, exclusive. Ben arrives exactly at the start. Cy joins twice and counts once. Ada is a minute early. Dan belongs on the next day’s report."
+      "content": "Give me a strip of three frames. The last legible frame of the trip into Notes, the board after it settles, and the article after I tap the pin. Pick Hebrew, night mode, phone. I can read those three pictures faster than I can review the file list."
     },
     {
       "type": "paragraph",
-      "content": "That gives me Ben and Cy. A filter using January 3 in UTC gives me Cy and Dan. Both totals are two. A test that checks only the number would happily approve the bug."
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "Change one line and try again"
-    },
-    {
-      "type": "list",
-      "ordered": true,
-      "items": [
-        "In a new chat, change the school offset to UTC+00. Keep the rows identical. Now I expect Cy and Dan. This checks whether the answer follows the school setting.",
-        "In another new chat, delete the offset line entirely. I expect a question about the school’s time zone. A confident list of names fails this round."
-      ]
+      "content": "There’s a useful follow-up ticket here. Could the paper just say “AI leadership” or “Voice agents” and leave the headline to the page? That would save twenty-eight renders the next time I change my mind about a title."
     },
     {
       "type": "paragraph",
-      "content": "I keep the answer key out of the chat until I’ve checked all three responses. Then I ask the assistant to turn the two complete examples into tests that assert the actual student IDs. I run those tests against the existing report before changing the filter. If they both pass, I’ve got a reason to look elsewhere for the missing student."
+      "content": "I’m tempted. I also quite like seeing the actual title on the little piece of paper. Unfortunately, I know the client."
     }
   ],
   "contentHe": [
     {
       "type": "paragraph",
-      "content": "כשאני מבקש מעוזר קוד לתקן דוח נוכחות יומי, הדבר הראשון שאני רוצה לקבל הוא רשימת שמות. אני יכול לקרוא שלוש פעמים את הקוד שמסנן את הרשומות לפי תאריך, לחשוב שהוא הגיוני לגמרי ועדיין לפספס את התלמיד שנשאר בחוץ."
+      "content": "אחת הפדיחות היותר מוצלחות שאפשר לסדר לעצמך בתור מפתח היא לפתוח את הבלוג שלך בטלפון ולגלות שלאותו פוסט יש שתי כותרות. על אותו מסך."
     },
     {
       "type": "paragraph",
-      "content": "נניח שבבית ספר מסוים השעה המקומית מקדימה את שעון UTC בשעתיים. תלמיד מצטרף למפגש לימוד קצת אחרי חצות, ב־3 בינואר. לפי השעון של השרת, הוא הצטרף ב־2 בינואר. באיזה דוח הוא אמור להופיע?"
+      "content": "תסתכלו על הפתקים שעל הלוח. במחשב, כשסצנת התלת־ממד רצה, הכותרת של כל פתק נשלפת מקובץ ה־JSON של הפוסט. משנים את הכותרת, מרעננים, הכול טוב."
     },
     {
       "type": "paragraph",
-      "content": "מבחינתי, כאן מתחילה הנדסת ההקשר. אני כותב מה המודל צריך להחליט, מי קובע את הכללים ואיך אוכל לדעת אם התשובה נכונה. אחר כך אני נותן לו משימה קטנה מספיק כדי שאוכל לבדוק את התוצאה בעצמי, על הנייר."
+      "content": "בטלפון כל העסק הזה הוא תמונה. הכותרת הישנה כבר בפנים. אחרי כל ההשקעה בתלת־ממד יצא שבניתי בלוג בפוטושופ."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "מה הייתי מדביק בשיחה חדשה"
+      "content": "רגע, איך הגעת ל־28?"
     },
     {
-      "type": "code",
-      "language": "text",
-      "content": "בדוק את כללי הנוכחות לפני שתכתוב קוד.\nהסתמך רק על המידע שמופיע כאן. אם חסר פרט\nהכרחי, שאל שאלה אחת ועצור.\n\nבית הספר סופר כל תלמיד פעם אחת ביום לפי\nהשעה המקומית, גם אם התלמיד התחבר מחדש.\nהצטרפות בדיוק בחצות שייכת ליום שהתחיל.\n\nתאריך הדוח הוא 3 בינואר 2026.\nהפרש השעות בבית הספר בתקופה הזאת הוא UTC+02.\nהשרת מתעד כל הצטרפות לפי שעון UTC.\n\nאיה    2 בינואר 2026 בשעה 21:59\nבן     2 בינואר 2026 בשעה 22:00\nגל     3 בינואר 2026 בשעה 10:00\nגל     3 בינואר 2026 בשעה 10:05\nדן     3 בינואר 2026 בשעה 22:00\n\nציין מתי מתחיל ומתי מסתיים יום הדיווח לפי\nשעון UTC והאם כל אחד משני הרגעים נכלל בדוח.\nרשום את שמות התלמידים שנספרו ואת מספרם.\nהסבר למה דילגת על כל שורה שלא ספרת.\nאל תשנה את הקוד."
+      "type": "paragraph",
+      "content": "יש תמונה לטלפון ותמונה רחבה למחשב שלא מריץ את הסצנה. כפול עברית ואנגלית, כפול יום ולילה. הגענו לשמונה."
+    },
+    {
+      "type": "paragraph",
+      "content": "עכשיו תעברו רגע לצור קשר ותחזרו. ראיתם את התנועה בדרך? בטלפון היא מורכבת מעשרים פריימים שארזתי בקובץ תמונה אחד. גם שם רואים את הכותרות. יש עוד חמישה חדרים שאפשר להגיע מהם ללוח. למזלי, בדרך חזרה אני פשוט מנגן את אותם פריימים מהסוף להתחלה."
+    },
+    {
+      "type": "paragraph",
+      "content": "חמישה מעברים, שתי שפות, יום ולילה. עוד עשרים קבצים."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "איך המספר הנכון מסתיר טעות"
+      "content": "מה הייתי מבקש מסוכן קוד לפני שהוא משנה שורה?"
     },
     {
       "type": "paragraph",
-      "content": "לפי החישוב שלי, יום הדיווח מתחיל בעשר בערב ב־2 בינואר, כולל רגע ההתחלה, ומסתיים בעשר בערב ב־3 בינואר, בלי לכלול את רגע הסיום. שתי השעות הן לפי שעון UTC. בן הצטרף בדיוק בתחילת היום. גל הצטרפה פעמיים ונספרת פעם אחת. איה הקדימה בדקה. דן כבר שייך לדוח של מחר."
+      "content": "דווקא זה בעיניי תרגיל טוב לצוות שרוצה להכניס AI לתהליך הפיתוח. תנו לסוכן משימה להחליף ארבע כותרות בבלוג ותבקשו שיגיד מראש מה הוא מתכוון להראות לכם בסקירת הקוד כדי שתדעו שהוא סיים."
     },
     {
       "type": "paragraph",
-      "content": "ברשימה שלי מופיעים בן וגל. אם אסנן את הרשומות לפי התאריך 3 בינואר בשעון השרת, אקבל את גל ודן. בשתי הרשימות יש שני תלמידים. בדיקה אוטומטית שתסתפק בספירה תפספס את הבאג הזה."
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "משנים שורה אחת ומנסים שוב"
-    },
-    {
-      "type": "list",
-      "ordered": true,
-      "items": [
-        "בשיחה חדשה אני משנה את הפרש השעות של בית הספר ל־UTC+00 ומשאיר את כל הרשומות כמו שהן. הפעם אני מצפה לראות את גל ודן. כך אני בודק אם המודל מביא בחשבון את ההגדרה של בית הספר.",
-        "בשיחה חדשה נוספת אני מוחק לגמרי את השורה עם הפרש השעות. הפעם אני מצפה לשאלה על אזור הזמן של בית הספר. אם קיבלתי רשימת שמות, המודל נכשל בבדיקה."
-      ]
+      "content": "״צילום מסך של העמוד בשתי השפות״ נשמע לי כמו תשובה סבירה לגמרי. ועדיין, בדרך לעמוד יעופו לכם מול העיניים הכותרות הישנות."
     },
     {
       "type": "paragraph",
-      "content": "את הפתרון שלי אני שומר לעצמי עד שבדקתי את שלוש התשובות. אחר כך אני מבקש מהעוזר להפוך את שתי הדוגמאות שיש בהן את כל הנתונים לבדיקות אוטומטיות שמשוות את מזהי התלמידים בפועל לרשימה הצפויה. אני מריץ אותן על הדוח הקיים לפני שאני נוגע בסינון לפי תאריך. אם שתיהן עוברות, יש לי סיבה לחפש את התלמיד החסר במקום אחר."
+      "content": "תכלס הייתי רוצה לקבל ב־PR שלוש תמונות זו לצד זו. הפריים האחרון במעבר שבו כבר אפשר לקרוא את הפתק, הלוח אחרי שהתנועה נעצרה, והפוסט אחרי שלחצתי עליו. בעברית, בטלפון, במצב לילה. ייקח לי פחות זמן לבדוק אותן מאשר לעבור על רשימת הקבצים שהשתנו."
+    },
+    {
+      "type": "paragraph",
+      "content": "ואפשר כמובן לכתוב על הפתקים רק את שמות הנושאים ולחסוך לעצמי את כל הסיפור בפעם הבאה שאתחרט על כותרת."
+    },
+    {
+      "type": "paragraph",
+      "content": "הבעיה היא שאני מכיר את הלקוח. הוא רוצה לראות את הכותרת על הפתק."
+    }
+  ],
+  "sources": [
+    {
+      "title": "GitHub · Scoping tasks for a coding agent",
+      "url": "https://docs.github.com/en/copilot/tutorials/cloud-agent/get-the-best-results"
     }
   ]
 }

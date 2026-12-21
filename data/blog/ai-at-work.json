@@ -1,120 +1,130 @@
 {
   "id": "ai-at-work",
   "slug": "ai-at-work",
-  "title": "An AI pilot across three teams",
-  "titleHe": "פיילוט AI אחד בשלושה צוותים",
+  "title": "Who owns the second draft?",
+  "titleHe": "מי אחראי לגרסה הבאה?",
   "date": "2026-12-21",
-  "tags": ["ai", "leadership"],
-  "excerpt": "Teachers who saw the tip printed three times as many worksheets. One teacher did all the printing. Would that detail survive three teams and an AI summary?",
-  "excerptHe": "בקבוצה שראתה את הטיפ הדפיסו פי שלושה דפי עבודה. מורה אחת הדפיסה את כולם. אחרי שהנתונים יעברו בין שלושה צוותים, האם הפרט הזה יופיע בסיכום של המודל?",
-  "readTime": 3,
+  "tags": [
+    "ai",
+    "leadership",
+    "tinytap"
+  ],
+  "excerpt": "I’m happy to build the first version of a team’s AI tool. I get nervous when I’m the only person who can fix the second one.",
+  "excerptHe": "את הגרסה הראשונה של הכלי אני בכיף אבנה לכם. אם גם בשביל להחליף מילה צריך לפתוח לי טיקט, עשינו פה טעות.",
+  "readTime": 2,
   "published": true,
   "content": [
     {
       "type": "paragraph",
-      "content": "At TinyTap I introduced generative AI across all our teams and workflows, from development and marketing to management. When someone asks me where to start, I’d pick a decision that takes three teams to make. Then I’d sit down with the person who has to make it."
+      "content": "Say I build a skill for the sales team that turns the notes from a call into a follow-up email. Pretty good candidate for a Friday afternoon project. On Sunday morning someone asks me to change “We agreed” to “We discussed.”"
     },
     {
       "type": "paragraph",
-      "content": "Imagine a lesson editor that just added printable worksheets. Marketing has room for one more in-app tip this month. Should we give that spot to a tip about printing? As the manager making the call, I’d gladly trade a few hundred extra print jobs for ten more teachers trying the feature."
+      "content": "I’m in the middle of something, so I tell them to open a ticket."
+    },
+    {
+      "type": "paragraph",
+      "content": "This is a hypothetical. I’m already annoyed with myself."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’ve just given a salesperson a way to generate an entire email in seconds and made them wait for a developer to change two words. Of course they’ll copy the instructions into a private chat and fix it there. I would too."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "Give all three teams the same question"
+      "content": "I actually want that copy"
     },
     {
       "type": "paragraph",
-      "content": "I’d put one question at the top of a shared document. Does showing the tip increase the share of eligible teachers who print their first worksheet within seven days?"
-    },
-    {
-      "type": "list",
-      "ordered": true,
-      "items": [
-        "Engineering asks the model to trace a print request through the code. A developer checks where the app records success and what happens on a retry. She adds the event name, the teacher ID field and a small set of made-up events to the document.",
-        "Marketing uses that example to have the model draft an experiment plan. The campaign owner checks that only teachers who have never printed enter the experiment. She randomly assigns each teacher to see the tip or skip it and records the assignment once per teacher.",
-        "Management gives the model the plan and the results for both groups. I’d ask it to show the arithmetic behind its recommendation. Before giving up that slot, I want to see how many teachers entered each group and how many printed at least once."
-      ]
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "The thirty-copy test"
+      "content": "At TinyTap I built skills and integrations for teams across the company. One thing that makes this work very different from building GoEddy is that the people using an internal tool can often rewrite quite a bit of it themselves."
     },
     {
       "type": "paragraph",
-      "content": "Before running the experiment, I’d put a trap in the sample data. Give each group 100 teachers. In the group that saw the tip, one teacher sends 30 successful print jobs. In the other group, ten teachers print once each."
+      "content": "I think we’re missing a great source of product feedback when we only look at usage. I’d love to see a diff between the version of a skill I handed over and the one somebody in sales is actually using a month later. With their permission, just the instructions. I don’t need their conversations."
     },
     {
       "type": "paragraph",
-      "content": "A summary based on print volume gives the tip a threefold win. The first-use rates are 1% with the tip and 10% without it. If the wrong recommendation lands on my desk, I’d work backward through the document to find where we started counting jobs and put this example right there."
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "Whose time did we save?"
+      "content": "Look at those two words again. “We agreed” is a perfectly reasonable summary of a decision. It’s a pretty dangerous way to describe a price somebody floated on a call. The salesperson just found a bug I’d have a hard time spotting in a hundred sample emails."
     },
     {
       "type": "paragraph",
-      "content": "To judge the AI pilot itself, I’d compare three experiment reviews before and three after introducing AI. Each team logs minutes spent preparing, checking and correcting the analysis. I’d also count decisions we had to reopen because the numbers were wrong."
+      "content": "I’d ask them to bring one made-up sentence to the next team meeting."
+    },
+    {
+      "type": "quote",
+      "content": "If we went up to 500 seats, could you do $8 a seat?"
     },
     {
       "type": "paragraph",
-      "content": "If marketing saves twenty minutes and a developer spends an extra half hour checking the math, we’ve added ten minutes of work. That’s the calculation I’d take to the next team asking for a pilot."
+      "content": "Have everyone run it through their own copy. I’m curious how many versions put $8 in the follow-up as an agreed price. I’m even more curious whether the best version came from the newest person on the team, who still remembers being corrected."
+    },
+    {
+      "type": "paragraph",
+      "content": "That last part is worth testing. In a study of 5,172 support agents, the least experienced workers got some of the biggest gains from AI assistance. I’d like to see what happens when we let those people contribute changes back to the tool."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’ll own the connector to the CRM. Sales can own the wording, the examples and the right to publish a better version. If a change gives the tool permission to send the email, we’re having a different conversation."
     }
   ],
   "contentHe": [
     {
       "type": "paragraph",
-      "content": "ב־TinyTap הטמעתי בינה מלאכותית יוצרת בכל הצוותים ובכל תהליכי העבודה, מהפיתוח והשיווק ועד להנהלה. כששואלים אותי מאיפה להתחיל, אני מציע לבחור החלטה אחת שדורשת עבודה של שלושה צוותים. את הפגישה הראשונה הייתי קובע עם מי שצריך לקבל אותה."
+      "content": "נגיד שבניתי לאנשי המכירות סקיל שלוקח סיכום שיחה עם לקוח ומוציא ממנו מייל המשך. ביום ראשון בבוקר אחד מהם מבקש ממני להחליף את ״כמו שסיכמנו״ ב״בהמשך לשיחה שלנו״."
     },
     {
       "type": "paragraph",
-      "content": "נניח שהוספנו לעורך השיעורים אפשרות להדפיס דפי עבודה. לצוות השיווק נשאר מקום לעוד טיפ אחד באפליקציה החודש. כדאי להקדיש אותו להדפסה? בתור מי שצריך להחליט, הייתי מוותר בשמחה על עוד כמה מאות הדפסות אם בתמורה עוד עשרה מורים ינסו את האפשרות החדשה."
+      "content": "אני באמצע משהו. תפתח לי טיקט."
+    },
+    {
+      "type": "paragraph",
+      "content": "המצאתי עכשיו את הסיפור הזה וכבר התעצבנתי על עצמי."
+    },
+    {
+      "type": "paragraph",
+      "content": "הבן אדם יכול לייצר מייל שלם בכמה שניות, אבל בשביל להחליף שתי מילים הוא צריך לחכות שיתפנה מפתח. ברור שהוא יעתיק את ההוראות לצ׳אט שלו וישנה אותן שם. גם אני הייתי עושה את זה."
     },
     {
       "type": "heading",
-      "level": 2,
-      "content": "אותה שאלה לשלושת הצוותים"
+      "content": "עכשיו תראו לי מה שיניתם"
     },
     {
       "type": "paragraph",
-      "content": "בראש המסמך המשותף הייתי כותב שאלה אחת. האם הצגת הטיפ מעלה את שיעור המורים שמדפיסים דף עבודה בפעם הראשונה בתוך שבעה ימים מרגע שהצטרפו לניסוי?"
-    },
-    {
-      "type": "list",
-      "ordered": true,
-      "items": [
-        "צוות הפיתוח מבקש מהמודל לעקוב בקוד אחרי בקשת הדפסה. מפתחת בודקת באיזה שלב המערכת מתעדת הדפסה מוצלחת ומה קורה כשמנסים שוב. היא מוסיפה למסמך את שם האירוע, את שם השדה שמזהה את המורה וכמה רשומות שהמציאה לצורך הדוגמה.",
-        "צוות השיווק נותן למודל את הדוגמה ומבקש ממנו להציע איך לערוך את הניסוי. מנהלת הקמפיין מוודאת שרק מורים שמעולם לא הדפיסו משתתפים בו. היא מחלקת אותם באקראי לשתי קבוצות, אחת שתראה את הטיפ ואחת שלא, ומתעדת את השיוך פעם אחת לכל מורה.",
-        "ההנהלה נותנת למודל את תוכנית הניסוי ואת התוצאות של שתי הקבוצות. הייתי מבקש ממנו להראות איך הגיע להמלצה שלו. לפני שאני מקצה לטיפ את המקום האחרון שנשאר, אני רוצה לדעת כמה מורים הצטרפו לכל קבוצה וכמה מהם הדפיסו לפחות פעם אחת."
-      ]
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "מבחן שלושים ההדפסות"
+      "content": "ב־TinyTap בניתי סקילים וחיבורים למערכות בשביל צוותים שונים בחברה. יש פה הבדל די מהותי לעומת העבודה שלי על GoEddy. מי שמשתמש בכלי פנימי כזה מסוגל לפעמים לשכתב לבד חלק לא קטן ממנו."
     },
     {
       "type": "paragraph",
-      "content": "עוד לפני הניסוי הייתי מכניס לנתוני הדוגמה מקרה שעלול להכשיל אותנו. בכל קבוצה יש מאה מורים. בקבוצה שראתה את הטיפ, מורה אחת שלחה שלושים בקשות הדפסה וכולן הצליחו. בקבוצה השנייה עשרה מורים הדפיסו פעם אחת כל אחד."
+      "content": "הייתי מת לראות פעם אחת את ההבדלים בין הקובץ שנתתי למחלקת המכירות לבין מה שרץ אצל כל אחד שם אחרי חודש. בהסכמתם כמובן. מספיק לי לראות את ההוראות עצמן, את השיחות שישמרו אצלם."
     },
     {
       "type": "paragraph",
-      "content": "אם סופרים הדפסות, הקבוצה שראתה את הטיפ מנצחת ביחס של שלושה לאחד. אם בודקים כמה מהמורים הדפיסו בפעם הראשונה, מקבלים 1% בקבוצה שראתה את הטיפ ו־10% בקבוצה שלא ראתה אותו. אם תגיע אליי המלצה שגויה, אעבור על המסמך מהסוף להתחלה עד שאמצא איפה התחלנו לספור הדפסות. בדיוק שם אוסיף את הדוגמה הזאת."
-    },
-    {
-      "type": "heading",
-      "level": 2,
-      "content": "למי חסכנו זמן?"
+      "content": "כי מה בעצם קרה עם ה״כמו שסיכמנו״ הזה? נניח שלקוח שאל בשיחה ״תגיד, אם אני לוקח 500 רישיונות, יש מצב שאתה יורד לשמונה דולר לרישיון?״"
     },
     {
       "type": "paragraph",
-      "content": "כדי להעריך את הפיילוט עצמו, הייתי בודק איך ניתחנו תוצאות של שלושה ניסויים לפני שהכנסנו AI לתהליך ושלושה אחר כך. כל צוות ירשום כמה דקות השקיע בהכנה, בבדיקות ובתיקונים. הייתי סופר גם כמה החלטות נאלצנו לפתוח מחדש בגלל טעות בחישוב."
+      "content": "עכשיו תארו לכם שהוא מקבל ממני מייל שנפתח במילים ״כמו שסיכמנו, שמונה דולר לרישיון״."
     },
     {
       "type": "paragraph",
-      "content": "אם צוות השיווק חסך עשרים דקות ומפתחת השקיעה עוד חצי שעה בבדיקת החישובים, הוספנו לעצמנו עשר דקות עבודה. את החשבון הזה הייתי מביא לפגישה עם הצוות הבא שירצה להתחיל פיילוט."
+      "content": "בישיבת המכירות הבאה הייתי מבקש מכולם להריץ את המשפט הזה בגרסה שלהם. מסקרן אותי כמה הצעות מחיר נקבל. עוד יותר מסקרן אותי אם דווקא העובד החדש, שרק אתמול העירו לו על הניסוח הזה, כבר פתר את הבעיה אצלו."
+    },
+    {
+      "type": "paragraph",
+      "content": "במחקר שעקב אחרי 5,172 נציגי תמיכה, העובדים הפחות מנוסים היו בין אלה שהרוויחו הכי הרבה מהעבודה עם AI. מעניין אותי גם הכיוון ההפוך. מה אפשר ללמוד מהתיקונים שהם עושים לכלי?"
+    },
+    {
+      "type": "paragraph",
+      "content": "על החיבור ל־CRM אני לוקח אחריות. את הניסוחים, הדוגמאות והאפשרות לעדכן את הגרסה של כולם הייתי משאיר במכירות. ביום שירצו שהכלי גם ישלח את המייל בעצמו, נשב שוב."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Brynjolfsson, Li & Raymond · Generative AI at Work",
+      "url": "https://academic.oup.com/qje/article/140/2/889/7990658"
+    },
+    {
+      "title": "Agent Skills · Writing a reusable skill",
+      "url": "https://agentskills.io/home"
     }
   ]
 }

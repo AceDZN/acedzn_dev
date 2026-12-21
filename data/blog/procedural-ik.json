@@ -1,34 +1,91 @@
 {
   "id": "procedural-ik",
   "slug": "procedural-ik",
-  "title": "Why a wristwatch couldn’t fix my hand",
-  "titleHe": "למה שעון יד לא פתר את הבעיה ביד שלי",
-  "date": "2026-12-21",
-  "tags": ["animation", "three.js"],
-  "excerpt": "The hand looked fine in a still. Halfway to the cartridge player, the wrist came apart. Here’s how I debug a pose that only breaks in motion.",
-  "excerptHe": "בתמונה היד נראתה בסדר. באמצע הדרך לנגן המחסניות פרק כף היד התפצל. כך אני בודק תנוחה שנשברת רק בתנועה.",
+  "title": "Click again before I sit down",
+  "titleHe": "תלחצו שוב לפני שאני מתיישב",
+  "date": "2026-12-17",
+  "tags": [
+    "animation",
+    "three.js"
+  ],
+  "excerpt": "Six rooms give me 15 trips to animate. Then somebody changes their mind halfway to the chair.",
+  "excerptHe": "בין שישה חדרים יש לי 15 מעברים להכין. ואז מישהו מחליט באמצע הדרך שבכלל בא לו לחזור.",
   "readTime": 2,
   "published": true,
   "content": [
-    {"type":"paragraph","content":"Look at the watch when I wave. Its strap used to hide the join between two different pieces of geometry. From one camera angle it almost worked. Turn the forearm and little triangles of skin poked through the leather."},
-    {"type":"heading","content":"Start with the switch"},
-    {"type":"paragraph","content":"In the Projects room the tip of my index finger has a precise job. It has to reach a switch. If I guess angles for my shoulder, elbow and wrist, a small shoulder error becomes a very visible miss at the fingertip."},
-    {"type":"paragraph","content":"Inverse kinematics lets me work backwards. I place the fingertip, choose a grip and work out where the wrist belongs. Given the lengths of the upper arm and forearm, the elbow can still swing around the line between shoulder and wrist. A guide tells it which way to bend."},
-    {"type":"heading","content":"Take the watch off"},
-    {"type":"paragraph","content":"A good test is to hide every accessory and rotate the arm through its whole range. Follow one patch of skin across the wrist. If it splits, fix how the mesh follows the bones before putting the strap back. The watch should follow the forearm even when the palm turns."},
-    {"type":"heading","content":"Interrupt the move"},
-    {"type":"paragraph","content":"Try going from Projects to Contact and switching to Archive halfway there. I save the pose you can see at the interruption, including the wrist orientation. That becomes the starting pose for the next move. Restarting at either end would make the hand jump."},
-    {"type":"paragraph","content":"My last check is a strip of frames played backwards. A hand that finds a support smoothly should also be able to let go of it."}
+    {
+      "type": "paragraph",
+      "content": "On a desktop, go to the résumé. Click Notes and, before I’ve had a chance to sit down, click Contact."
+    },
+    {
+      "type": "paragraph",
+      "content": "Watch my feet."
+    },
+    {
+      "type": "paragraph",
+      "content": "The guy on the screen is halfway out of one pose when you ask him to do something else. He might be balancing on one foot. His hand might still be on the desk. I have a very nice starting pose for the trip from Notes to Contact. Unfortunately he hasn’t arrived at it yet."
+    },
+    {
+      "type": "paragraph",
+      "content": "I could disable the navigation until he’s finished. Imagine having to wait for me to uncross my legs before you can get my email address."
+    },
+    {
+      "type": "heading",
+      "content": "The first frame is free"
+    },
+    {
+      "type": "paragraph",
+      "content": "The browser has already drawn the pose I need. When you click again, I save the position, rotation and scale of the bones as they appeared in that last frame. I also keep track of things like how much weight is on the seat and how far the foot has lifted. The next move starts there."
+    },
+    {
+      "type": "paragraph",
+      "content": "There’s a nasty little detail with the wrist. Hold your palm flat against a table and move your elbow out. Your hand barely moves relative to the table. Relative to your forearm it’s doing quite a lot."
+    },
+    {
+      "type": "paragraph",
+      "content": "In the character rig, the hand inherits its rotation from the arm. Blend the rotations of all the joints independently and the palm can roll right off the desk. So I keep the hand’s orientation in world space, blend that, and work backwards to get the wrist rotation I need under the moving forearm."
+    },
+    {
+      "type": "paragraph",
+      "content": "The easiest way to spot a bad transition is to pick a point on the desk and stare at it. I can get away with quite a bit of nonsense in the shoulder. You’ll notice a sliding fingertip immediately."
+    }
   ],
   "contentHe": [
-    {"type":"paragraph","content":"שימו לב לשעון כשאני מנופף. הרצועה הסתירה פעם את החיבור בין שני חלקים נפרדים של המודל. מזווית אחת זה כמעט עבד. כשסובבתי את האמה, משולשים קטנים של עור בצבצו דרך הרצועה."},
-    {"type":"heading","content":"מתחילים במתג"},
-    {"type":"paragraph","content":"בחדר הפרויקטים יש לאצבע המורה משימה מדויקת. היא צריכה להגיע למתג. אם אנחש את זוויות הכתף, המרפק ופרק כף היד, סטייה קטנה בכתף תהפוך לפספוס בולט בקצה האצבע."},
-    {"type":"paragraph","content":"קינמטיקה הפוכה מאפשרת לי לעבוד מהסוף להתחלה. אני מציב את קצה האצבע, בוחר אחיזה ומחשב איפה צריך להיות פרק כף היד. גם כשאורכי הזרוע והאמה ידועים, המרפק עדיין יכול להסתובב סביב הקו שבין הכתף לפרק כף היד. נקודת עזר קובעת לאיזה כיוון הוא יתכופף."},
-    {"type":"heading","content":"מורידים את השעון"},
-    {"type":"paragraph","content":"בדיקה טובה היא להסתיר את האביזרים ולסובב את היד לאורך כל טווח התנועה. עוקבים אחרי פיסת עור אחת ליד המפרק. אם היא מתפצלת, מתקנים את הקשר בין הרשת לעצמות לפני שמחזירים את הרצועה. השעון צריך לעקוב אחרי האמה גם כשכף היד מסתובבת."},
-    {"type":"heading","content":"עוצרים באמצע התנועה"},
-    {"type":"paragraph","content":"נסו לעבור מפרויקטים ליצירת קשר ובאמצע הדרך לעבור לארכיון. אני שומר את התנוחה שרואים ברגע המעבר, כולל הזווית של פרק כף היד. זו נקודת ההתחלה לתנועה הבאה. התחלה מאחת מתנוחות הקצה הייתה גורמת ליד לקפוץ."},
-    {"type":"paragraph","content":"לסיום אני מריץ את רצף התמונות לאחור. יד שנשענת בטבעיות על משטח צריכה גם לדעת להרפות ממנו."}
+    {
+      "type": "paragraph",
+      "content": "אם אתם על מחשב, תעברו רגע לקורות החיים. עכשיו תלחצו על רשימות ועוד לפני שאני מספיק להתיישב תלחצו על צרו קשר."
+    },
+    {
+      "type": "paragraph",
+      "content": "תסתכלו על הרגליים שלי."
+    },
+    {
+      "type": "paragraph",
+      "content": "ברגע שלחצתם בפעם השנייה יכול להיות שאני עומד על רגל אחת, עם יד על השולחן והרגל השנייה באוויר. יש לי בקוד תנוחת פתיחה נהדרת למעבר מחדר הרשימות לחדר של יצירת הקשר. הבעיה היא שעוד לא הגעתי אליה."
+    },
+    {
+      "type": "paragraph",
+      "content": "יכולתי לנעול את התפריט לשנייה. רק תחשבו כמה מעצבן זה היה אם בשביל לקבל את כתובת המייל שלי הייתם צריכים לחכות שאסיים להוריד רגל מרגל."
+    },
+    {
+      "type": "heading",
+      "content": "מאיפה מתחילים את התנועה הבאה?"
+    },
+    {
+      "type": "paragraph",
+      "content": "הפריים הראשון כבר מצויר על המסך. ברגע שלחצתם שוב אני שומר את המיקום, הזווית וקנה המידה של כל עצם בדמות. אני שומר גם כמה ממשקל הגוף עדיין מונח על הכיסא וכמה הרגל כבר התרוממה. משם מתחילה התנועה הבאה."
+    },
+    {
+      "type": "paragraph",
+      "content": "יש פה קטע קצת מעצבן עם שורש כף היד. תניחו יד על השולחן ותזיזו את המרפק הצידה. ביחס לשולחן כף היד כמעט לא זזה. ביחס לאמה היא הסתובבה לא מעט."
+    },
+    {
+      "type": "paragraph",
+      "content": "במודל שלי כף היד מסתובבת יחד עם הזרוע. אם אני מחשב לכל מפרק בנפרד איך להגיע מהזווית ההתחלתית לסופית, כף היד עלולה להתגלגל על השולחן בדרך. אז אני שומר את הכיוון שלה ביחס לחדר, מחשב איך הוא משתנה לאורך התנועה ורק אז גוזר ממנו את הזווית שצריך לתת למפרק ביחס לאמה."
+    },
+    {
+      "type": "paragraph",
+      "content": "אגב, הדרך הכי טובה לתפוס אותי מזייף היא לבחור נקודה על השולחן ולהסתכל רק עליה. בכתף אני יכול לעגל לא מעט פינות בלי שתשימו לב. אם קצה האצבע מחליק, רואים מיד."
+    }
   ]
 }

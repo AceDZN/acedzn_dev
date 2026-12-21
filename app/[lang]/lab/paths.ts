@@ -7,7 +7,7 @@ export const employers = [
 ];
 // Reading order also determines the pin positions on the physical board.
 export const notes = ["ai-at-work", "context-engineering", "federated-mcp", "agent-pipelines"];
-export const chapters = [...notes, "procedural-ik"];
+export const chapters = ["ai-lead", ...notes, "procedural-ik"];
 export const cartridges = ["workbook", "fuzzbox", "tapecut", "goeddy"];
 export const hasCartridge = (slug: string) => cartridges.includes(slug);
 

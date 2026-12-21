@@ -28,13 +28,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     projects: ["פרויקטים", "יישומי למידה, כלי אודיו וניסויים בבינה מלאכותית של אלכס סינדלובסקי."],
     archive: ["קפסולת זמן", slug ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "יותר מ־20 שנות פיתוח לרשת."],
     resume: ["קורות חיים", "הניסיון המקצועי והכישורים של אלכס סינדלובסקי."],
-    notes: ["רשימות מהשטח", "מדריך מעשי לשילוב בינה מלאכותית בפיתוח, בשיווק ובניהול, מהגדרת ההקשר ועד לאימות ואוטומציה."],
+    notes: ["הובלת AI בארגון", "אלכס סינדלובסקי על הטמעת AI ב־TinyTap, פיתוח תוכנה בעזרת AI והשאלה מתי המורה של GoEddy צריך לתת לתלמיד לסיים משפט."],
     contact: ["צרו קשר", "יצירת קשר עם אלכס סינדלובסקי לגבי פרויקטים ושיתופי פעולה."],
   } : {
     projects: ["Projects", "Learning apps, audio tools and AI experiments by Alex Sindalovsky."],
     archive: ["Time Capsule", slug ? "Tech news, tutorials and Fortnite events." : "20+ years of building for the web."],
     resume: ["Resume", "Alex Sindalovsky’s career timeline, engineering experience and skills."],
-    notes: ["Field notes", "A practical guide to bringing AI into engineering, marketing and management, from context and tools to verification and automation."],
+    notes: ["AI leadership notes", "Alex Sindalovsky on leading AI adoption at TinyTap, reviewing AI-assisted code changes and deciding when GoEddy should let a student finish speaking."],
     contact: ["Contact", "Get in touch with Alex Sindalovsky about a project or collaboration."],
   };
   if (!Object.hasOwn(labels, section)) notFound();

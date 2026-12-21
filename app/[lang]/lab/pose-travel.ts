@@ -43,6 +43,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   const forearm = wrist.parent!;
   const from = new Vector3(), to = new Vector3(), delta = new Vector3();
   const hand = model.getObjectByName("mixamorigRightHand")!;
+  const index = [1, 2, 3].map(i => model.getObjectByName("mixamorigRightHandIndex" + i)!);
   const axis = new Vector3(0, 0, 1);
   const parent = new Quaternion(), rotation = new Quaternion();
   let serial = travel.serial, blended = false;
@@ -53,6 +54,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   let step = travel.weights.notes, startStep = step;
   let reading = travel.weights.resume ?? 0, startReading = reading;
   let swingLift = 0, startLift = 0;
+  let leavingBench = 0;
   const foot = model.getObjectByName("mixamorigLeftFoot")!;
   const shin = foot.parent!;
   const thigh = shin.parent!;
@@ -90,6 +92,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         startReading = reading;
         startGreeting = greeting;
         startLift = swingLift;
+        leavingBench = 1 - travel.wide;
         watchSize = watch?.scale.x ?? 1;
         for (const { node, start, world } of joints) {
           read(node, start);
@@ -144,7 +147,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         // displayed pose and the final frame lands on the exact IK target.
         // Turn the palm up with the forearm and curl the fingers as
         // they leave the knee, keeping the stagger between knuckles.
-        const lead = farArm && node !== forearm ? .078 * kneeToCheek : 0;
+        const lead = farArm && node !== forearm ? .13 * kneeToCheek : 0;
         const turn = pace + (lead - delay) * 4 * pace * (1 - pace);
         if (world) {
           rotation.slerpQuaternions(start.quaternion, end.quaternion, turn);
@@ -159,6 +162,17 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       const inherited = startLift * (1 - t);
       const swingArc = arc * (1 - inherited);
       swingLift = inherited + swingArc;
+      // Fold the index as the cap clears the pad, then open it again
+      // before the gesture toward the CRT. Blend to a loose grip so a
+      // redirected move cannot add a second curl to an already bent joint.
+      if (leavingBench && room) {
+        const release = leavingBench * MathUtils.smoothstep(travel.phase, .105, .27)
+          * (1 - MathUtils.smoothstep(travel.phase, .29, .52));
+        const [base, middle, tip] = index;
+        base.rotation.z = MathUtils.lerp(base.rotation.z, -.54, release);
+        middle.rotation.z = MathUtils.lerp(middle.rotation.z, -.91, release);
+        tip.rotation.z = MathUtils.lerp(tip.rotation.z, -.405, release);
+      }
       // The elbow and cushion stay planted when only the deck changes.
       delta.y += .019 * swingArc * (1 - sameSeat);
       model.position.add(delta);

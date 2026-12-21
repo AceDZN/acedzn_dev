@@ -203,7 +203,8 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     }
     // Move the incoming trolley along the back rail while the departing
     // one rolls towards the front. Leave room for the arm to clear the deck.
-    const land = station === "notes" ? .469 : station === "resume" ? .511 : station ? .52 : .56;
+    const land = station === "notes" ? .469 : station === "resume" ? .511
+      : station === "archive" ? .605 : station ? .52 : .56;
     const retire = room === "resume" ? .184 : room === "notes" ? .19 : !room ? .198 : room === "contact" ? .22 : .173;
     // The board drops from above, so it can enter before the deck clears.
     // Ease out of the rail early and spend more time braking in frame.

@@ -184,7 +184,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // direction. Push from the elbow, then compress onto the stool.
       const sit = startStanding * targetStep;
       const brace = sit * Math.sin(Math.PI * MathUtils.smoothstep(travel.phase, .025, .35));
-      const load = sit * Math.sin(Math.PI * MathUtils.smoothstep(travel.phase, .28, .65));
+      const load = sit * Math.sin(Math.PI * MathUtils.smoothstep(travel.phase, .28, .68));
       const sameDesk = startStanding * Number(onDesk);
       const stride = MathUtils.smoothstep(phase, .36, .64);
       const out = MathUtils.smoothstep(phase, 0, .38);
@@ -246,9 +246,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
           // arms below still resolve against their world orientations.
           axis.set(1, -.45 * direction + .48 * changeChair, -.78 * direction).normalize();
           axis.applyQuaternion(node.parent!.getWorldQuaternion(parent).invert());
-          node.rotateOnWorldAxis(axis, .115 * lead + .12 * brace + .09 * load);
+          node.rotateOnWorldAxis(axis, .115 * lead + .12 * brace + .136 * load);
           if (sit) {
-            axis.set(0,0,1).applyQuaternion(parent);
+            axis.set(0, 0, 1).applyQuaternion(parent);
             node.rotateOnWorldAxis(axis, .14 * brace - .065 * load);
           }
           if (balance) {
@@ -280,7 +280,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         delta.x += sameDesk * (.053 * shift - .009 * liftFoot);
         delta.y += sameDesk * (.025 * open + .006 * liftFoot);
       }
-      delta.y += .015 * brace - .019 * load;
+      // Concentrate compression at contact and let it recover before
+      // the raised shoe settles on the desk.
+      delta.y += .018 * brace - .035 * load * load;
       delta.x += .016 * load - .016 * brace;
       model.position.add(delta);
       if (sameDesk) plantShoes(sameDesk, stride, open, liftFoot);

@@ -362,6 +362,8 @@ export function portrait(model: Object3D, gaze: Vector2) {
         outgoingLight *= 1. - .08 * hem;
         float exposed = smoothstep(.08,.16,warm) * smoothstep(361., 385., p.y);
         vec3 skin = diffuseColor.rgb * vec3(.96, 1.12, 1.12);
+        // Soften the long reflection on the forearm, tapering into the hand.
+        outgoingLight -= .39 * arm * (1. - wristMix) * (reflectedLight.directSpecular + reflectedLight.indirectSpecular);
         outgoingLight = mix(outgoingLight, skin, .16 * exposed);
         outgoingLight *= mix(vec3(1.),vec3(.999,1.045,1.067) * (.81 + .21 * skylight),arm);
         // Match the hand and arm at their overlap under a grazing light.

@@ -139,6 +139,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const audio = useRef<AudioContext | null>(null);
   const [radioOpen, setRadioOpen] = useState(false);
   const radioLabel = he ? "הרדיו של אלכס" : "Alex’s radio";
+  const tunerLabel = tuning ? radioLabel + " · " + stationName(tuning, he) : radioLabel;
   const radioToggle = useRef<HTMLButtonElement>(null);
   const stopLabel = he ? "עצירת הרדיו" : "Stop radio";
   const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
@@ -475,10 +476,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </nav>
         <div className={styles.tools}>
           <div className={styles.tuner} data-radio>
-            <button ref={radioToggle} aria-label={tuning ? radioLabel + " · " + stationName(tuning, he) : radioLabel}
-              title={radioLabel} aria-haspopup="dialog" aria-expanded={radioOpen} aria-controls="lab-radio"
+            <button ref={radioToggle} aria-label={tunerLabel}
+              title={tunerLabel} aria-haspopup="dialog" aria-expanded={radioOpen} aria-controls="lab-radio"
               onClick={radioOpen ? minimizeRadio : openRadio}>
-              <Radio /><bdi>{tuning ? stationName(tuning, he) : he ? "רדיו" : "Radio"}</bdi>
+              <Radio aria-hidden="true" />
             </button>
             {!!tuning && <button title={stopLabel} aria-label={stopLabel} onClick={() => { tune(0); minimizeRadio(); }}>
               <Square fill="currentColor" />

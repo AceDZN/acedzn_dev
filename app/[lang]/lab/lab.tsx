@@ -121,6 +121,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [section, slug] = path.split("/");
   const room = rooms.find(key => key === section);
   const book = section === "projects";
+  const plainCv = path === "cv";
   const employer = room === "resume" ? employers.indexOf(slug) : -1;
   const initialSelection = room === "archive" && slug === "bikoreshet" ? projectTapes.length
     : room === "notes" ? notes.indexOf(slug) : 0;
@@ -168,7 +169,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const nav = useRef<HTMLElement>(null);
   const scene = views.indexOf(room ?? (book ? "projects" : "about"));
   const poster = he && room === "notes" ? "notes-he" : room ?? (book ? cartridge : "about");
-  usePhoneMotion(stage, mode === "mobile" && !playing, scene, poster, evening, reduced, he);
+  usePhoneMotion(stage, !plainCv && mode === "mobile" && !playing, scene, poster, evening, reduced, he);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
@@ -181,7 +182,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setTransition(false);
     setEjecting(false);
   }, []);
-  const live = mode === "webgl" && !failed;
+  const live = !plainCv && mode === "webgl" && !failed;
   const { wardrobe, update: updateOutfit } = useWardrobe(live);
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const wardrobeLabel = he ? "המלתחה של אלכס" : "Alex’s wardrobe";
@@ -245,6 +246,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       (previous === "" && book) || (previous === "projects" && path === "")
     );
     setPreviousPath(path);
+    if (plainCv) setReady(false);
     setWardrobeOpen(false);
     if (previous === "projects") setLastProject(previousPath);
     setTransition(animate);
@@ -275,9 +277,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     else window.scrollTo({ top: 0, behavior: "instant" });
   }, [path, dream, wake, mode, room, slug]);
 
-  const cv = `/${locale}/cv`;
-
   useLayoutEffect(() => {
+    // The document has no stage to animate into or out of.
+    if (plainCv) {
+      lastView.current = undefined;
+      return;
+    }
     if (!mode || !stage.current) return;
     const previous = lastView.current;
     const next = room ?? (book ? "projects" : "about");
@@ -307,7 +312,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       travelCue.current = null;
       view.cancel();
     };
-  }, [book, he, live, mode, reduced, room]);
+  }, [book, he, live, mode, plainCv, reduced, room]);
 
   useEffect(() => {
     const mouse = window.matchMedia("(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)");
@@ -317,7 +322,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       try { setEvening(localStorage.getItem("lab-theme") === "dark"); } catch { /* Private browsing */ }
       // React Three Fiber creates its renderer asynchronously. Stay on the
       // poster when the browser has disabled WebGL or offers software only.
-      if (mouse.matches) {
+      if (plainCv) {
+        setMode("poster");
+      } else if (mouse.matches) {
         try {
           const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
           setMode(context ? "webgl" : "poster");
@@ -341,9 +348,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     return () => {
       mouse.removeEventListener("change", update);
       motion.removeEventListener("change", updateMotion);
-      void audio.current?.close();
     };
-  }, []);
+  }, [plainCv]);
+
+  useEffect(() => () => { void audio.current?.close(); }, []);
 
   function cue(name: Parameters<typeof playSound>[1]) {
     if (sound && audio.current) playSound(audio.current, name);
@@ -412,11 +420,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   useEffect(() => {
     if (transitioning) return;
     const focus = window.setTimeout(() => {
-      if (room) document.getElementById("room-heading")?.focus({ preventScroll: true });
+      if (room || plainCv) document.getElementById("room-heading")?.focus({ preventScroll: true });
       else if (book) document.getElementById(activeProject === "workbook" && !projectView ? "workbook-heading" : "project-heading")?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [room, slug, book, transitioning, activeProject, projectView]);
+  }, [room, slug, book, plainCv, transitioning, activeProject, projectView]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -431,12 +439,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       } else if (egg) {
         setEgg(false);
       } else if (room === "notes" && slug) router.push(href(he, "notes"), { scroll: false });
-      else if (room || book) router.push(href(he));
+      else if (room || book || plainCv) router.push(href(he));
       else { setRequested(null); setPillar(null); }
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, room, slug, egg, playing, radioOpen, router, he]);
+  }, [menu, book, plainCv, room, slug, egg, playing, radioOpen, router, he]);
 
   function selectPillar(index: number) {
     const next = index === requested ? null : index;
@@ -547,6 +555,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
+      data-cv={plainCv || undefined}
       data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
@@ -557,7 +566,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" /><span>Alex Sindalovsky</span>
         </Link>
         <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
-          <Link scroll={false} href={href(he)} aria-current={!room && !book ? "page" : undefined} onClick={() => { setMenu(false); cue("eject"); }}>{he ? "אודות" : "About"}</Link>
+          <Link scroll={false} href={href(he)} aria-current={!path ? "page" : undefined} onClick={() => { setMenu(false); cue("eject"); }}>{he ? "אודות" : "About"}</Link>
           <Link scroll={false} href={href(he, "projects")} aria-current={book ? "page" : undefined} onClick={() => { setMenu(false); cue("click"); }}>{he ? "פרויקטים" : "Projects"}</Link>
           {rooms.map((key,i) => (
             <Link scroll={false} key={key} data-preview={preview === key} href={href(he, key)} aria-current={room === key ? "page" : undefined}
@@ -583,10 +592,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             </button>}
           </div>
           {controls}
-          <a className={styles.cv} href={cv}>
-            <span>{he ? "קורות חיים" : "Plain resume"}</span>
+          <Link className={styles.cv} href={href(he, "cv")} aria-current={plainCv ? "page" : undefined}
+            onClick={() => { setMenu(false); cue("click"); }}>
+            <span>{he ? "קו״ח להדפסה" : "Plain resume"}</span>
             <span>CV <ArrowUpRight /></span>
-          </a>
+          </Link>
           <button aria-label={he ? "תפריט" : "Menu"} aria-controls="lab-nav" ref={menuToggle}
             aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
         </div>
@@ -596,7 +606,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
         daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
       <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} />
-      <div className={styles.stage} data-toss={tossing}>
+      {plainCv ? <div className={font}>{children}</div> : <div className={styles.stage} data-toss={tossing}>
         {!room && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
             <p aria-live="polite">
@@ -726,7 +736,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         {egg && !room && <div role="status" className={styles.incident}>
           {he ? "אופס. שחזרתי את הגרסה הקודמת." : "Oops. Rolled back to the last good build."}
         </div>}
-      </div>
+      </div>}
     </div>
   );
 }

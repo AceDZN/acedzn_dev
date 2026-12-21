@@ -9,17 +9,23 @@ const rooms = ["", "/projects", "/archive", "/resume", "/notes", "/contact"];
 let checked = 0;
 
 for (const lang of ["en", "he"]) {
+  assert(paths.has(`/${lang}/cv`), "Missing CV for " + lang);
   for (const room of rooms) assert(paths.has("/" + lang + room), "Missing room " + lang + room);
   const prefix = "/" + lang;
   for (const path of paths) {
-    if (!path.startsWith(prefix) || path.endsWith("/cv")) continue;
+    if (!path.startsWith(prefix)) continue;
     const html = (await readFile(output + path + ".html", "utf8")).replace(/<script\b[^>]*>[^]*?<\/script>/g, "");
     assert(html.includes(`<html lang="${lang}" dir="${lang === "he" ? "rtl" : "ltr"}"`), path);
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
     assert.equal(new URL(canonical).pathname, path);
     assert.match(html, /<h1\b[^>]*>[^]+?<\/h1>/, path);
     const section = path.split("/")[2];
-    if (section === "notes") {
+    if (section === "cv") {
+      assert(html.includes('data-cv="true"'), path);
+      assert(html.includes('<article dir="ltr" lang="en"'), path);
+      assert(html.includes("Professional Experience"), path);
+      assert(!html.includes("data-explore"), path);
+    } else if (section === "notes") {
       assert(html.includes('data-room="notes"'), path);
       if (path === prefix + "/notes") {
         for (const article of paths) {

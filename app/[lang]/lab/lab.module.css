@@ -53,6 +53,12 @@
 .tools > button:last-child, .tools .cv span:last-child, .bar nav > div { display: none; }
 .cv { border: 1px solid #1f191494; padding: .5em .75em; border-radius: .4em; }
 .cv:hover, .stack:hover { background: #fff9; }
+.lab[data-cv] { --accent: #00675b; }
+.cv[aria-current] {
+  color: var(--accent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-weight: 700;
+}
 .stage {
   position: relative;
   isolation: isolate;
@@ -539,7 +545,7 @@
 }
 @media print {
   .lab[data-room=resume] .stage { height: auto; max-width: none; overflow: visible; background: white; }
-  .lab[data-room=resume] :is(.bar,.visual) { display: none; }
+  .lab[data-room=resume] :is(.bar,.visual), .lab[data-cv] .bar { display: none; }
 }
 
 .repair {

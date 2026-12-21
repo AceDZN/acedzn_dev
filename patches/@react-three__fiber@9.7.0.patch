@@ -1,0 +1,104 @@
+diff --git a/dist/events-156d8d12.esm.js b/dist/events-156d8d12.esm.js
+index 9681d0c62238d67f2d5ad389307dfd45ee8ba7ba..e419fa1e9cf92814fb66991c8c469a6ab1da671a 100644
+--- a/dist/events-156d8d12.esm.js
++++ b/dist/events-156d8d12.esm.js
+@@ -1,6 +1,7 @@
+ import * as React from 'react';
+ import React__default from 'react';
+ import * as THREE from 'three';
++import createFrameClock from './frame-clock.cjs';
+ import { createWithEqualityFn } from 'zustand/traditional';
+ import { suspend, preload, clear } from 'suspend-react';
+ import Tb, { unstable_getCurrentPriorityLevel, unstable_IdlePriority, unstable_LowPriority, unstable_NormalPriority, unstable_UserBlockingPriority, unstable_ImmediatePriority, unstable_scheduleCallback } from 'scheduler';
+@@ -1013,7 +1014,7 @@ const createStore = (invalidate, advance) => {
+       linear: false,
+       flat: false,
+       controls: null,
+-      clock: new THREE.Clock(),
++      clock: createFrameClock(THREE.Timer),
+       pointer,
+       mouse: pointer,
+       frameloop: 'always',
+diff --git a/dist/events-4c71f21f.cjs.prod.js b/dist/events-4c71f21f.cjs.prod.js
+index 65e702ef67d954387307b168529752690a586fd0..731ad1b1de0a71f14d9954459affc5ccd5c4e4fb 100644
+--- a/dist/events-4c71f21f.cjs.prod.js
++++ b/dist/events-4c71f21f.cjs.prod.js
+@@ -3,5 +3,6 @@
+ var React = require('react');
+ var THREE = require('three');
++var createFrameClock = require('./frame-clock.cjs');
+ var traditional = require('zustand/traditional');
+ var suspendReact = require('suspend-react');
+ var Tb = require('scheduler');
+@@ -1038,7 +1039,7 @@ const createStore = (invalidate, advance) => {
+       linear: false,
+       flat: false,
+       controls: null,
+-      clock: new THREE__namespace.Clock(),
++      clock: createFrameClock(THREE__namespace.Timer),
+       pointer,
+       mouse: pointer,
+       frameloop: 'always',
+diff --git a/dist/events-b1bdeb1a.cjs.dev.js b/dist/events-b1bdeb1a.cjs.dev.js
+index 7785529f79299cdefe706c0df1d5c756817ca274..c3b5786209c66f9400366691fec2eded37af1803 100644
+--- a/dist/events-b1bdeb1a.cjs.dev.js
++++ b/dist/events-b1bdeb1a.cjs.dev.js
+@@ -3,5 +3,6 @@
+ var React = require('react');
+ var THREE = require('three');
++var createFrameClock = require('./frame-clock.cjs');
+ var traditional = require('zustand/traditional');
+ var suspendReact = require('suspend-react');
+ var Tb = require('scheduler');
+@@ -1038,7 +1039,7 @@ const createStore = (invalidate, advance) => {
+       linear: false,
+       flat: false,
+       controls: null,
+-      clock: new THREE__namespace.Clock(),
++      clock: createFrameClock(THREE__namespace.Timer),
+       pointer,
+       mouse: pointer,
+       frameloop: 'always',
+diff --git a/dist/frame-clock.cjs b/dist/frame-clock.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..41ea2ab2ddca3e3031b5e57f7489eab5ae478662
+--- /dev/null
++++ b/dist/frame-clock.cjs
+@@ -0,0 +1,37 @@
++// Fiber 9 exposes Clock's mutable elapsedTime to advance() and setFrameloop().
++// Keep that API while using the renderer's own Three.js Timer for frame deltas.
++module.exports = function createFrameClock(Timer) {
++  const timer = new Timer();
++  return {
++    autoStart: true,
++    running: false,
++    startTime: 0,
++    oldTime: 0,
++    elapsedTime: 0,
++    start() {
++      this.startTime = this.oldTime = performance.now();
++      timer.update(this.startTime);
++      this.elapsedTime = 0;
++      this.running = true;
++    },
++    stop() {
++      this.getDelta();
++      this.running = this.autoStart = false;
++    },
++    getDelta() {
++      if (!this.running) {
++        if (this.autoStart) this.start();
++        return 0;
++      }
++      this.oldTime = performance.now();
++      timer.update(this.oldTime);
++      const delta = timer.getDelta();
++      this.elapsedTime += delta;
++      return delta;
++    },
++    getElapsedTime() {
++      this.getDelta();
++      return this.elapsedTime;
++    }
++  };
++};

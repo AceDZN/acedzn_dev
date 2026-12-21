@@ -51,6 +51,11 @@ with a custom seated pose. [The lab](app/%5Blang%5D/lab) builds the room, electr
 printed labels, clothing artwork and lighting in Three.js. Sound effects use Web Audio
 and start muted. Keyboard controls and project details are HTML.
 
+pnpm patches React Three Fiber 9.7.0 to use `THREE.Timer` while preserving
+the frame clock API used by the scenes. When upgrading Fiber, remove the
+patch once its renderer no longer constructs `THREE.Clock`. Check both
+continuous animation and reduced motion after the upgrade.
+
 Touch screens, narrow windows and browsers without hardware WebGL 2 use
 [WebP stills](public/lab) rendered from the scene. The phone shots have their
 own camera framing. Reduced motion skips the camera travel and idle loop.

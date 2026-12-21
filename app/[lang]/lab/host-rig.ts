@@ -170,9 +170,17 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         middle.rotation.z = lerp(middle.rotation.z, -.91 - i * .042, support);
         tip.rotation.z = lerp(tip.rotation.z, -.35 - i * .03, support);
       }
-      // Let the index arc over the toggle, with more of the bend
-      // at its middle joint so the palm stays in line with the wrist.
+      if (right && !room && i > 0) {
+        // Lead with the middle finger, folding the shorter fingers
+        // back into the palm as the index extends to the power switch.
+        const fan = (i - 2) * turn;
+        base.rotation.z -= .097 * fan;
+        middle.rotation.z -= .106 * fan;
+        base.rotation.x += .052 * fan;
+        tip.rotation.z += .078 * turn;
+      }
       if (right && !room && i === 0) {
+        // Bend the index at its middle joint to clear the toggle.
         base.rotation.z += .153 * turn;
         middle.rotation.z -= .153 * turn;
       }
@@ -221,14 +229,14 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       // targets as the shoulders move with the head and the breath.
       if (room === "notes") {
         if (right) elbow.set(-.645,.459,.247);
-        else elbow.set(-.498,.407,-.12);
+        else elbow.set(-.474,.407,-.103);
       } else if (room === "contact") {
         if (right && portrait) elbow.set(-.596,.45,.387);
         else if (right) elbow.set(-.614,.465,.302);
         else {
           // Sweep the forearm from a planted elbow. A fingertip target
           // here would drive the wrist backwards as the palm rotates.
-          elbow.set(portrait ? -.355 : -.343, portrait ? .429 : .343, portrait ? .145 : .171);
+          elbow.set(portrait ? -.371 : -.343, portrait ? .429 : .343, portrait ? .145 : .171);
           wrist.copy(target).sub(elbow).applyAxisAngle(aim.set(0, 0, 1), wave).add(elbow);
         }
       } else if (!standing) {
@@ -559,12 +567,12 @@ export function bindHost(model: Object3D, initialPillar: number) {
             * smoothstep(cycle, 0, .22) * (1 - smoothstep(cycle, .88, 2.18));
           const sweep = -(.055 + .107 * Math.sin(cycle * 8)) * amplitude;
           const flex = -.082 * Math.sin(cycle * 8 - .39) * amplitude;
-          tip.set(portraitMode ? -.245 : -.257,
+          tip.set(portraitMode ? -.279 : -.257,
             (portraitMode ? .642 : .587) - .03 * surprise, .196);
           left(tip, 0, 0, 0, 0, 0, 1, room, { wave: sweep, portrait: portraitMode, flex });
         } else if (notes) {
           // Plant the palm behind the raised leg, with the thumb wrapping the desk edge.
-          left(tip.set(-.457,.315,.119), -.045, .31, .09, .54, .24, 1, room);
+          left(tip.set(-.398,.315,.116), -.045, .52, .09, .54, .24, 1, room);
         } else if (room === "archive") {
           left(tip.set(-.13323,.50685,.49245), .404, .073, -.101, .81, .21, 1, room);
         } else {

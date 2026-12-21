@@ -1,6 +1,3 @@
-/* The lab has its own navigation. Remove the enclosing site's chrome even on
-   the server render, including from keyboard and screen-reader navigation. */
-:global(body):has(.lab) > :is(header,footer) { display: none; }
 .lab {
   --ink: #100e0d;
   --paper: #f9f3ec;
@@ -19,7 +16,7 @@
 .lab :is(a,button,select) { cursor: pointer; touch-action: manipulation; }
 .lab :is(a,button):focus-visible, .picker:focus-within { outline: 3px solid #007c82; outline-offset: 4px; }
 .lab svg { width: 1.21em; height: 1.21em; flex: none; }
-.bar, .bar nav, .tools, .tools > a, .bar button, .tools span, .actions, .actions > *, .stack,
+.bar, .brand, .bar nav, .tools, .tools > a, .bar button, .tools span, .actions, .actions > *, .stack,
 .stack span, .crumbs, .crumbs a, .picker, .book h1, .showcase, .lessonBrand, .answers, .switches {
   display: flex;
   align-items: center;
@@ -328,7 +325,7 @@
   .lab[data-ready=true] .visual::before { display: none; }
 }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
-  .lab { --bar: clamp(48px,11.1vw,76px); }
+  .lab { --bar: clamp(54px,11.1vw,76px); }
   .bar { padding: 0 3.2vw; font-size: clamp(14px,3.5vw,19px); }
   .tools > button:not(:last-child), .tools > a:first-of-type, .tools .cv span:first-child, .bar nav { display: none; }
   .brand { font-size: min(1.42em,4.78vw); }
@@ -336,7 +333,7 @@
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
   .tools > button:last-child svg { width: 1.31em; height: 1.31em; }
   .tools > button:last-child { min-height: 44px; }
-  .lab[data-book=true] .bar { background: var(--paper); margin-bottom: min(1.65vw,12px); }
+  .lab[data-book=true] .bar { background: var(--paper); }
   .lab[data-book=true] .cv { font-size: .9em; border: none; padding: .8em .25em; }
 
   .cv { padding: .3em .75em; border-radius: .55em; }
@@ -361,12 +358,12 @@
   .intro .primary { background: #3d18bf; border-color:#381bb2; flex: 1.18; }
   .intro { position: relative; transition: none; top: auto; left: auto; width: 100%; padding: 8.4cqw 4.5cqw 0; }
   .intro h1 { font-size: 9.85cqw; letter-spacing: -.043em; max-width: none; line-height: 1.04; }
-  .intro p { font-size: 3.31cqw; max-width: none; min-height: 2.5em; }
+  .intro p { font-size: max(15px,3.85cqw); line-height: 1.4; max-width: none; min-height: 2.5em; }
   /* On phones the description updates under the desk. Keep the switches still. */
   .mobileBio { display: inline; }
   .pillar { display: none; }
-  .intro > div:not(.actions) { font-size: 3.39cqw; }
-  .actions { font-size: 3.7cqw; gap: .6em; }
+  .intro > div:not(.actions) { font-size: max(13px,3.52cqw); }
+  .actions { font-size: max(13px,3.7cqw); gap: .6em; }
   .actions > * { min-height: 44px; flex: 1; padding: .55em .45em; }
   .visual {
     position: relative;
@@ -383,10 +380,10 @@
   .console { left: 0; top: 43%; width: 25%; height: 21%; }
   .deskLink { position: absolute; border-radius: .35em; min-height: 44px; }
   .deskLink:active { background-color: #ffefbf40; }
-  .deskLink[href="#archive"] { left: 4%; top: 14%; width: 31%; height: 25%; }
-  .deskLink[href="#resume"] { left: 70%; top: 46%; width: 14%; height: 16%; }
-  .deskLink[href="#notes"] { left: 65%; top: 65%; width: 19%; height: 26%; }
-  .deskLink[href="#contact"] { left: 93%; top: 40%; width: 7%; height: 20%; }
+  .deskLink[data-desk="archive"] { left: 4%; top: 14%; width: 31%; height: 25%; }
+  .deskLink[data-desk="resume"] { left: 70%; top: 46%; width: 14%; height: 16%; }
+  .deskLink[data-desk="notes"] { left: 65%; top: 65%; width: 19%; height: 26%; }
+  .deskLink[data-desk="contact"] { left: 93%; top: 40%; width: 7%; height: 20%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }
   .badge { left: 83.8%; width: 10.5%; height: 7.3%; }
@@ -426,7 +423,7 @@
   }
   .incident { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); pointer-events: none; }
   .switches[data-live=true]:not(:focus-within) { clip-path: none; pointer-events: auto; }
-  .switches { position: static; transform: none; flex-wrap: wrap; justify-content: center; padding: 4cqw; }
+  .switches { font-size: max(14px,3.6cqw); position: static; transform: none; flex-wrap: wrap; justify-content: center; padding: 4cqw; }
   .switches h2 { display: flex; gap: 1em; align-items: center; text-transform: uppercase; letter-spacing: .13em; font-size: 2.6cqw; font-weight: 800; width: 100%; }
   .switches h2::before { content: ""; background: #5520b9; width: 2em; height: 4px; border-radius: .4em; }
   .switches h2::after { content: ""; flex: 1; height: 1px; background: #4f372f61; }
@@ -453,11 +450,25 @@
 
   .book h1 { font-size: 2.74em; gap: .22em; padding-inline-start: 0; }
 
-  .book h2 { font-size: 1.44em; letter-spacing: -.018em; }
-  .book p { font-size: .97em; }
-  .stack { padding: .4em .78em; font-size: .91em; }
+
+  .book p { font-size: max(14px,3.68cqw); line-height: 1.42; }
+  .book h2 { font-size: max(18px,4.6cqw); letter-spacing: -.018em; }
+  .book .crumbs { font-size: max(13px,3.65cqw); }
+  .book .crumbs > * { min-height: 40px; }
+  .book .stack {
+    min-height: 52px;
+    flex-wrap: wrap;
+    gap: .7em .3em;
+    font-size: max(12px,3.2cqw);
+    padding: .8em;
+  }
+  .stack b { flex-basis: 100%; border: 0; padding: 0; font-size: 1.13em; }
+  .stack b::after { content: " →"; }
+  .stack:dir(rtl) b::after { content: " ←"; }
+  .stack > svg { display: none; }
+  .stack span { font-size: 3.04cqw; }
   .book .actions { margin: .19em 0 0; font-size: 1.18em; }
-  .book .actions > * { min-height: 36px; padding: .39em; }
+  .book .actions > * { min-height: 44px; padding: .39em; }
   .book .actions .primary { flex: 2.23; }
   .book:dir(rtl) .laptop { margin-inline: 0 3.5%; }
   .laptop { width: 60.4%; font-size: .66em; margin-inline-start: 3.5%; }
@@ -742,4 +753,62 @@
     height: 1px;
     overflow: hidden;
   }
+}
+
+.stage[data-toss=true] .intro { opacity: 0; }
+
+.loader {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .5rem 1rem;
+  font-size: .9rem;
+  border-radius: 2rem;
+  background: #211934ed;
+  box-shadow: 0 .25rem 1rem #2c183b30;
+  color: white;
+}
+.loader span { display: flex; align-items: center; gap: .65em; font-weight: 620; }
+.loader span::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  border: 2px solid #ffffff50;
+  border-top-color: #6bffdd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loader span::before { animation: loading .85s linear infinite; }
+}
+@keyframes loading { to { transform: rotate(360deg); } }
+.loader button { padding: .4em; text-decoration: underline; text-underline-offset: .22em; color: #adf9ef; }
+
+@media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
+  .bar { position: sticky; top: 0; }
+  .bar nav[data-open=true] { max-height: calc(100dvh - var(--bar)); overflow-y: auto; }
+  .lab[data-mode=static] .bar { flex-wrap: wrap; height: auto; }
+  .lab[data-mode=static] .tools { min-height: var(--bar); }
+  .lab[data-mode=static] .bar nav {
+    display: flex;
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    font-size: clamp(12px, 3.3vw, 17px);
+  }
+  .lab[data-mode=static] :is(.tools button,.tuner,.bar nav > div) { display: none; }
+  .lab[data-mode=static] .tools > a:first-of-type { display: flex; }
+}
+
+/* Plain documents and stalled hydration still expose the route links. */
+.lab[data-mode=static] :is(.book, .stage > article, .stage > section) { animation: none; }
+.lab[data-mode=static] :is(.tools button, .tuner, .switches, .visual button) { display: none; }
+@media (max-width: 359px) {
+  .intro .primary svg:first-child { display: none; }
+  .book .crumbs { font-size: 12px; }
 }

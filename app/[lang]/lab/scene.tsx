@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Color, DataTexture, type DirectionalLight, type HemisphereLight, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -9,6 +9,8 @@ import { installBody } from "./wave";
 import { originalRig } from "@/components/alex-character";
 import { frameReceiver } from "./receiver-camera";
 import { DeskLinks, type DeskActions } from "./desk-links";
+import { DreamBall } from "./dream-ball";
+import { DreamToss, releaseTime, tossDuration } from "./dream-toss";
 import { SwitchMotion } from "./switch-motion";
 import { Travel } from "./travel";
 import { FootShadow, Seat } from "./seat";
@@ -24,6 +26,10 @@ import { Signal } from "./signal";
 import { rooms, titles, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
+  dream: "toss" | "battle" | null;
+  mist: RefObject<HTMLDivElement | null>;
+  dreamButton: RefObject<HTMLButtonElement | null>;
+  onBattle: () => void;
   knobs: RefObject<HTMLDivElement | null>;
   dialTurns: number[];
   book: boolean;
@@ -307,6 +313,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const { book, reduced, onReady, onFail } = props;
   const { room, selection } = props;
   const portraitMode = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("portrait");
+  const [toss] = useState(() => new DreamToss());
   const [switches] = useState(() => new SwitchMotion());
   const [travel] = useState(() => new Travel(room));
   const progress = useRef(Number(room || book ? 1 : 0));
@@ -316,6 +323,14 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const zoom = useRef(0);
   const dusk = useRef(Number(props.evening));
   useFrame((_, dt) => {
+    if (props.dream === "toss") {
+      toss.advance(toss.elapsed + Math.min(dt, .05));
+      if (toss.elapsed > releaseTime) {
+        const fog = MathUtils.smoothstep(toss.elapsed, releaseTime, tossDuration);
+        props.mist.current?.style.setProperty("--fog", String(fog));
+      }
+      if (toss.elapsed >= tossDuration) props.onBattle();
+    } else if (toss.elapsed) toss.advance(0);
     if (switches.advance(props.pillar, dt, reduced || book || !!room)) props.onLatch(switches.selected);
     const target = Number(props.evening);
     dusk.current = reduced ? target : MathUtils.damp(dusk.current, target, 5.5, dt);
@@ -418,19 +433,13 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       {!room && !book && !props.transitioning &&
         <DeskLinks onRadio={() => props.onAction(4)} travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
       <Studio dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
-      <Host switches={switches} travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
+      {!room && !book && !props.transitioning && !props.egg && <DreamBall reduced={reduced} button={props.dreamButton} toss={toss} />}
+      <Host toss={toss} switches={switches} travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
       <Finish travel={travel} />
     </>
   );
-}
-
-class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onFail(); }
-  render() { return this.state.failed ? null : this.props.children; }
 }
 
 // Resolve the rig before mounting WebGL. The HTML and poster remain usable
@@ -463,11 +472,9 @@ export default function Scene(props: SceneProps) {
   }, [onFail]);
   if (!asset) return null;
   return (
-    <Fallback onFail={props.onFail}>
-      <Canvas frameloop={props.reduced || props.playing ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
-        gl={{ antialias: false, alpha: false }}>
-        <Workbench {...props} asset={asset} />
-      </Canvas>
-    </Fallback>
+    <Canvas frameloop={props.reduced || props.playing || props.dream === "battle" ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
+      gl={{ antialias: false, alpha: false }}>
+      <Workbench {...props} asset={asset} />
+    </Canvas>
   );
 }

@@ -20,23 +20,29 @@ gitignored `.env.local` file.
 
 ## Interactive workbench
 
-Open [About](http://localhost:3000/en/lab) or [אודות](http://localhost:3000/he/lab).
-The pilot has its own route and leaves the homepage in place. Follow
-[the Workbook deep link](http://localhost:3000/en/lab#workbook) to skip the opening transition.
+Open [About](http://localhost:3000/en) or [אודות](http://localhost:3000/he).
+The Lab is the localized homepage. Follow
+[the Workbook deep link](http://localhost:3000/en/projects/workbook) to skip the opening transition.
 
 - Try the four desk switches to change the biography. The red button triggers a rollback.
 - The About desk doubles as navigation. Try the CRT for Archive, the printer for Résumé, the clipboard for Notes and the handset for Contact. Switch the lamp or use the moon control to switch between daylight and night mode. The lab remembers this choice in local storage.
-- [Projects](http://localhost:3000/en/lab#projects) opens with the player empty. Search or filter the catalogue, choose a project, or drag one of the featured cartridges into the desktop player. **All projects** returns to the catalogue. **Eject** and **Escape** return to About.
-- Open Workbook to try the Hebrew exercise or choose **All 8 apps** to explore the [Workbook network](http://localhost:3000/en/lab#workbook/network). Each app has a deep link and a route back to the network.
-- [GoEddy](http://localhost:3000/en/lab#goeddy) covers my work as VP of R&D with the TinyTap team. Select Families, Universities or Studio for a [product image](public/lab/goeddy/credits.txt) and a link to the corresponding product.
-- In [Tapecut](http://localhost:3000/en/lab#tapecut), select part of the waveform and arrange clips on the tracks. The demo uses synthesized audio. Browse ten Android screens in [FuzzBox](http://localhost:3000/en/lab#fuzzbox).
-- In [Archive](http://localhost:3000/en/lab#archive), jump between five periods from 2005 to 2016 and play any of the 22 projects. Switch to [Bikoreshet](http://localhost:3000/en/lab#archive/bikoreshet) for 33 broadcasts grouped by topic. Try the arrow keys or **Surprise me**. Eject to pull back from the CRT.
+- [Projects](http://localhost:3000/en/projects) opens with the player empty. Search or filter the catalogue, choose a project, or drag one of the featured cartridges into the desktop player. **All projects** returns to the catalogue. **Eject** and **Escape** return to About.
+- Open Workbook to try the Hebrew exercise or choose **All 8 apps** to explore the [Workbook network](http://localhost:3000/en/projects/workbook/network). Each app has a deep link and a route back to the network.
+- [GoEddy](http://localhost:3000/en/projects/goeddy) covers my work as VP of R&D with the TinyTap team. Select Families, Universities or Studio for a [product image](public/lab/goeddy/credits.txt) and a link to the corresponding product.
+- In [Tapecut](http://localhost:3000/en/projects/tapecut), select part of the waveform and arrange clips on the tracks. The demo uses synthesized audio. Browse ten Android screens in [FuzzBox](http://localhost:3000/en/projects/fuzzbox).
+- In [Archive](http://localhost:3000/en/archive), jump between five periods from 2005 to 2016 and play any of the 22 projects. Switch to [Bikoreshet](http://localhost:3000/en/archive/bikoreshet) for 33 broadcasts grouped by topic. Try the arrow keys or **Surprise me**. Eject to pull back from the CRT.
 - Browsing loads no player. Selecting a tape opens YouTube inside the CRT. Five broadcasts that block embeds have direct watch links. Update [the local tape list](app/%5Blang%5D/lab/reels.ts) when either channel changes.
-- Choose an employer plaque to open a career entry, or open the [résumé](http://localhost:3000/en/lab#resume) directly. **Earlier roles** reveals four more employers including [Modlin](http://localhost:3000/en/lab#resume/modlin). The printer downloads a PDF. The plain CV remains available at `/en/cv` and `/he/cv`.
-- Select a pin in [Notes](http://localhost:3000/en/lab#notes) for its diagram. Open the radio from the desk or header to hear Ash Catchup on Spotify or BassDesign on Suno. Urbanation is on Spotify and YouTube. Pick a station, press play in the embedded player, then choose **Minimize** or visit another room to keep listening. Reopen the station from the header to pause or switch tracks. **Stop** or playing an Archive tape unloads the player.
-- In [Contact](http://localhost:3000/en/lab#contact), drag the desktop badge or try the red button with one or four repair agents. The form opens a draft in your email client.
+- Choose an employer plaque to open a career entry, or open the [résumé](http://localhost:3000/en/resume) directly. **Earlier roles** reveals four more employers including [Modlin](http://localhost:3000/en/resume/modlin). The printer downloads a PDF. The plain CV remains available at `/en/cv` and `/he/cv`.
+- Select a pin in [Notes](http://localhost:3000/en/notes) for its diagram. Open the radio from the desk or header to hear 20 full Ash Catchup tracks or BassDesign on Suno. Urbanation is on Spotify and YouTube. Pick a station, press play in the embedded player, then choose **Minimize** or visit another room to keep listening. Reopen the station from the header to pause or switch tracks. **Stop** or playing an Archive tape unloads the player.
+- In [Contact](http://localhost:3000/en/contact), drag the desktop badge or try the red button with one or four repair agents. The form opens a draft in your email client.
 
-To publish another project, add a localized JSON record under [data/projects](data/projects). The lab lists top-level records automatically. Regular projects open at `#projects/<slug>` and need no 3D model. Set `parentId` to `workbook` for a Workbook tool or `subject-games` for a game. These appear inside Workbook and share its cartridge.
+To publish another project, add a localized JSON record under [data/projects](data/projects). The lab lists top-level records automatically. Regular projects open at `/{lang}/projects/<slug>` and need no 3D model. Set `parentId` to `workbook` for a Workbook tool or `subject-games` for a game. These appear inside Workbook and share its cartridge.
+
+The four interactive projects link to their full stories under `/{lang}/projects/<slug>/details`.
+The portfolio layout stays mounted across rooms, so the camera and the audio player keep their state.
+Next.js prerenders both languages using the [route list](app/%5Blang%5D/lab/paths.ts).
+Old Lab bookmarks redirect to the homepage, where recognized fragments open the corresponding paths.
+Run `pnpm build` and then `node scripts/check-portfolio.mjs` to verify the static HTML and sitemap.
 
 See [brand credits](public/lab/marks/credits.txt) for the artwork sources.
 
@@ -74,7 +80,7 @@ edit [alex-wardrobe.ts](components/alex-wardrobe.ts). The viewer applies
 the prints at runtime to `public/Alex-figurine/alex-original-rig.glb`.
 Photo-based designs use a small `*-swatch.webp` preview and load the matching
 full texture from [prints](public/Alex-figurine/prints) when selected.
-The homepage uses the original crossed-arm figurine in `public/alex-figurine.glb`.
+The homepage uses the seated Alex rig and its additional body skin in `public/lab/alex-body.glb`.
 
 ## Checks
 
@@ -82,4 +88,5 @@ The homepage uses the original crossed-arm figurine in `public/alex-figurine.glb
 pnpm check-types
 pnpm lint
 pnpm build
+node scripts/check-portfolio.mjs
 ```

@@ -10,7 +10,16 @@
   aspect-ratio: 1;
   border-radius: 50%;
 }
-.knobs button:hover { box-shadow: inset 0 0 0 2px #fff3cecc, 0 0 .42em #ffc241; }
+[data-room=archive] :is(.knobs,.posterKnobs) button:focus { outline: none; }
+:is(.knobs,.posterKnobs) button:focus-visible::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: .64em;
+  height: .86em;
+  background: #fff2ae;
+  clip-path: polygon(0 0,100% 50%,0 100%);
+}
 /* The two painted dial centres on the 1340 × 960 phone still are
    78px apart. Grow small touch targets outwards from their midpoint. */
 .posterKnobs {
@@ -39,16 +48,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .posterKnobs span { transition: transform .23s ease-out; }
 }
-.directory, .channels, .pager, .directory :is(button,strong), .transport, .transport :is(button,a) {
+.directory, .channels, .pager, .directory :is(button,a,strong), .transport, .transport :is(button,a) {
   display: flex;
   align-items: center;
 }
 .transport, .transport :is(button,a) { gap: .5em; }
 .directory { font-size: .81em; padding-inline: .5em 0; }
-.directory button { justify-content: center; min-height: 2.14em; min-width: 2.3em; }
-.directory button:hover { color: var(--accent, #0736d1); }
+.directory :is(button,a) { justify-content: center; min-height: 2.14em; min-width: 2.3em; }
+.directory :is(button,a):hover { color: var(--accent, #0736d1); }
 .channels { gap: 1em; font-weight: 560; }
-.channels button[aria-pressed=true] { font-weight: 750; text-decoration: underline .16em #007c82; text-underline-offset: .36em; }
+.channels a[aria-current] { font-weight: 750; text-decoration: underline .16em #007c82; text-underline-offset: .36em; }
 .pager { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .pager strong { min-width: 4.8em; justify-content: center; font-weight: 550; }
 .directory > button { position: relative; }
@@ -111,7 +120,7 @@
   scroll-snap-type: y mandatory;
   scroll-padding: var(--pad);
 }
-.rack button {
+.rack a {
   display: flex;
   align-items: center;
   gap: .75em;
@@ -124,10 +133,10 @@
   text-align: start;
   scroll-snap-align: start;
 }
-.rack button:hover { border-color: #513721; background: #fff; }
-.rack button:active { box-shadow: inset 0 2px 4px #34201b38; }
-.rack button[data-selected=true] { background: #eeeaff; border-color: #143fcc; }
-.rack button strong { line-height: 1.12; }
+.rack a:hover { border-color: #513721; background: #fff; }
+.rack a:active { box-shadow: inset 0 2px 4px #34201b38; }
+.rack a[data-selected=true] { background: #eeeaff; border-color: #143fcc; }
+.rack a strong { min-width: 0; line-height: 1.12; overflow-wrap: anywhere; }
 .rack [data-cover] {
   width: 3.8em;
   aspect-ratio: 16 / 9;
@@ -140,8 +149,8 @@
 .rack [data-cover="2"] { background-position-x: 100%; }
 .rack img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .rack img[data-loaded=true] { opacity: 1; }
-.rack small { white-space: nowrap; margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
-.rack button:focus-visible { outline-offset: 0; }
+.rack small { flex: none; white-space: nowrap; margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
+.rack a:focus-visible { outline-offset: 0; }
 /* Matches the camera in frameReceiver. The iframe fits completely inside
    the curved aperture, with a small black border at the corners. */
 .receiver {
@@ -195,11 +204,11 @@
   .transport { gap: 0; font-size: 14px; }
   .transport :is(a,button) { height: 44px; padding: 0 .45em; min-width: 40px; justify-content: center; }
   .directory { font-size: max(12px,3.4cqw); padding: 0; }
-  .directory button { min-height: 40px; min-width: 36px; }
+  .directory :is(button,a) { min-height: 40px; min-width: 36px; }
   .dial button { font-size: max(11px,3.16cqw); min-height: max(44px,3.3em); }
-  .rack { --row: max(44px, 2.93em); --gap: .31em; overscroll-behavior: auto; }
-  .rack button { gap: .59em; padding: 0 .56em; font-size: max(12px,.92em); border-inline-start: .32em solid var(--stripe); }
-  .rack button[data-selected=true] { border-inline-start-color: var(--stripe); }
+  .rack { --row: max(52px, 3.25em); --gap: .31em; overscroll-behavior: auto; }
+  .rack a { gap: .59em; padding: 0 .56em; font-size: max(13px,.95em); border-inline-start: .32em solid var(--stripe); }
+  .rack a[data-selected=true] { border-inline-start-color: var(--stripe); }
   .rack [data-cover] { width: 16.5cqw; }
   .rack small { min-width: 3.9em; }
 }
@@ -238,7 +247,7 @@
   background: #ffe6b6;
 }
 
-[data-evening=true] .rack button:hover { background: #455572; }
-[data-evening=true] .rack button[data-selected=true] { background: #343959; border-color: var(--accent); }
+[data-evening=true] .rack a:hover { background: #455572; }
+[data-evening=true] .rack a[data-selected=true] { background: #343959; border-color: var(--accent); }
 [data-evening=true] .dial i { background: var(--accent); outline-color: var(--accent); }
-[data-evening=true] .channels button { text-decoration-color: var(--accent); }
+[data-evening=true] .channels a { text-decoration-color: var(--accent); }

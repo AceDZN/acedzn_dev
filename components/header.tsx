@@ -23,19 +23,15 @@ export function Header({ lang, wordmark, translations }: NavProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { label: translations.about, href: `/${lang}#about` },
+    { label: translations.about, href: `/${lang}` },
     { label: translations.work, href: `/${lang}/projects` },
-    // { label: translations.ideas, href: `/${lang}/blog` },
+    { label: lang === "he" ? "ארכיון" : "Archive", href: `/${lang}/archive` },
+    { label: lang === "he" ? "רשימות" : "Notes", href: `/${lang}/notes` },
     { label: translations.cv, href: `/${lang}/cv` },
-    { label: translations.contact, href: `/${lang}#contact` },
+    { label: translations.contact, href: `/${lang}/contact` },
   ];
 
-  const isActive = (href: string) => {
-    if (href.includes("#")) {
-      return pathname === `/${lang}`;
-    }
-    return pathname.startsWith(href);
-  };
+  const isActive = (href: string) => pathname === href;
 
   return (
     <>

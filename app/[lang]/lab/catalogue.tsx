@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { href, hasCartridge } from "./paths";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Layers, Search, X } from "lucide-react";
@@ -5,13 +7,7 @@ import type { Project } from "@/lib/projects";
 import styles from "./lab.module.css";
 import s from "./catalogue.module.css";
 
-export type LabProject = Pick<Project, "id" | "icon" | "slug" | "name" | "description" | "technologies" | "url" |
-  "status" | "category" | "image" | "parentId" | "features">;
-
-// These four shortcuts have physical shells and bespoke presentations.
-// The rest of the catalogue needs only a published project record.
-export const hasCartridge = (slug: string) => ["workbook", "fuzzbox", "tapecut", "goeddy"].includes(slug);
-export const projectPath = (slug: string) => hasCartridge(slug) ? slug : "projects/" + slug;
+export type LabProject = Project & { posts: { slug: string; title: string }[] };
 
 // Resolve the whole path, including subject games nested two levels deep.
 export function projectRoot(projects: LabProject[], project: LabProject) {
@@ -35,9 +31,9 @@ export function ProjectNav({ he, projects, slug, onProject }: Omit<Props, "eject
   const entry = projects.find(p => p.slug === slug);
   const root = entry && projectRoot(projects, entry);
   const parent = root && root !== entry ? root : null;
-  const back = parent?.slug === "workbook" ? "workbook/network" : parent ? projectPath(parent.slug) : "projects";
+  const back = parent?.slug === "workbook" ? "projects/workbook/network" : parent ? "projects/" + parent.slug : "projects";
   return <div className={styles.crumbs}>
-    <a href={"#" + back}><ArrowLeft />{parent?.name ?? (he ? "כל הפרויקטים" : "All projects")}</a>
+    <Link scroll={false} href={href(he, back)}><ArrowLeft />{parent?.name ?? (he ? "כל הפרויקטים" : "All projects")}</Link>
     <label className={styles.picker}>
       {he ? "מעבר לפרויקט" : "Switch project"}<ChevronDown />
       <select aria-label={he ? "בחירת פרויקט" : "Select a project"} value={root?.slug ?? slug}
@@ -61,7 +57,7 @@ export function Catalogue({ he, projects: records, ejecting }: Props) {
       <h1 id="project-heading" tabIndex={-1}>{he ? "פרויקטים" : "Projects"}</h1>
       <label className={s.search}><Search /><input type="search" value={search} onChange={e => setSearch(e.target.value)}
         placeholder={he ? "חיפוש" : "Search"} aria-label={he ? "חיפוש פרויקטים" : "Search projects"} /></label>
-      <a href="#about" aria-label={he ? "סגירה" : "Close projects"}><X /></a>
+      <Link scroll={false} href={href(he)} aria-label={he ? "סגירה" : "Close projects"}><X /></Link>
     </div>
     <div className={s.filters}>
       {Object.entries(filters).map(([id, text]) => (id === "all" || projects.some(p => p.category === id)) &&
@@ -69,7 +65,7 @@ export function Catalogue({ he, projects: records, ejecting }: Props) {
       <span aria-live="polite">{found.length} / {projects.length}</span>
     </div>
     <div className={s.list} key={category + query}>
-      {found.map(p => <a href={"#" + projectPath(p.slug)} key={p.id}>
+      {found.map(p => <Link scroll={false} href={href(he, "projects/" + p.slug)} key={p.id}>
         <div className={s.art}>
           {p.image ? <Image src={p.image} width={260} height={150} alt="" unoptimized /> : <Layers />}
         </div>
@@ -79,7 +75,7 @@ export function Catalogue({ he, projects: records, ejecting }: Props) {
           <p>{p.description}</p>
         </div>
         <ChevronRight />
-      </a>)}
+      </Link>)}
       {!found.length && <div className={s.empty}>
         <p>{he ? "אין פרויקטים מתאימים." : "No matching projects."}</p>
         <button onClick={() => { setSearch(""); setCategory("all"); }}>{he ? "איפוס" : "Show all projects"}</button>
@@ -93,19 +89,43 @@ export function ProjectStory({ project, he, projects, ejecting, onProject }: Pro
   onProject: (slug: string) => void;
 }) {
   const related = projects.filter(p => p.parentId === project.id);
-  const details = "/" + (he ? "he" : "en") + "/projects/" + project.slug;
+  const demo = hasCartridge(project.slug);
+  const path = "projects/" + project.slug;
+  const parent = projects.find(p => p.id === project.parentId);
+  const siblings = parent ? projects.filter(p => p.parentId === parent.id && p !== project) : [];
+  const status = {
+    live: he ? "פעיל" : "Live",
+    beta: he ? "בטא" : "Beta",
+    "coming-soon": he ? "בקרוב" : "Coming soon",
+  };
   return <article inert={ejecting} className={styles.book + " " + s.story} aria-labelledby="project-heading">
     <ProjectNav {...{ he, projects, onProject }} slug={project.slug} />
+    <div className={s.status}>
+      <span>{status[project.status]}</span>
+      {demo && <Link scroll={false} href={href(he, path)}><ArrowLeft />{he ? "חזרה להדגמה" : "Back to demo"}</Link>}
+      {parent && <Link scroll={false} href={href(he, "projects/" + parent.slug)}>{parent.name}</Link>}
+    </div>
     <h1 id="project-heading" tabIndex={-1}>{project.name}</h1>
     <p>{project.description}</p>
     {project.image && <Image className={s.cover} src={project.image} alt={project.name} width={900} height={480} unoptimized />}
-    {related.length > 0 ? <div className={s.children}>{related.map(p =>
-      <a key={p.slug} href={"#" + projectPath(p.slug)}>{p.name}<ChevronRight /></a>)}</div>
-      : <ul>{project.features.slice(0, 3).map(text => <li key={text}>{text}</li>)}</ul>}
-    <div className={styles.actions}>
+    <div className={styles.actions + " " + s.links}>
       {project.url && <a className={styles.primary} href={project.url} target="_blank" rel="noreferrer">
         {he ? "לאתר" : "Visit site"} <ArrowUpRight /></a>}
-      <a href={details}>{he ? "מידע נוסף" : "Full details"}</a>
+      {project.docsUrl && <a href={project.docsUrl} target="_blank" rel="noreferrer">{he ? "תיעוד" : "Docs"}<ArrowUpRight /></a>}
+      {project.slug === "workbook" && <Link scroll={false} href={href(he, path + "/network")}>{he ? "ליישומים" : "All apps"}</Link>}
     </div>
+    {project.longDescription.split("\n\n").filter(Boolean).map((paragraph, i) => <p key={i}>{paragraph}</p>)}
+    {!!project.features.length && <>
+      <h2>{he ? "תכונות" : "Features"}</h2>
+      <ul>{project.features.map(text => <li key={text}>{text}</li>)}</ul>
+    </>}
+    <h2>{he ? "טכנולוגיות" : "Tech stack"}</h2>
+    <div className={s.tech} dir="ltr">{project.technologies.map(tech => <span key={tech}>{tech}</span>)}</div>
+    {!!(related.length || siblings.length) && <>
+      <h2>{he ? "יישומים נוספים" : "Related apps"}</h2>
+      <div className={s.children}>{[...related, ...siblings].map(p =>
+        <Link key={p.slug} scroll={false} href={href(he, "projects/" + p.slug)}>{p.name}<ChevronRight /></Link>)}</div>
+    </>}
+    {project.posts.map(post => <Link key={post.slug} href={href(he, "blog/" + post.slug)}>{post.title}</Link>)}
   </article>;
 }

@@ -27,7 +27,7 @@ export function ScrollReveal({
 
   return (
     <motion.div
-      initial={{ opacity: 0, ...offset }}
+      initial={{ ...offset }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{
@@ -79,7 +79,7 @@ export function StaggerItem({
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 24 },
+        hidden: { y: 24 },
         visible: {
           opacity: 1,
           y: 0,

@@ -45,6 +45,7 @@ const kneeCurl = [
 ];
 
 type ArmMotion = {
+  toss?: import("./dream-toss").DreamToss;
   wave?: number;
   standing?: boolean;
   portrait?: boolean;
@@ -99,7 +100,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const orientLower = align(forearm);
 
   return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number,
-    room?: Room, { wave = 0, standing = false, portrait = false, flex = 0, leadElbow = 0 }: ArmMotion = {}) => {
+    room?: Room, { wave = 0, standing = false, portrait = false, flex = 0, leadElbow = 0, toss }: ArmMotion = {}) => {
     const waving = room === "contact" && !right;
     const onKnee = !right && room === "archive" && !standing;
     const seated = room && !standing;
@@ -203,7 +204,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     // Oppose the thumb and let the index curl around the selected cap.
     // Open the grip before the console arrives, restoring the seated thumb.
     if (right) {
-      const pinch = 1 - smoothstep(turn, 0, .21);
+      const pinch = (1 - smoothstep(turn, 0, .21)) * (1 - flex);
       if (pinch > 0) {
         const [base, middle, tip] = fingers[0];
         base.rotation.x = lerp(base.rotation.x, .171, pinch);
@@ -232,6 +233,24 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       wrist.multiplyScalar(-handScale).applyQuaternion(palm).add(target);
     }
     arm.getWorldPosition(shoulder);
+    if (toss?.reach) {
+      const { reach, grip, open, roll } = toss;
+      // As the shell settles into the palm, loosen the knuckles before
+      // fanning out the fingertips for release.
+      const cup = roll * (1 - open) * (1 - grip);
+      wrist.lerp(toss.wrist, reach);
+      palm.slerp(parent.copy(toss.palm).multiply(palmDown), reach);
+      for (let i = 0; i < fingers.length; i++) {
+        const [base, middle, end] = fingers[i];
+        base.rotation.x = lerp(base.rotation.x, (.115 + .054 * grip + .06 * open) * (i - 1.1), reach);
+        base.rotation.z = lerp(base.rotation.z, -.055 - i * .035 - grip * (.19 + i * .042) - .16 * cup, reach);
+        middle.rotation.z = lerp(middle.rotation.z, -.13 - (.79 - i * .059) * grip - i * .033 - .12 * cup, reach);
+        end.rotation.z = lerp(end.rotation.z, -.085 - .42 * grip - .069 * cup, reach);
+      }
+      thenar.quaternion.slerp(parent.setFromEuler(rotation.set(-.69 + .12 * grip, .72, -.82 - .25 * grip)), reach);
+      thumbMiddle.quaternion.slerp(parent.setFromEuler(rotation.set(.16, -.26, -.37 - .23 * grip)), reach);
+      thumbEnd.quaternion.slerp(parent.setFromEuler(rotation.set(.13, 0, -.16 * grip)), reach);
+    }
     const width = room ? size * (standing ? 1.294 : right ? 1.48 : 1.49) : lerp(1.33,1.39,turn);
     arm.scale.setScalar(width / trunk.scale.y);
     // Give the resting forearm volume all the way to the wrist. Keep
@@ -268,7 +287,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       aim.normalize();
       // The toy has short arms. Size the hands for the lens and extend
       // the sleeves only as needed, leaving a slight bend near full reach.
-      const length = right ? lerp(1.1, 1.44, turn) : lerp(1.46, 1.82, turn * turn);
+      const length = right ? lerp(1.1, 1.44, turn) + .054 * (toss?.roll ?? 0) : lerp(1.46, 1.82, turn * turn);
       const extension = right ? lerp(.968, .933, turn * turn) : .98;
       const reach = distance / ((upper + lower) * extension);
       // Ease through the minimum arm length so the elbow doesn't snap
@@ -285,6 +304,10 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       const along = (distance * distance + a * a - b * b) / (2 * distance);
       if (right) bend.set(lerp(-.897, -.27, turn), lerp(-.298, -1, turn), lerp(.31, .83, turn) + .39 * Math.sin(turn * Math.PI));
       else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .069, turn));
+      if (toss?.reach) {
+        bend.y -= 1.22 * toss.reach + .83 * toss.roll;
+        bend.x -= 2.3 * toss.roll;
+      }
       bend.addScaledVector(aim, -aim.dot(bend)).normalize();
       elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
       if (!right && leadElbow > 0) {
@@ -305,16 +328,21 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     if (lowerSkin) lowerSkin.scale.y = hand.position.y / lower;
     orientUpper(elbow);
     arm.rotateY(standing ? (right ? -1.11 : -1.373) : room ? (right ? -1.625 : waving ? .585 : -.712) : right ? -.58 - .95 * turn : .07);
+    // Share the turn with the upper arm so the skin at the elbow
+    // never has to absorb a half-turn between adjacent bones.
+    if (toss?.roll) arm.rotateY(1.05 * toss.roll);
     orientLower(wrist.sub(forearm.getWorldPosition(elbow)));
     forearm.rotateY(standing ? (right ? 1.596 : -.71) : room ? (right ? -.306 : waving ? -.05 : -.57) : right ? .43 + .56 * turn : -.32 - .6 * turn);
+    if (toss?.reach) forearm.rotateY(2.09 * toss.roll - .32 * toss.reach);
     hand.quaternion.copy(forearm.getWorldQuaternion(parent)).invert().multiply(palm);
     // Pronation belongs along the radius. Transfer axial twist to the
     // forearm without moving the fingers off their contact target.
-    if (!right) {
+    if (!right || toss?.reach) {
       const q = hand.quaternion;
       const twist = 2 * Math.atan2(q.y * Math.sign(q.w), Math.abs(q.w));
-      forearm.rotateY(twist * .78);
-      q.premultiply(parent.setFromAxisAngle(up, -.78 * twist));
+      const transfer = twist * .78 * (toss?.reach ?? 1);
+      forearm.rotateY(transfer);
+      q.premultiply(parent.setFromAxisAngle(up, -transfer));
     }
   };
 }
@@ -458,7 +486,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
   return {
     model,
     attention: attention.pose,
-    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1, phase = 1, switches?: import("./switch-motion").SwitchMotion) {
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1, phase = 1, switches?: import("./switch-motion").SwitchMotion, toss?: import("./dream-toss").DreamToss) {
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
@@ -652,10 +680,16 @@ export function bindHost(model: Object3D, initialPillar: number) {
         [.269 - .128 * arc,.335 - .08 * arc,.538 + .095 * arc], .566, fold, -.34,.19);
       far([-.111,.258,.412],[-.132,.028,.172],1.32,[.023,.017,.153],.17,fold);
 
+      const focus = toss?.look ?? 0;
+      if (toss && focus) {
+        const gaze = attention.pose.gaze;
+        gaze.x = lerp(gaze.x, -.006, focus);
+        gaze.y = lerp(gaze.y, .034 * (toss.ball.y - .612), focus);
+      }
       head.quaternion.setFromEuler(tilt.set(
-        lerp(-.094, -.1, move) + pitch + glance * .23,
-        lerp(.169, .918, move) + yaw + .24 * glance,
-        lerp(-.219, -.315, move) + lean + surprise * .22, "YXZ",
+        lerp(-.094, -.1, move) + pitch + glance * .23 + focus * (.6 - (toss?.ball.y ?? 0)),
+        lerp(.169, .918, move) + yaw + .24 * glance + focus * ((toss?.ball.x ?? 0) - .18),
+        lerp(-.219, -.315, move) + lean + surprise * .22 + focus * .15 - (toss?.sleep ?? 0) * .22, "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
       // The 64 mm pitch of the angled switch bank has both X and Z components.
@@ -687,6 +721,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       right(
         tip, lerp(.049, -.537, point), lerp(-.443 + pivot * (1 - pull), 1.316, sweep),
         lerp(.361, 1.083, turn), 1.244 * (1 - pull) + 1.27 * reach, lerp(.6, .916, support), turn,
+        undefined, { toss, flex: toss?.reach },
       );
 
       // Lift clear before the player crosses the mat, then drape the

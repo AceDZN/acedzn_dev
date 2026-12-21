@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Download, ExternalLink, Mail } from "lucide-react";
 import type { Metadata } from "next";
-import { getDictionary } from "../../../lib/dictionary";
+import { getDictionary } from "@/lib/dictionary";
 import { createTranslator } from "@/lib/i18n";
-import { getCv, hasCvPdf } from "../../../lib/cv";
-import { MAIN_APP_URL } from "../../../lib/constants";
-import { ScrollReveal } from "../../../components/scroll-reveal";
+import { getCv, hasCvPdf } from "@/lib/cv";
+import { MAIN_APP_URL } from "@/lib/constants";
+import { ScrollReveal } from "@/components/scroll-reveal";
 
 export async function generateMetadata({
   params,

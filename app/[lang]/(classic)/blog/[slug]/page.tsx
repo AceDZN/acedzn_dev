@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getDictionary } from "../../../../lib/dictionary";
+import { getDictionary } from "@/lib/dictionary";
 import { createTranslator } from "@/lib/i18n";
-import { getPostBySlug, getAllPosts } from "../../../../lib/blog";
-import { BlogContentRenderer } from "../../../../components/blog-content-renderer";
-import { ScrollReveal } from "../../../../components/scroll-reveal";
+import { getPostBySlug, getAllPosts } from "@/lib/blog";
+import { BlogContentRenderer } from "@/components/blog-content-renderer";
+import { ScrollReveal } from "@/components/scroll-reveal";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -34,6 +34,10 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: {
+      canonical: `/${lang}/blog/${slug}`,
+      languages: { en: `/en/blog/${slug}`, he: `/he/blog/${slug}` },
+    },
     openGraph: {
       title,
       description,

@@ -128,9 +128,9 @@ export function AlexCharacter(props: AlexProps) {
   return <AlexRig {...props} asset={asset} />;
 }
 
-type RigProps = AlexProps & { asset: { scene: Object3D; animations: AnimationClip[] } };
+type RigProps = AlexProps & { eyelids?: () => number; asset: { scene: Object3D; animations: AnimationClip[] } };
 
-export function AlexRig({ asset, previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink, onPose, shirtArt }: RigProps) {
+export function AlexRig({ asset, eyelids, previousRig = false, outfit = defaultOutfit, expression, strength, pose, hat, paused, blink, onPose, shirtArt }: RigProps) {
   const { scene, animations } = asset;
   const rig = useMemo(() => bindCharacter(scene, previousRig, shirtArt), [scene, previousRig, shirtArt]);
   const mixer = useMemo(() => new AnimationMixer(rig.model), [rig]);
@@ -164,7 +164,7 @@ export function AlexRig({ asset, previousRig = false, outfit = defaultOutfit, ex
     const cycle = paused ? 1 : (time.current + 1.6) % 4.7;
     const t = Math.min(elapsed, cycle);
     const closed = MathUtils.smoothstep(t, 0, 0.08) * (1 - MathUtils.smoothstep(t, 0.105, 0.22));
-    rig.animate(expression, strength, closed, dt);
+    rig.animate(expression, strength, Math.max(closed, eyelids?.() ?? 0), dt);
     onPose?.(rig.model, dt);
   });
 

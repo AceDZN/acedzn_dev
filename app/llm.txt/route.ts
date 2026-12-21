@@ -1,3 +1,4 @@
+import { hasCartridge } from "../[lang]/lab/paths";
 import { NextResponse } from "next/server";
 import { getCv } from "../../lib/cv";
 import { getAllProjects, getProjectAncestors } from "../../lib/projects";
@@ -10,7 +11,7 @@ export async function GET() {
         ...getProjectAncestors(project, projects).map((parent) => parent.name),
         project.name,
       ].join(" / ");
-      return `- ${hierarchy}: ${project.description}\n  Details: https://www.acedzn.dev/en/projects/${project.slug}${project.url ? `\n  Website: ${project.url}` : ""}`;
+      return `- ${hierarchy}: ${project.description}\n  Details: https://www.acedzn.dev/en/projects/${project.slug}${hasCartridge(project.slug) ? "/details" : ""}${project.url ? `\n  Website: ${project.url}` : ""}`;
     })
     .join("\n\n");
 
@@ -41,6 +42,10 @@ ${projectDirectory}
 - /: Home page
 - /en: English version
 - /he: Hebrew version
+- /en/archive and /en/archive/bikoreshet: Project videos and tech broadcasts
+- /en/resume: Career timeline
+- /en/notes: Engineering notes
+- /en/contact: Get in touch
 - /en/cv: Alex Sindalovsky's CV
 - /en/projects and /he/projects: Project directory
 - /en/projects/{slug} and /he/projects/{slug}: Individual projects, networks, and subprojects

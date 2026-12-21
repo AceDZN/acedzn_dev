@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { href } from "./paths";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, CodeXml, Earth, ExternalLink, FileText, FlaskConical,
   Keyboard, Languages, Layers, LayoutGrid, Maximize2, MessageCircle, Mic, Moon, Puzzle, Sigma, Sun, X,
@@ -119,17 +121,17 @@ const cartridgeArt: Partial<Record<LabProject["icon"], typeof BookOpen>> = {
   math: Sigma, globe: Earth, science: FlaskConical, languages: Languages,
 };
 
-function Shelf({ title, collection, apps }: { title: string; collection?: LabProject; apps: LabProject[] }) {
+function Shelf({ he, title, collection, apps }: { he: boolean; title: string; collection?: LabProject; apps: LabProject[] }) {
   return (
     <section className={s.shelf}>
-      <h2>{collection ? <a href={"#projects/" + collection.slug}>{title} <ArrowRight /></a> : title}</h2>
+      <h2>{collection ? <Link scroll={false} href={href(he, "projects/" + collection.slug)}>{title} <ArrowRight /></Link> : title}</h2>
       <div className={s.tray}>
         {apps.map(({ id, slug, name, icon }) => {
           const Icon = cartridgeArt[icon] ?? Layers;
-          return <a key={id} className={s.cartridge} data-icon={icon} href={"#projects/" + slug}>
+          return <Link scroll={false} key={id} className={s.cartridge} data-icon={icon} href={href(he, "projects/" + slug)}>
             <Icon aria-hidden="true" />
             <span>{name}</span>
-          </a>;
+          </Link>;
         })}
       </div>
     </section>
@@ -152,22 +154,22 @@ export function Workbook({ he, projects, network, onProject, eject, ejecting }: 
     return (
       <article key="network" inert={ejecting} className={styles.book + " " + s.network} aria-labelledby="project-heading">
         <div className={styles.crumbs}>
-          <a href="#workbook"><ArrowLeft /><bdi>Workbook</bdi></a>
-          <a className={styles.picker} href="#projects"><LayoutGrid />{he ? "כל הפרויקטים" : "All projects"}</a>
+          <Link scroll={false} href={href(he, "projects/workbook")}><ArrowLeft /><bdi>Workbook</bdi></Link>
+          <Link scroll={false} className={styles.picker} href={href(he, "projects")}><LayoutGrid />{he ? "כל הפרויקטים" : "All projects"}</Link>
         </div>
         <h1 id="project-heading" tabIndex={-1}><Mark />{he ? "יישומי החוברת" : "Workbook apps"}</h1>
         <p>{he ? "בחרו מחסנית כדי ליצור תרגילים, לתרגל הקלדה או לחקור עולמות בתלת־ממד." :
           "Pick a cartridge to build a worksheet, practice typing or explore a subject in 3D."}</p>
-        {tools.length > 0 && <Shelf title={he ? "יצירה ותרגול" : "Create & practice"} apps={tools} />}
+        {tools.length > 0 && <Shelf he={he} title={he ? "יצירה ותרגול" : "Create & practice"} apps={tools} />}
         {children.filter(p => parentIds.has(p.id)).map(collection =>
-          <Shelf key={collection.id} title={collection.name} collection={collection}
+          <Shelf he={he} key={collection.id} title={collection.name} collection={collection}
             apps={apps.filter(p => p.parentId === collection.id)} />
         )}
       </article>
     );
   }
   const lang = he ? "he" : "en";
-  const details = `/${lang}/projects/workbook`;
+  const details = `/${lang}/projects/workbook/details`;
   const metrics = [
     [BookOpen, "1,100", he ? "יחידות לימוד" : "lesson modules"],
     [FileText, "800+", he ? "דפי תרגול" : "practice pages"],
@@ -179,9 +181,9 @@ export function Workbook({ he, projects, network, onProject, eject, ejecting }: 
       <div className={s.title}>
         <h1 id="workbook-heading" tabIndex={-1}><Mark /><bdi>Workbook</bdi></h1>
         {apps.length > 0 && (
-          <a className={s.open} href="#workbook/network">
+          <Link scroll={false} className={s.open} href={href(he, "projects/workbook/network")}>
             <LayoutGrid />{he ? `לכל ${apps.length} היישומים` : `All ${apps.length} apps`}<ArrowRight />
-          </a>
+          </Link>
         )}
       </div>
       <h2>{he ? "רשת למידה דרך משחק" : "A playful learning network"}</h2>
@@ -198,11 +200,11 @@ export function Workbook({ he, projects, network, onProject, eject, ejecting }: 
           ))}
         </dl>
       </div>
-      <a className={styles.stack} href={details}>
-        <b>{he ? "טכנולוגיות" : "Tech Stack"}</b>
+      <Link scroll={false} className={styles.stack} href={details}>
+        <b>{he ? "פרטים מלאים" : "Full details"}</b>
         <span><i>N</i>Next.js</span><span><i>TS</i>TypeScript</span>
         <span><i />Convex</span><span><CodeXml />MCP</span>
-      </a>
+      </Link>
       <div className={styles.actions}>
         <a className={styles.primary} href={PUBLIC_WORKBOOK_URL}
           target="_blank" rel="noopener noreferrer">

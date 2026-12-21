@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { getDictionary } from "../../../lib/dictionary";
+import { getDictionary } from "@/lib/dictionary";
 import { createTranslator } from "@/lib/i18n";
-import { getAllPosts, getAllTags } from "../../../lib/blog";
+import { getAllPosts, getAllTags } from "@/lib/blog";
 import {
   ScrollReveal,
   StaggerContainer,
   StaggerItem,
-} from "../../../components/scroll-reveal";
+} from "@/components/scroll-reveal";
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -17,6 +17,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   return {
+    alternates: {
+      canonical: `/${lang}/blog`,
+      languages: { en: "/en/blog", he: "/he/blog" },
+    },
     title: lang === "he" ? "בלוג" : "Blog",
     description:
       lang === "he"

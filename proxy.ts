@@ -16,7 +16,11 @@ function getLocale(request: NextRequest): string {
     "accept-language": request.headers.get("accept-language") || "",
   };
   const languages = new Negotiator({ headers }).languages();
-  return match(languages, locales, defaultLocale);
+  try {
+    return match(languages.filter(language => language !== "*"), locales, defaultLocale);
+  } catch {
+    return defaultLocale;
+  }
 }
 
 export function proxy(request: NextRequest) {
@@ -32,11 +36,7 @@ export function proxy(request: NextRequest) {
       pathname === `/${locale}` || pathname.startsWith(`/${locale}/`),
   );
 
-  if (pathLocale) {
-    const requestHeaders = new Headers(request.headers);
-    requestHeaders.set("x-locale", pathLocale);
-    return NextResponse.next({ request: { headers: requestHeaders } });
-  }
+  if (pathLocale) return NextResponse.next();
 
   const redirectUrl = request.nextUrl.clone();
   redirectUrl.pathname = `/${getLocale(request)}${pathname}`;

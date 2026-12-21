@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowLeft, AudioLines, CodeXml, Cpu, ExternalLink,
@@ -72,8 +73,8 @@ export function ProjectPanel({ he, project, projects, onProject, eject, ejecting
           </dl>
         </div>
       ) : offering ? <GoEddy he={he} mode={mode} change={setMode} /> : <FuzzBox he={he} />}
-      <a className={styles.stack} href={`/${lang}/projects/${slug}`} title={he ? "פרטי הפרויקט" : "Project details"}>
-        <b><span className={paper.hidden}>{he ? "פרטי הפרויקט " : "Project details "}</span>{he ? "טכנולוגיות" : "Tech Stack"}</b>
+      <Link scroll={false} className={styles.stack} href={`/${lang}/projects/${slug}/details`} title={he ? "פרטי הפרויקט" : "Project details"}>
+        <b>{he ? "פרטים מלאים" : "Full details"}</b>
         {info.stack.map((index, i) => {
           const Icon = [CodeXml, Cpu, slug === "goeddy" ? Globe : Music2][i];
           const tech = technologies[index] === "Media3 / ExoPlayer" ? "Media3" : technologies[index];
@@ -81,7 +82,7 @@ export function ProjectPanel({ he, project, projects, onProject, eject, ejecting
           return <span key={index}>{mark}{tech}</span>;
         })}
         <ArrowLeft className={paper.details} />
-      </a>
+      </Link>
       <div className={styles.actions}>
         <a className={styles.primary} href={offering?.url ?? url} target="_blank" rel="noopener noreferrer">
           <ExternalLink />{offering?.action ?? <>{he ? (preview ? "הצצה ל־" : "לאתר ") : preview ? "Preview " : "Visit "}{name}</>}

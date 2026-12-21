@@ -28,6 +28,7 @@ function screenPrint(canvas: HTMLCanvasElement) {
 }
 
 type HostProps = {
+  toss: import("./dream-toss").DreamToss;
   switches: import("./switch-motion").SwitchMotion;
   asset: GLTF;
   travel: Travel;
@@ -51,7 +52,7 @@ function expression(model: Object3D) {
   const lips = mouth.morphTargetInfluences!;
   const lipShape = mouth.morphTargetDictionary!;
   let closed = 0, departure = 0, journey = -1;
-  return (p: number, still: boolean, startled: boolean, interest: number, room: Room | undefined, travel: Travel) => {
+  return (p: number, still: boolean, startled: boolean, interest: number, room: Room | undefined, travel: Travel, sleep: number) => {
     const { phase, serial } = travel;
     // Keep the current lip position if the user redirects a turn.
     if (journey !== serial) {
@@ -63,7 +64,7 @@ function expression(model: Object3D) {
       * (1 - smoothstep(phase, .54, .91));
     // The longer About ↔ Projects dolly has its own reversible clock.
     const bench = room ? 0 : smoothstep(p, .16, .4) * (1 - smoothstep(p, .55, .79));
-    closed = still || startled ? 0 : Math.max(turn, bench);
+    closed = still || startled ? 0 : Math.max(turn, bench, sleep * .85);
     // Demand rendering has no idle frames for the rig’s smile to settle.
     if (still) {
       for (const mesh of [face, mouth]) {
@@ -106,7 +107,7 @@ function expression(model: Object3D) {
   };
 }
 
-export function Host({ switches, asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
+export function Host({ toss, switches, asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
   const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   useFrame(() => actor.current?.move.before(watch.current), -1);
@@ -119,6 +120,7 @@ export function Host({ switches, asset, travel, progress, swapPower, pillar, egg
     <>
       <AlexRig
         asset={asset}
+        eyelids={() => toss.sleep}
         outfit={outfit}
         shirtArt={screenPrint}
         pose="Sitting"
@@ -147,9 +149,9 @@ export function Host({ switches, asset, travel, progress, swapPower, pillar, egg
               },
             };
           }
-          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches);
+          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches, toss);
           actor.current.move.after(room, !!portraitMode, watch.current);
-          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel);
+          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel, toss.sleep);
         }}
       />
       <group ref={watch}>

@@ -7,7 +7,9 @@ import {
   Settings, Sparkles, SquareCheck, User, Users, Workflow, X,
 } from "lucide-react";
 import { SocialLinks } from "@/components/social-links";
-import { titles } from "./rooms";
+import Link from "next/link";
+import { href, notes as notePaths } from "./paths";
+import { hebrewTitles, titles } from "./rooms";
 import styles from "./field.module.css";
 
 type Props = {
@@ -55,6 +57,7 @@ function Contact({ selection, onAction, he, email, copied, egg }: Props) {
         <SocialLinks />
         <span role="status" dir="auto">{copied}</span>
       </div>
+      <a className={styles.mail} href={`mailto:${email}`}><Mail />{email}</a>
       <form className={styles.form} onSubmit={compose} onChange={() => setComposed(false)}>
         <label>
           <User /><input name="name" autoComplete="name" required maxLength={90} pattern=".*\S.*"
@@ -86,7 +89,6 @@ function Contact({ selection, onAction, he, email, copied, egg }: Props) {
 
 const noteIcons = [Layers, Network, Workflow, Route];
 const nodeIcons = [FileText, Database, Code2, Users, Sparkles, SquareCheck, Settings, ChartNoAxesColumnIncreasing];
-const hebrewTitles = ["הנדסת הקשר", "ארכיטקטורת MCP מבוזרת", "תהליכים מרובי סוכנים", "קינמטיקה הפוכה ב־R3F"];
 
 const notes = [
   {
@@ -151,7 +153,7 @@ function Flow({ index, he }: { index: number; he: boolean }) {
   );
 }
 
-function Notes({ he, onAction, selection }: Props) {
+function Notes({ he, selection }: Props) {
   const list = he ? hebrewTitles : titles;
   const note = notes[selection];
   return (
@@ -166,19 +168,18 @@ function Notes({ he, onAction, selection }: Props) {
       <div className={styles.list} data-expanded={!note}>
         {list.map((item, i) => {
           const Icon = noteIcons[i];
-          return <button key={item} aria-pressed={selection === i} onClick={() => {
-            onAction(i);
-            document.getElementById("room-heading")?.focus({ preventScroll: true });
-          }}>
+          return <Link scroll={false} key={item} aria-current={selection === i ? "page" : undefined}
+            href={href(he, "notes/" + notePaths[i])}
+            onClick={() => document.getElementById("room-heading")?.focus({ preventScroll: true })}>
             <Icon />{item}<ChevronRight />
-          </button>;
+          </Link>;
         })}
       </div>
       {note && <article className={styles.card} key={selection} aria-live="polite">
         <div className={styles.top}>
-          <button onClick={() => onAction(-1)} aria-label={he ? "סגירת רשימה" : "Close note"}><X /></button>
+          <Link scroll={false} href={href(he, "notes")} aria-label={he ? "סגירת רשימה" : "Close note"}><X /></Link>
           <h2>{list[selection]}</h2>
-          <a href={he ? "/he/blog" : "/en/blog"}>{he ? "כל הרשימות" : "All notes"}<ArrowRight /></a>
+          <a href={he ? "/he/blog" : "/en/blog"}>{he ? "לבלוג" : "Blog"}<ArrowRight /></a>
         </div>
         <div className={styles.meta}>
           <Clock3 />{he ? "דקת קריאה" : "1 min read"}

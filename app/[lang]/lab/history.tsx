@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { href, employers } from "./paths";
 import { ArrowRight, CalendarDays, CodeXml, Download, FileText, Sparkles, Printer, Users, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Cv } from "@/lib/cv";
@@ -5,11 +7,6 @@ import s from "./history.module.css";
 
 type Actions = { he: boolean; selection: number; onAction: (index: number) => void };
 
-// The slug order matches the indexed controls on the cartridge rack.
-export const employers = [
-  "tinytap", "workbook", "wibbitz", "magisto", "initial-rewards",
-  "modlin", "acedesigns", "hlc", "creoscitex",
-];
 const recentCount = 5;
 
 function Mark({ index, expanded }: { index: number; expanded?: boolean }) {
@@ -60,14 +57,12 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
           {visible.map(({ company, title, start, end }, index) => {
             const i = first + index;
             return (
-              <button key={company} onClick={() => {
-                setPast(earlier);
-                setDetail(detail === i ? undefined : i);
-              }} aria-expanded={detail === i}>
+              <Link key={company} scroll={false} onClick={() => setPast(earlier)}
+                href={href(he, detail === i ? "resume" : "resume/" + employers[i])} aria-expanded={detail === i}>
                 <Mark index={i} />
                 <span><b>{company.split(" (החוברת)")[0]}</b>{title}</span>
                 <small>{start} – {end === "Present" ? label : end}</small>
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -76,7 +71,7 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
           <button className={s.range} aria-controls="career-timeline" onClick={event => {
             setPast(!earlier);
             if (detail !== undefined) setDetail(undefined);
-            if (!event.detail) requestAnimationFrame(() => timeline.current?.querySelector("button")?.focus());
+            if (!event.detail) requestAnimationFrame(() => timeline.current?.querySelector("a")?.focus());
           }}>
             <span>{employers.slice(other, earlier ? recentCount : undefined).map((name, i) =>
               <Mark key={name} index={other + i} />)}</span>
@@ -89,7 +84,7 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
             onClick={()=>setDetail(detail === i + roles.length ? undefined : i + roles.length)}>{i === 0 ? <Users /> : i === 1 ? <Sparkles /> : <CodeXml />}{label}</button>)}
         </div>
         <div className={s.actions}>
-          <button className={s.blue} onClick={()=>onAction(0)}><Download/>{he ? "הורדת PDF" : "Download PDF"}</button>
+          <a className={s.blue} download href={cv.pdf}><Download/>{he ? "הורדת PDF" : "Download PDF"}</a>
           <button onClick={()=>onAction(1)}><Printer/>{he ? "הדפסה" : "Print CV"}</button>
         </div>
         {detail !== undefined && (

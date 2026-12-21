@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   skipTrailingSlashRedirect: true,
+  async redirects() {
+    return [{ source: "/:lang(en|he)/about", destination: "/:lang", permanent: true }];
+  },
   async rewrites() {
     return [
       {

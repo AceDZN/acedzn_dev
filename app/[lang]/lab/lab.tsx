@@ -1,27 +1,39 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { cartridges, employers, hasCartridge, href, notes, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playSound } from "./sound";
+import { Dream } from "./dream";
+import dreamStyle from "./dream.module.css";
 import { MusicRadio, stationName } from "./music-radio";
 import { ProjectPanel } from "./projects";
-import { Catalogue, ProjectStory, hasCartridge, projectPath, projectRoot, type LabProject } from "./catalogue";
+import { Catalogue, ProjectStory, projectRoot, type LabProject } from "./catalogue";
 import { duration } from "./incident-timing";
 import { Workbook } from "./workbook";
 import type { Cv } from "@/lib/cv";
 import { projects as projectTapes, reels } from "./reels";
 import { Archive, Receiver } from "./archive";
-import { employers, Resume, resumeItems } from "./history";
+import { Resume, resumeItems } from "./history";
 import { FieldPanels } from "./field-panels";
-import { rooms, titles, type Room } from "./rooms";
+import { rooms, hebrewTitles, titles, type Room } from "./rooms";
 import styles from "./lab.module.css";
+
+class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFail(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 const views = ["about", "projects", ...rooms] as const;
 
-// Start after the hash change has committed the new panel, before its first
+// Start after the route change has committed the new panel, before its first
 // paint. Keep the camera independent so a second navigation can interrupt it.
 function enterView(root: HTMLElement, direction: number, mobile: boolean, live: boolean, room?: Room) {
   const stage = root.querySelector("." + styles.stage)!;
@@ -107,23 +119,32 @@ type Props = {
 
 export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects }: Props) {
   const he = locale === "he";
+  const router = useRouter();
+  const pathname = usePathname();
+  const path = pathname.split("/").slice(2).join("/").replace(/\/$/, "");
+  const [section, slug] = path.split("/");
+  const room = rooms.find(key => key === section);
+  const book = section === "projects";
+  const employer = room === "resume" ? employers.indexOf(slug) : -1;
+  const initialSelection = room === "archive" && slug === "bikoreshet" ? projectTapes.length
+    : room === "notes" ? notes.indexOf(slug) : 0;
   const roomNames = he ? ["ארכיון","קורות חיים","רשימות","צרו קשר"] : ["Archive","Resume","Notes","Contact"];
   const [preview, setPreview] = useState<Room>();
-  const [room, setRoom] = useState<Room>();
   const [evening, setEvening] = useState(false);
   const [tuning, setTuning] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [selection, setSelection] = useState(0);
+  const [selection, setSelection] = useState(initialSelection);
   const knobs = useRef<HTMLDivElement>(null);
   const [dialTurns, setDialTurns] = useState([0, 0]);
-  const [activeProject, setActiveProject] = useState("workbook");
-  const network = activeProject === "workbook/network";
-  const project = projects.find(p => projectPath(p.slug) === (network ? "workbook" : activeProject));
+  const [lastProject, setLastProject] = useState("");
+  const [, activeProject, projectView] = (book ? path : lastProject).split("/");
+  const network = projectView === "network";
+  const project = projects.find(p => p.slug === activeProject);
   const root = project && projectRoot(projects, project);
   const cartridge = root && hasCartridge(root.slug) ? root.slug : "projects";
-  const [detail, setDetail] = useState<number>();
+  const [skill, setSkill] = useState<number>();
+  const detail = employer >= 0 ? employer : skill;
   const [copied, setCopied] = useState("");
-  const [book, setBook] = useState(false);
   const [transition, setTransition] = useState(false);
   const [ejecting, setEjecting] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -137,6 +158,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [egg, setEgg] = useState(false);
   const [repaired, setRepaired] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const [dream, setDream] = useState<"toss" | "battle" | null>(null);
+  const dreamButton = useRef<HTMLButtonElement>(null);
+  const mist = useRef<HTMLDivElement>(null);
+  const battleMusic = useRef<HTMLAudioElement>(null);
+  const resumeRadio = useRef<HTMLAudioElement | null>(null);
+  const onBattle = useCallback(() => setDream(value => value ? "battle" : null), []);
   const [radioOpen, setRadioOpen] = useState(false);
   const radioLabel = he ? "הרדיו של אלכס" : "Alex’s radio";
   const tunerLabel = tuning ? radioLabel + " · " + stationName(tuning, he) : radioLabel;
@@ -144,17 +171,114 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const stopLabel = he ? "עצירת הרדיו" : "Stop radio";
   const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
   const menuToggle = useRef<HTMLButtonElement>(null);
-  const explore = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  // Capture the outgoing portrait before swapping in the next room.
+  const photo = useRef<{ image: string; position: string } | null>(null);
+  useLayoutEffect(() => {
+    if (mode !== "mobile") return;
+    const layer = stage.current?.querySelector<HTMLElement>("." + styles.previous);
+    if (!layer?.parentElement) return;
+    layer.style.backgroundImage = photo.current?.image ?? "";
+    layer.style.backgroundPosition = photo.current?.position ?? "";
+    const current = getComputedStyle(layer.parentElement);
+    photo.current = { image: current.backgroundImage, position: current.backgroundPosition };
+  }, [mode, room, book, cartridge, evening]);
+
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
   const onTravel = useCallback((room: Room | undefined, phase: number) => travelCue.current?.(room, phase), []);
   const onArrive = useCallback(() => setTransition(false), []);
   const onReady = useCallback(() => setReady(true), []);
-  const onFail = useCallback(() => setFailed(true), []);
+  const onFail = useCallback(() => {
+    setFailed(true);
+    setReady(false);
+    setTransition(false);
+    setEjecting(false);
+  }, []);
   const live = mode === "webgl" && !failed;
   const transitioning = live && ready && transition && !reduced;
+  // Loading and camera travel must never gate navigation indefinitely.
+  useEffect(() => {
+    if (!live || (ready && !transitioning)) return;
+    const timer = window.setTimeout(onFail, ready ? 4000 : 15000);
+    return () => window.clearTimeout(timer);
+  }, [live, ready, transitioning, onFail]);
+
+  const tossing = dream === "toss";
+  useEffect(() => {
+    if (!tossing) return;
+    // Posters have no rig, and a tab can lose WebGL mid-throw.
+    const timer = window.setTimeout(onBattle, reduced ? 0 : live && ready ? 5500 : 1250);
+    return () => window.clearTimeout(timer);
+  }, [tossing, live, ready, reduced, onBattle]);
+
+  function fallAsleep() {
+    if (dream) return;
+    const radio = document.querySelector<HTMLAudioElement>("#lab-radio audio");
+    resumeRadio.current = radio && !radio.paused ? radio : null;
+    radio?.pause();
+    if (tuning > 1) setTuning(0);
+    setRadioOpen(false);
+    setMenu(false);
+    const track = battleMusic.current!;
+    track.currentTime = 0;
+    track.volume = .55;
+    void track.play().catch(() => {});
+    setDream(reduced ? "battle" : "toss");
+  }
+  const wake = useCallback(() => {
+    battleMusic.current?.pause();
+    setDream(null);
+    if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
+    resumeRadio.current = null;
+    dreamButton.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    const hash = location.hash.slice(1);
+    if (path || !hash) return;
+    const target = hasCartridge(hash.split("/")[0]) ? "projects/" + hash : hash;
+    if (hash === "about" || portfolioPaths(projects.map(p => p.slug)).includes(target)) {
+      router.replace(href(he, hash === "about" ? "" : target), { scroll: false });
+    }
+  }, [path, he, projects, router]);
+
+  // Reset transient controls before painting the next route. The initial
+  // render (including the static HTML) already reflects its URL.
+  const [previousPath, setPreviousPath] = useState(path);
+  if (previousPath !== path) {
+    const [previous] = previousPath.split("/");
+    const animate = live && ready && !reduced && (
+      (previous === "" && book) || (previous === "projects" && path === "")
+    );
+    setPreviousPath(path);
+    if (previous === "projects") setLastProject(previousPath);
+    setTransition(animate);
+    setEjecting(animate && !book);
+    setPlaying(false);
+    setSelection(initialSelection);
+    if (section !== "resume" || slug) setSkill(undefined);
+    setRadioOpen(false);
+    setCopied("");
+    setRepaired(false);
+    setMenu(false);
+    setEgg(false);
+  }
+
+  useEffect(() => {
+    if (!ejecting) return;
+    const timer = window.setTimeout(() => setEjecting(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [ejecting]);
+
+  const visited = useRef(path);
+  useLayoutEffect(() => {
+    if (path === visited.current) return;
+    visited.current = path;
+    if (dream) queueMicrotask(wake);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [path, dream, wake]);
+
   const cv = `/${locale}/cv`;
 
   useLayoutEffect(() => {
@@ -180,7 +304,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       }
       if (phase === 1) travelCue.current = null;
     };
+    const watchdog = window.setTimeout(() => view.advance(1), 1900);
     return () => {
+      window.clearTimeout(watchdog);
       travelCue.current = null;
       view.cancel();
     };
@@ -191,67 +317,35 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotion = () => setReduced(motion.matches);
     const update = () => {
+      try { setEvening(localStorage.getItem("lab-theme") === "dark"); } catch { /* Private browsing */ }
       // React Three Fiber creates its renderer asynchronously. Stay on the
       // poster when the browser has disabled WebGL or offers software only.
       if (mouse.matches) {
-        const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-        setMode(context ? "webgl" : "poster");
-        context?.getExtension("WEBGL_lose_context")?.loseContext();
-      } else setMode("mobile");
-      if (!mouse.matches) setReady(false);
+        try {
+          const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+          setMode(context ? "webgl" : "poster");
+          context?.getExtension("WEBGL_lose_context")?.loseContext();
+        } catch {
+          setMode("poster");
+        }
+      } else {
+        setMode("mobile");
+        setReady(false);
+        setTransition(false);
+        setEjecting(false);
+      }
       updateMotion();
       setMenu(false);
     };
-    let exitTimer: number;
-    const sync = (event?: Event) => {
-      if (!event) {
-        try { setEvening(localStorage.getItem("lab-theme") === "dark"); } catch { /* Private browsing */ }
-      }
-      const [slug, detail] = location.hash.slice(1).split("/");
-      const path = location.hash.slice(1);
-      const panel = slug === "projects" || hasCartridge(slug);
-      const nextRoom = rooms.find(key => key === slug);
-      const companyIndex = employers.indexOf(detail);
-      if (event && !mouse.matches && !motion.matches) {
-        const previous = stage.current?.querySelector<HTMLElement>("." + styles.previous);
-        if (previous?.parentElement) {
-          const photo = getComputedStyle(previous.parentElement);
-          previous.style.backgroundImage = photo.backgroundImage;
-          previous.style.backgroundPosition = photo.backgroundPosition;
-        }
-      }
-      setDetail(nextRoom === "resume" && companyIndex >= 0 ? companyIndex : undefined);
-      if (panel) setActiveProject(path);
-      setRoom(nextRoom);
-      setRadioOpen(false);
-      setPlaying(false);
-      setCopied("");
-      setRepaired(false);
-      setSelection(nextRoom === "archive" && detail === "bikoreshet" ? projectTapes.length : 0);
-      const animate = panel !== (stage.current?.dataset.book === "true") && !nextRoom && !stage.current?.dataset.room && !!event && !motion.matches && stage.current?.dataset.ready === "true";
-      const exit = animate && !panel && stage.current?.dataset.book === "true";
-      window.clearTimeout(exitTimer);
-      setEjecting(exit);
-      if (exit) exitTimer = window.setTimeout(() => setEjecting(false), 300);
-      setTransition(animate);
-      setBook(panel);
-      setMenu(false);
-      setEgg(false);
-      window.scrollTo({ top: 0, behavior: "instant" });
-    };
-    sync();
     update();
-    window.addEventListener("hashchange", sync);
     mouse.addEventListener("change", update);
     motion.addEventListener("change", updateMotion);
     return () => {
-      window.clearTimeout(exitTimer);
-      window.removeEventListener("hashchange", sync);
       mouse.removeEventListener("change", update);
       motion.removeEventListener("change", updateMotion);
       void audio.current?.close();
     };
-  }, [projects]);
+  }, []);
 
   function cue(name: Parameters<typeof playSound>[1]) {
     if (sound && audio.current) playSound(audio.current, name);
@@ -274,27 +368,29 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setSound(!sound);
   }
 
+  function navigate(path: string) {
+    router.push(href(he, path), { scroll: false });
+  }
+
   function onProject(slug: string) {
-    if (book && projectPath(slug) === activeProject) return;
+    if (book && slug === activeProject && !projectView) return;
     cue("click");
-    location.hash = projectPath(slug);
+    navigate("projects/" + slug);
   }
 
   function visit(to: Room) {
     cue("click");
-    location.hash = to;
+    navigate(to);
   }
 
   function onEmployer(index: number) {
     cue("click");
-    location.hash = "resume/" + employers[index];
+    navigate("resume/" + employers[index]);
   }
 
-  function changeView(next: boolean) {
-    setMenu(false);
-    if (!room && next === book && (!book || activeProject === "projects")) return;
-    cue(next ? "click" : "eject");
-    location.hash = next ? "projects" : "about";
+  function ejectProject() {
+    cue("eject");
+    navigate("");
   }
 
   useEffect(() => {
@@ -319,11 +415,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (transitioning) return;
     const focus = window.setTimeout(() => {
       if (room) document.getElementById("room-heading")?.focus({ preventScroll: true });
-      else if (book) document.getElementById(activeProject === "workbook" ? "workbook-heading" : "project-heading")?.focus({ preventScroll: true });
-      else if (location.hash === "#about") explore.current?.focus({ preventScroll: true });
+      else if (book) document.getElementById(activeProject === "workbook" && !projectView ? "workbook-heading" : "project-heading")?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [room, book, transitioning, activeProject]);
+  }, [room, book, transitioning, activeProject, projectView]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -337,12 +432,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         ejectTape();
       } else if (egg) {
         setEgg(false);
-      } else if (room || book) location.hash = "about";
+      } else if (room || book) router.push(href(he));
       else { setRequested(null); setPillar(null); }
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, room, egg, playing, radioOpen]);
+  }, [menu, book, room, egg, playing, radioOpen, router, he]);
 
   function selectPillar(index: number) {
     const next = index === requested ? null : index;
@@ -369,7 +464,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function ejectTape() {
     setPlaying(false);
-    document.querySelector<HTMLButtonElement>("[data-selected=true]")?.focus({preventScroll: true});
+    document.querySelector<HTMLAnchorElement>("[data-selected=true]")?.focus({preventScroll: true});
   }
 
   function openRadio() {
@@ -413,7 +508,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         setCopied(he ? "אפשר להעתיק את הכתובת ידנית" : "Select the email to copy it");
       }
     } else if (room === "resume") {
-      setDetail(undefined);
+      setSkill(undefined);
       setSelection(value => value + 1);
       if (index === 0) {
         const link = document.createElement("a");
@@ -421,23 +516,21 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         link.download = "";
         link.click();
       } else window.print();
+    } else if (room === "notes") {
+      navigate(index < 0 ? "notes" : "notes/" + notes[index]);
     } else setSelection(index);
   }
 
   function inspectResume(next?: number) {
     cue("print");
-    setDetail(next);
+    if (employer >= 0) navigate("resume");
+    setSkill(next);
     setSelection(value => value + 1);
   }
 
   const { roles, skills } = resumeItems(cvData);
   const slip = detail === undefined ? undefined
     : roles[detail]?.company.split(" (החוברת)")[0] ?? skills[detail - roles.length]?.label;
-  const languageTarget = room === "resume" && detail !== undefined && employers[detail]
-    ? "resume/" + employers[detail]
-    : room === "archive" && selection >= projectTapes.length ? "archive/bikoreshet"
-    : room ?? (book ? activeProject : "");
-
   const controls = (
     <>
       <button className={styles.lighting} aria-label={he ? "מצב כהה" : "Dark mode"}
@@ -447,30 +540,31 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       <button aria-label={effectsLabel} title={effectsLabel} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
-      <a href={`/${he ? "en" : "he"}/lab${languageTarget ? "#" + languageTarget : ""}`} dir="ltr"
+      <a href={href(!he, path)} dir="ltr" hrefLang={he ? "en" : "he"}
+        onClick={() => { document.cookie = `NEXT_LOCALE=${he ? "en" : "he"}; path=/; max-age=31536000; SameSite=Lax`; }}
         aria-label={he ? "English" : "עברית"}>EN · HE</a>
     </>
   );
 
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
-      data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
+      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
       onPointerDown={(e) => {
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
       <header className={styles.bar} data-tuned={!!tuning} data-expanded={radioOpen}>
-        <button className={styles.brand} dir="ltr" onClick={() => changeView(false)}>
+        <Link scroll={false} className={styles.brand} dir="ltr" href={href(he)} onClick={() => setMenu(false)}>
           <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" /><span>Alex Sindalovsky</span>
-        </button>
+        </Link>
         <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
-          <button aria-current={!room && !book ? "page" : undefined} onClick={() => changeView(false)}>{he ? "אודות" : "About"}</button>
-          <button aria-current={book ? "page" : undefined} onClick={() => changeView(true)}>{he ? "פרויקטים" : "Projects"}</button>
+          <Link scroll={false} href={href(he)} aria-current={!room && !book ? "page" : undefined} onClick={() => { setMenu(false); cue("eject"); }}>{he ? "אודות" : "About"}</Link>
+          <Link scroll={false} href={href(he, "projects")} aria-current={book ? "page" : undefined} onClick={() => { setMenu(false); cue("click"); }}>{he ? "פרויקטים" : "Projects"}</Link>
           {rooms.map((key,i) => (
-            <a key={key} data-preview={preview === key} href={`#${key}`} aria-current={room === key ? "page" : undefined}
+            <Link scroll={false} key={key} data-preview={preview === key} href={href(he, key)} aria-current={room === key ? "page" : undefined}
               onClick={() => { setMenu(false); if (room !== key) cue("click"); }}>
               {roomNames[i]}
-            </a>
+            </Link>
           ))}
           <div>{controls}</div>
         </nav>
@@ -494,9 +588,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
         </div>
       </header>
+      <audio ref={battleMusic} src="/lab/ash/qzwfu2574587.mp3" preload="none" loop />
+      {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} onWake={wake} music={battleMusic.current!}/>}
       <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} />
-      <div className={styles.stage}>
-        {!room && <section className={styles.intro} inert={book || transitioning}>
+      <div className={styles.stage} data-toss={tossing}>
+        {!room && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
             <p aria-live="polite">
               <span className={pillar !== null ? styles.mobileBio : undefined}>{bio}</span>
@@ -506,26 +602,38 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             </p>
             <div><b>{he ? "אלכס סינדלובסקי" : "Alex Sindalovsky"}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
             <div className={styles.actions}>
-              <button className={styles.primary} ref={explore} data-explore onClick={() => changeView(true)}>
+              <Link scroll={false} className={styles.primary} href={href(he, "projects")} data-explore onClick={() => cue("click")}>
                 <FlaskConical />{he ? "למעבדה" : "Explore the lab"}<ArrowRight />
-              </button>
+              </Link>
               <a href={pdf} download><Download />{he ? "הורדת קו״ח" : "Download CV"}</a>
             </div>
         </section>}
-        <div className={styles.visual} dir="ltr" aria-hidden={live}
+        {live && !ready && <div className={styles.loader}>
+          <span role="status">{he ? "טוענים את המעבדה בתלת־ממד" : "Loading 3D lab"}</span>
+          <button onClick={onFail}>{he ? "להמשיך ללא תלת־ממד" : "Use still version"}</button>
+        </div>}
+        <div className={styles.visual} dir="ltr" aria-hidden={live && (!!room || book)}
           style={evening && mode && !(live && ready) && !playing ? {
             backgroundImage: `url("/lab/night/${room ?? (book ? cartridge : "about")}${mode === "mobile" ? "" : "-wide"}.webp")`
           } : undefined}>
           {live && (
-            <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
-              pillar={requested ?? 0} onLatch={index => {
-                if (index === (requested ?? 0) && requested !== pillar) {
-                  setPillar(requested);
-                  cue("click");
-                }
-              }} onPillar={selectPillar} activeProject={cartridge} onEmployer={onEmployer} onProject={onProject} onEject={() => changeView(false)}
-              onLoad={() => onProject("workbook")} onEgg={surprise} />
+            <Fallback onFail={onFail}>
+              <Scene mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+                pillar={requested ?? 0} onLatch={index => {
+                  if (index === (requested ?? 0) && requested !== pillar) {
+                    setPillar(requested);
+                    cue("click");
+                  }
+                }} onPillar={selectPillar} activeProject={cartridge} onEmployer={onEmployer} onProject={onProject} onEject={ejectProject}
+                onLoad={() => onProject("workbook")} onEgg={surprise} />
+            </Fallback>
           )}
+          {!room && !book && !transitioning && !egg &&
+            <button ref={dreamButton} onClick={fallAsleep} aria-haspopup="dialog"
+              className={dreamStyle.trigger} data-model={live && ready} data-phone={mode === "mobile"}
+              aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
+              <span />
+            </button>}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
           {!live && !book && (!room || room === "notes") && (
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
@@ -537,8 +645,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             <>
               {root && cartridge !== "projects" && <button className={styles.cartridge}
                 aria-label={he ? "שליפת מחסנית " + root.name : "Eject " + root.name + " cartridge"}
-                onClick={() => changeView(false)} />}
-              {["workbook", "fuzzbox", "tapecut", "goeddy"].map((slug, i) => {
+                onClick={ejectProject} />}
+              {cartridges.map((slug, i) => {
                 if (slug === cartridge) return null;
                 const name = projects.find(p => p.slug === slug)?.name;
                 return <button key={slug} className={styles.slot} style={{ top: (3.4 + i * 11.6) + "%" }}
@@ -559,7 +667,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                     onClick={() => selectPillar(i)} />
                 ))}
               </div>
-              {rooms.map((to, i) => <a key={to} href={`#${to}`} aria-label={roomNames[i]}
+              {rooms.map((to, i) => <Link prefetch={false} scroll={false} key={to} data-desk={to} href={href(he, to)} aria-label={roomNames[i]}
                 onClick={() => cue("click")} className={styles.deskLink} />)}
               <button className={styles.alarm} aria-label={he ? "הכפתור האדום" : "Red button"}
                 onClick={surprise} />
@@ -575,7 +683,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           cue("tape");
           const broadcast = index >= projectTapes.length;
           if (broadcast !== (selection >= projectTapes.length)) {
-            location.hash = broadcast ? "archive/bikoreshet" : "archive";
+            navigate(broadcast ? "archive/bikoreshet" : "archive");
             return;
           }
           setPlaying(false);
@@ -587,9 +695,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         )}
         {((book && !transitioning) || ejecting) && (
           !project ? <Catalogue {...{he, projects, ejecting}} />
-          : !hasCartridge(project.slug) ? <ProjectStory key={activeProject} {...{he, project, projects, ejecting, onProject}} />
-          : project.slug === "workbook" ? <Workbook {...{he, network, projects, onProject, ejecting}} eject={() => changeView(false)} />
-          : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={() => changeView(false)} />
+          : projectView === "details" || !hasCartridge(project.slug) ? <ProjectStory key={activeProject} {...{he, project, projects, ejecting, onProject}} />
+          : project.slug === "workbook" ? <Workbook {...{he, network, projects, onProject, ejecting}} eject={ejectProject} />
+          : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={ejectProject} />
         )}
         {!room && !book && (
           <div className={styles.switches} data-live={mode === null || live}>
@@ -635,7 +743,7 @@ function TouchTargets({ room, he, selection, onAction }: {
         [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 76, 32, 34, 33],
         [he ? "הכפתור האדום" : "Red button", 1, 79, 69, 17, 24],
         [he ? "מספר הסוכנים" : "Toggle agents", 2, 60, 64, 17, 20],
-      ] : (he ? ["הנדסת הקשר", "ארכיטקטורת MCP", "סוכנים", "קינמטיקה הפוכה"] : titles)
+      ] : (he ? hebrewTitles : titles)
         .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 25.1 + 26.6 * Math.floor(i / 2), 22, 22]);
   return <>
     {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projectTapes.length} aria-hidden="true"
@@ -644,7 +752,7 @@ function TouchTargets({ room, he, selection, onAction }: {
     </span>}
     {room === "resume" && selection > 0 && <span key={selection} className={styles.feed} aria-hidden="true" />}
     {room === "contact" && <span className={styles.agents} data-team={selection === 1} aria-hidden="true" />}
-    {room === "notes" && <span key={selection} className={styles.underline} aria-hidden="true" style={{
+    {room === "notes" && selection >= 0 && <span key={selection} className={styles.underline} aria-hidden="true" style={{
       left: (47.3 + 23.6 * (selection % 2)) + "%",
       top: (33.8 + 26.6 * Math.floor(selection / 2)) + "%",
       backgroundColor: ["#842ad3", "#f39605", "#0b9a64", "#2052ce"][selection],

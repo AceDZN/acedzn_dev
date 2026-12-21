@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { href } from "./paths";
 import { ArrowRight, ChevronDown, ChevronUp, ExternalLink, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import Image from "next/image";
 import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -14,7 +16,7 @@ type Deck = {
 function firstVisible(rack: HTMLDivElement) {
   // Average across the rack so fractional row heights don't drift by
   // a full item near the end of the longer channel.
-  const cards = rack.querySelectorAll("button");
+  const cards = rack.querySelectorAll("a");
   const step = (cards[cards.length - 1].offsetTop - cards[0].offsetTop) / (cards.length - 1);
   return step ? Math.min(cards.length - 3, Math.max(0, Math.round(rack.scrollTop / step))) : 0;
 }
@@ -39,7 +41,7 @@ export function Archive({ he, selection, play, playing, seek, knobs, posterTurns
   const active = tapes[selected >= first && selected < first + 3 ? selected : first].stop;
   function scrollToTape(start: number, behavior: ScrollBehavior = "auto") {
     const rack = list.current!;
-    const cards = rack.querySelectorAll("button");
+    const cards = rack.querySelectorAll("a");
     rack.scrollTo({ top: cards[start].offsetTop - cards[0].offsetTop, behavior });
   }
   function browse(direction: number, target = channel) {
@@ -63,11 +65,11 @@ export function Archive({ he, selection, play, playing, seek, knobs, posterTurns
       return;
     }
     const rack = list.current;
-    const button = rack?.querySelector<HTMLButtonElement>("[data-selected=true]");
+    const button = rack?.querySelector<HTMLAnchorElement>("[data-selected=true]");
     if (!rack || !button) return;
     const top = button.offsetTop;
     if (top < rack.scrollTop || top + button.offsetHeight > rack.scrollTop + rack.clientHeight) {
-      rack.scrollTop = top - rack.querySelector("button")!.offsetTop;
+      rack.scrollTop = top - rack.querySelector("a")!.offsetTop;
     }
   }, [channel, selection]);
   return <>
@@ -80,7 +82,7 @@ export function Archive({ he, selection, play, playing, seek, knobs, posterTurns
     </div>}
     <article className={s.archive} data-playing={playing} data-channel={second ? 2 : 1}>
       <h1 id="room-heading" tabIndex={-1}>
-        {second ? he ? "ביקורשת." : "Bikoreshet." : he ? "קפסולת זמן." : <>Time<br/> capsule.</>}
+        {he ? "קפסולת זמן" : "Time Capsule"}
       </h1>
       <p>{second
         ? he ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "Tech news, tutorials and Fortnite events."
@@ -111,13 +113,24 @@ export function Archive({ he, selection, play, playing, seek, knobs, posterTurns
         setPage({ offset, first });
       }} role="group" aria-label={second ? he ? "שידורי ביקורשת" : "Bikoreshet videos" : he ? "סרטוני פרויקטים" : "Project tapes"}>
         {tapes.map(({id, title, he: local, time, period, color, youtubeOnly}, i) => (
-          <button key={id} style={{ "--stripe": color } as CSSProperties} title={`${he ? local : title} · ${time}`} data-selected={selected === i} aria-pressed={playing && selected === i} onClick={() => play(offset + i)}
+          <a key={id} href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer"
+            style={{ "--stripe": color } as CSSProperties} title={`${he ? local : title} · ${time}`} data-selected={selected === i} aria-current={playing && selected === i ? "true" : undefined}
+            onClick={event => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              play(offset + i);
+            }}
             onKeyDown={event => {
+              if (event.key === " ") {
+                event.preventDefault();
+                play(offset + i);
+                return;
+              }
               const target = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: tapes.length - 1 };
               if (!Object.hasOwn(target, event.key)) return;
               event.preventDefault();
               const index = target[event.key as keyof typeof target];
-              const buttons = list.current?.querySelectorAll("button");
+              const buttons = list.current?.querySelectorAll("a");
               buttons?.[(index + tapes.length) % tapes.length].focus();
             }}>
             <span aria-hidden="true" data-cover={i % 3}>
@@ -130,16 +143,14 @@ export function Archive({ he, selection, play, playing, seek, knobs, posterTurns
             <strong>{he ? local : title}</strong>
             <small><bdi dir="ltr">{second ? time : period}</bdi></small>
             {youtubeOnly && <ExternalLink className={a.external} aria-label={he ? "לצפייה ביוטיוב" : "Watch on YouTube"} />}
-          </button>
+          </a>
         ))}
       </div>
       <div className={a.directory}>
         <div className={a.channels} role="group" aria-label={he ? "בחירת ערוץ" : "Channel selector"}>
           {[he ? "פרויקטים" : "Projects", he ? "ביקורשת" : "Bikoreshet"].map((label, i) =>
-            <button key={label} aria-pressed={Number(second) === i} onClick={() => {
-              if (Number(second) === i) return;
-              seek(i ? projects.length : 0);
-            }}>{label}</button>
+            <Link key={label} scroll={false} href={href(he, i ? "archive/bikoreshet" : "archive")}
+              aria-current={Number(second) === i ? "page" : undefined}>{label}</Link>
           )}
         </div>
         <div className={a.pager}>

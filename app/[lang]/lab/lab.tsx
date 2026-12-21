@@ -76,7 +76,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   }
   // A slow frame can leave the camera behind a wall-clock delay. Hold
   // the first keyframe until the machine clears the panel in this shot.
-  const landing = room === "contact" ? .835 : room === "archive" || room === "notes" ? .79 : .69;
+  const landing = room === "contact" ? .835 : room === "archive" || room === "notes" ? .865 : .69;
   let pending = moving;
   if (pending) for (const animation of animations) animation.pause();
   return {

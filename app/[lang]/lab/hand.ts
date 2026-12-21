@@ -39,7 +39,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       // each digit independently, even when the thumb opposes the index.
       // Round the root more deeply than the trimmed tip. Fade the mask
       // separately around the finger so the sides never draw a second rim.
-      vec2 bed = (plateUV.xy + vec2(0., .93)) / vec2(.49, .61);
+      vec2 bed = (plateUV.xy + vec2(0., .93)) / vec2(.526, .631);
       float profile = mix(2.15, 3.15, smoothstep(-.65, .65, bed.y));
       vec2 span = pow(abs(bed), vec2(profile));
       float radius = pow(span.x + span.y, 1. / profile);
@@ -75,7 +75,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float fold = min(transverse, thenar + max(0.,palm.y - 54.));
       float diagonal = abs(palm.y - 43. + .37 * acrossDigit + .004 * acrossDigit * acrossDigit);
       fold = min(fold, diagonal + max(0., abs(acrossDigit - 2.) - 15.));
-      float crease = .64 * inside * (1. - smoothstep(.03, 1.4, fold))
+      float crease = .47 * inside * (1. - smoothstep(.03, 1.4, fold))
         * (1. - smoothstep(15., 28., abs(acrossDigit))) * smoothstep(13., 27., palm.y);
       // Soft fill between the index finger and the base of the thumb.
       float web = smoothstep(-23.,-12.,acrossDigit) * (1. - smoothstep(-12.,-2.,acrossDigit))
@@ -90,11 +90,11 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       // Let skin tone show through the nail, with a soft blush in the
       // middle and a gradual falloff in brightness toward the side walls.
       float dome = 1. - smoothstep(.08, 1.04, abs(bed.x));
-      vec3 enamel = mix(vec3(.502,.206,.121), vec3(.596,.285,.182), dome);
-      enamel += vec3(.012,.029,.024) * smoothstep(-.22, .95, bed.y);
-      diffuseColor.rgb = mix(diffuseColor.rgb, enamel, .78 * plate) * (1. - .072 * cuticle);
+      vec3 enamel = mix(vec3(.505,.218,.15), vec3(.663,.337,.241), dome);
+      enamel += vec3(.065,.072,.06) * smoothstep(.56, .94, bed.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, enamel, plate) * (1. - .108 * cuticle);
       roughnessFactor -= .043 * head;
-      roughnessFactor -= .098 * plate;
+      roughnessFactor -= .193 * plate;
       float cuff = 1. - smoothstep(7., 24., palm.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
       roughnessFactor += .085 * cuff;
@@ -127,6 +127,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       outgoingLight *= 1. - vec3(.062,.107,.119) * crease;
       outgoingLight *= 1. + .088 * (grain - .5) * (1. - plate);
       outgoingLight += vec3(.041,.008,.005) * smoothstep(99.,122.,palm.y) * (1. - plate);
+      outgoingLight += vec3(.066,.042,.03) * plate * (.55 + .45 * dome);
       outgoingLight *= 1. - .145 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
       ${wristBlend}
       #include <opaque_fragment>

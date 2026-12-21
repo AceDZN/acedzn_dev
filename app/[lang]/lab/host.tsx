@@ -86,11 +86,16 @@ function expression(model: Object3D) {
         features[brow.BlinkRight] = Math.max(wink, features[brow.BlinkRight]);
       }
     }
-    const smile = features[brow.Smile];
+    // A quieter expression when reading or lining up the switch.
+    // Use the same resting pose for the stills and reduced motion.
+    const ease = room === "notes" ? .71 : room === "resume" ? .8
+      : room === "archive" ? .86 : room === "contact" ? 1 : lerp(.94, .77, p);
+    const smile = features[brow.Smile] * ease;
     // The rig's MBP shape seals both lips. Relax the cheeks first,
     // keeping the brows responsive even while the mouth is closed.
     lips[lipShape.Smile] = features[brow.Smile] = smile * (1 - closed);
-    lips[lipShape.MBP] = features[brow.MBP] = .94 * smoothstep(closed, .24, 1);
+    const seal = startled ? 0 : (1 - ease) * .58;
+    lips[lipShape.MBP] = features[brow.MBP] = lerp(seal, .94, smoothstep(closed, .24, 1));
     const glance = Math.max(interest, Math.sin(Math.PI * p));
     const open = features[brow.Smile] * (.046 + .017 * p - .039 * glance);
     features[brow.JawOpen] = open;

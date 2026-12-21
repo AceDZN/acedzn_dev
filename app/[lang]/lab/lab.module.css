@@ -531,6 +531,7 @@
 .lab[data-room=archive] { --room-wide: url("/lab/archive-wide.webp"); --room-phone: url("/lab/archive.webp"); }
 .lab[data-room=resume] { --room-wide: url("/lab/resume-wide.webp"); --room-phone: url("/lab/resume.webp"); }
 .lab[data-room=notes] { --room-wide: url("/lab/notes-wide.webp"); --room-phone: url("/lab/notes.webp"); }
+.lab[dir=rtl][data-room=notes] { --room-wide: url("/lab/notes-he-wide.webp"); --room-phone: url("/lab/notes-he.webp"); }
 .lab[data-room=contact] { --room-wide: url("/lab/contact-wide.webp"); --room-phone: url("/lab/contact.webp"); }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   /* Match the full portrait and its touch map across the five inner views. */

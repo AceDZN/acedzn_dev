@@ -136,7 +136,7 @@ const neckLight = `
   float key = smoothstep(-.44,.89,dot(radial,normalize(vec3(-.94,.3,.24))));
   float rimLight = pow(max(0., dot(radial,normalize(vec3(-.89,.3,-.18)))),3.);
   float falloff = (.50 + .50 * smoothstep(-.32,.36,throatHeight)) * (1. - .35 * smoothstep(.31,1.04,throatHeight));
-  vec3 neckLight = vec3(.62,.253,.119) * (.44 + .78 * key) * falloff + rimLight * vec3(.46,.31,.18);
+  vec3 neckLight = vec3(.65,.281,.121) * (.49 + .78 * key) * falloff + rimLight * vec3(.52,.34,.19);
 `;
 
 // Costume adjustments for the seated pose and the close lens.
@@ -201,17 +201,19 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float center = mix(75., 49., smoothstep(96., 268., p.y));
         float around = 43. * atan(p.z - 17., x - center);
         float outside = smoothstep(49.,78.,x) * cloth;
-        vec2 cargo = vec2(around - 3., along - 227.);
-        float seam = abs(around + 2. + 1.6 * sin(.067 * along));
+        // Keep the flap clear of the bend at 213 mm. The two rows of
+        // stitching travel on either side of the raised outside seam.
+        vec2 cargo = vec2(around - 3., along - 242.);
+        float seam = abs(around + 2. + .82 * sin(.067 * along));
         vec2 panel = abs(cargo) - vec2(23., 18.);
         float border = length(max(panel + 3., vec2(0.))) + min(0., max(panel.x,panel.y) + 3.) - 3.;
         float flap = max(panel.x - .9, abs(cargo.y - 12. + .09 * abs(cargo.x)) - 6.8);
         float pleat = (1. - smoothstep(.1,1.75,abs(abs(cargo.x) - 5.))) * (1. - smoothstep(11.,14.,abs(cargo.y))) * step(0.,flap);
         float piping = min(max(seam, -border), min(abs(border), abs(flap)));
-        float threadLine = 1. - smoothstep(.12,.62,abs(piping - 1.65));
-        float tack = .58 + .42 * sin(2.5 * (along + around));
+        float threadLine = 1. - smoothstep(.12,.71,abs(piping - 1.48));
+        float tack = .68 + .32 * sin(2.5 * (along + around));
         float pocket = smoothstep(-1.,1.,-border) + .9 * smoothstep(-1.,1.,-flap);
-        float welting = 1. - smoothstep(.12,1.3,piping);
+        float welting = 1. - smoothstep(.10,.89,piping);
         float crease = .36 * sin(.31 * along + 2.4 * sin(.056 * around));
         crease *= exp(-.002 * (along - 149.) * (along - 149.));
         float turnUp = smoothstep(69.,75.,p.y) * (1. - smoothstep(96.,100.,p.y));
@@ -221,18 +223,24 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float bias = along - 170. - 9. * sin(.033 * around + .8);
         float fold = (.58 * exp(-.012 * bias * bias) - .64 * exp(-.045 * (bias + 6.) * (bias + 6.)))
           * smoothstep(.3, .92, cos(around * .026 + .38)) * cloth;
-        float ridge = fold + outside * (.39 * pocket - .29 * pleat - .24 * welting + .12 * tack * threadLine + crease);
-        ridge += cloth * (.34 * turnUp - .74 * cuffEdge);
-        vec3 twill = vec3(.277,.143,.061) * (.95 + .49 * (diffuseColor.r - .15));
+        // Short diagonal folds fan out from the inside of the bent knee.
+        // Keep the front of the stretched kneecap free of wrinkles.
+        float compress = cloth * (1. - smoothstep(-11.,34.,p.z));
+        float bend = along - 207. + .34 * (x - center);
+        float bunch = exp(-.0011 * bend * bend) * sin(.255 * bend + sin(p.z * .058));
+        float ridge = .78 * fold + .83 * compress * bunch
+          + outside * (.38 * pocket - .31 * pleat - .19 * welting + .10 * tack * threadLine + .68 * crease);
+        ridge += cloth * (.44 * turnUp - .66 * cuffEdge);
+        vec3 twill = vec3(.292,.146,.057) * (.95 + .41 * (diffuseColor.r - .15));
         if (legStyle > 0) twill = diffuseColor.rgb;
-        diffuseColor.rgb = mix(diffuseColor.rgb, twill * (1. + .21 * turnUp), cloth);
+        diffuseColor.rgb = mix(diffuseColor.rgb, twill * (1. + .35 * turnUp), cloth);
         // A short contact shadow below the projecting flap. Keep its
         // upper hinge flatter and light the rolled lower edge.
         float lowerFlap = 1. - smoothstep(7., 13., cargo.y);
         float flapShadow = (1. - smoothstep(.1,4.,flap)) * smoothstep(-.55,.6,flap) * lowerFlap;
         float rolledEdge = (1. - smoothstep(1.2,2.8,abs(flap + 1.9))) * step(flap,0.);
         ridge += outside * lowerFlap * (.42 * rolledEdge - .29 * flapShadow);
-        diffuseColor.rgb *= 1. + outside * (.024 * pocket - .35 * welting + .32 * threadLine * tack - .61 * flapShadow + .18 * rolledEdge - .12 * pleat);
+        diffuseColor.rgb *= 1. + outside * (.024 * pocket - .31 * welting + .37 * threadLine * tack - .72 * flapShadow + .23 * rolledEdge - .12 * pleat);
 
         // Sleeve cuff, armhole stitching and soft gathers radiating from
         // the underarm. Preserve the ink on the centre of the chest.
@@ -246,7 +254,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         // the jersey with a finer, less reflective knit.
         float warp = .69 * weft + .82 * p.z - 1.46 * p.y;
         float thread = sin(warp) * (1. - smoothstep(1.9, 4., fwidth(warp)));
-        float grain = .062 * ribbing + .66 * nap + cloth * .05 * thread;
+        float grain = .046 * ribbing + .48 * nap + cloth * .032 * thread;
         float yoke = -5.2 + .24 * across + .006 * p.z * p.z;
         float wrinkle = sin(.38 * axilla + .113 * across + sin(.115 * p.z));
         float rolls = sin(.21 * axilla + .08 * p.z + sin(.22 * across));
@@ -262,14 +270,19 @@ export function portrait(model: Object3D, gaze: Vector2) {
         ridge += sleeve * (folds * .56 - .65 * joinLine + .28 * needle);
         ridge += .68 * shirt * armpit * smoothstep(45.,70.,x) * sin(p.y * .33 + p.x * .085 - .12 * p.z);
         // Compressed jersey falls in shallow diagonal folds over the lap.
-        float lap = p.y - 415. + .31 * p.x + .003 * p.x * p.x - .24 * p.z;
-        float drape = sin(.239 * lap + .84 * sin(.066 * p.x)) + .51 * sin(.431 * lap - .058 * p.x);
-        ridge += .76 * shirt * drape * exp(-.00047 * lap * lap);
+        float lap = p.y - 416. + .29 * p.x + .002 * p.x * p.x - .12 * p.z;
+        float drape = sin(.219 * lap + .84 * sin(.038 * p.x)) + .37 * sin(.368 * lap - .055 * p.x);
+        ridge += .91 * shirt * drape * exp(-.00051 * lap * lap);
         // Shoulder tension draws a long, tapering fold toward the print.
         // Shade the trough on one side only, turning with the chest.
         float pull = x - 56. - .28 * (p.y - 516.) - .0018 * (p.y - 516.) * (p.y - 516.);
         float shoulder = smoothstep(437.,493.,p.y) * (1. - smoothstep(548.,582.,p.y)) * smoothstep(6.,39.,p.z);
-        ridge += shirt * shoulder * (.57 * exp(-.009 * pull * pull) - .71 * exp(-.026 * (pull - 9.) * (pull - 9.)));
+        ridge += shirt * shoulder * (.44 * exp(-.006 * pull * pull) - .58 * exp(-.015 * (pull - 11.) * (pull - 11.)));
+        // A shallow fold follows the grain from the collar into the
+        // armpit as the shoulders roll forward.
+        float tension = p.y - 574. + .81 * x - .18 * p.z;
+        ridge += shirt * smoothstep(10.,41.,p.z) * smoothstep(12.,39.,x) * (1. - smoothstep(70.,101.,x))
+          * exp(-.0014 * tension * tension) * sin(.237 * tension);
         diffuseColor.rgb *= 1. + .31 * ridge + sleeve * (.24 * needle - .18 * joinLine);
         float neckMask = (1. - smoothstep(40.,61.,length(vec2(p.x,p.z)))) * smoothstep(534.,551.,p.y);
         float wrist = smoothstep(202.,216., abs(p.x));
@@ -292,7 +305,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float wrap = 1. - smoothstep(radius, 1.64 * radius, length(atElbow));
         normal = normalize(mix(normal, normalize(atElbow), .66 * arm * wrap));
         vec2 slope = clamp(vec2(dFdx(ridge),dFdy(ridge)),vec2(-.24),vec2(.24));
-        normal = normalize(normal - vec3(slope, 0.) * (1.68 - .44 * cloth));
+        normal = normalize(normal - vec3(slope, 0.) * (1.36 - .29 * cloth));
         normal.xy += vec2(.018,-.022) * ribbing * (shirt + cloth);
         normal = normalize(normal);
       `)
@@ -307,7 +320,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float collarStitch = smoothstep(0.,.75,fract(.39 * p.x + .23 * p.z));
         float rib = 1. - smoothstep(.04, .54, abs(collarEdge + 6.));
         float collar = smoothstep(-10.,-8.,collarEdge) * (1. - smoothstep(-.3,.6,collarEdge));
-        vec3 band = vec3(.012,.009,.011) * (1. + .25 * cos(collarEdge) + (.85 * collarStitch - .55) * rib);
+        vec3 band = vec3(.019,.013,.013) * (1. + .16 * cos(collarEdge) + (.85 * collarStitch - .55) * rib);
         diffuseColor.rgb = mix(diffuseColor.rgb, band, neck * collar);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.465,.194,.086), neck * smoothstep(-.4,.6,collarEdge));
       `)
@@ -315,10 +328,10 @@ export function portrait(model: Object3D, gaze: Vector2) {
         // Broad diffuse bounce softens the baked-in folds at the knee.
         float grazing = 1. - max(0., dot(normal, normalize(vViewPosition)));
         vec3 bounce = diffuseColor.rgb * vec3(1.34,1.265,1.15);
-        outgoingLight = mix(outgoingLight, bounce, cloth * .094);
+        outgoingLight = mix(outgoingLight, bounce, cloth * .138);
         // The fine fibres catch a broad strip of sky along upward folds.
         float skylight = smoothstep(-.39,.91,dot(normal,normalize(vec3(-.48,.87,.09))));
-        outgoingLight += (shirt * .044 + cloth * .126) * grazing * grazing * vec3(1.,.88,.79) * (.46 + skylight);
+        outgoingLight += (shirt * .035 + cloth * .098) * grazing * grazing * vec3(1.,.88,.79) * (.46 + skylight);
         outgoingLight *= 1. + cloth * (.29 * skylight - .139);
         // The inner panel folds back on itself in the deep seated pose.
         // Diffuse the grazing highlight across this compressed fabric.
@@ -336,10 +349,16 @@ export function portrait(model: Object3D, gaze: Vector2) {
         vec3 rim = vec3(.105,.099,.105) * (.21 + .79 * grazing) * fleece;
         // A broad fabric lobe keeps detail visible on the shadow side.
         // Tint reflected light from the tabletop under the sleeves.
-        vec3 jersey = vec3(.036,.026,.024) * (.62 + .38 * skylight) * (1. + .67 * ridge);
-        outgoingLight = mix(outgoingLight, jersey, .35 * bareCotton);
+        vec3 jersey = vec3(.034,.022,.019) * (.57 + .43 * skylight) * (1. + .65 * ridge);
+        // Spread the narrow highlight on the shoulder across the jersey.
+        // Retain the brighter silhouette at grazing angles.
+        float shoulderLight = shoulder * smoothstep(.046,.14,outgoingLight.r) * (1. - grazing);
+        outgoingLight = mix(outgoingLight, jersey, (.35 + .42 * shoulderLight) * bareCotton);
         outgoingLight += bareCotton * (.72 * rim + jersey * .31);
-        outgoingLight *= 1. + bareCotton * (grain + .225 * ridge) + cloth * (.76 * grain + .095 * fold);
+        outgoingLight *= 1. + bareCotton * (grain + .253 * ridge) + cloth * (.71 * grain + .095 * fold);
+        outgoingLight *= mix(vec3(1.),vec3(1.02,.95,.82),bareCotton);
+        // Let the fabric show through the ink along the raised folds.
+        outgoingLight *= 1. + (shirt - bareCotton) * (.85 * grain - .077 + .053 * ridge);
         outgoingLight *= 1. - .08 * hem;
         float exposed = smoothstep(.08,.16,warm) * smoothstep(361., 385., p.y);
         vec3 skin = diffuseColor.rgb * vec3(.96, 1.12, 1.12);
@@ -422,7 +441,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
   sculpt.normalScale.multiplyScalar(.38);
   const teeth = model.getObjectByName("UpperTeeth") as Mesh;
   const ivory = teeth.material = (teeth.material as MeshStandardMaterial).clone();
-  ivory.emissive.setRGB(.38, .301, .205);
+  ivory.emissive.setRGB(.49, .39, .262);
   ivory.roughness = .35;
   // Keep the interproximal edges in shade even in the strong fill light.
   ivory.onBeforeCompile = shader => {
@@ -439,7 +458,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
     `);
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
       float edge = 1. - smoothstep(.2, .67, max(0., dot(normal, normalize(vViewPosition))));
-      outgoingLight *= 1. - .52 * edge;
+      outgoingLight *= 1. - .44 * edge;
       #include <opaque_fragment>
       gl_FragColor.a = .585;
     `);
@@ -466,14 +485,14 @@ export function portrait(model: Object3D, gaze: Vector2) {
         // Oil on the nose and high cheek catches a smaller reflection.
         // The same filtered pigment breaks it up as the head turns.
         float oil = .57 * flush + nose;
-        roughnessFactor = mix(roughnessFactor, .71 - .19 * oil + .32 * spots, skin * faceMix);
+        roughnessFactor = mix(roughnessFactor, .66 - .17 * oil + .28 * spots, skin * faceMix);
       `).replace("#include <opaque_fragment>", `
         vec3 baseLight = outgoingLight;
         vec2 local = portraitPoint.xy - vec2(portraitPoint.x < 0. ? -.117 : .112, .854);
         float iris = (1. - smoothstep(.022, .035, length(local)))
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
-        vec3 scattering = diffuseColor.rgb * vec3(1.34, 1.29, 1.26);
-        outgoingLight = mix(outgoingLight, scattering, skin * .318);
+        vec3 scattering = diffuseColor.rgb * vec3(1.46, 1.37, 1.28);
+        outgoingLight = mix(outgoingLight, scattering, skin * .38);
         // Skin under the brim gets softer fill than the exposed cheek.
         // Keep the bright side warm as the key moves with the camera.
         float brow = smoothstep(.85,.973,portraitPoint.y);
@@ -482,8 +501,12 @@ export function portrait(model: Object3D, gaze: Vector2) {
         outgoingLight *= 1. - sunlit * skin * vec3(.091,.132,.14);
         // A broad window reflected in the cheek and on the lip of the nose.
         vec3 windowHalf = normalize(normalize(vViewPosition) + normalize(vec3(-.44,.53,1.)));
-        float sheen = pow(max(0., dot(normal, windowHalf)), 34. + 31. * oil);
-        outgoingLight += skin * vec3(.106,.092,.079) * sheen * (.31 + oil * sheen) * (1. - spots);
+        float sheen = pow(max(0., dot(normal, windowHalf)), 21. + 16. * oil);
+        outgoingLight += skin * vec3(.158,.127,.091) * sheen * (.37 + oil * sheen) * (1. - spots);
+        // Catch the smaller reflected fill on the opposite side of the nose.
+        vec3 fillHalf = normalize(normalize(vViewPosition) + normalize(vec3(.91,.43,.42)));
+        float glint = pow(max(0.,dot(normal,fillHalf)), 82.);
+        outgoingLight += skin * (nose + .34 * flush) * glint * vec3(.43,.32,.237) * (1. - spots);
         // A warm, grazing fill on the sunward cheek, ear and jaw.
         float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
         float rimLight = smoothstep(-.15,.72, dot(normal,normalize(vec3(-1.,.47,-.23))));
@@ -505,7 +528,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float r = length(lensPoint);
         float pupil = 1. - smoothstep(.009, .012, r);
         float ring = 1. - smoothstep(.019, .023, r);
-        vec3 blue = vec3(.042, .103, .173) + smoothstep(-.002, .019, -local.y) * vec3(.089,.157,.202);
+        vec3 blue = vec3(.029,.067,.122) + smoothstep(-.002, .019, -local.y) * vec3(.075,.138,.166);
         vec3 reflection = vec3(1.79, 2.03, 2.2) * (1. - smoothstep(.0021, .0054, distance(lensPoint,vec2(-.007,.006))));
         vec3 lens = mix(vec3(.006,.013,.019), blue, ring * (1. - pupil)) + reflection;
         float lid = (1. - smoothstep(.016,.037,abs(local.y))) * (1. - smoothstep(.045,.066,abs(local.x)));

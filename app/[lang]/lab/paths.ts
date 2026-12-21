@@ -5,12 +5,14 @@ export const employers = [
   "tinytap", "workbook", "wibbitz", "magisto", "initial-rewards",
   "modlin", "acedesigns", "hlc", "creoscitex",
 ];
-export const notes = ["context-engineering", "federated-mcp", "agent-pipelines", "procedural-ik"];
+// Reading order also determines the pin positions on the physical board.
+export const notes = ["ai-at-work", "context-engineering", "federated-mcp", "agent-pipelines"];
+export const chapters = [...notes, "procedural-ik"];
 export const cartridges = ["workbook", "fuzzbox", "tapecut", "goeddy"];
 export const hasCartridge = (slug: string) => cartridges.includes(slug);
 
 // Keep prerendering, the sitemap and legacy bookmark validation in sync.
-export function portfolioPaths(slugs: string[], articles: string[] = notes) {
+export function portfolioPaths(slugs: string[], articles: string[] = chapters) {
   return [
     "", ...rooms, "projects", "archive/bikoreshet",
     ...employers.map(name => "resume/" + name),

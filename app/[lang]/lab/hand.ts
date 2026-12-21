@@ -15,24 +15,29 @@ export const epidermis = `
   // Unroll around the arm so the fine hair follows the long axis.
   vec2 skinUV = vec2(armPoint.x * 2.64, atan(armPoint.z,armPoint.y) / PI);
   vec2 pigment = texture2D(skinDetail, skinUV).rg;
-  float wristRoughness = .71 + .28 * pigment.g + .055 * pigment.r;
+  float wristRoughness = .65 + .31 * pigment.g + .055 * pigment.r;
 `;
 export const wristBlend = `
   vec3 wristNormal = normalize(vNormal);
   float wrapKey = .57 + .43 * dot(wristNormal, normalize(vec3(-.68,.68,.6)));
-  vec3 sharedSkin = vec3(.288,.105,.045) + vec3(.709,.38,.207) * wrapKey * wrapKey;
+  vec3 sharedSkin = vec3(.269,.096,.036) + vec3(.735,.385,.203) * wrapKey * wrapKey;
   outgoingLight = mix(outgoingLight, sharedSkin, wristMix);
   // Soft window highlight across the radius and the back of the hand.
   vec3 halfKey = normalize(normalize(vViewPosition) + normalize(vec3(-.62,.9,.39)));
   vec3 surfaceNormal = normalize(mix(normal, wristNormal, wristMix));
-  float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 19.);
-  outgoingLight += skinWeightMask * gloss * (1. - .73 * pigment.g)
-    * (vec3(.044,.033,.028) + vec3(.079,.067,.056) * gloss * gloss);
+  float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 13.);
+  // Low-angle light travels through the fine hairs on the outside of
+  // the forearm. Its soft edge remains continuous across the wrist.
+  float edge = 1. - clamp(dot(surfaceNormal, normalize(vViewPosition)), 0., 1.);
+  float windowLight = smoothstep(.06,.94,dot(surfaceNormal,normalize(vec3(-.7,.81,.13))));
+  outgoingLight += skinWeightMask * edge * windowLight * (vec3(.185,.106,.068) + pigment.r * hairMask);
   // Keep the diffuse skin detail under the warm key. Compress the
   // brightest band before the scene-wide highlight rolloff clips it.
   float hot = smoothstep(.52, 1.18, outgoingLight.r);
-  outgoingLight *= 1. - skinWeightMask * hot * vec3(.135,.123,.104);
-  outgoingLight *= 1. - skinWeightMask * ((pigment.g - .04) * vec3(.21,.44,.53) + pigment.r * hairMask);
+  outgoingLight *= 1. - skinWeightMask * hot * vec3(.139,.158,.137);
+  outgoingLight *= 1. - skinWeightMask * ((pigment.g - .04) * vec3(.16,.33,.41) + pigment.r * hairMask * .78);
+  outgoingLight += skinWeightMask * gloss * (1. - .84 * pigment.g)
+    * (vec3(.054,.038,.032) + vec3(.096,.078,.063) * gloss * gloss);
 `;
 
 export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) {
@@ -132,7 +137,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       roughnessFactor = mix(palmRoughness + .28 * pigment.g * skinWeightMask, wristRoughness, wristMix);
     `).replace("#include <normal_fragment_maps>", `
       #include <normal_fragment_maps>
-      float relief = .56 * head + .34 * tendon * dorsal - .21 * crease - .13 * flutes + .3 * plate * dome;
+      float relief = .84 * head + .51 * tendon * dorsal - .24 * crease - .18 * flutes + .3 * plate * dome;
       vec2 tilt = vec2(dFdx(relief), dFdy(relief));
       normal = normalize(normal - vec3(clamp(tilt, vec2(-.12), vec2(.12)), 0.) * (1. - wristMix));
     `).replace("#include <opaque_fragment>", `
@@ -144,7 +149,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       outgoingLight += valleys * ambient * vec3(.148,.066,.029);
       // Broad skin bounce fills the creases between curled fingers.
       float bounceWeight = smoothstep(14., 65., palm.y) * (1. - .81 * plate);
-      outgoingLight = mix(outgoingLight, vec3(.69,.282,.149), (.14 + .16 * ambient) * bounceWeight);
+      outgoingLight = mix(outgoingLight, vec3(.79,.355,.159), (.18 + .17 * ambient) * bounceWeight);
       // A broad fill on the palm-facing pads shows the webbing as the
       // hand turns toward the viewer, leaving the backs of the fingers matte.
       outgoingLight += vec3(.10,.044,.019) * inside * smoothstep(6.,30.,palm.y)
@@ -156,7 +161,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       // Blush at the joints, cooler fine folds on the backs of the
       // knuckles, and a little translucent red at the fingertips.
       outgoingLight *= 1. - vec3(.071,.105,.128) * cup;
-      outgoingLight *= 1. + vec3(.083,-.023,-.063) * head + .078 * tendon * dorsal;
+      outgoingLight *= 1. + vec3(.092,.019,-.042) * head + .104 * tendon * dorsal;
       outgoingLight += vec3(.058,.033,.015) * pad * (1. - cup);
       outgoingLight *= 1. - .053 * dorsal * lines;
       outgoingLight *= 1. + vec3(.037,-.054,-.065) * warmth;

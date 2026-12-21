@@ -25,10 +25,11 @@ import { TapeDeck } from "./tape-deck";
 import { Backdrop, Plaster } from "./backdrop";
 import { Incident } from "./incident";
 import { Signal } from "./signal";
-import { rooms, titles, type Room, type RoomState } from "./rooms";
+import { rooms, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
   outfit: Outfit;
+  pinTitles: string[];
   dream: "toss" | "battle" | null;
   mist: RefObject<HTMLDivElement | null>;
   dreamButton: RefObject<HTMLButtonElement | null>;
@@ -217,8 +218,10 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     }
     // Move the incoming trolley along the back rail while the departing
     // one rolls towards the front. Leave room for the arm to clear the deck.
-    const land = station === "notes" ? .469 : station === "resume" ? .511
-      : station === "archive" ? .626 : station ? .473 : .56;
+    // The monitor must clear the clipboard before the hinge opens.
+    const exchanging = !portraitMode && room === "resume" && travel.weights.archive > 0;
+    const land = station === "notes" ? .469 : station === "resume" ? (exchanging ? .60 : .511)
+      : station === "archive" ? .661 : station ? .473 : .56;
     const retire = room === "resume" ? .125 : room === "notes" ? .19 : !room ? .198 : room === "contact" ? .22 : .145;
     // The board drops from above, so it can enter before the deck clears.
     // Ease out of the rail early and spend more time braking in frame.
@@ -226,7 +229,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     // A trolley already in motion has cleared the hand. Don't park
     // it in the middle of the desk during a second navigation.
     const leave = retire * (1 - MathUtils.smoothstep(previous.current.offset, 0, .28));
-    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, leave, station === "archive" ? .756 : !station ? .67 : .608);
+    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, leave, station === "archive" ? (exchanging ? .664 : .756) : !station ? .67 : .608);
     const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, land - .02, land + .124)) : 0;
     const offset = away.current = MathUtils.lerp(previous.current.offset, active ? 0 : 1, slide);
     const group = gear.current!;
@@ -246,7 +249,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     if (station === "resume" && active) {
       // Present the clipboard closer to the lens before it hinges upright.
       const offer = MathUtils.smoothstep(phase, .13, .44) * (1 - MathUtils.smoothstep(phase, .47, .815));
-      group.position.x -= .43 * previous.current.offset * offer;
+      group.position.x -= (exchanging ? .215 : .43) * previous.current.offset * offer;
     }
     // Start pinning as the board descends. If the trolley reverses,
     // continue the action in progress without snapping all cards on.
@@ -258,7 +261,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} />}
       {(station === "contact" || station === "notes") &&
-        <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} titles={props.pinTitles} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
         <TapeDeck knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>

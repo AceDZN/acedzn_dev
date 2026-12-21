@@ -22,7 +22,7 @@ import { projects as projectTapes, reels } from "./reels";
 import { Archive, Receiver } from "./archive";
 import { Resume, resumeItems } from "./history";
 import { Contact } from "./field-panels";
-import { rooms, hebrewTitles, titles, type Room } from "./rooms";
+import { rooms, views, type Room } from "./rooms";
 import styles from "./lab.module.css";
 
 class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
@@ -34,7 +34,6 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
 
 const Wardrobe = dynamic(() => import("./wardrobe"), { ssr: false });
 const Scene = dynamic(() => import("./scene"), { ssr: false });
-const views = ["about", "projects", ...rooms] as const;
 
 // Start after the route change has committed the new panel, before its first
 // paint. Keep the camera independent so a second navigation can interrupt it.
@@ -105,12 +104,13 @@ type Props = {
   contact: string;
   title: string;
   bio: string;
+  pinTitles: string[];
   pillars: { title: string; description: string }[];
   projects: LabProject[];
   children: ReactNode;
 };
 
-export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, children }: Props) {
+export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, pinTitles, projects, children }: Props) {
   const he = locale === "he";
   const router = useRouter();
   const pathname = usePathname();
@@ -167,7 +167,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const scene = views.indexOf(room ?? (book ? "projects" : "about"));
-  usePhoneMotion(stage, mode === "mobile" && !playing, scene, room ?? (book ? cartridge : "about"), evening, reduced);
+  const poster = he && room === "notes" ? "notes-he" : room ?? (book ? cartridge : "about");
+  usePhoneMotion(stage, mode === "mobile" && !playing, scene, poster, evening, reduced, he);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
@@ -618,11 +619,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </div>}
         <div className={styles.visual} dir="ltr" aria-hidden={live && (!!room || book)}
           style={evening && mode && !(live && ready) && !playing ? {
-            backgroundImage: `url("/lab/night/${room ?? (book ? cartridge : "about")}${mode === "mobile" ? "" : "-wide"}.webp")`
+            backgroundImage: `url("/lab/night/${poster}${mode === "mobile" ? "" : "-wide"}.webp")`
           } : undefined}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene outfit={wardrobe.custom ?? wardrobe.daily} pinTitles={pinTitles} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -643,7 +644,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}
           {room && mode === "mobile" && !playing && (
-            <TouchTargets {...{room, he, onAction}} selection={selection} />
+            <TouchTargets {...{room, he, onAction, pinTitles}} selection={selection} />
           )}
           {!room && mode === "mobile" && !playing && (book ? (
             <>
@@ -732,7 +733,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
 // Hit areas follow the physical controls in each portrait render. The panels
 // below expose the same actions as text for keyboard and screen reader users.
-function TouchTargets({ room, he, selection, onAction }: {
+function TouchTargets({ room, he, selection, onAction, pinTitles }: {
+  pinTitles: string[];
   room: Room;
   he: boolean;
   selection: number;
@@ -746,7 +748,7 @@ function TouchTargets({ room, he, selection, onAction }: {
         [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 71, 33, 29, 31],
         [he ? "הכפתור האדום" : "Red button", 1, 77, 69, 15, 23],
         [he ? "מספר הסוכנים" : "Toggle agents", 2, 59, 64, 15, 20],
-      ] : (he ? hebrewTitles : titles)
+      ] : pinTitles
         .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 24.5 + 23.5 * Math.floor(i / 2), 22, 20]);
   return <>
     {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projectTapes.length} aria-hidden="true"

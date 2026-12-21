@@ -130,6 +130,23 @@ async function tour(mobile) {
     if (canvas) assert(await canvas.evaluate(node => node === document.querySelector("canvas")));
     await back.click();
     await page.waitForURL("/en/notes");
+    if (mobile) {
+      // Each physical pin must open the matching article in reading order.
+      const pins = lab.locator("button[aria-pressed][class*=touchTarget]");
+      await pins.first().waitFor();
+      assert.equal(await pins.count(), 4);
+      for (const [i, slug] of ["ai-at-work", "context-engineering", "federated-mcp", "agent-pipelines"].entries()) {
+        const pin = pins.nth(i);
+        const title = await pin.getAttribute("aria-label");
+        await pin.tap();
+        await page.waitForURL("/en/notes/" + slug);
+        const reader = lab.locator(`article[data-note="${slug}"]`);
+        assert.equal(await reader.locator("h1").innerText(), title);
+        assert.equal(await pin.getAttribute("aria-pressed"), "true");
+        await reader.getByRole("link", { name: "All notes" }).click();
+        await page.waitForURL("/en/notes");
+      }
+    }
     await visit("/en");
 
     // Visit each unordered pair in both directions, including Archive → Notes.

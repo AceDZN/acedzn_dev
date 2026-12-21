@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Download, Layers, Network, Workflow, Route, NotebookPen } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Clock3, Download, Layers, Network, Undo2, Route, NotebookPen } from "lucide-react";
 import { BlogContentRenderer } from "@/components/blog-content-renderer";
 import type { BlogPost } from "@/lib/blog";
-import { href, notes } from "./paths";
+import { chapters, href, notes } from "./paths";
 import s from "./notebook.module.css";
 
-const chapters = ["ai-at-work", ...notes];
 const subjects = [
   ["AI adoption", "הטמעת AI"], ["Context engineering", "הנדסת הקשר"],
   ["Tools, skills & MCP", "כלים, מיומנויות ו־MCP"], ["ADLC & automation", "מחזור חיי סוכן ואוטומציה"],
   ["Procedural IK", "קינמטיקה הפוכה"],
 ];
-const icons = [NotebookPen, Layers, Network, Workflow, Route];
+const icons = [NotebookPen, Layers, Network, Undo2, Route];
 
 function Experiment({ he }: { he: boolean }) {
   const labels = he ? ["עם טיפ", "בלי טיפ"] : ["With tip", "No tip"];
@@ -40,8 +39,8 @@ export function Notebook({ posts, he, slug }: { posts: BlogPost[]; he: boolean; 
   const url = (p: BlogPost) => href(he, "notes/" + p.slug);
   const topic = (p: BlogPost) => subjects[chapters.indexOf(p.slug)]?.[Number(he)] ?? (he ? "מהסטודיו" : "Studio notes");
   const guide = chapters.map(key => posts.find(p => p.slug === key)).filter(p => p !== undefined);
-  const studio = [...guide.slice(4), ...posts.filter(p => !chapters.includes(p.slug))];
-  const ordered = [...guide.slice(0, 4), ...studio];
+  const studio = [...guide.slice(notes.length), ...posts.filter(p => !chapters.includes(p.slug))];
+  const ordered = [...guide.slice(0, notes.length), ...studio];
   const index = ordered.findIndex(p => p.slug === slug);
   if (index !== -1) {
     const post = ordered[index];
@@ -71,7 +70,7 @@ export function Notebook({ posts, he, slug }: { posts: BlogPost[]; he: boolean; 
       </div>
     </article>;
   }
-  const [first, ...more] = guide.slice(0, 4);
+  const [first, ...more] = guide.slice(0, notes.length);
   function entry(post: BlogPost) {
     const Icon = icons[chapters.indexOf(post.slug)] ?? NotebookPen;
     return <Link scroll={false} href={url(post)} className={s.entry} key={post.slug}>

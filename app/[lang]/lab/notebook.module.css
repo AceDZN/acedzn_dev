@@ -88,8 +88,13 @@
 }
 .entry { min-height: 3.55em; gap: .75em; padding: .58em .65em; border-bottom: 1px solid var(--line); line-height: 1.2; font-weight: 710; }
 .entry svg:first-child { color: var(--violet); }
-[data-evening=false] .collection > .entry:nth-child(2) svg:first-child { color: #a14d00; }
-[data-evening=false] .collection > .entry:nth-child(3) svg:first-child { color: #046961; }
+/* Echo the three folded corners below the featured pilot. */
+.collection > .entry:nth-child(1) svg:first-child { color: #a14d00; }
+[data-evening=true] .collection > .entry:nth-child(1) svg:first-child { color: #ffbb56; }
+.collection > .entry:nth-child(2) svg:first-child { color: #046941; }
+[data-evening=true] .collection > .entry:nth-child(2) svg:first-child { color: #50dfac; }
+.collection > .entry:nth-child(3) svg:first-child { color: #2052ce; }
+[data-evening=true] .collection > .entry:nth-child(3) svg:first-child { color: #92bafa; }
 .entry small, .entry span:nth-last-child(2), .byline, .toolbar span, .next span {
   font-size: .77em;
   color: var(--muted);

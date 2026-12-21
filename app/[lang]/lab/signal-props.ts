@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3 } from "three";
+import { notes } from "./paths";
 import { stoneware } from "./stoneware";
 import { Assembly, paperStock, randomStream, surface, type Point } from "./workshop-model";
 
@@ -189,35 +190,49 @@ export function note(a: Assembly, title: string, i: number, shadow: MeshBasicMat
     paperStock(c, 496, 328, "#ffeed7");
     c.fillStyle = tags[i];
     c.fill(new Path2D("M0 92L92 0H0Z"));
-    c.font = "900 52px Arial";
+    // Balance the full article title beside its sketch. The large pin
+    // and the selection stroke occupy the top and bottom margins.
+    const rtl = /[א-ת]/.test(title);
+    c.direction = rtl ? "rtl" : "ltr";
+    c.textAlign = "start";
     c.fillStyle = c.strokeStyle = "#181415";
-    c.lineWidth = 5; c.lineJoin = c.lineCap = "round";
-    const lines = title === "Procedural IK in R3F" ? ["Procedural", "IK in R3F"] : title.split(" ");
-    lines.slice(0, 3).forEach((word, j) => c.fillText(word, 34, (i === 2 ? 120 : 165) + 52 * (j - (lines.length - 1) / 2) + 14, 282));
-    if (i === 0) {
+    c.lineWidth = 6; c.lineJoin = c.lineCap = "round";
+    const words = title.split(" ");
+    const lines: string[] = [];
+    let size = 54;
+    for (; size >= 36; size -= 2) {
+      c.font = `bold ${size}px Arial`;
+      lines.length = 0;
+      for (const word of words) {
+        const last = lines.at(-1);
+        if (last && c.measureText(last + " " + word).width <= 306) lines[lines.length - 1] += " " + word;
+        else lines.push(word);
+      }
+      if (lines.length <= 3) break;
+    }
+    lines.forEach((line, j) => c.fillText(line, rtl ? 460 : 31, 181 + size * 1.08 * (j - (lines.length - 1) / 2), 306));
+    if (rtl) c.translate(-305, 0);
+    const slug = notes[i];
+    if (slug === "ai-at-work") {
+      // One teacher, thirty prints. The bars mirror the pilot exercise.
+      c.stroke(new Path2D("M357 107V225H465"));
+      c.fillStyle = tags[i];
+      c.fillRect(375, 121, 30, 98);
+      c.fillRect(419, 186, 30, 33);
+    } else if (slug === "context-engineering") {
       for (const y of [194, 170, 146]) {
         const layer = new Path2D("M339 " + y + "l59 32 59 -32 -59 -32z");
         c.fillStyle = "#fff3da"; c.fill(layer); c.stroke(layer);
       }
-    } else if (i === 1) {
+    } else if (slug === "federated-mcp") {
       for (let j = 0; j < 4; j++) {
         c.beginPath(); c.ellipse(400, 92 + 12 * j, 31, 12, 0, 0, Math.PI); c.stroke();
       }
       c.stroke(new Path2D("M369 92v36M431 92v36M400 140v68M400 161l-49 25v28M400 161l49 25v28"));
       c.beginPath(); c.ellipse(400, 92, 31, 12, 0, 0, 2 * Math.PI); c.stroke();
       for (let j = 0; j < 3; j++) c.stroke(new Path2D("M" + (351 + j * 49) + " 215l18 10v20l-18 10 -18 -10v-20z"));
-    } else if (i === 2) {
-      for (const x of [140, 255, 370]) {
-        c.beginPath(); c.roundRect(x, 215, 70, 50, 7); c.stroke();
-        if (x < 370) c.stroke(new Path2D("M" + (x + 79) + " 240h25l-7 -7m7 7l-7 7"));
-      }
     } else {
-      c.stroke(new Path2D("M283 261L336 231L365 145L441 96"));
-      c.fillStyle = "#fff3da";
-      for (const [x, y] of [[283, 261], [336, 231], [365, 145], [441, 96]]) {
-        c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill(); c.stroke();
-      }
-      c.setLineDash([9, 10]); c.stroke(new Path2D("M452 119Q498 216 390 247"));
+      c.stroke(new Path2D("M352 106v52h52M353 158l25 -24a52 52 0 1 1 -9 66"));
     }
   });
   a.cylinder([0, 79, 6], 9, 12, espresso, "metal", front);

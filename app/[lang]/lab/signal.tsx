@@ -151,7 +151,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     board.rotation.set(.013, -.04, .015);
     board.scale.setScalar(phone ? 1.06 : .89);
     const shadow = paperShadow();
-    titles.slice(0, 4).forEach((title, i) => {
+    titles.forEach((title, i) => {
       const target: Point = [i % 2 ? 160 : -138, i < 2 ? 107 : -108, 24];
       const paper = part(a => note(a, title, i, shadow), target, board, i);
       paper.rotation.z = [.007, -.012, -.018, .008][i];

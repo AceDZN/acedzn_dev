@@ -4,6 +4,7 @@ import { createTranslator } from "@/lib/i18n";
 import { getAllProjects } from "@/lib/projects";
 import { getCv } from "@/lib/cv";
 import { getAllPosts } from "@/lib/blog";
+import { notes } from "../lab/paths";
 import { Lab } from "../lab/lab";
 
 const geist = localFont({ src: "../../fonts/GeistVF.woff", weight: "100 900" });
@@ -34,6 +35,11 @@ export default async function PortfolioLayout({ params, children }: {
         title={`${t("hero.headlineLead")} ${t("hero.headlineAccent")}.`}
         bio={t("hero.bio")}
         pillars={pillars}
+        pinTitles={notes.map(slug => {
+          const post = posts.find(p => p.slug === slug);
+          if (!post) throw new Error(`Missing pinned article ${slug}`);
+          return locale === "he" && post.titleHe ? post.titleHe : post.title;
+        })}
         projects={projects.map(project => ({
           ...project,
           posts: posts.filter(post => post.tags.includes(project.id)).map(post => ({

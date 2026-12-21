@@ -408,8 +408,9 @@ function build(room: Props["room"], mobile: boolean) {
       if (mobile) moving.scale.y = .012 + .988 * MathUtils.smoothstep(t, 0, .28);
     } else {
       if (t >= .16) print?.(title);
-      const unfold = MathUtils.smoothstep(entry, .48, .86);
-      clip.rotation.x = -.19 - 1.26 * (1 - unfold) + .08 * Math.sin(unfold * Math.PI);
+      // Keep the top of the hinged board in front of the back wall.
+      const unfold = MathUtils.smoothstep(entry, .34, .82);
+      clip.rotation.x = -.19 - .18 * (1 - unfold) + .027 * Math.sin(unfold * Math.PI);
       // Retract and advance the paper in short steps, like a thermal printer.
       const feed = MathUtils.smoothstep(t, .18, .84);
       const length = 1 - .94 * (MathUtils.smoothstep(t, 0, .16) - feed);

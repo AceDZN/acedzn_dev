@@ -19,7 +19,7 @@
 .list strong { font-size: 1.17em; line-height: 1.04; letter-spacing: -.027em; font-weight: 750; }
 .list bdi { margin-inline: .6em; color: #794aba; font-size: .8em; font-weight: 660; }
 .index .list p { font-size: .82em; margin: .28em 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.art { width: 28%; flex: none; aspect-ratio: 1.73; border-radius: .48em; overflow: hidden; display: grid; place-items: center; background: linear-gradient(125deg,#4820ae,#bf6ed9); color: white; }
+.art { width: 28%; flex: none; aspect-ratio: 1.73; border-radius: .48em; overflow: hidden; display: grid; place-items: center; background: #82756421; color: inherit; }
 .art img { width: 100%; height: 100%; object-fit: cover; }
 .art svg { font-size: 2em; }
 .empty { text-align: center; margin-block: 3em; }

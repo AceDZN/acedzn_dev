@@ -42,20 +42,10 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   const animations: Animation[] = [];
   const ease = "cubic-bezier(.2,.78,.2,1)";
   const moving = live && root.dataset.ready === "true";
-  const previous = visual.querySelector<HTMLElement>("." + styles.previous);
   if (live) {
     // The prop hit areas travel with the camera until it rounds the corner.
     visual.inert = moving;
   } else {
-    // Hold the decoded poster across the change. Slide the old image
-    // aside like a print, keeping the incoming controls on their own layer.
-    if (previous?.style.backgroundImage) {
-      animations.push(previous.animate([
-        { opacity: 1, transform: "none" },
-        { opacity: 1, offset: .17 },
-        { opacity: 0, transform: `translateX(${-direction * 86}%) rotate(${-direction * 6}deg)` },
-      ], { duration: 396, easing: "cubic-bezier(.47,0,.25,1)" }));
-    }
     animations.push(visual.animate([
       { transform: `translateX(${direction * 2.7}%) scale(.948)` },
       { transform: "none" },
@@ -134,6 +124,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [tuning, setTuning] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selection, setSelection] = useState(initialSelection);
+  const displaySelection = room === "notes" ? Math.max(0, selection) : selection;
   const knobs = useRef<HTMLDivElement>(null);
   const [dialTurns, setDialTurns] = useState([0, 0]);
   const [lastProject, setLastProject] = useState("");
@@ -173,17 +164,45 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  // Capture the outgoing portrait before swapping in the next room.
+  // Keep the last decoded portrait in place until the next one can paint.
+  // Navigation and the new panel remain usable on a slow connection.
   const photo = useRef<{ image: string; position: string } | null>(null);
   useLayoutEffect(() => {
     if (mode !== "mobile") return;
     const layer = stage.current?.querySelector<HTMLElement>("." + styles.previous);
     if (!layer?.parentElement) return;
-    layer.style.backgroundImage = photo.current?.image ?? "";
-    layer.style.backgroundPosition = photo.current?.position ?? "";
     const current = getComputedStyle(layer.parentElement);
-    photo.current = { image: current.backgroundImage, position: current.backgroundPosition };
-  }, [mode, room, book, cartridge, evening]);
+    const image = current.backgroundImage;
+    const position = current.backgroundPosition;
+    const url = image.match(/^url\(["']?([^"')]+)["']?\)$/)?.[1];
+    if (!url || photo.current?.image === image) return;
+    const previous = photo.current;
+    if (previous) {
+      layer.style.backgroundImage = previous.image;
+      layer.style.backgroundPosition = previous.position;
+      layer.style.opacity = "1";
+    }
+    let cancelled = false;
+    let fade: Animation | undefined;
+    const poster = new window.Image();
+    poster.src = url;
+    poster.decode().then(() => {
+      if (cancelled) return;
+      photo.current = { image, position };
+      layer.style.opacity = "0";
+      if (previous && !reduced) {
+        fade = layer.animate([
+          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: "scale(1.035)" },
+        ], { duration: 310, easing: "ease-out" });
+      }
+    }).catch(() => { if (!cancelled) layer.style.opacity = "0"; });
+    return () => {
+      cancelled = true;
+      fade?.cancel();
+      layer.style.opacity = "0";
+    };
+  }, [mode, room, book, cartridge, evening, playing, reduced]);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
@@ -276,8 +295,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (path === visited.current) return;
     visited.current = path;
     if (dream) queueMicrotask(wake);
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, [path, dream, wake]);
+    const article = mode === "mobile" && room === "notes" && slug
+      ? stage.current?.querySelector("article[aria-live]") : null;
+    if (article) article.scrollIntoView({ block: "nearest", behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }, [path, dream, wake, mode, room, slug]);
 
   const cv = `/${locale}/cv`;
 
@@ -618,7 +640,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           } : undefined}>
           {live && (
             <Fallback onFail={onFail}>
-              <Scene mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={displaySelection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -639,7 +661,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}
           {room && mode === "mobile" && !playing && (
-            <TouchTargets {...{room, he, selection, onAction}} />
+            <TouchTargets {...{room, he, onAction}} selection={displaySelection} />
           )}
           {!room && mode === "mobile" && !playing && (book ? (
             <>

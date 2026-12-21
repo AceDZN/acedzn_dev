@@ -67,7 +67,7 @@ export function Catalogue({ he, projects: records, ejecting }: Props) {
     <div className={s.list} key={category + query}>
       {found.map(p => <Link scroll={false} href={href(he, "projects/" + p.slug)} key={p.id}>
         <div className={s.art}>
-          {p.image ? <Image src={p.image} width={260} height={150} alt="" unoptimized /> : <Layers />}
+          {p.image ? <Image src={p.image} width={260} height={150} sizes="(max-width: 680px) 26vw, 170px" alt="" loading="eager" /> : <Layers />}
         </div>
         <div><strong>{p.name}</strong>
           {p.slug === "goeddy" && <bdi>TinyTap</bdi>}

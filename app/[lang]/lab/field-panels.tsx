@@ -155,39 +155,43 @@ function Flow({ index, he }: { index: number; he: boolean }) {
 
 function Notes({ he, selection }: Props) {
   const list = he ? hebrewTitles : titles;
-  const note = notes[selection];
+  const preview = selection < 0;
+  const index = preview ? 0 : selection;
+  const note = notes[index];
   return (
     <section className={styles.notes} aria-labelledby="room-heading">
       <div className={styles.label}>
         <span>{he ? "מעבדה / רשימות" : "Lab / Notes"}</span>
-        <span>{note ? (he ? "רשימה נבחרת" : "Active note") : (he ? "רשימות" : "Notes")}</span>
+        <span>{!preview ? (he ? "רשימה נבחרת" : "Active note") : (he ? "רשימות" : "Notes")}</span>
       </div>
       <h1 id="room-heading" tabIndex={-1}>{he ? "רשימות מהשטח." : "Field notes."}</h1>
       <p>{he ? "איך אני מתכנן מערכות, בודק רעיונות ומיישם אותם במעבדה."
         : "How I design systems, test ideas and put them to work in the lab."}</p>
-      <div className={styles.list} data-expanded={!note}>
+      <div className={styles.list} data-expanded={preview}>
         {list.map((item, i) => {
           const Icon = noteIcons[i];
-          return <Link scroll={false} key={item} aria-current={selection === i ? "page" : undefined}
+          return <Link scroll={false} key={item} aria-current={index === i ? (preview ? "true" : "page") : undefined}
             href={href(he, "notes/" + notePaths[i])}
             onClick={() => document.getElementById("room-heading")?.focus({ preventScroll: true })}>
             <Icon />{item}<ChevronRight />
           </Link>;
         })}
       </div>
-      {note && <article className={styles.card} key={selection} aria-live="polite">
+      <article className={styles.card} key={selection} aria-live="polite">
         <div className={styles.top}>
-          <Link scroll={false} href={href(he, "notes")} aria-label={he ? "סגירת רשימה" : "Close note"}><X /></Link>
-          <h2>{list[selection]}</h2>
-          <a href={he ? "/he/blog" : "/en/blog"}>{he ? "לבלוג" : "Blog"}<ArrowRight /></a>
+          {!preview && <Link scroll={false} href={href(he, "notes")} aria-label={he ? "סגירת רשימה" : "Close note"}><X /></Link>}
+          <h2>{list[index]}</h2>
+          {preview
+            ? <Link scroll={false} href={href(he, "notes/" + notePaths[index])}>{he ? "לקריאה" : "Read note"}<ArrowRight /></Link>
+            : <a href={he ? "/he/blog" : "/en/blog"}>{he ? "לבלוג" : "Blog"}<ArrowRight /></a>}
         </div>
         <div className={styles.meta}>
           <Clock3 />{he ? "דקת קריאה" : "1 min read"}
           {note.tags.map(tag => <span key={tag}>{tag}</span>)}
         </div>
-        <Flow index={selection} he={he} />
-        <p><strong>{he ? note.leadHe : note.lead}</strong> {he ? note.textHe : note.text}</p>
-      </article>}
+        <Flow index={index} he={he} />
+        <p><strong>{he ? note.leadHe : note.lead}</strong> {!preview && (he ? note.textHe : note.text)}</p>
+      </article>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { href, employers } from "./paths";
-import { ArrowRight, CalendarDays, CodeXml, Download, FileText, Sparkles, Printer, Users, X } from "lucide-react";
+import { ArrowRight, CalendarDays, CodeXml, Download, Sparkles, Printer, Users, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Cv } from "@/lib/cv";
 import s from "./history.module.css";
@@ -45,14 +45,24 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
   return (
     <>
       <article className={s.resume}>
-        <div className={s.ribbon}><FileText />{he ? "קורות חיים" : "Resume"}</div>
         <h1 id="room-heading" tabIndex={-1}>{he ? "אלכס סינדלובסקי" : cv.name}</h1>
         <p dir="ltr">{cv.jobTitle} · Web Developer · Context Engineer</p>
         <div className={s.stats}>
           <span><CalendarDays/><b dir="ltr">20+ {he ? "שנות" : "years"}</b>{he ? "ניסיון בפיתוח" : "engineering experience"}</span>
           <span><Users/><b dir="ltr">10+ {he ? "שנות" : "years"}</b>{he ? "ניהול צוותים" : "leadership experience"}</span>
         </div>
-        <div className={s.ribbon}>{he ? "ניסיון מקצועי" : "Career timeline"}</div>
+        <div className={s.rangeRow}>
+          <div className={s.ribbon}>{he ? "ניסיון מקצועי" : "Career timeline"}</div>
+          <button className={s.range} aria-controls="career-timeline" onClick={event => {
+            setPast(!earlier);
+            if (detail !== undefined) setDetail(undefined);
+            if (!event.detail) requestAnimationFrame(() => timeline.current?.querySelector("a")?.focus());
+          }}>
+            <span>{employers.slice(other, earlier ? recentCount : undefined).map((name, i) =>
+              <Mark key={name} index={other + i} />)}</span>
+            {range}<ArrowRight/>
+          </button>
+        </div>
         <div className={s.timeline} ref={timeline} dir="ltr" id="career-timeline">
           {visible.map(({ company, title, start, end }, index) => {
             const i = first + index;
@@ -65,18 +75,6 @@ export function Resume({he, onAction, cv, detail, setDetail}: Actions & {
               </Link>
             );
           })}
-        </div>
-        <div className={s.rangeRow}>
-          <div className={s.ribbon}>{he ? "מיומנויות" : "Skills"}</div>
-          <button className={s.range} aria-controls="career-timeline" onClick={event => {
-            setPast(!earlier);
-            if (detail !== undefined) setDetail(undefined);
-            if (!event.detail) requestAnimationFrame(() => timeline.current?.querySelector("a")?.focus());
-          }}>
-            <span>{employers.slice(other, earlier ? recentCount : undefined).map((name, i) =>
-              <Mark key={name} index={other + i} />)}</span>
-            {range}<ArrowRight/>
-          </button>
         </div>
         <div className={s.skills}>
           <b>{he ? "מיומנויות" : "Skills"}</b>

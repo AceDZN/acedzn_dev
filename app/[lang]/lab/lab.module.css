@@ -332,9 +332,8 @@
   .tools { gap: 4vw; font-size: 1em; }
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
   .tools > button:last-child svg { width: 1.31em; height: 1.31em; }
-  .tools > button:last-child { min-height: 44px; }
+  .tools > button:last-child { min-height: 44px; min-width: 40px; justify-content: center; margin-inline-end: -8px; }
   .lab[data-book=true] .bar { background: var(--paper); }
-  .lab[data-book=true] .cv { font-size: .9em; border: none; padding: .8em .25em; }
 
   .cv { padding: .3em .75em; border-radius: .55em; }
   .bar nav[data-open=true] {

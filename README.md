@@ -95,3 +95,9 @@ pnpm lint
 pnpm build
 node scripts/check-portfolio.mjs
 ```
+
+To repeat the browser checks, run `pnpm exec playwright install chromium webkit`
+once. Start the production build with `pnpm start`, then run
+`node scripts/check-lab-transitions.mjs` in another terminal. Pass a local
+server URL as the first argument if using a different port. The desktop pass
+requires hardware WebGL 2. The phone pass uses WebKit touch emulation.

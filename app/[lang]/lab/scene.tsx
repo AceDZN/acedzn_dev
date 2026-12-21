@@ -183,9 +183,14 @@ type SetProps = SceneProps & {
 };
 
 function Station({ station, shown, ...props }: SetProps & { station?: Room; shown: boolean }) {
-  const { room, travel, portraitMode, reduced, selection } = props;
+  const { room, travel, portraitMode, reduced } = props;
   const gear = useRef<Group>(null);
   const active = station === room;
+  // Outgoing sets stay mounted until the rail clears. Keep their own content
+  // during travel, even when the incoming room has no selection (Notes).
+  const [lastSelection, setLastSelection] = useState(0);
+  const selection = active ? props.selection : lastSelection;
+  if (active && selection !== lastSelection) setLastSelection(selection);
   const away = useRef(0);
   const previous = useRef({ offset: 0, x: 0, z: 0, clearance: 0, entry: 0 });
   const serial = useRef(-1);
@@ -211,11 +216,11 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     // one rolls towards the front. Leave room for the arm to clear the deck.
     const land = station === "notes" ? .469 : station === "resume" ? .511
       : station === "archive" ? .605 : station ? .52 : .56;
-    const retire = room === "resume" ? .184 : room === "notes" ? .19 : !room ? .198 : room === "contact" ? .22 : .173;
+    const retire = room === "resume" ? .125 : room === "notes" ? .19 : !room ? .198 : room === "contact" ? .22 : .145;
     // The board drops from above, so it can enter before the deck clears.
     // Ease out of the rail early and spend more time braking in frame.
     const approach = MathUtils.smoothstep(phase, station === "notes" ? 0 : .043, land);
-    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, retire, .608);
+    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, retire, station === "archive" || !station ? .67 : .608);
     const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, land - .02, land + .124)) : 0;
     const offset = away.current = MathUtils.lerp(previous.current.offset, active ? 0 : 1, slide);
     const group = gear.current!;
@@ -227,7 +232,8 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     const cross = 4 * slide * (1 - slide) * Math.abs(previous.current.offset - Number(!active));
     // The tall corkboard has to leave on the back rail too. Otherwise
     // the near edge sweeps through the face as Alex turns to wave.
-    const depth = active || station === "notes" ? station === "contact" ? -.037 : -.109 : .18;
+    const rail = station === "resume" ? .035 : station === "contact" ? -.037 : -.109;
+    const depth = active || station === "notes" ? rail : .18;
     group.position.z = (1 - slide) * previous.current.z + cross * depth;
     if (station === "resume" && active) {
       // Present the clipboard closer to the lens before it hinges upright.
@@ -246,7 +252,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       {(station === "contact" || station === "notes") &&
         <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck knobs={props.knobs} dialTurns={props.dialTurns} playing={props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
+        <TapeDeck knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }

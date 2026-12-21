@@ -201,8 +201,14 @@
 .flow button[aria-pressed=true]:not(.hub), .list a[aria-current] { background: #e9defd; color: #491bb5; border-color: #602acb; }
 .card p { font-size: .94em; line-height: 1.17; margin: .96em .5em .23em; }
 .list { display: grid; gap: .28em; margin-top: 1.25em; }
+@media (min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine) {
+  .notes { display: flex; flex-direction: column; }
+  .notes > * { flex: none; }
+  .list[data-expanded=true] { order: 1; grid-template-columns: 1fr 1fr; gap: .5em; font-size: .81em; margin-top: .85em; }
+  .list a { min-height: 2.9em; }
+}
 .list[data-expanded=false]:not(:focus-within) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-.list a { padding: .52em .8em; background: #fff4; border: 1px solid #32120045; border-radius: .53em; font-weight: 675; gap: .68em; }
+.list a { padding: .52em .8em; background: #fff9f1db; border: 1px solid #32120045; border-radius: .53em; font-weight: 675; gap: .68em; }
 .list a svg:last-child { margin-inline-start: auto; }
 .list a:nth-child(2) svg:first-child { color: #cc6d04; }
 .list a:nth-child(3) svg:first-child { color: green; }
@@ -263,8 +269,8 @@
   .notes > :is(h1,.label,p) { padding-inline: 0; }
   .notes .list[data-expanded=false]:not(:focus-within) { position: static; clip-path: none; width: auto; height: auto; }
   .notes > p { font-size: max(15px, 3.67cqw); max-width: 28em; text-wrap: pretty; }
-  .list { margin-top: 1em; gap: .45em; }
-  .list a { padding-block: .28em; padding-inline: 1.22em .5em; min-height: 48px; font-size: 1.05em; gap: 1em; }
+  .list { font-size: 1em; margin-top: .75em; gap: .32em; }
+  .list a { padding-block: .28em; padding-inline: 1.22em .5em; min-height: 44px; font-size: 1em; gap: 1em; }
   .list a svg:first-child { width: 1.6em; }
   .list a[aria-current] { color: inherit; background: #e9deff; }
   .list a[aria-current] svg { color: #491bb5; }
@@ -280,6 +286,7 @@
   .flow > svg { inset: .26em 1em; height: calc(100% - .52em); }
   .top > :is(a,button) { min-height: 42px; min-width: 24px; }
   .top h2 { font-size: 1.32em; }
+  .top a:first-child { min-width: 40px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

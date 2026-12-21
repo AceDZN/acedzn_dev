@@ -65,11 +65,18 @@ function portraitFor(path: string): Portrait {
   return views.find(view => view === section) ?? "about";
 }
 
+function decodePortrait(url: string) {
+  const image = new window.Image();
+  image.src = url;
+  return { image, ready: image.decode() };
+}
+
 // The URL changes immediately. For a phone room change, finish the short
 // push-in on the current panel before switching the text and portrait together.
 // Inner links, initial loads and reduced motion always render the URL directly.
 function usePhoneCut(target: string, animate: boolean, root: RefObject<HTMLElement | null>) {
   const [shown, setShown] = useState(target);
+  const preload = useRef<ReturnType<typeof decodePortrait> | null>(null);
   const from = portraitFor(shown), to = portraitFor(target);
   const moving = animate && from !== to;
   if (!moving && shown !== target) setShown(target);
@@ -79,14 +86,20 @@ function usePhoneCut(target: string, animate: boolean, root: RefObject<HTMLEleme
     const layer = root.current?.querySelector<HTMLElement>("." + styles.previous);
     const panel = root.current?.querySelector(`.${styles.stage} > :is(article,section):not([inert])`);
     const visual = layer?.parentElement;
-    // Start fetching during the push-in. Slow or failed decodes cannot hold
-    // the route open because the switch runs on its own timer.
+    // Share a single decode with the incoming shot. Give a cold request
+    // one extra beat, then let the panel open even on a stalled connection.
     const slug = target.split("/")[1];
     const poster = to === "projects" && hasCartridge(slug) ? slug : to;
     const folder = root.current?.dataset.evening === "true" ? "night/" : "";
-    new window.Image().src = `/lab/${folder}${poster}.webp`;
+    const shot = decodePortrait(`/lab/${folder}${poster}.webp`);
+    preload.current = shot;
     const duration = 150;
-    const timer = window.setTimeout(() => setShown(target), duration);
+    let cancelled = false;
+    const hold = new Promise<void>(resolve => window.setTimeout(resolve, duration));
+    const deadline = window.setTimeout(() => setShown(target), 320);
+    Promise.allSettled([hold, shot.ready]).then(() => {
+      if (!cancelled) setShown(target);
+    });
     const fade = panel?.animate([{ opacity: 1 }, { opacity: .45 }], {
       id: "lab-phone", duration, easing: "ease-in", fill: "forwards",
     });
@@ -101,12 +114,13 @@ function usePhoneCut(target: string, animate: boolean, root: RefObject<HTMLEleme
       });
     }
     return () => {
-      window.clearTimeout(timer);
+      cancelled = true;
+      window.clearTimeout(deadline);
       fade?.cancel();
       push?.cancel();
     };
   }, [from, moving, root, target, to]);
-  return moving ? shown : target;
+  return [moving ? shown : target, preload] as const;
 }
 
 // Start after the route change has committed the new panel, before its first
@@ -190,7 +204,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [reduced, setReduced] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const destination = pathname.split("/").slice(2).join("/").replace(/\/$/, "");
-  const path = usePhoneCut(destination, mode === "mobile" && !reduced, stage);
+  const [path, preload] = usePhoneCut(destination, mode === "mobile" && !reduced, stage);
   const [section, slug] = path.split("/");
   const room = rooms.find(key => key === section);
   const book = section === "projects";
@@ -276,11 +290,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       layer.style.opacity = "1";
       visual.inert = true;
     }
-    const poster = new window.Image();
-    poster.src = url;
+    const pending = preload.current;
+    preload.current = null;
+    const decoded = pending?.image.src === url ? pending.ready : decodePortrait(url).ready;
     // A stalled image must never lock out the prop controls.
     const timeout = window.setTimeout(reveal, 1200);
-    poster.decode().then(() => {
+    decoded.then(() => {
       if (cancelled) return;
       window.clearTimeout(timeout);
       photo.current = next;
@@ -298,7 +313,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       window.clearTimeout(timeout);
       reveal();
     };
-  }, [mode, room, book, cartridge, evening, playing, reduced]);
+  }, [mode, room, book, cartridge, evening, playing, reduced, preload]);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);

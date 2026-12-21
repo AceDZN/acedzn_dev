@@ -37,8 +37,8 @@ const views = ["about", "projects", ...rooms] as const;
 // Match the faces at the cut so the scenery changes around one character.
 const portraits = {
   about: [220, 93, 30], projects: [191, 69, 27],
-  archive: [133, 58, 20], resume: [133, 52, 20],
-  notes: [111, 72, 17], contact: [146, 65, 23],
+  archive: [133, 58, 20], resume: [133, 58, 20],
+  notes: [111, 78, 17], contact: [146, 65, 23],
 } as const;
 type Portrait = keyof typeof portraits;
 
@@ -46,10 +46,10 @@ function matchPortraits(from: Portrait, to: Portrait, width: number) {
   const a = portraits[from], b = portraits[to];
   const x = (a[0] + b[0]) / 2;
   const y = Math.min((a[1] + b[1]) / 2, 1.1 * Math.min(a[1], b[1]));
-  // The shallowest crop is 390 × 247. Match the eye spacing at the
+  // The inner frames are 390 × 279. Match the eye spacing at the
   // smallest shared zoom that keeps all four edges covered.
   const spacing = Math.max(...[a, b].map(([eyeX, eyeY, gap]) => gap * Math.max(
-    1.12, x / eyeX, (390 - x) / (390 - eyeX), (246 - y) / (246 - eyeY),
+    1.12, x / eyeX, (390 - x) / (390 - eyeX), (279 - y) / (279 - eyeY),
   )));
   function frame([eyeX, eyeY, gap]: typeof a) {
     const scale = spacing / gap;
@@ -868,13 +868,13 @@ function TouchTargets({ room, he, selection, onAction }: {
   const targets: [string, number, number, number, number, number][] = room === "archive"
     ? [[he ? "ניגון קלטת" : "Play tape", selection, 58, 44, 32, 40]]
     : room === "resume"
-      ? [[he ? "הורדת PDF" : "Download PDF", 0, 76, 62, 35, 60]]
+      ? [[he ? "הורדת PDF" : "Download PDF", 0, 73, 58, 34, 53]]
       : room === "contact" ? [
-        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 76, 32, 34, 33],
-        [he ? "הכפתור האדום" : "Red button", 1, 79, 69, 17, 24],
-        [he ? "מספר הסוכנים" : "Toggle agents", 2, 60, 64, 17, 20],
+        [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 71, 33, 29, 31],
+        [he ? "הכפתור האדום" : "Red button", 1, 77, 69, 15, 23],
+        [he ? "מספר הסוכנים" : "Toggle agents", 2, 59, 64, 15, 20],
       ] : (he ? hebrewTitles : titles)
-        .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 25.1 + 26.6 * Math.floor(i / 2), 22, 22]);
+        .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 24.5 + 23.5 * Math.floor(i / 2), 22, 20]);
   return <>
     {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projectTapes.length} aria-hidden="true"
       style={{ backgroundImage: reels[selection].mark ? `url(/lab/reel-${reels[selection].mark}.webp)` : undefined }}>
@@ -884,7 +884,7 @@ function TouchTargets({ room, he, selection, onAction }: {
     {room === "contact" && <span className={styles.agents} data-team={selection === 1} aria-hidden="true" />}
     {room === "notes" && selection >= 0 && <span key={selection} className={styles.underline} aria-hidden="true" style={{
       left: (47.3 + 23.6 * (selection % 2)) + "%",
-      top: (33.8 + 26.6 * Math.floor(selection / 2)) + "%",
+      top: (32 + 23.5 * Math.floor(selection / 2)) + "%",
       backgroundColor: ["#842ad3", "#f39605", "#0b9a64", "#2052ce"][selection],
     }} />}
     {targets.map(([label, index, x, y, w, h]) => (

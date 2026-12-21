@@ -371,7 +371,7 @@
     background-image: url("/lab/about.webp");
     mask-image: linear-gradient(transparent,#000 2.4%);
   }
-  .lab[data-book=true] .visual { aspect-ratio: 1.41; background-position: center 10%; background-image: var(--project-phone, url("/lab/workbook.webp")); mask: none; }
+  .lab[data-book=true] .visual { aspect-ratio: 1340/960; background-position: center 10%; background-image: var(--project-phone, url("/lab/workbook.webp")); mask: none; }
   /* Percentage bounds follow the portrait WebPs, including on RTL pages.
      Keep the levers centered on their row of indicator lamps. */
   .console, .levers, .alarm, .cartridge { display: block; position: absolute; }
@@ -533,9 +533,8 @@
 .lab[data-room=notes] { --room-wide: url("/lab/notes-wide.webp"); --room-phone: url("/lab/notes.webp"); }
 .lab[data-room=contact] { --room-wide: url("/lab/contact-wide.webp"); --room-phone: url("/lab/contact.webp"); }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
+  /* Match the full portrait and its touch map across the five inner views. */
   .lab[data-room] .visual { aspect-ratio: 1340/960; mask: none; background-image: var(--room-phone); }
-  .lab[data-room=contact] .visual { aspect-ratio: 1.25; }
-  .lab[data-room=resume] .visual, .lab[data-room=notes] .visual { aspect-ratio: 1.58; background-position: center 18%; }
 }
 @media print {
   .lab[data-room=resume] .stage { height: auto; max-width: none; overflow: visible; background: white; }
@@ -642,7 +641,7 @@
 }
 .feed {
   left: 66%;
-  top: 57.6%;
+  top: 51.6%;
   width: 14%;
   height: 8%;
   border-radius: 20%;

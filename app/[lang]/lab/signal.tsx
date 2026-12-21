@@ -119,8 +119,10 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     // toward the toe, where the raised mat starts farther right on phone.
     contactShadow = part(a => {
       a.shadow(-12, 8, 212, 117, 307.6);
-      a.shadow(-42, 2, 89, 79, 308);
-      a.shadow(-44, 5, 54, 39, 308);
+      a.shadow(-42, 1, 94, 83, 308);
+      a.shadow(-48, 12, 63, 42, 308);
+      a.shadow(-47, 19, 60, 33, 307.8);
+      a.shadow(-44, 16, 84, 49, 308);
       a.shadow(39, 26, 167, 102, phone ? 307.6 : 310.7);
       a.shadow(40, 39, 109, 64, phone ? 308 : 311);
       a.shadow(32, 43, 71, 39, phone ? 308 : 311);
@@ -220,7 +222,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     }
     if (sole) {
       const ankle = travel.leftAnkle;
-      const height = Math.max(0, ankle.y - .376);
+      const height = Math.max(0, ankle.y - (phone ? .3718 : .3721));
       const weight = MathUtils.smoothstep(travel.weights.notes, .71, .94);
       sole.material.opacity = weight * (1 - MathUtils.smoothstep(height, 0, .09));
       contactShadow.visible = sole.material.opacity > 0;

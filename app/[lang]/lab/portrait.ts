@@ -1,3 +1,4 @@
+import type { Travel } from "./travel";
 import { softenKnees } from "./trousers";
 import { Bone, MathUtils, NoColorSpace, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
 import { detailHand, epidermis, wristBlend, wristVarying, wristVertex } from "./hand";
@@ -173,7 +174,7 @@ const neckLight = `
 `;
 
 // Costume adjustments for the seated pose and the close lens.
-export function portrait(model: Object3D, gaze: Vector2) {
+export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: boolean) {
   const material = (name: string) => (model.getObjectByName(name) as Mesh).material as MeshStandardMaterial;
   const detail = surfaceDetail();
   const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh, model, detail);
@@ -185,6 +186,8 @@ export function portrait(model: Object3D, gaze: Vector2) {
   body.geometry.setAttribute("clothRest", body.geometry.attributes.position.clone());
   softenKnees(body);
   const cotton = material("Body");
+  const heel = body.skeleton.bones.findIndex(b => b.name === "mixamorigLeftFoot");
+  const toe = body.skeleton.bones.findIndex(b => b.name === "mixamorigLeftToeBase");
   cotton.color.setRGB(.78, .81, .835);
   cotton.roughness = .82;
   // Use bind-space coordinates so the weave and seams travel with the cloth.
@@ -195,11 +198,23 @@ export function portrait(model: Object3D, gaze: Vector2) {
   };
   const frames = "uniform mat4 napeFrame, jawFrame;\n";
   const dress = cotton.onBeforeCompile.bind(cotton);
-  cotton.customProgramCacheKey = () => "lab-body";
+  cotton.customProgramCacheKey = () => phone ? "lab-body-phone" : "lab-body";
   cotton.onBeforeCompile = (shader, renderer) => {
     dress(shader, renderer);
-    shader.vertexShader = wristVarying + "attribute float wristWeight; attribute vec3 clothRest;\n" + shader.vertexShader
+    // Press the rubber into a flat contact patch after skinning. The
+    // portrait mat starts beyond the toe, leaving the whole shoe on wood.
+    shader.uniforms.soleLoad = { get value() { return MathUtils.smoothstep(travel.weights.notes, .82, .98); } };
+    shader.vertexShader = wristVarying + "uniform float soleLoad; attribute float wristWeight; attribute vec3 clothRest;\n" + shader.vertexShader
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + wristVertex)
+      .replace("#include <skinning_vertex>", `
+        #include <skinning_vertex>
+        if (soleLoad > 0. && (skinIndex.x == ${heel}.0 || skinIndex.x == ${toe}.0)) {
+          vec3 point = (modelMatrix * vec4(transformed, 1.)).xyz;
+          float surfaceY = .307 + ${phone ? "0." : ".00355 * smoothstep(-.334, -.32, point.x + .06 * point.z)"};
+          vec3 up = vec3(modelMatrix[0].y, modelMatrix[1].y, modelMatrix[2].y);
+          transformed += up * (soleLoad * clamp(surfaceY - point.y, 0., .006) / dot(up, up));
+        }
+      `)
       .replace("fabricTransform * vec4(position,", "fabricTransform * vec4(clothRest,");
     Object.assign(shader.uniforms, neckFrames);
     shader.uniforms.elbowFrame = { value: model.getObjectByName("mixamorigLeftForeArm")!.matrixWorld };

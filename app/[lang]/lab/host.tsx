@@ -132,7 +132,7 @@ export function Host({ outfit, toss, switches, asset, travel, progress, swapPowe
           if (actor.current?.model !== model) {
             actor.current?.dispose();
             const bound = bindHost(model, pillar);
-            const disposePortrait = portrait(model, bound.attention.gaze);
+            const disposePortrait = portrait(model, bound.attention.gaze, travel, !!portraitMode);
             const move = bindPoseTravel(model, travel);
             const hair = ponytail();
             model.getObjectByName("HeadMount")!.add(hair);

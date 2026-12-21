@@ -570,10 +570,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
           if (back) right(tip.set(-.424,.467,.109), 1.975, -.619, .934, .46, .28, 1, room, { standing: true });
           else right(tip.set(-.266,.629,.225), -.17, 1.192, .875, .075, .84, 1, room, { standing: true });
         } else if (notes) {
-          // The near shin clears the front corner. The far heel rests
-          // on the desk and the toe reaches across the raised mat.
+          // Only the desktop toe reaches the 3 mm mat. Plant the whole
+          // sole on walnut in portrait, where the mat sits farther right.
           near([-.537,.385,.351],[-.492,.213,.403],1.23,[-.411,.162,.472],.2,1,-.36,.54);
-          far([-.375,.514,.185],[-.35,.376,.262],1.19,[-.269,.292,.306],.38);
+          far([-.375,.514,.185], [-.35, portraitMode ? .3718 : .3721, .262], 1.19,
+            [-.269, portraitMode ? .291 : .299, .306], portraitMode ? .444 : .465);
           right(tip.set(-.39,.342,.439), .57, .902, .309, 1.24, .427, 1, room);
         } else if (contact) {
           if (portraitMode) {

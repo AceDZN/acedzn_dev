@@ -843,3 +843,6 @@
   .intro .primary svg:first-child { display: none; }
   .book .crumbs { font-size: 12px; }
 }
+
+.tools .wardrobe { color: var(--accent, #00675b); }
+.tools .wardrobe:hover { transform: rotate(-8deg); }

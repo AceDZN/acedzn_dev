@@ -224,6 +224,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float ridge = fold + outside * (.39 * pocket - .29 * pleat - .24 * welting + .12 * tack * threadLine + crease);
         ridge += cloth * (.34 * turnUp - .74 * cuffEdge);
         vec3 twill = vec3(.277,.143,.061) * (.95 + .49 * (diffuseColor.r - .15));
+        if (legStyle > 0) twill = diffuseColor.rgb;
         diffuseColor.rgb = mix(diffuseColor.rgb, twill * (1. + .21 * turnUp), cloth);
         // A short contact shadow below the projecting flap. Keep its
         // upper hinge flatter and light the rolled lower edge.

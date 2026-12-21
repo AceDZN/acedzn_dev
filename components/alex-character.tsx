@@ -1,12 +1,13 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { AnimationMixer, MathUtils, Mesh, Vector3, type AnimationAction, type AnimationClip, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { bindWardrobe, defaultOutfit, type Outfit } from "./alex-wardrobe";
+import { bindWardrobe } from "./alex-wardrobe";
+import { defaultOutfit, type Outfit } from "./alex-outfits";
 
 export const moods = ["Rest", "Smile", "Curious", "Scared"] as const;
 export const speech = ["AA", "EE", "OH", "OO", "FV", "MBP"] as const;
@@ -141,9 +142,10 @@ export function AlexRig({ asset, eyelids, previousRig = false, outfit = defaultO
   const time = useRef(0);
   const triggered = useRef(-1);
 
+  const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => {
-    rig.wardrobe?.change(outfit);
-  }, [rig, outfit]);
+    rig.wardrobe?.change(outfit, invalidate);
+  }, [rig, outfit, invalidate]);
 
   useLayoutEffect(() => () => rig.wardrobe?.dispose(), [rig]);
 

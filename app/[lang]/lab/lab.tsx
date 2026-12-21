@@ -5,8 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { cartridges, employers, hasCartridge, href, notes, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { Component, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
 import { playSound } from "./sound";
 import { Dream } from "./dream";
@@ -31,6 +32,7 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
+const Wardrobe = dynamic(() => import("./wardrobe"), { ssr: false });
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 const views = ["about", "projects", ...rooms] as const;
 
@@ -179,6 +181,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setEjecting(false);
   }, []);
   const live = mode === "webgl" && !failed;
+  const { wardrobe, update: updateOutfit } = useWardrobe(live);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const wardrobeLabel = he ? "המלתחה של אלכס" : "Alex’s wardrobe";
   const transitioning = live && ready && transition && !reduced;
   // Loading and camera travel must never gate navigation indefinitely.
   useEffect(() => {
@@ -239,6 +244,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       (previous === "" && book) || (previous === "projects" && path === "")
     );
     setPreviousPath(path);
+    setWardrobeOpen(false);
     if (previous === "projects") setLastProject(previousPath);
     setTransition(animate);
     setEjecting(animate && !book);
@@ -324,6 +330,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         setTransition(false);
         setEjecting(false);
       }
+      setWardrobeOpen(false);
       updateMotion();
       setMenu(false);
     };
@@ -560,6 +567,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <div>{controls}</div>
         </nav>
         <div className={styles.tools}>
+          {live && ready && <button className={styles.wardrobe} aria-haspopup="dialog" title={wardrobeLabel}
+            aria-label={wardrobeLabel} onClick={() => { cue("click"); setRadioOpen(false); setWardrobeOpen(true); }}>
+            <Shirt />
+          </button>}
           <div className={styles.tuner} data-radio>
             <button ref={radioToggle} aria-label={tunerLabel}
               title={tunerLabel} aria-haspopup="dialog" aria-expanded={radioOpen} aria-controls="lab-radio"
@@ -581,6 +592,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       </header>
       <audio ref={battleMusic} src="/lab/ash/qzwfu2574587.mp3" preload="none" loop />
       {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} onWake={wake} music={battleMusic.current!}/>}
+      {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
+        daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
       <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} />
       <div className={styles.stage} data-toss={tossing}>
         {!room && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
@@ -607,9 +620,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           style={evening && mode && !(live && ready) && !playing ? {
             backgroundImage: `url("/lab/night/${room ?? (book ? cartridge : "about")}${mode === "mobile" ? "" : "-wide"}.webp")`
           } : undefined}>
-          {live && (
+          {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);

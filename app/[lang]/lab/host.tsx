@@ -6,6 +6,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { MathUtils, type Group, type Mesh, type Object3D } from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { Outfit } from "@/components/alex-outfits";
 import { AlexRig } from "@/components/alex-character";
 import { sunset } from "./sunset";
 import type { Room } from "./rooms";
@@ -13,8 +14,6 @@ import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
 import { Watch } from "./watch";
 import { ponytail } from "./ponytail";
-
-const outfit = { bucket: 0, shirt: 1, trousers: 0, shoes: 0 };
 
 function screenPrint(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d")!;
@@ -28,6 +27,7 @@ function screenPrint(canvas: HTMLCanvasElement) {
 }
 
 type HostProps = {
+  outfit: Outfit;
   toss: import("./dream-toss").DreamToss;
   switches: import("./switch-motion").SwitchMotion;
   asset: GLTF;
@@ -107,7 +107,7 @@ function expression(model: Object3D) {
   };
 }
 
-export function Host({ toss, switches, asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
+export function Host({ outfit, toss, switches, asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
   const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   useFrame(() => actor.current?.move.before(watch.current), -1);

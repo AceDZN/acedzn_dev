@@ -6,6 +6,7 @@ import { Color, DataTexture, type DirectionalLight, type HemisphereLight, Equire
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { installBody } from "./wave";
+import type { Outfit } from "@/components/alex-outfits";
 import { originalRig } from "@/components/alex-character";
 import { frameReceiver } from "./receiver-camera";
 import { DeskLinks, type DeskActions } from "./desk-links";
@@ -27,6 +28,7 @@ import { Signal } from "./signal";
 import { rooms, titles, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
+  outfit: Outfit;
   dream: "toss" | "battle" | null;
   mist: RefObject<HTMLDivElement | null>;
   dreamButton: RefObject<HTMLButtonElement | null>;

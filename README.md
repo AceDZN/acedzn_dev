@@ -24,6 +24,7 @@ Open [About](http://localhost:3000/en) or [אודות](http://localhost:3000/he)
 The Lab is the localized homepage. Follow
 [the Workbook deep link](http://localhost:3000/en/projects/workbook) to skip the opening transition.
 
+- In the desktop 3D scene, each browser picks a random outfit for Alex at local midnight or on your first visit that day. Open the shirt icon to customize his clothes. Your selection stays in that browser until you turn **Daily outfit** back on. With storage blocked, choices last only while the page stays open.
 - Try the four desk switches to change the biography. The red button triggers a rollback.
 - The About desk doubles as navigation. Try the CRT for Archive, the printer for Résumé, the clipboard for Notes and the handset for Contact. Switch the lamp or use the moon control to switch between daylight and night mode. The lab remembers this choice in local storage.
 - [Projects](http://localhost:3000/en/projects) opens with the player empty. Search or filter the catalogue, choose a project, or drag one of the featured cartridges into the desktop player. **All projects** returns to the catalogue. **Eject** and **Escape** return to About.
@@ -82,8 +83,8 @@ the static figurine.
 | Wardrobe | Choose **Bucket** to show the hat prints or **None** to remove the hat. Mix shirts, trousers and shoes, or use **Shuffle outfit**. **Reset outfit** restores the default clothes and hat. |
 | Face controls | Choose **Rest**, **Smile**, **Curious** or **Scared**. Adjust **Intensity** or trigger **Blink**. Use **AA**, **EE**, **OH**, **OO**, **FV** and **MBP** to preview individual speech shapes. |
 
-Selections last until you reload the page. To change the wardrobe options,
-edit [alex-wardrobe.ts](components/alex-wardrobe.ts). The viewer applies
+Studio selections last until you reload the page. To change the wardrobe options,
+edit [alex-outfits.ts](components/alex-outfits.ts). The viewer applies
 the prints at runtime to `public/Alex-figurine/alex-original-rig.glb`.
 Photo-based designs use a small `*-swatch.webp` preview and load the matching
 full texture from [prints](public/Alex-figurine/prints) when selected.
@@ -101,7 +102,8 @@ node scripts/check-portfolio.mjs
 To repeat the browser checks, run `pnpm exec playwright install chromium webkit`
 once. Start the production build with `pnpm start`, then run
 `node scripts/check-lab-transitions.mjs` in another terminal. Pass a local
-server URL as the first argument if using a different port. The desktop pass
+server URL as the first argument if using a different port. Run
+`node scripts/check-wardrobe.mjs` to test daily outfits and custom selections. The desktop pass
 requires hardware WebGL 2. The phone pass uses WebKit touch emulation.
 
 Run `node scripts/profile-lab.mjs` against the same server for a six-room

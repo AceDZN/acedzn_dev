@@ -1,43 +1,7 @@
 import { CanvasTexture, Color, Matrix4, Mesh, MeshStandardMaterial, RepeatWrapping, SkinnedMesh, SRGBColorSpace, Texture, type Object3D } from "three";
 
-const hats = [
-  { name: "Original", binding: "#191820" },
-  { name: "Rally", binding: "#24232a" },
-  { name: "Tide", binding: "#142f76" },
-  { name: "Daisy", binding: "#682952" },
-  { name: "Cosmos", binding: "#15102d" },
-  { name: "Sol", binding: "#a33129" },
-  { name: "Midnight Wave", binding: "#15233b", print: "midnight" },
-  { name: "Ember Wave", binding: "#8d1b0b", print: "ember" },
-  { name: "Care Bears", binding: "#ea769e", print: "bears" },
-  { name: "Flower Power", binding: "#301737", print: "flower-power" },
-  { name: "Neon Surf", binding: "#382255", print: "psychedelic" },
-  { name: "Mint Check", binding: "#13191d" },
-  { name: "Pink Asanoha", binding: "#ae4f71" },
-  { name: "Stardust Skulls", binding: "#22162b", print: "stardust" },
-];
+import { hats, shirts, type Outfit } from "./alex-outfits";
 
-const shirts = [
-  { name: "Black", color: "#1d1d22" },
-  { name: "Sunset", color: "#152d39" },
-  { name: "Varsity", color: "#a73332" },
-  { name: "Breton", color: "#eee4d1" },
-  { name: "Flash", color: "#6443ae" },
-  { name: "Namaste", color: "#f4c2d1", print: "namaste" },
-  { name: "Pew Pew", color: "#1c1b1f", print: "pew-pew" },
-  { name: "Save the Planet", color: "#242943", print: "planet" },
-  { name: "Nyan Cat", color: "#211d40", print: "nyan" },
-  { name: "Gecko", color: "#0f060a", print: "gecko" },
-];
-
-export const choices = {
-  bucket: hats.map(hat => hat.name),
-  shirt: shirts.map(shirt => shirt.name),
-  trousers: ["Khaki", "Denim", "Camo", "Graphite", "Track"],
-  shoes: ["Classic", "Cherry", "Lagoon", "Honey", "Royal"],
-} as const;
-export type Outfit = Record<keyof typeof choices, number>;
-export const defaultOutfit: Outfit = { bucket: 0, shirt: 0, trousers: 0, shoes: 0 };
 const pants = ["#ab7442", "#456586", "#68724b", "#45464d", "#79233f"];
 const sneakers = ["#212125", "#cd3836", "#168b82", "#ee9f1f", "#3452cc"];
 
@@ -351,7 +315,7 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
     bucketBinding: { value: new Color() },
     hatAtlas: { value: false }, hatRepeats: { value: 7 },
     // Chest height and panel dimensions in bind-space millimetres.
-    printLayout: { value: shirtArt ? [499, 148, 145] : [461, 157, 176] },
+    printLayout: { value: [461, 157, 176] },
     chestPrint: { value: false }, allOver: { value: false },
     teeColor: { value: new Color() }, legColor: { value: new Color() }, shoeColor: { value: new Color() },
   };
@@ -393,7 +357,8 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
   function apply(slot: Slot, index: number, image?: HTMLImageElement) {
     const current = samplers[slot].value;
     const map = image || !(current instanceof CanvasTexture) ? fabricTexture(image) : current;
-    if (shirtArt && slot === "shirt" && !image) shirtArt(map.image);
+    const sunset = shirtArt && slot === "shirt" && shirts[index].name === "Sunset";
+    if (sunset) shirtArt(map.image);
     else if (!image) printFabric(map.image, slot, index);
     map.needsUpdate = true;
     if (map !== current) {
@@ -408,8 +373,11 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
       uniforms.hatAtlas.value = !!image;
       uniforms.hatRepeats.value = hat.name === "Sol" ? 8 : hat.name === "Pink Asanoha" ? 4 : 7;
     } else if (slot === "shirt") {
+      // The desk hides the lower chest. The original sunset already has
+      // extra padding in its canvas, so give the other prints a tighter fit.
+      if (shirtArt) uniforms.printLayout.value = sunset ? [499, 148, 145] : [525, 98, 93];
       uniforms.topStyle.value = index;
-      uniforms.teeColor.value.set(shirtArt ? "#19171f" : shirts[index].color);
+      uniforms.teeColor.value.set(sunset ? "#19171f" : shirts[index].color);
       uniforms.chestPrint.value = !!image || !!shirtArt;
       uniforms.allOver.value = shirts[index].print === "gecko";
     } else {
@@ -419,7 +387,7 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
   }
 
   return {
-    change(outfit: Outfit) {
+    change(outfit: Outfit, invalidate: () => void) {
       for (const slot of ["bucket","shirt","trousers"] as const) {
         const index = outfit[slot];
         if (selected[slot] === index) continue;
@@ -437,17 +405,20 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
           if (pending[slot] !== image) return;
           delete pending[slot];
           apply(slot, index, image);
+          invalidate();
         };
         image.onerror = () => {
           if (pending[slot] !== image) return;
           delete pending[slot];
           delete selected[slot];
           apply(slot, 0);
+          invalidate();
         };
         image.src = url;
       }
       uniforms.shoeStyle.value = outfit.shoes;
       uniforms.shoeColor.value.set(sneakers[outfit.shoes]);
+      invalidate();
     },
     dispose() {
       materials.forEach(material => material.dispose());

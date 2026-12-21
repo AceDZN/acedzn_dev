@@ -1,12 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { ContactShadows, Html, OrbitControls, PerspectiveCamera, useGLTF } from "@react-three/drei";
 import { Box, Eye, Move3d, Pause, Play, RotateCcw } from "lucide-react";
-import { useReducedMotion } from "framer-motion";
 import { AlexCharacter, type AlexProps, hats, moods, originalPoses, poses, speech } from "@/components/alex-character";
-import { defaultOutfit } from "@/components/alex-wardrobe";
+import { defaultOutfit } from "@/components/alex-outfits";
 import { Wardrobe } from "./wardrobe";
 import styles from "./studio.module.css";
 
@@ -91,6 +90,14 @@ function Choices<T extends string>({ options, value, change, label }: {
   );
 }
 
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeMotion(notify: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
 export function AlexLab() {
   const [version, setVersion] = useState<"New rig" | "Previous" | "Original">("New rig");
   const [outfit, setOutfit] = useState(defaultOutfit);
@@ -102,9 +109,9 @@ export function AlexLab() {
   const [strength, setStrength] = useState(100);
   const [hat, setHat] = useState<AlexProps["hat"]>("Bucket");
   const [blink, setBlink] = useState(0);
-  const reduced = useReducedMotion();
+  const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia(motionQuery).matches, () => false);
   const [freeze, setFreeze] = useState<boolean | null>(null);
-  const paused = freeze ?? reduced ?? false;
+  const paused = freeze ?? reduced;
   const original = version === "Original";
   const seated = version === "New rig" && pose === "Sitting";
   const selectedPose = version === "Previous" && (pose === "Sitting" || pose === "Walking") ? "Idle" : pose;

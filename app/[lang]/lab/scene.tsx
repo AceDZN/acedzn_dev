@@ -123,22 +123,22 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
     );
     practical.current!.intensity = lerp(.094 + .056 * p, .386, w);
     key.current!.position.set(lerp(.172 + .113 * p, -.294, w), lerp(.687, .67, w), lerp(.517 - .167 * p, .66, w) - .093 * wave);
-    key.current!.intensity = lerp(.113, .198, w) + .048 * wave;
+    key.current!.intensity = lerp(.124, .225, w) + .038 * wave;
     key.current!.color.lerpColors(daylight.key[0], daylight.key[1], w);
     fill.current!.color.lerpColors(daylight.fill[0], daylight.fill[1], w);
     sky.current!.color.lerpColors(daylight.sky[0], daylight.sky[1], w);
     if (egg) sun.current!.color.set("#ff4d29");
     else sun.current!.color.lerpColors(daylight.sun[0], daylight.sun[1], w);
-    rim.current!.intensity = lerp(1.84, 2.38, w);
+    rim.current!.intensity = lerp(2.14, 2.61, w);
     bounce.current!.intensity = lerp(.148 - .04 * p, .009, w);
     const night = dusk.current;
     // Cool the incoming window light and let warm practicals take over.
-    scene.environmentIntensity = lerp(.254, .092, night);
+    scene.environmentIntensity = lerp(.228, .092, night);
     sky.current!.intensity = lerp(.356, .14, night);
-    fill.current!.intensity = lerp(.436, .24, night);
+    fill.current!.intensity = lerp(.377, .24, night);
     rim.current!.intensity *= 1 - .38 * night;
     bounce.current!.intensity *= 1 - .54 * night;
-    sun.current!.intensity = lerp(2.76, .32, night);
+    sun.current!.intensity = lerp(2.91, .32, night);
     if (!egg) sun.current!.color.lerp(eveningLight.sun, night);
     key.current!.color.lerp(eveningLight.key, night);
     key.current!.intensity *= 1 - night * .14;
@@ -159,7 +159,7 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
         castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.00035} shadow-normalBias={.0014}
         shadow-camera-near={.1} shadow-camera-far={5}
         shadow-camera-left={-1} shadow-camera-right={1}
-        shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={11} />
+        shadow-camera-top={1.25} shadow-camera-bottom={-.75} shadow-radius={8} />
       <directionalLight position={[-.39, .045, -1.91]} color="#ffd8a3" ref={rim}
         castShadow shadow-mapSize={[1024,1024]} shadow-bias={-.0003} shadow-normalBias={.0015}
         shadow-camera-near={.1} shadow-camera-far={3}

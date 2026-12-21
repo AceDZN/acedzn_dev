@@ -1,16 +1,35 @@
-import type { MeshStandardMaterial, Object3D, SkinnedMesh } from "three";
+import type { MeshStandardMaterial, Object3D, SkinnedMesh, Texture } from "three";
 
 // Share the geometric normal across the hand and sleeve materials.
 // Each material has its own surface detail away from the join.
-export const wristVarying = "varying float wristMix;\n";
+export const wristVarying = "varying float wristMix; varying vec3 armPoint; uniform sampler2D skinDetail;\n";
+// Both materials draw groups of a single skinned mesh. Project the same
+// original vertices on either side of the join, before the wrist twists.
+export const wristVertex = `
+  wristMix = wristWeight;
+  // The elbow to wrist axis in the quantized bind pose runs diagonally.
+  float armX = abs(position.x + .121);
+  armPoint = vec3(armX - position.y, armX + position.y - 1.015, 1.414 * (position.z + .089));
+`;
+export const epidermis = `
+  // Unroll around the arm so the fine hair follows the long axis.
+  vec2 skinUV = vec2(armPoint.x * 2.64, atan(armPoint.z,armPoint.y) / PI);
+  vec2 pigment = texture2D(skinDetail, skinUV).rg;
+`;
 export const wristBlend = `
   vec3 wristNormal = normalize(vNormal);
   float wrapKey = .57 + .43 * dot(wristNormal, normalize(vec3(-.68,.68,.6)));
-  vec3 sharedSkin = vec3(.358,.126,.053) + vec3(.62,.318,.149) * wrapKey * wrapKey;
+  vec3 sharedSkin = vec3(.288,.105,.045) + vec3(.709,.38,.207) * wrapKey * wrapKey;
   outgoingLight = mix(outgoingLight, sharedSkin, wristMix);
+  // Soft window highlight across the radius and the back of the hand.
+  vec3 halfKey = normalize(normalize(vViewPosition) + normalize(vec3(-.62,.9,.39)));
+  vec3 surfaceNormal = normalize(mix(normal, wristNormal, wristMix));
+  float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 15.);
+  outgoingLight += skinWeightMask * gloss * (vec3(.122,.096,.071) + .066 * gloss);
+  outgoingLight *= 1. - skinWeightMask * (pigment.g * vec3(.42,.63,.75) - .018 + pigment.r * hairMask);
 `;
 
-export function detailHand(hand: SkinnedMesh, model: Object3D) {
+export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) {
   const originalSkin = hand.material;
   const bracelet = model.getObjectByName("Bracelet");
   const visible = bracelet?.visible;
@@ -23,10 +42,11 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
   skin.color.setRGB(.622, .708, .723);
   skin.roughness = .72;
   skin.onBeforeCompile = shader => {
+    shader.uniforms.skinDetail = { value: detail };
     shader.vertexShader = wristVarying + "attribute float wristWeight; attribute vec3 handPosition; attribute vec3 nail; varying vec3 palm; varying vec3 plateUV;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>", `
         #include <begin_vertex>
-        wristMix = wristWeight;
+        ${wristVertex}
         plateUV = nail;
         palm = handPosition * 1000.;
       `);
@@ -98,6 +118,17 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float cuff = 1. - smoothstep(7., 24., palm.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
       roughnessFactor += .085 * cuff;
+      float hairMask = wristMix * .27;
+      ${epidermis}
+      // Continue across the flatter palm past the wrist.
+      vec2 palmUV = vec2(acrossDigit,palm.y + .42 * depth) / 74.;
+      pigment = mix(texture2D(skinDetail, palmUV).rg, pigment, wristMix);
+      float skinWeightMask = 1. - plate;
+    `).replace("#include <normal_fragment_maps>", `
+      #include <normal_fragment_maps>
+      float relief = .56 * head + .34 * tendon * dorsal - .21 * crease - .13 * flutes + .3 * plate * dome;
+      vec2 tilt = vec2(dFdx(relief), dFdy(relief));
+      normal = normalize(normal - vec3(tilt, 0.) * (1. - wristMix));
     `).replace("#include <opaque_fragment>", `
       outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.01,1.12,1.14), .168 * cuff);
       outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .18 * cuff);
@@ -123,11 +154,12 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       outgoingLight += vec3(.058,.033,.015) * pad * (1. - cup);
       outgoingLight *= 1. - .053 * dorsal * lines;
       outgoingLight *= 1. + vec3(.037,-.054,-.065) * warmth;
-      outgoingLight *= 1. - mix(lines * .034, flutes * .121, inside);
+      outgoingLight *= 1. - mix(lines * .058, flutes * .162, inside);
       outgoingLight *= 1. - vec3(.062,.107,.119) * crease;
       outgoingLight *= 1. + .088 * (grain - .5) * (1. - plate);
       outgoingLight += vec3(.041,.008,.005) * smoothstep(99.,122.,palm.y) * (1. - plate);
       outgoingLight += vec3(.066,.042,.03) * plate * (.55 + .45 * dome);
+      outgoingLight += vec3(.36,.31,.27) * plate * pow(max(0.,dot(normal,normalize(vec3(-.27,.41,.87)))),33.);
       outgoingLight *= 1. - .145 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
       ${wristBlend}
       #include <opaque_fragment>

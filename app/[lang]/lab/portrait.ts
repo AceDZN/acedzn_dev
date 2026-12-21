@@ -1,13 +1,16 @@
 import { softenKnees } from "./trousers";
-import { Bone, MathUtils, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
-import { detailHand, wristBlend, wristVarying } from "./hand";
+import { Bone, MathUtils, NoColorSpace, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
+import { detailHand, epidermis, wristBlend, wristVarying, wristVertex } from "./hand";
 import { randomStream, surface } from "./workshop-model";
 
-function forearmDetail() {
+// One mipmapped tile for fine arm hair, skin pigmentation and spun yarn.
+// The independent R/G/B masks can be sampled at different physical scales.
+function surfaceDetail() {
   const random = randomStream();
   const map = surface(512, 512, c => {
-    c.fillStyle = "white";
+    c.fillStyle = "black";
     c.fillRect(0, 0, 512, 512);
+    c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 1650; i++) {
       const x = 512 * random(), y = 512 * random();
       const length = 6 + 15 * random(), slant = 18 * random() - 3;
@@ -15,10 +18,24 @@ function forearmDetail() {
       c.moveTo(x, y);
       c.quadraticCurveTo(x + length * .64, y + slant * .2 - 3, x + length, y + slant);
       c.lineWidth = .55 + random();
-      c.strokeStyle = "rgba(94,47,18," + (.038 + .127 * random()) + ")";
+      c.strokeStyle = "rgba(255,0,0," + (.08 + .34 * random()) + ")";
       c.stroke();
     }
+    for (let i = 0; i < 2100; i++) {
+      const x = 512 * random(), y = 512 * random();
+      const radius = .7 + 3.8 * random() ** 3;
+      c.fillStyle = "rgba(0,255,0," + (.08 + .36 * random()) + ")";
+      c.beginPath();
+      c.ellipse(x, y, radius, radius * .81, random() * Math.PI, 0, 2 * Math.PI);
+      c.fill();
+    }
+    for (let i = 0; i < 4800; i++) {
+      const x = 512 * random(), y = 512 * random();
+      c.fillStyle = "rgba(0,0,255," + (.08 + .49 * random()) + ")";
+      c.fillRect(x, y, 3 + 11 * random(), .7 + 1.6 * random());
+    }
   });
+  map.colorSpace = NoColorSpace;
   map.wrapS = map.wrapT = RepeatWrapping;
   return map;
 }
@@ -108,7 +125,8 @@ const neckLight = `
 // Costume adjustments for the seated pose and the close lens.
 export function portrait(model: Object3D, gaze: Vector2) {
   const material = (name: string) => (model.getObjectByName(name) as Mesh).material as MeshStandardMaterial;
-  const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh, model);
+  const detail = surfaceDetail();
+  const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh, model, detail);
   fitSleeves(model.getObjectByName("Body") as SkinnedMesh);
   const unbind = segmentSkin(model.getObjectByName("Body") as SkinnedMesh);
   // The seated correction moves the vertices in bind space. Keep the
@@ -121,7 +139,6 @@ export function portrait(model: Object3D, gaze: Vector2) {
   cotton.roughness = .82;
   // Use bind-space coordinates so the weave and seams travel with the cloth.
   // In the close-up the ribbed neckline follows the flared neck opening.
-  const detail = forearmDetail();
   const neckFrames = {
     napeFrame: { value: model.getObjectByName("mixamorigNeck")!.matrixWorld },
     jawFrame: { value: model.getObjectByName("mixamorigHead")!.matrixWorld },
@@ -132,12 +149,12 @@ export function portrait(model: Object3D, gaze: Vector2) {
   cotton.onBeforeCompile = (shader, renderer) => {
     dress(shader, renderer);
     shader.vertexShader = wristVarying + "attribute float wristWeight; attribute vec3 clothRest;\n" + shader.vertexShader
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nwristMix = wristWeight;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + wristVertex)
       .replace("fabricTransform * vec4(position,", "fabricTransform * vec4(clothRest,");
     Object.assign(shader.uniforms, neckFrames);
     shader.uniforms.elbowFrame = { value: model.getObjectByName("mixamorigLeftForeArm")!.matrixWorld };
     shader.uniforms.skinDetail = { value: detail };
-    shader.fragmentShader = wristVarying + frames + "uniform mat4 elbowFrame; uniform sampler2D skinDetail;\n" + shader.fragmentShader
+    shader.fragmentShader = wristVarying + frames + "uniform mat4 elbowFrame;\n" + shader.fragmentShader
       .replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
         // Keep high-frequency weave in bind space. The stitch lines and
@@ -145,8 +162,8 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float cuff = smoothstep(78.,81.,p.y - .1 * (p.z - 18.));
         float cloth = (1. - smoothstep(304.,338.,p.y)) * cuff * (1. - smoothstep(125.,150.,x));
         float shirt = smoothstep(371.,401.,p.y) * (1. - smoothstep(.035,.115,warm));
-        float thread = sin(4.15 * p.y + 2.45 * (p.x + p.z)) * cos(2.12 * p.z - 4.33 * p.x);
-        float nap = fract(52.982 * fract(dot(floor(p * 2.), vec3(.06711, .00584,.0531)))) - .5;
+        vec2 textile = vec2(p.x + .69 * p.z, p.y - .32 * p.z);
+        float nap = texture2D(skinDetail, textile / 109.).b - .065;
 
         // Topstitched cargo flap and side seam. Unroll the fabric over the
         // outer thigh so the pocket still wraps the leg in the seated pose.
@@ -156,9 +173,9 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float outside = smoothstep(49.,78.,x) * cloth;
         vec2 cargo = vec2(around + 1., along - 235.);
         float seam = abs(around + 2. + 1.6 * sin(.067 * along));
-        vec2 panel = abs(cargo) - vec2(23., 15.);
-        float border = max(panel.x, panel.y);
-        float flap = max(panel.x - .9, abs(cargo.y - 10. + .105 * abs(cargo.x)) - 5.6);
+        vec2 panel = abs(cargo) - vec2(22., 15.);
+        float border = length(max(panel + 3., vec2(0.))) + min(0., max(panel.x,panel.y) + 3.) - 3.;
+        float flap = max(panel.x - .9, abs(cargo.y - 10. + .075 * abs(cargo.x)) - 5.6);
         float pleat = (1. - smoothstep(.1,1.75,abs(abs(cargo.x) - 5.))) * (1. - smoothstep(11.,14.,abs(cargo.y))) * step(0.,flap);
         float piping = min(max(seam, -border), min(abs(border), abs(flap)));
         float threadLine = 1. - smoothstep(.12,.62,abs(piping - 1.65));
@@ -174,13 +191,13 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float bias = along - 170. - 9. * sin(.033 * around + .8);
         float fold = (.58 * exp(-.012 * bias * bias) - .64 * exp(-.045 * (bias + 6.) * (bias + 6.)))
           * smoothstep(.3, .92, cos(around * .026 + .38)) * cloth;
-        float ridge = fold + outside * (.41 * pocket - .77 * pleat - .4 * welting + .17 * tack * threadLine + crease);
+        float ridge = fold + outside * (.39 * pocket - .29 * pleat - .24 * welting + .12 * tack * threadLine + crease);
         ridge += cloth * (.34 * turnUp - .74 * cuffEdge);
-        vec3 twill = vec3(.322,.161,.068) * (.95 + .49 * (diffuseColor.r - .15));
+        vec3 twill = vec3(.301,.155,.073) * (.95 + .49 * (diffuseColor.r - .15));
         diffuseColor.rgb = mix(diffuseColor.rgb, twill * (1. + .21 * turnUp), cloth);
         float flapShadow = (1. - smoothstep(.4,3.5,abs(flap - 1.))) * step(0.,flap);
         float rolledEdge = (1. - smoothstep(1.2,2.8,abs(flap + 1.9))) * step(flap,0.);
-        diffuseColor.rgb *= 1. + outside * (.024 * pocket - .32 * welting + .35 * threadLine * tack - .51 * flapShadow + .13 * rolledEdge - .22 * pleat);
+        diffuseColor.rgb *= 1. + outside * (.024 * pocket - .26 * welting + .29 * threadLine * tack - .56 * flapShadow + .13 * rolledEdge - .09 * pleat);
 
         // Sleeve cuff, armhole stitching and soft gathers radiating from
         // the underarm. Preserve the ink on the centre of the chest.
@@ -190,7 +207,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float weft = p.y * 3.81 - 2.74 * x + p.z * 1.33;
         float resolved = 1. - smoothstep(1.8, 4.8, fwidth(weft));
         float ribbing = resolved * sin(weft + .62 * sin(p.z * 1.65 + x * 2.1));
-        float grain = .075 * ribbing + .21 * nap;
+        float grain = .079 * ribbing + .69 * nap;
         float axilla = .63 * (x - 97.) - .77 * (p.y - 541.);
         float across = .77 * (x - 97.) + .63 * (p.y - 541.);
         float yoke = -5.2 + .24 * across + .006 * p.z * p.z;
@@ -208,20 +225,24 @@ export function portrait(model: Object3D, gaze: Vector2) {
         folds += hemTension * (.68 - doubleSeam * (1.36 - .66 * tack));
         ridge += sleeve * (folds * .44 - .51 * joinLine + .28 * needle);
         ridge += .68 * shirt * armpit * smoothstep(45.,70.,x) * sin(p.y * .33 + p.x * .085 - .12 * p.z);
+        // Compressed jersey falls in shallow diagonal folds over the lap.
+        float lap = p.y - 415. + .31 * p.x + .003 * p.x * p.x - .24 * p.z;
+        float drape = sin(.239 * lap + .84 * sin(.066 * p.x)) + .51 * sin(.431 * lap - .058 * p.x);
+        ridge += .54 * shirt * drape * exp(-.00062 * lap * lap);
         diffuseColor.rgb *= 1. + .31 * ridge + sleeve * (.24 * needle - .18 * joinLine);
-        diffuseColor.rgb *= 1. + (shirt + .62 * cloth) * (.092 * thread + .229 * nap);
         float neckMask = (1. - smoothstep(40.,61.,length(vec2(p.x,p.z)))) * smoothstep(534.,551.,p.y);
         float wrist = smoothstep(202.,216., abs(p.x));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514, .221, .107), wrist);
         float arm = smoothstep(99.,124.,x) * smoothstep(.05,.15,warm) * smoothstep(361.,400.,p.y);
-        vec2 armUV = vec2(.68 * x - .74 * p.y, .74 * x + .68 * p.y + .57 * p.z);
-        vec3 fuzz = texture2D(skinDetail, armUV / 85.).rgb;
-        diffuseColor.rgb *= mix(vec3(1.), (fuzz * 1.017 + .112 * nap) * vec3(.92,.98,1.073), arm * (1. - wrist));
+        float hairMask = mix(.62, .27, wristMix);
+        ${epidermis}
+        float skinWeightMask = max(arm, wristMix);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.881,.952,1.083), arm * (1. - wrist));
         roughnessFactor = mix(roughnessFactor, .94, cloth + .42 * shirt) - .065 * smoothstep(135.,174.,x);
       `)
       .replace("#include <normal_fragment_maps>", `
         #include <normal_fragment_maps>
-        normal = normalize(mix(normal, nonPerturbedNormal, max(neckMask,max(wrist, .86 * cloth))));
+        normal = normalize(mix(normal, nonPerturbedNormal, max(max(neckMask,.48 * shirt),max(wrist, .91 * cloth))));
         // The folded joint has only a few rows of vertices. Round out
         // the specular response near its point, retaining the skin texture.
         vec3 atElbow = -vViewPosition - (viewMatrix * elbowFrame[3]).xyz;
@@ -252,8 +273,11 @@ export function portrait(model: Object3D, gaze: Vector2) {
         // Broad diffuse bounce softens the baked-in folds at the knee.
         float grazing = 1. - max(0., dot(normal, normalize(vViewPosition)));
         vec3 bounce = diffuseColor.rgb * vec3(1.34,1.265,1.15);
-        outgoingLight = mix(outgoingLight, bounce, cloth * .15);
-        outgoingLight += (shirt * .048 + cloth * .094) * grazing * grazing * vec3(1.,.86,.74);
+        outgoingLight = mix(outgoingLight, bounce, cloth * .12);
+        // The fine fibres catch a broad strip of sky along upward folds.
+        float skylight = smoothstep(-.39,.91,dot(normal,normalize(vec3(-.48,.87,.09))));
+        outgoingLight += (shirt * .049 + cloth * .169) * grazing * grazing * vec3(1.,.88,.79) * (.46 + skylight);
+        outgoingLight *= 1. + cloth * (.29 * skylight - .139);
         // The inner panel folds back on itself in the deep seated pose.
         // Diffuse the grazing highlight across this compressed fabric.
         float lining = cloth * smoothstep(0.,18.,p.x) * (1. - smoothstep(-14., 8., p.z)) * smoothstep(153.,190.,p.y)
@@ -267,18 +291,18 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float hem = smoothstep(.015,.098,warm) * (1. - smoothstep(.135,.195,warm));
         float fleece = pow(max(0.,dot(normal,normalize(vec3(-.79,.63,.25)))), 2.);
         float bareCotton = shirt * (1. - smoothstep(.02,.09,diffuseColor.r));
-        vec3 rim = vec3(.104,.091,.083) * (.21 + .79 * grazing) * fleece;
+        vec3 rim = vec3(.105,.099,.105) * (.21 + .79 * grazing) * fleece;
         // A broad fabric lobe keeps detail visible on the shadow side.
         // Tint reflected light from the tabletop under the sleeves.
-        vec3 jersey = vec3(.026,.019,.016) * (.63 + .37 * normal.y) * (1. + .56 * ridge);
-        outgoingLight = mix(outgoingLight, jersey, .28 * bareCotton);
-        outgoingLight += bareCotton * (.62 * rim + jersey * .19);
-        outgoingLight *= 1. + bareCotton * (grain + .125 * ridge) + cloth * (.37 * grain + .16 * fold);
+        vec3 jersey = vec3(.032,.023,.019) * (.58 + .42 * skylight) * (1. + .56 * ridge);
+        outgoingLight = mix(outgoingLight, jersey, .35 * bareCotton);
+        outgoingLight += bareCotton * (.76 * rim + jersey * .29);
+        outgoingLight *= 1. + bareCotton * (grain + .16 * ridge) + cloth * (.54 * grain + .16 * fold);
         outgoingLight *= 1. - .08 * hem;
         float exposed = smoothstep(.08,.16,warm) * smoothstep(361., 385., p.y);
         vec3 skin = diffuseColor.rgb * vec3(.96, 1.12, 1.12);
         outgoingLight = mix(outgoingLight, skin, .16 * exposed);
-        outgoingLight *= mix(vec3(1.),vec3(1.017,1.105,1.118),arm);
+        outgoingLight *= mix(vec3(1.),vec3(.978,1.084,1.14) * (.846 + .206 * skylight),arm);
         // Match the hand and arm at their overlap under a grazing light.
         outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .19 * wrist);
         float side = smoothstep(-.15,.72,dot(normal,normalize(vec3(-1.,.47,-.23))));
@@ -375,9 +399,10 @@ export function portrait(model: Object3D, gaze: Vector2) {
   // Catchlight confined to the blue irises, so it disappears on blink.
   sculpt.onBeforeCompile = shader => {
     shader.uniforms.gaze = { value: gaze };
+    shader.uniforms.skinDetail = { value: detail };
     shader.vertexShader = "varying vec3 portraitPoint;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>", "#include <begin_vertex>\nportraitPoint = position;");
-    shader.fragmentShader = "uniform vec2 gaze; varying vec3 portraitPoint;\n" + shader.fragmentShader.replace(
+    shader.fragmentShader = "uniform vec2 gaze; uniform sampler2D skinDetail; varying vec3 portraitPoint;\n" + shader.fragmentShader.replace(
       "#include <opaque_fragment>", `
         // The facial blend shapes stop at the temples and jaw. Fade the
         // portrait lighting and occlusion into the unmodified scalp there.
@@ -389,7 +414,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
         float skin = smoothstep(.015,.22,diffuseColor.r - diffuseColor.b);
         vec3 scattering = diffuseColor.rgb * vec3(1.34, 1.29, 1.26);
-        outgoingLight = mix(outgoingLight, scattering, skin * .335);
+        outgoingLight = mix(outgoingLight, scattering, skin * .269);
         // Skin under the brim gets softer fill than the exposed cheek.
         // Keep the bright side warm as the key moves with the camera.
         float brow = smoothstep(.85,.973,portraitPoint.y);
@@ -399,11 +424,16 @@ export function portrait(model: Object3D, gaze: Vector2) {
         // A broad window reflected in the cheek and on the lip of the nose.
         vec3 windowHalf = normalize(normalize(vViewPosition) + normalize(vec3(-.44,.53,1.)));
         float sheen = pow(max(0., dot(normal, windowHalf)), 58.);
-        outgoingLight += skin * (vec3(.031,.031,.038) * sheen + vec3(.073,.067,.052) * pow(sheen, 2.));
+        outgoingLight += skin * (vec3(.042,.038,.04) * sheen + vec3(.082,.077,.062) * pow(sheen, 2.));
         // A warm, grazing fill on the sunward cheek, ear and jaw.
         float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
         float rimLight = smoothstep(-.15,.72, dot(normal,normalize(vec3(-1.,.47,-.23))));
-        outgoingLight += vec3(.34,.163,.067) * skin * rimLight * (.1 + .9 * rim);
+        outgoingLight += vec3(.27,.154,.078) * skin * rimLight * (.1 + .9 * rim);
+        // Slight colour variance across the exposed bridge and cheeks.
+        vec2 cheek = (vec2(abs(portraitPoint.x), portraitPoint.y) - vec2(.14,.78)) * vec2(10.,17.);
+        float flush = exp(-dot(cheek,cheek));
+        float spots = texture2D(skinDetail, 2.12 * portraitPoint.xy + portraitPoint.z * vec2(.55,.31)).g;
+        outgoingLight *= 1. + skin * ((.023 - spots) * (.34 + .19 * flush) + flush * vec3(.034,-.056,-.038));
         float lip = 1. - smoothstep(.018,.045, length((portraitPoint.xy - vec2(0., .586)) * vec2(.32, 1.)));
         outgoingLight *= mix(vec3(1.), vec3(1.23,.97,1.08), lip);
         // Broken stubble and a peach undertone on the beard line.
@@ -411,7 +441,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float grain = fract(52.982 * fract(dot(floor(grainUV),vec2(.06711,.00584))));
         float beard = 1. - smoothstep(.055,.108,abs(portraitPoint.x));
         beard *= 1. - smoothstep(.49,.568,portraitPoint.y);
-        outgoingLight *= mix(vec3(1.), vec3(1.021,.963,1.043), skin) * (1. + .052 * (grain-.5) * skin);
+        outgoingLight *= mix(vec3(1.), vec3(1.018,.991,1.076), skin) * (1. + .052 * (grain-.5) * skin);
         outgoingLight *= 1. + beard * .17 * (grain - .4);
         // The iris lives in the painted face. Move the optical centre
         // inside its mask without disturbing the lids or the blink shapes.

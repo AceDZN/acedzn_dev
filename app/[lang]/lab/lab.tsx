@@ -35,7 +35,7 @@ const views = ["about", "projects", ...rooms] as const;
 
 // Start after the route change has committed the new panel, before its first
 // paint. Keep the camera independent so a second navigation can interrupt it.
-function enterView(root: HTMLElement, direction: number, mobile: boolean, live: boolean, room?: Room) {
+function enterView(root: HTMLElement, direction: number, live: boolean, room?: Room) {
   const stage = root.querySelector("." + styles.stage)!;
   const visual = stage.querySelector<HTMLElement>("." + styles.visual)!;
   const panel = stage.querySelector(":scope > :is(article,section):not([inert])");
@@ -45,7 +45,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   if (live) {
     // The prop hit areas travel with the camera until it rounds the corner.
     visual.inert = moving;
-  } else if (!mobile) {
+  } else {
     animations.push(visual.animate([
       { transform: `translateX(${direction * 2.7}%) scale(.948)` },
       { transform: "none" },
@@ -53,8 +53,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
   }
   if (panel) {
     const hinge = direction > 0 ? "left center" : "right center";
-    const start = mobile ? "translateY(18px)" :
-      `perspective(1300px) translateX(${direction * 18}%) rotateY(${direction * 21}deg)`;
+    const start = `perspective(1300px) translateX(${direction * 18}%) rotateY(${direction * 21}deg)`;
     animations.push(panel.animate([
       { opacity: 0, transform: start, transformOrigin: hinge },
       { opacity: 1, transform: "none", transformOrigin: hinge },
@@ -67,7 +66,7 @@ function enterView(root: HTMLElement, direction: number, mobile: boolean, live: 
     );
     let index = 0;
     for (const control of controls) {
-      if (!mobile && control.parentElement?.dataset.expanded === "false") continue;
+      if (control.parentElement?.dataset.expanded === "false") continue;
       const delay = live ? 61 + Math.min(175, index * 32) : 130 + Math.min(100, index * 22);
       animations.push(control.animate([
         { opacity: 0, pointerEvents: "none", transform: live ? "perspective(650px) translateY(14px) rotateX(-18deg)" : "translateY(8px)" },
@@ -164,50 +163,71 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  // Keep the last decoded portrait in place until the next one can paint.
-  // Navigation and the new panel remain usable on a slow connection.
-  const photo = useRef<{ image: string; position: string; index: number } | null>(null);
+  // The phone camera cuts between opaque frames at the fastest part of a
+  // short pan. Only the portrait waits for decoding on a slow connection.
+  const photo = useRef<{ image: string; position: string; index: number; pose?: Keyframe } | null>(null);
   useLayoutEffect(() => {
-    if (mode !== "mobile") return;
+    if (mode !== "mobile" || playing) {
+      photo.current = null;
+      return;
+    }
     const layer = stage.current?.querySelector<HTMLElement>("." + styles.previous);
     if (!layer?.parentElement) return;
-    const current = getComputedStyle(layer.parentElement);
+    const visual = layer.parentElement;
+    const current = getComputedStyle(visual);
     const image = current.backgroundImage;
     const position = current.backgroundPosition;
     const url = image.match(/^url\(["']?([^"')]+)["']?\)$/)?.[1];
-    if (!url || photo.current?.image === image) return;
+    if (!url) return;
     const index = views.indexOf(room ?? (book ? "projects" : "about"));
     const previous = photo.current;
-    if (previous) {
+    const direction = Math.sign(index - (previous?.index ?? index)) * (he ? -1 : 1);
+    const pan = direction !== 0 && !reduced;
+    let cancelled = false;
+    let motion: Animation | undefined;
+    const sweep = (sign: number) => ({
+      transform: `translateX(${sign * 6}%) scale(1.2)`, filter: "blur(5px)",
+    });
+    const rest = { transform: "none", filter: "none" };
+    const reveal = () => {
+      layer.style.opacity = "0";
+      visual.inert = false;
+    };
+    if (previous && (previous.image !== image || previous.pose)) {
       layer.style.backgroundImage = previous.image;
       layer.style.backgroundPosition = previous.position;
       layer.style.opacity = "1";
+      visual.inert = true;
+      if (pan) {
+        motion = layer.animate([previous.pose ?? rest, sweep(-direction)], {
+          id: "lab-phone", duration: 96, easing: "ease-in", fill: "forwards",
+        });
+      }
     }
-    let cancelled = false;
-    let slide: Animation | undefined;
     const poster = new window.Image();
     poster.src = url;
-    poster.decode().then(() => {
+    Promise.all([poster.decode(), motion?.finished]).then(() => {
       if (cancelled) return;
       photo.current = { image, position, index };
-      layer.style.opacity = "0";
-      if (previous && !reduced) {
-        // Move both opaque portraits as one strip. Crossfading two different
-        // poses briefly superimposes the faces, especially on a cold load.
-        const direction = (index < previous.index ? -1 : 1) * (he ? -1 : 1);
-        layer.style.setProperty("--incoming", image);
-        layer.style.setProperty("--position", position);
-        layer.style.setProperty("--offset", direction * 100 + "%");
-        slide = layer.animate([
-          { opacity: 1, transform: "none" },
-          { opacity: 1, transform: `translateX(${-direction * 100}%)` },
-        ], { duration: 320, easing: "cubic-bezier(.25,.7,.22,1)" });
-      }
-    }).catch(() => { if (!cancelled) layer.style.opacity = "0"; });
+      const arrival = pan ? sweep(direction) : previous?.pose;
+      if (!arrival || reduced) return reveal();
+      motion?.cancel();
+      layer.style.backgroundImage = image;
+      layer.style.backgroundPosition = position;
+      motion = layer.animate([arrival, rest], {
+        id: "lab-phone", duration: 226, easing: "cubic-bezier(.16,.74,.26,1)",
+      });
+      motion.onfinish = () => { if (!cancelled) reveal(); };
+    }).catch(() => { if (!cancelled) reveal(); });
     return () => {
       cancelled = true;
-      slide?.cancel();
-      layer.style.opacity = "0";
+      // Carry the frame that is actually on screen into a rapid reversal.
+      if (photo.current && motion && layer.style.opacity === "1") {
+        const { transform, filter } = getComputedStyle(layer);
+        photo.current.pose = { transform, filter };
+      }
+      motion?.cancel();
+      reveal();
     };
   }, [mode, room, book, cartridge, evening, playing, reduced, he]);
 
@@ -319,7 +339,15 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     // The 3D workbench already choreographs About ↔ Projects and ejection.
     if (live && !room && (previous === "about" || previous === "projects")) return;
     const direction = Math.sign(views.indexOf(next) - views.indexOf(previous));
-    const view = enterView(stage.current, he ? -direction : direction, mode === "mobile", live, room);
+    if (mode === "mobile") {
+      const panel = stage.current.querySelector(`.${styles.stage} > :is(article,section):not([inert])`);
+      const entrance = panel?.animate([
+        { opacity: 0, transform: "translateY(10px)" },
+        { opacity: 1, transform: "none" },
+      ], { id: "lab-phone", duration: 322, easing: "cubic-bezier(.24,.64,.26,1)" });
+      return () => entrance?.cancel();
+    }
+    const view = enterView(stage.current, he ? -direction : direction, live, room);
     // Pin clicks, reel and printer cues use the same clock as the props.
     const beats = room === "notes" ? [.61, .68, .74, .81] : [room === "resume" ? .675 : .75];
     let beat = 0;

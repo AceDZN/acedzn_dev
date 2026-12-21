@@ -571,23 +571,23 @@
 
 /* Phone interactions follow the projection of the pre-rendered equipment.
    Only the little patch of curved CRT glass changes between reels. */
-.visual:has(.previous) { overflow: clip; }
+.visual:has(.previous) {
+  overflow: clip;
+  transition: aspect-ratio 322ms cubic-bezier(.24,.64,.26,1);
+}
+.lab[data-mode=mobile][data-room] .stage > :is(article,section) { animation: none; }
+/* The CRT dials live beside the portrait, outside its stacking context. */
+.lab[data-room=archive] .visual[inert]:has(.previous) + div { visibility: hidden; }
 .previous, .channel, .feed, .agents, .underline {
   position: absolute;
   pointer-events: none;
 }
 .previous {
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   opacity: 0;
+  background-color: var(--paper);
   background-size: cover;
-}
-.previous::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(var(--offset, 100%));
-  background: var(--incoming, none) var(--position, center) / cover no-repeat;
 }
 .channel {
   left: 42.8571%;

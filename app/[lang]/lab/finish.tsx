@@ -128,19 +128,22 @@ uniform vec2 lens;
 uniform vec2 shift;
 uniform vec3 lamp;
 uniform vec3 key;
+uniform vec3 worldUp;
 uniform vec4 limbs[${endpoints.length}];
 uniform vec3 low[3], high[3];
-uniform vec2 stepSize;
 varying vec2 vUv;
-vec3 positionAt(vec2 uv) {
-  // The AO grid is half resolution, so a centre often lands exactly on
-  // a depth texel boundary. Resolve ties consistently, and reconstruct
-  // from the actual sample centre so normals stay stable on slopes.
+vec3 positionAt(ivec2 pixel) {
   ivec2 size = textureSize(depth, 0);
-  ivec2 pixel = clamp(ivec2(uv * vec2(size) + .25), ivec2(0), size - 1);
+  pixel = clamp(pixel, ivec2(0), size - 1);
   float z = clip.x / (clip.y - texelFetch(depth, pixel, 0).x);
   vec2 center = (vec2(pixel) + .5) / vec2(size) + shift;
   return vec3((center * 2. - 1.) * lens, -1.) * z;
+}
+vec3 tangentAt(vec3 before, vec3 after, int pixel, int size) {
+  // A clamped tap at the viewport edge can have zero length.
+  if (pixel < 2) return after;
+  if (pixel + 2 >= size) return before;
+  return abs(before.z) < abs(after.z) ? before : after;
 }
 float capsule(vec3 p, vec3 n, int i, bool finger) {
   vec4 a = limbs[i], axis = limbs[i + 1] - a;
@@ -153,17 +156,24 @@ float capsule(vec3 p, vec3 n, int i, bool finger) {
   // its projected area falls off with the square of the distance.
   float angularRadius = min(1., size);
   float area = angularRadius * angularRadius;
-  // Between joints the occluder also spans the length of a phalanx.
-  // Treat that extra strip as a partial cylinder, tapering at both ends.
-  if (finger) area = mix(area, angularRadius, .64 * (1. - abs(2. * t - 1.)));
+  vec3 direction = delta * inverseDistance;
+  // Seen end-on a finger covers only the pad. From the side, blend in
+  // the projected length of the phalanx, including half at each joint.
+  if (finger) {
+    float along = dot(axis.xyz, direction);
+    float span = max(0., dot(axis.xyz, axis.xyz) - along * along);
+    float strip = span / (span + dot(delta, delta) + .000001);
+    area = mix(area, angularRadius, strip * (.42 + 1.48 * t * (1. - t)));
+  }
   area *= finger ? smoothstep(1. / 7., .36, size) : smoothstep(1. / 3., .58, size);
   // Fade inside the capsule where a deep knee bend compresses the cloth.
   float fade = 1. - smoothstep(1.18, 2.4, size);
   area *= finger ? fade : fade * fade;
-  vec3 direction = delta * inverseDistance;
   float horizon = clamp(.22 * angularRadius + dot(n, direction), 0., 1.);
-  float window = smoothstep(.22, .94, dot(direction, key));
-  return horizon * area * (.91 + .49 * window);
+  // The window is partly covered sooner by a nearby joint. Keep the
+  // penumbra narrow on the far side of a lifted wrist or bent knee.
+  float window = smoothstep(.68 - .67 * angularRadius, .98, dot(direction, key));
+  return horizon * area * (.9 + .74 * window);
 }
 float contact(vec3 p, vec3 n) {
   float coverage = 0.;
@@ -192,24 +202,30 @@ float contact(vec3 p, vec3 n) {
   return coverage;
 }
 void main() {
-  vec3 p = positionAt(vUv);
+  // Resolve half-resolution texel ties once. Centre the spiral on this
+  // exact depth sample to avoid a diagonal bias at thin contact edges.
+  vec2 size = vec2(textureSize(depth, 0));
+  ivec2 pixel = ivec2(vUv * size + .25);
+  vec3 p = positionAt(pixel);
   // Always build the tangent on the same side of a silhouette as the
   // centre pixel. Quad derivatives include the wall behind the brim.
-  vec2 dx = vec2(stepSize.x, 0.);
-  vec2 dy = vec2(0., stepSize.y);
-  vec3 left = p - positionAt(vUv - dx), right = positionAt(vUv + dx) - p;
-  vec3 down = p - positionAt(vUv - dy), up = positionAt(vUv + dy) - p;
-  vec3 n = normalize(cross(abs(left.z) < abs(right.z) ? left : right,
-                           abs(down.z) < abs(up.z) ? down : up));
+  ivec2 dx = ivec2(2, 0);
+  ivec2 dy = ivec2(0, 2);
+  vec3 left = p - positionAt(pixel - dx), right = positionAt(pixel + dx) - p;
+  vec3 down = p - positionAt(pixel - dy), up = positionAt(pixel + dy) - p;
+  vec3 n = normalize(cross(tangentAt(left, right, pixel.x, int(size.x)),
+                           tangentAt(down, up, pixel.y, int(size.y))));
   float rotation = 6.283185 * fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
   vec2 ray = vec2(cos(rotation), sin(rotation));
   float occlusion = 0.;
+  float support = smoothstep(.58, .94, dot(n, worldUp));
+  vec2 pixelsPerMeter = size / (-p.z * lens * 2.);
   // Nearby geometry on the window side cuts more light than the
   // same obstruction on the fill side. Reuse the spiral samples.
   for (int i = 0; i < 20; ++i) {
     float t = (float(i) + 1.) / 20.;
-    vec2 offset = (.00135 + .089 * t * t) * ray / (-p.z * lens * 2.);
-    vec3 delta = positionAt(vUv + offset) - p;
+    vec2 offset = (.00135 + .089 * t * t) * ray * pixelsPerMeter;
+    vec3 delta = positionAt(pixel + ivec2(round(offset))) - p;
     float r = length(delta);
     float contribution = max(0., dot(n,delta) / max(.0001, r) - .076);
     float blocker = smoothstep(.35, .93, dot(key, delta) / max(.0001, r));
@@ -217,7 +233,10 @@ void main() {
     // without extending its shadow out along the tabletop.
     float falloff = 1. - smoothstep(.016, .116, r);
     float detail = 1. - smoothstep(.003, .024, r);
-    occlusion += contribution * falloff * (.94 + .42 * blocker + .74 * detail);
+    // At grazing angles a pen, switch foot or mug lip covers very few
+    // samples. Reinforce just the innermost part of its footprint.
+    float base = support * detail * detail;
+    occlusion += contribution * falloff * (.94 + .42 * blocker + .74 * detail + .76 * base);
     ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
   }
   // Reuse the AO normals for grazing highlights from the moving lamp
@@ -325,13 +344,14 @@ function buffers() {
   // support. Preserve millimetre differences during bilateral upsampling.
   const ao = new WebGLRenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
   const size = new Vector2(), step = new Vector2(), lens = new Vector2(), clip = new Vector2();
-  const shift = new Vector2(), lamp = new Vector3(), key = new Vector3();
+  const shift = new Vector2(), lamp = new Vector3(), key = new Vector3(), worldUp = new Vector3();
   const rig = contacts();
   const shade = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: ambient,
     uniforms: {
-      stepSize: { value: step }, depth: { value: frame.depthTexture }, clip: { value: clip },
+      depth: { value: frame.depthTexture }, clip: { value: clip },
       image: { value: frame.texture }, lamp: { value: lamp }, key: { value: key }, shift: { value: shift }, lens: { value: lens },
+      worldUp: { value: worldUp },
       limbs: { value: rig.points }, low: { value: rig.low }, high: { value: rig.high },
     },
   }));
@@ -344,7 +364,7 @@ function buffers() {
     },
   }));
   return {
-    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, rig,
+    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig,
     setLibraryFocus(weight: number) {
       library.value = weight;
     },
@@ -379,6 +399,7 @@ export function Finish({ travel }: { travel: Travel }) {
     gl.render(scene, camera);
     target.rig.update(scene, camera.matrixWorldInverse);
     target.key.set(-1.32, 2.28, .81).transformDirection(camera.matrixWorldInverse);
+    target.worldUp.setFromMatrixColumn(camera.matrixWorldInverse, 1);
     // Include the off-axis projection used to compose the portrait and console.
     shift.set(projection[8] * .5, projection[9] * .5);
     const practical = scene.getObjectByName("deskLampLight");

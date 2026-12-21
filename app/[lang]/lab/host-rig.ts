@@ -514,8 +514,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
         const reading = room === "resume" && !portraitMode;
         const turn = follow * (contact ? -.06 : notes ? .18 : reading ? .35 : .257);
         const standing = portraitMode && !notes && !contact;
-        const scale = standing ? .863 : notes ? 1.42 : contact ? 1.98 : 2.06;
-        const headSize = standing ? .538 : notes ? .515 : contact ? .707 : .758;
+        const scale = standing ? .912 : notes ? 1.51 : contact ? 2.01 : 2.12;
+        const headSize = standing ? .558 : notes ? .56 : contact ? .731 : .8;
         spine.position.copy(seatSpine);
         spine.quaternion.copy(restSpine);
         spine.scale.setScalar(scale);
@@ -527,9 +527,11 @@ export function bindHost(model: Object3D, initialPillar: number) {
         model.rotateZ(-turn * .34);
         model.position.set(0, 0, 0);
         head.getWorldPosition(tip);
-        anchor.set(notes ? -.574 : contact ? -.481 : -.429, notes ? .692 : contact ? .717 : .706, .028);
-        if (contact && portraitMode) anchor.set(-.465,.688,.124);
-        if (standing) anchor.set(-.345,.765,.096);
+        // Frame the face just below the brim line. Keep the knee, wrist and
+        // desk targets in world space when the torso leans into the light.
+        anchor.set(notes ? -.551 : contact ? -.495 : -.408, notes ? .673 : contact ? .698 : .681, .028);
+        if (contact && portraitMode) anchor.set(-.478,.677,.124);
+        if (standing) anchor.set(-.345,.754,.096);
         anchor.y += .002 * idle - .022 * follow * inspect;
         if (reading) anchor.add(correction.set(-.016, -.012, .016));
         anchor.x += .228 * turn;
@@ -562,7 +564,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // Roll the planted foot back onto its sole as the shin tilts.
           near([-.433,.443,.129],[-.407,back ? .352 : .354,.121+step],.826,
             [-.371,back ? .263 : .257,.216+step], back ? -.66 : -.38);
-          far([-.36,.455,.176],[-.451,back ? .364 : .367,.165+step],.838,[-.42,.276,.247+step],-.028);
+          far([-.36,.455,.176],[-.451,back ? .364 : .367,.165+step],.838,[-.42,.273,.247+step],-.028);
           // On the archive poster lead the eye toward the CRT.
           // Leave the résumé hand relaxed alongside the hip.
           if (back) right(tip.set(-.424,.467,.109), 1.975, -.619, .934, .46, .28, 1, room, { standing: true });
@@ -570,8 +572,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (notes) {
           // The near shin clears the front corner. The far heel rests
           // on the desk and the toe reaches across the raised mat.
-          near([-.522,.382,.378],[-.367,.29,.543],1.22,[-.313,.239,.602],.2,1,-.36,.54);
-          far([-.38,.495,.185],[-.35,.375,.262],1.19,[-.269,.296,.306],.43);
+          near([-.537,.385,.351],[-.492,.213,.403],1.23,[-.411,.162,.472],.2,1,-.36,.54);
+          far([-.375,.514,.185],[-.35,.375,.262],1.19,[-.269,.296,.306],.43);
           right(tip.set(-.39,.342,.439), .57, .902, .309, 1.24, .427, 1, room);
         } else if (contact) {
           if (portraitMode) {
@@ -579,7 +581,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
             tip.set(-.254,.304,.443);
             far([-.409,.194,.296],[-.253,.067,.238],1.45,[-.063,.018,.282],.14);
           } else {
-            near([-.48,.383,.45],[-.393,.273,.548],1.57,[-.306,.248,.612],.15,1,.12);
+            near([-.478,.423,.434],[-.392,.272,.555],1.57,[-.298,.247,.605],.15,1,.12);
             far([-.409,.194,.296],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
             tip.set(-.302,.306,.383);
           }
@@ -589,8 +591,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // Settle into a shallower cross to read the résumé. The heel
           // follows the knee, then the toe rocks once before resting.
           const toe = .024 * Math.sin(Math.PI * smoothstep(phase, .53, .95));
-          if (reading) near([-.168,.453,.552],[-.005,.266,.564],1.54,[.13,.302 + toe,.532],.16,1,.15,0);
-          else near([-.132,.48,.54],[.022,.286,.559],1.54,[.161,.304,.541],.32,1,.15,0);
+          if (reading) near([-.168,.47,.532],[.006,.276,.543],1.54,[.151,.293 + toe,.526],.16,1,.15,0);
+          else near([-.132,.48,.54],[.022,.287,.559],1.54,[.161,.292,.541],.32,1,.15,0);
           far([-.053,.325,.659],[-.075,.068,.514],1.29,[.04,.047,.51],.036,1,-.049);
           // Lift the index towards the VCR on arrival in Archive.
           // The near hand stays relaxed on the chair in Résumé.
@@ -612,8 +614,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
             * smoothstep(cycle, 0, .22) * (1 - smoothstep(cycle, .88, 2.18));
           const sweep = -(.055 + .107 * Math.sin(cycle * 8)) * amplitude;
           const flex = -.103 * Math.sin(cycle * 8 - .56) * amplitude;
-          tip.set(portraitMode ? -.279 : -.257,
-            (portraitMode ? .642 : .587) - .03 * surprise, .196);
+          tip.set(portraitMode ? -.272 : -.249,
+            (portraitMode ? .65 : .619) - .03 * surprise, .196);
           left(tip, 0, 0, 0, 0, 0, 1, room, { wave: sweep, portrait: portraitMode, flex });
         } else if (notes) {
           // Plant the palm behind the raised leg, with the thumb wrapping the desk edge.
@@ -648,8 +650,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);
       anchor.set(
-        lerp(.027, -.16, move) - .042 * glance,
-        lerp(.57, .584, move) + idle * .001 + .009 * glance,
+        lerp(.04, -.147, move) - .042 * glance,
+        lerp(.562, .58, move) + idle * .001 + .009 * glance,
         lerp(.055, .077, move) - .023 * glance,
       );
       model.position.copy(anchor).sub(tip);

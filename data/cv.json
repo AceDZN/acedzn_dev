@@ -6,8 +6,8 @@
     "email": "alex@acedzn.com",
     "linkedin": "https://www.linkedin.com/in/alexsindalovsky/",
     "pdf": "/Alex_Sindalovsky_CV.pdf",
-    "updated": "2026-10",
-    "summary": "Hands-on R&D leader with 20+ years in software engineering and 10+ years leading development teams. VP R&D at TinyTap, leading GoEddy, the company's flagship AI tutoring product, end to end, and driving AI adoption across all ~50 employees. Still writes production code daily: AI agents, MCP servers, voice and avatar agents, and full-stack TypeScript / Next.js platforms. Founded and solo-built Workbook, an agent-first EdTech platform with ~1,100 lesson modules and paid subscriptions.",
+    "updated": "2026-12",
+    "summary": "I’ve spent 20+ years building software and 10+ years leading teams. As TinyTap’s VP of R&D, I lead GoEddy, our AI tutor, and AI adoption across the company. I write production code daily, from real-time voice agents to Next.js apps. I also founded Workbook, a Hebrew learning platform with about 1,100 lessons and paid subscriptions.",
     "skills": [
         {
             "label": "Leadership",
@@ -19,7 +19,7 @@
         },
         {
             "label": "AI Platforms",
-            "items": ["OpenAI GPT", "Anthropic Claude", "Google Gemini", "xAI Grok", "Vercel AI SDK", "LangChain", "ElevenLabs", "HeyGen", "D-ID", "Fal.ai", "Hugging Face"]
+            "items": ["OpenAI GPT", "Anthropic Claude", "Google Gemini", "xAI Grok", "Vercel AI SDK", "LangChain", "ElevenLabs", "HeyGen", "D-ID", "Fal.ai", "Hugging Face", "Higgsfield"]
         },
         {
             "label": "Engineering",
@@ -29,6 +29,7 @@
     "experience": [
         {
             "company": "TinyTap (GoEddy)",
+            "url": "https://www.goeddy.com",
             "description": "EdTech company behind a global educational game-creation platform and GoEddy, an AI tutoring product.",
             "location": "Israel",
             "start": "08/2020",
@@ -39,13 +40,13 @@
                     "start": "05/2025",
                     "end": "Present",
                     "highlights": [
-                        "Appointed the company's first VP R&D, a newly created role, while remaining Web Development Team Lead and a hands-on developer.",
-                        "Lead GoEddy, the company's flagship AI product, end to end: concept, architecture, roadmap and execution.",
-                        "Drove company-wide AI adoption: designed and built agentic team setups (skills, connectors and plugins) used by all ~50 employees across Design, Sales, Marketing, Development and Project Management.",
-                        "Build real-time AI agents across text (chatbots), voice (voice agents) and video (AI avatars), and integrate AI services for content and rich-media generation.",
-                        "Shipped AI content-creation tools used by hundreds of creators on TinyTap's game-creation platform.",
-                        "Built public MCP servers and AI-discoverability pipelines that let LLM assistants find TinyTap and GoEddy apps and recommend them to users.",
-                        "Run AI research and rapid prototyping to evaluate emerging technologies for the products and the company."
+                        "Became TinyTap’s first VP of R&D while continuing to lead the web team and write production code.",
+                        "Led GoEddy from concept to launch and now direct its architecture and roadmap. Teachers create lessons in Studio. Universities assign speaking practice and track progress in the learning management system.",
+                        "Build real-time chat, voice and avatar agents so learners can practice conversations with an AI tutor. Integrate AI services that generate lesson content and media.",
+                        "Built AI agent skills, connectors and plugins for the entire company, roughly 50 people across design, sales, marketing, development and project management.",
+                        "Shipped AI tools that hundreds of TinyTap creators use to make educational games.",
+                        "Built public MCP servers so AI assistants can discover and recommend TinyTap and GoEddy apps.",
+                        "Prototype new AI technologies and evaluate them for product features and internal workflows."
                     ]
                 },
                 {
@@ -54,14 +55,14 @@
                     "start": "08/2020",
                     "end": "Present",
                     "highlights": [
-                        "Lead development of TinyTap's WebSale and WebCreator web platforms, balancing hands-on frontend work with team leadership, planning and delivery.",
-                        "Led the integration of generative AI into WebCreator, delivering AI tools that speed up content creation for game creators.",
-                        "Led the company's blockchain initiative: built the Publisher NFT Dashboard and delivered the $EDU token launch.",
-                        "Lead web development of GoEddy; grew the team and coordinated cross-platform projects."
+                        "Lead web development for GoEddy and TinyTap’s WebSale and WebCreator platforms.",
+                        "Grew the team and coordinated cross-platform projects while contributing frontend code.",
+                        "Led WebCreator’s generative AI integration to help authors create games faster.",
+                        "Led TinyTap’s first blockchain projects, building the Publisher NFT Dashboard and launching the $EDU token."
                     ]
                 }
             ],
-            "tech": ["TypeScript", "React", "Redux", "Next.js", "Node.js", "Python", "Vercel AI SDK", "LangChain", "MCP", "OpenAI", "Claude", "Gemini", "ElevenLabs", "HeyGen", "MongoDB", "Solidity", "Web3.js"]
+            "tech": ["TypeScript", "React", "Redux", "Next.js", "Vite", "Node.js", "Python", "Vercel AI SDK", "LangChain", "MCP", "OpenAI", "Claude", "Gemini", "ElevenLabs", "HeyGen", "MongoDB", "Solidity", "Web3.js"]
         },
         {
             "company": "Workbook (החוברת)",
@@ -76,15 +77,16 @@
                     "start": "12/2025",
                     "end": "Present",
                     "highlights": [
-                        "Founded and single-handedly built an interactive study platform for Israeli middle-school students (grades 7-9), aligned with the Ministry of Education curriculum: product, curriculum architecture, code, content pipelines and launch.",
-                        "Delivered ~1,100 interactive lesson modules across Science, Math, Geography, History and English, with simulations, quizzes, chapter summaries and 800+ practice pages.",
-                        "Built AI generators for custom practice sheets (including from PDFs), English dictations and learning games such as crosswords, word searches and mazes.",
-                        "Architected the platform as agent-first: a public agent API with an OpenAPI spec, an MCP hub serving 23 tools across a network of apps, agent skills, and llms.txt.",
-                        "Launched free and paid subscription tiers for students, parents and schools."
+                        "Built Workbook independently, from curriculum design and content pipelines to code and launch. Its Hebrew lessons follow Israel’s Ministry of Education curriculum for grades 7–9.",
+                        "Created about 1,100 interactive lessons and 800+ practice pages across science, math, geography, history and English, with simulations, quizzes and chapter summaries.",
+                        "Built AI tools that turn PDFs into editable practice sheets while preserving the original questions. Other generators create English dictations, crosswords, word searches and mazes.",
+                        "Built a multi-agent workflow with Vercel eve to plan, generate and check practice materials.",
+                        "Connected 23 tools through one MCP hub. Agents can find lessons and create activities via a ChatGPT plugin and WebMCP. Published a public API, OpenAPI spec, agent skills and llms.txt.",
+                        "Launched free and paid plans for students, parents and schools."
                     ]
                 }
             ],
-            "tech": ["Next.js", "TypeScript", "Turborepo", "Vercel AI SDK", "Vercel eve", "Convex", "Clerk", "Google Gemini", "OpenAI GPT", "TypeSafe Jev"]
+            "tech": ["Next.js", "TypeScript", "Turborepo", "Vercel AI SDK", "Vercel eve", "Convex", "Clerk", "Google Gemini", "OpenAI GPT", "TypeSafe Jev", "WebMCP", "PostHog LLM Analytics"]
         },
         {
             "company": "Wibbitz",
@@ -97,10 +99,12 @@
                     "start": "05/2019",
                     "end": "07/2020",
                     "highlights": [
-                        "Built reusable React components for Wibbitz Studio, a large-scale online video editor for media publishers, shipping via CI/CD with product, design and BI teams."
+                        "Built reusable React components for Wibbitz Studio, a browser-based video editor for publishers.",
+                        "Worked with product, design and BI teams to ship editor features. Used CI/CD to release updates and maintained compatibility across browsers and devices."
                     ]
                 }
-            ]
+            ],
+            "tech": ["React", "MobX", "JavaScript", "CI/CD"]
         },
         {
             "company": "Magisto",
@@ -113,11 +117,13 @@
                     "start": "07/2016",
                     "end": "04/2019",
                     "highlights": [
-                        "Developed Magisto's AngularJS video-creation web app from design to launch, plus React and AngularJS widgets embedded on third-party partner websites.",
-                        "Coordinated with overseas vendors and partners and prioritized web R&D work."
+                        "Took Magisto’s AngularJS video editor from design to launch and maintained it across browsers and devices for publishers and marketers.",
+                        "Built embeddable widgets for partner sites and released public React and AngularJS plugins.",
+                        "Maintained the website, blog, social pages, landing pages and email campaigns. Coordinated with international vendors and partners to prioritize web R&D work."
                     ]
                 }
-            ]
+            ],
+            "tech": ["AngularJS", "React", "JavaScript", "Django", "Sass", "Google Analytics", "Mixpanel", "Alooma"]
         },
         {
             "company": "Initial Rewards",
@@ -130,10 +136,13 @@
                     "start": "05/2014",
                     "end": "06/2016",
                     "highlights": [
-                        "Led a team of 4 developers and QA (planning, deadlines, releases) building the white-label loyalty platform, e-commerce shops and PHP back office."
+                        "Led a team of four developers and QA staff, managing assignments, deadlines and releases with international clients and colleagues.",
+                        "Designed and built a white-label loyalty platform, PHP back office, client shops and microsites.",
+                        "Built a store where Mecca Bingo customers redeemed points for merchandise and a Middlesex University store that accepted cards and PayPal."
                     ]
                 }
-            ]
+            ],
+            "tech": ["AngularJS", "jQuery", "PHP", "MySQL", "Smarty", "Bootstrap", "Sass", "Google Analytics", "New Relic"]
         },
         {
             "company": "Modlin Online Services",
@@ -146,16 +155,66 @@
                     "start": "11/2011",
                     "end": "04/2014",
                     "highlights": [
-                        "Led a team of 6 developers and QA building websites, finance widgets and a Django-based multilingual social platform for financial-sector clients."
+                        "Led six developers and QA staff, planning work and releases for financial services clients.",
+                        "Built a multilingual social platform in Django and widgets that used multiple financial APIs.",
+                        "Designed and built client websites, landing pages and email campaigns. Managed WordPress blogs and the company’s social channels."
+                    ]
+                }
+            ],
+            "tech": ["Python", "Django", "PHP", "MySQL", "jQuery", "WordPress", "Sass", "Facebook SDK", "Twitter SDK"]
+        },
+        {
+            "company": "AceDesigns",
+            "location": "Hod HaSharon, Israel",
+            "start": "2003",
+            "end": "01/2024",
+            "roles": [
+                {
+                    "title": "Founder & Web Developer",
+                    "note": "freelance web studio",
+                    "start": "2003",
+                    "end": "01/2024",
+                    "highlights": [
+                        "Ran a freelance studio for two decades, designing, coding and launching websites and online stores.",
+                        "Built Aqua Depot’s aquarium supply store and websites for Coral Island and Aviad Dogs."
+                    ]
+                }
+            ],
+            "tech": ["Drupal", "Joomla", "PHP", ".NET", "HTML", "CSS", "JavaScript"]
+        },
+        {
+            "company": "H.L.C. High Logic Computing",
+            "location": "Hod HaSharon, Israel",
+            "start": "09/2010",
+            "end": "09/2011",
+            "roles": [
+                {
+                    "title": "Lead Web Developer",
+                    "start": "09/2010",
+                    "end": "09/2011",
+                    "highlights": [
+                        "Managed tasks, deadlines and releases for client websites. Built a product catalog for a cookware importer and a Joomla site for bridal designer Limor Ben Yosef.",
+                        "Coded WordPress themes, ran blogs and social channels, and built landing pages and emails."
+                    ]
+                }
+            ],
+            "tech": ["Joomla", "WordPress", "PHP", "MySQL", "jQuery", "Flash", "Facebook SDK", "Twitter SDK"]
+        },
+        {
+            "company": "CreoScitex",
+            "start": "2002",
+            "end": "2003",
+            "roles": [
+                {
+                    "title": "UI Designer",
+                    "start": "2002",
+                    "end": "2003",
+                    "highlights": [
+                        "Designed user interfaces for CreoScitex applications."
                     ]
                 }
             ]
         }
-    ],
-    "earlier": [
-        { "company": "AceDesigns", "title": "Founder & Web Developer, freelance web studio", "period": "2003-2024" },
-        { "company": "H.L.C. High Logic Computing", "title": "Lead Web Developer", "period": "2010-2011" },
-        { "company": "CreoScitex", "title": "UI Designer", "period": "2002-2003" }
     ],
     "education": [
         "Multi-Agent Systems (course)",

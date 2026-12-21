@@ -269,8 +269,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const visited = useRef(path);
   useLayoutEffect(() => {
     if (path === visited.current) return;
+    const visitedResume = visited.current.split("/")[0] === "resume";
     visited.current = path;
     if (dream) queueMicrotask(wake);
+    if (room === "resume" && visitedResume) return;
     const article = mode === "mobile" && room === "notes" && slug
       ? stage.current?.querySelector("article[data-note]") : null;
     if (article) article.scrollIntoView({ block: "start", behavior: "instant" });
@@ -420,11 +422,15 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   useEffect(() => {
     if (transitioning) return;
     const focus = window.setTimeout(() => {
-      if (room || plainCv) document.getElementById("room-heading")?.focus({ preventScroll: true });
+      const panel = room === "resume" && document.getElementById("resume-detail");
+      if (panel) {
+        panel.focus({ preventScroll: true });
+        panel.closest("aside")?.scrollIntoView({ block: "nearest" });
+      } else if (room || plainCv) document.getElementById("room-heading")?.focus({ preventScroll: true });
       else if (book) document.getElementById(activeProject === "workbook" && !projectView ? "workbook-heading" : "project-heading")?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [room, slug, book, plainCv, transitioning, activeProject, projectView]);
+  }, [room, slug, detail, book, plainCv, transitioning, activeProject, projectView]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -438,13 +444,16 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         ejectTape();
       } else if (egg) {
         setEgg(false);
+      } else if (room === "resume" && detail !== undefined) {
+        setSkill(undefined);
+        if (slug) router.push(href(he, "resume"), { scroll: false });
       } else if (room === "notes" && slug) router.push(href(he, "notes"), { scroll: false });
       else if (room || book || plainCv) router.push(href(he));
       else { setRequested(null); setPillar(null); }
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, plainCv, room, slug, egg, playing, radioOpen, router, he]);
+  }, [menu, book, plainCv, room, slug, detail, egg, playing, radioOpen, router, he]);
 
   function selectPillar(index: number) {
     const next = index === requested ? null : index;

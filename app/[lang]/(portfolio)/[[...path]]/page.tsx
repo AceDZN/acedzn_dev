@@ -4,6 +4,7 @@ import { getAllProjectSlugs, getProjectBySlug } from "@/lib/projects";
 import { getCv } from "@/lib/cv";
 import { employers, href, portfolioPaths } from "../../lab/paths";
 import { getAllPosts, getPostBySlug } from "@/lib/blog";
+import { CvDocument } from "../cv/document";
 import { Notebook } from "../../lab/notebook";
 
 async function paths() {
@@ -55,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description = he && post.excerptHe ? post.excerptHe : post.excerpt;
   } else if (section === "resume" && slug) {
     const cv = await getCv();
-    title += " · " + [...cv.experience, ...cv.earlier][employers.indexOf(slug)]?.company;
+    title += " · " + cv.experience[employers.indexOf(slug)]?.company;
   } else if (section === "archive" && slug) {
     title += he ? " · ביקורשת" : " · Bikoreshet";
   }
@@ -73,6 +74,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PortfolioPage({ params }: Props) {
   const { lang, path = [] } = await params;
   if (!(await paths()).includes(path.join("/"))) notFound();
+  if (path[0] === "resume") {
+    return <div className="hidden print:block"><CvDocument cv={await getCv()} /></div>;
+  }
   if (path[0] === "notes") {
     return <Notebook he={lang === "he"} slug={path[1]} posts={await getAllPosts()} />;
   }

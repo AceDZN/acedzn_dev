@@ -3,6 +3,18 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const output = ".next/server/app";
+const cv = JSON.parse(await readFile("data/cv.json", "utf8"));
+const escapeText = text => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;")
+  .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+function checkExperience(html, job, path) {
+  for (const role of job.roles) {
+    for (const text of [role.title, ...role.highlights]) {
+      assert(html.includes(escapeText(text)), `${path} is missing "${text}"`);
+    }
+  }
+}
+
 const sitemap = await readFile(output + "/sitemap.xml.body", "utf8");
 const paths = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => new URL(match[1]).pathname));
 const rooms = ["", "/projects", "/archive", "/resume", "/notes", "/contact"];
@@ -12,6 +24,7 @@ for (const lang of ["en", "he"]) {
   assert(paths.has(`/${lang}/cv`), "Missing CV for " + lang);
   for (const room of rooms) assert(paths.has("/" + lang + room), "Missing room " + lang + room);
   const prefix = "/" + lang;
+  const seenEmployers = new Set();
   for (const path of paths) {
     if (!path.startsWith(prefix)) continue;
     const html = (await readFile(output + path + ".html", "utf8")).replace(/<script\b[^>]*>[^]*?<\/script>/g, "");
@@ -25,6 +38,15 @@ for (const lang of ["en", "he"]) {
       assert(html.includes('<article dir="ltr" lang="en"'), path);
       assert(html.includes("Professional Experience"), path);
       assert(!html.includes("data-explore"), path);
+      for (const job of cv.experience) checkExperience(html, job, path);
+    } else if (section === "resume" && path.startsWith(prefix + "/resume/")) {
+      assert(html.includes('data-room="resume"'), path);
+      // Check the open panel separately. The full print document is also in the HTML.
+      const panel = html.match(/<aside\b[^>]*aria-labelledby="detail-title"[^>]*>([^]*?)<\/aside>/)?.[1];
+      const job = cv.experience.find(entry => panel?.includes(escapeText(entry.company)));
+      assert(job, "Missing employer panel at " + path);
+      checkExperience(panel, job, path);
+      seenEmployers.add(job.company);
     } else if (section === "notes") {
       assert(html.includes('data-room="notes"'), path);
       if (path === prefix + "/notes") {
@@ -55,5 +77,6 @@ for (const lang of ["en", "he"]) {
     }
     checked++;
   }
+  assert.equal(seenEmployers.size, cv.experience.length, "Incomplete career timeline for " + lang);
 }
 console.log(`Verified static content, navigation and canonical URLs for ${checked} portfolio pages.`);

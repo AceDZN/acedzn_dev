@@ -49,10 +49,42 @@
   .actions a[download] { flex-basis: 100%; }
 }
 
+.role { margin-top: 1rem; }
+.contact { display: none; }
+
 @media print {
   .document { padding: 0; max-width: none; }
-  .document :is(h2, h3, dt) { break-after: avoid; }
-  .document li { break-inside: avoid; }
-  .actions a { border: none; padding: 0; }
-  .actions a[download], .actions svg { display: none; }
+  .actions { display: none; }
+  .sheet {
+    --color-ink: #131723;
+    --color-ink-soft: #222831;
+    --color-primary: #00675b;
+    --color-muted-foreground: #384454;
+    color: var(--color-ink);
+    font: 10pt/1.2 Arial, sans-serif;
+    letter-spacing: normal;
+  }
+  .sheet :is(p, li, span, dl > div) { font: inherit; }
+  .sheet :is(h2, h3, dt) { break-after: avoid; }
+  .sheet :is(li, dl > div, .job, .role) { break-inside: avoid; }
+  .sheet header { margin-bottom: 9pt; padding-bottom: 7pt; }
+  .sheet h1 { font-size: 22pt; }
+  .sheet header p { margin-top: 3pt; }
+  .sheet header p:first-of-type { font-size: 12pt; font-weight: 600; }
+  .sheet .contact { display: block; font-size: 9.5pt; }
+  .sheet > section { margin-bottom: 8pt; }
+  .sheet h2 { margin-bottom: 3pt; font-size: 10pt; letter-spacing: .08em; }
+  .sheet dl > div { display: block; margin-bottom: 3pt; }
+  .sheet :is(dd,dt) { display: inline; }
+  .sheet dt { margin-right: .6em; }
+  .sheet h3 { font-size: 11pt; line-height: 1.2; }
+  .sheet .job { margin-bottom: 8pt; }
+  .job > p { margin-top: 3pt; font-size: 9pt; }
+  .job .role { margin-top: 3pt; }
+  .role p span:first-child { font-weight: bold; }
+  .sheet ul { margin-top: 2pt; }
+  .sheet li { margin-bottom: 1.25pt; }
+  .sheet > div { display: block; padding-top: 7pt; }
+  .sheet > div section + section { margin-top: 6pt; }
+  .sheet > div section:last-child li { display: inline; margin-right: 1em; }
 }

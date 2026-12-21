@@ -14,7 +14,7 @@ export interface CvExperience {
   company: string;
   description?: string;
   url?: string;
-  location: string;
+  location?: string;
   start: string;
   end: string;
   roles: CvRole[];
@@ -33,7 +33,6 @@ export interface Cv {
   summary: string;
   skills: { label: string; items: string[] }[];
   experience: CvExperience[];
-  earlier: { company: string; title: string; period: string }[];
   education: string[];
   languages: string[];
 }
@@ -44,8 +43,7 @@ export async function getCv(): Promise<Cv> {
   return JSON.parse(fs.readFileSync(CV_FILE, "utf-8"));
 }
 
-// The PDF is exported from the Google Doc and dropped into public/ by hand,
-// so only link to it once it exists.
+// The downloadable CV is a static export of the print layout.
 export function hasCvPdf(cv: Cv): boolean {
   return fs.existsSync(path.join(process.cwd(), "public", cv.pdf));
 }

@@ -24,7 +24,8 @@ export async function GET() {
             role.highlights.map((h) => `- ${h}`).join("\n"),
         )
         .join("\n\n");
-      return `### ${job.company}, ${job.location} (${job.start} - ${job.end})\n\n${roles}`;
+      return `### ${[job.company, job.location].filter(Boolean).join(", ")} (${job.start} - ${job.end})\n\n${roles}` +
+        (job.tech ? "\n\n" + job.tech.join(", ") : "");
     })
     .join("\n\n");
 
@@ -64,10 +65,6 @@ ${cv.skills.map((group) => `- ${group.label}: ${group.items.join(", ")}`).join("
 ## Experience
 
 ${experience}
-
-### Earlier
-
-${cv.earlier.map((job) => `- ${job.company}, ${job.title} (${job.period})`).join("\n")}
 
 ## Education & Certifications
 

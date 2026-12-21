@@ -12,14 +12,14 @@ const up = new Vector3(0, 1, 0);
 // fold under the palm while the index stays loose along the seat.
 const restingCurl = [[.448, .636, .235], [.628, .764, .3], [.694, .802, .335], [.792, .878, .372]];
 
-const deskCurl = [[.276, .347, .112], [.182, .32, .143], [.429, .49, .232], [.563, .665, .321]];
+const deskCurl = [[.136, .205, .107], [.171, .234, .122], [.222, .288, .152], [.368, .425, .212]];
 // The index and middle finger lead the wave. The outer fingers stay
 // loosely cupped and lag a little as the wrist changes direction.
 const waveCurl = [
-  [.056, .116, .05, .109],
+  [.086, .148, .055, .127],
   [.036, .078, .038, .015],
   [.104, .196, .092, -.042],
-  [.183, .332, .168, -.133],
+  [.214, .41, .155, -.177],
 ];
 const matCurl = [.372, .458, .547, .748];
 const lipCurl = [.256, .471, .426, .506];
@@ -52,6 +52,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const right = side === "Right";
   const thenar = bone("HandThumb1");
   const thumbMiddle = bone("HandThumb2");
+  const thumbEnd = bone("HandThumb3");
+  const endRest = thumbEnd.quaternion.clone();
   const middleRest = thumbMiddle.quaternion.clone();
   const thumbRest = thenar.quaternion.clone();
   const thumb = right ? [
@@ -96,6 +98,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     if (!right) {
       thenar.quaternion.copy(thumbRest);
       thumbMiddle.quaternion.copy(middleRest);
+      thumbEnd.quaternion.copy(endRest);
       if (!room) thenar.rotateZ(.175 * (1 - turn));
     }
     if (onKnee) {
@@ -104,8 +107,9 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     }
     if (waving) {
       palm.setFromEuler(rotation.set(-1.432, .201, -.26 + wave + flex, "ZXY")).multiply(palmDown);
-      thenar.rotation.set(.873 - .37 * flex, -.298, -.278);
-      thumbMiddle.rotation.set(-.285, -.103, .046);
+      thenar.rotation.set(.776 - .37 * flex, -.17, -.145);
+      thumbMiddle.rotation.set(-.014, -.168, -.196);
+      thumbEnd.rotateX(-.21 - .27 * flex);
     }
     // Ease open the fingers over the leather return. Let the
     // ring finger support the hand while the middle finger relaxes.
@@ -219,8 +223,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         if (right) elbow.set(-.645,.459,.247);
         else elbow.set(-.498,.407,-.12);
       } else if (room === "contact") {
-        if (right && portrait) elbow.set(-.576,.464,.398);
-        else if (right) elbow.set(-.588,.496,.315);
+        if (right && portrait) elbow.set(-.596,.45,.387);
+        else if (right) elbow.set(-.614,.465,.302);
         else {
           // Sweep the forearm from a planted elbow. A fingertip target
           // here would drive the wrist backwards as the palm rotates.
@@ -520,15 +524,15 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (contact) {
           if (portraitMode) {
             near([-.467,.433,.471],[-.422,.296,.581],1.64,[-.35,.324,.621],.18,1,.12);
-            tip.set(-.302,.3059,.456);
+            tip.set(-.254,.312,.443);
             far([-.409,.194,.296],[-.253,.067,.238],1.45,[-.063,.018,.282],.14);
           } else {
             near([-.481,.449,.426],[-.393,.273,.548],1.57,[-.306,.248,.612],.15,1,.12);
             far([-.409,.194,.296],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-            tip.set(-.342,.3059,.372);
+            tip.set(-.294,.312,.359);
           }
-          // Drape the wrist over the knee and land both long fingers on the desk.
-          right(tip, .561, 1.045, .343, .83, .335, 1, room, { portrait: portraitMode });
+          // Rest the forearm behind the knee and spread the fingertips on the desk.
+          right(tip, .028, 1.26, .293, .83, .335, 1, room, { portrait: portraitMode });
         } else {
           // Settle into a shallower cross to read the résumé. The heel
           // follows the knee, then the toe rocks once before resting.

@@ -126,8 +126,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     // The relaxed fingers curl onto the walnut, just inside the desk edge.
     contactShadow = part(a => {
       a.shadow(0, 0, 102, 83, 307.8);
-      a.shadow(0, 0, 65, 41, 308);
-    }, [phone ? -258 : -346, 0, phone ? 463 : 378]);
+      a.shadow(23, 2, 55, 39, 308);
+    }, [phone ? -293 : -333, 0, phone ? 454 : 370]);
   }
   const tag = new Group();
   let badge: Group, shade: Group;

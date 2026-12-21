@@ -8,57 +8,63 @@ const brass = "#dea35a";
 const dark = "#382b24";
 const forward: Point = [Math.PI / 2, 0, 0];
 
-// Keep only the deterministic pixels. Each set owns its canvas, texture and
-// material so changing or disposing one desk can't affect the next.
+// Bake once alongside the rig download. Yield between scanline batches
+// so the poster, skip button and navigation can respond during setup.
 let walnutGrain: ImageData | undefined;
+export async function prepareWalnut() {
+  if (walnutGrain) return;
+  const canvas = document.createElement("canvas");
+  const w = canvas.width = 1536;
+  const h = canvas.height = 768;
+  const c = canvas.getContext("2d", { willReadFrequently: true })!;
+  const random = randomStream();
+  const image = c.createImageData(w, h);
+  const values = image.data;
+  const grain = Float32Array.from({ length: 1800 }, () => (random() - .5) * 14);
+  const { sin, cos } = Math;
+  let deadline = performance.now() + 6;
+  for (let y = 0; y < h; y++) {
+    if (performance.now() >= deadline) {
+      await new Promise<void>(resume => setTimeout(resume, 0));
+      deadline = performance.now() + 6;
+    }
+    const wave = sin(y / 47) * 4, blend = cos(y / 66) * 3;
+    for (let x = 0; x < w; x++) {
+      const dx = (x - 1120) / 164, dy = (y - 688) / 26;
+      const knot = 1 / (1 + dx * dx + dy * dy);
+      const u = y + sin(x / 130 + y / 67) * wave + cos(x / 79 + y / 42) * blend - 60 * knot * dy;
+      const v = u + sin(u / 24) * 11 + 3 * sin(u / 17 + x / 282);
+      const seam = .5 + .5 * cos(v * .36 + 2 * sin(v / 7));
+      const rays = grain[128 + Math.floor(u * 2)] + 3 * sin(u * 1.24 + sin(x / 118));
+      const level = sin(u / 62 + x / 410) * 7 + 10 * sin(v / 17) - 21 * seam * seam * seam * seam * seam
+        + rays - 41 * knot * knot * knot + 20 * (random() - .5);
+      const i = 4 * (y * w + x);
+      values[i] = 177 + level * .92;
+      values[i + 1] = 133 + level * .88;
+      values[i + 2] = 98 + level * .79;
+      values[i + 3] = 255;
+    }
+  }
+  c.putImageData(image, 0, 0);
+  for (let i = 0; i < 4400; i++) {
+    const y = random() * h;
+    const x = random() * (w + 150) - 150;
+    const span = 5 + random() ** 2 * 155;
+    c.strokeStyle = random() > .58 ? "#f8e5cd33" : "#55291136";
+    c.lineWidth = .45 + 1.6 * random() ** 3;
+    c.beginPath();
+    for (let u = x; u <= x + span; u += 5) {
+      c.lineTo(u, y + Math.sin((u + y * .6) / 70) * 1.4 + Math.cos(y / 43 + u / 150) * 3.2 + random() * .35);
+    }
+    c.stroke();
+  }
+  walnutGrain = c.getImageData(0, 0, w, h);
+}
 
-// Finished walnut. Bend the growth rings around the knots and layer the
-// shorter dark pores over the figure. One bake shared by color and microrelief.
+// Keep texture lifetimes independent when a station is disposed.
 export function walnut() {
-  const w = 1536, h = 768;
-  const wood = surface(w, h, c => {
-    if (walnutGrain) {
-      c.putImageData(walnutGrain, 0, 0);
-      return;
-    }
-    const random = randomStream();
-    const image = c.createImageData(w, h);
-    const values = image.data;
-    const grain = Float32Array.from({ length: 1800 }, () => (random() - .5) * 14);
-    const { sin, cos } = Math;
-    for (let y = 0; y < h; y++) {
-      const wave = sin(y / 47) * 4, blend = cos(y / 66) * 3;
-      for (let x = 0; x < w; x++) {
-        const dx = (x - 1120) / 164, dy = (y - 688) / 26;
-        const knot = 1 / (1 + dx * dx + dy * dy);
-        const u = y + sin(x / 130 + y / 67) * wave + cos(x / 79 + y / 42) * blend - 60 * knot * dy;
-        const v = u + sin(u / 24) * 11 + 3 * sin(u / 17 + x / 282);
-        const seam = .5 + .5 * cos(v * .36 + 2 * sin(v / 7));
-        const rays = grain[128 + Math.floor(u * 2)] + 3 * sin(u * 1.24 + sin(x / 118));
-        const level = sin(u / 62 + x / 410) * 7 + 10 * sin(v / 17) - 21 * seam ** 5
-          + rays - 41 * knot ** 3 + 20 * (random() - .5);
-        const i = 4 * (y * w + x);
-        values[i] = 177 + level * .92;
-        values[i + 1] = 133 + level * .88;
-        values[i + 2] = 98 + level * .79;
-        values[i + 3] = 255;
-      }
-    }
-    c.putImageData(image, 0, 0);
-    for (let i = 0; i < 4400; i++) {
-      const y = random() * h;
-      const x = random() * (w + 150) - 150;
-      const span = 5 + random() ** 2 * 155;
-      c.strokeStyle = random() > .58 ? "#f8e5cd33" : "#55291136";
-      c.lineWidth = .45 + 1.6 * random() ** 3;
-      c.beginPath();
-      for (let u = x; u <= x + span; u += 5) {
-        c.lineTo(u, y + Math.sin((u + y * .6) / 70) * 1.4 + Math.cos(y / 43 + u / 150) * 3.2 + random() * .35);
-      }
-      c.stroke();
-    }
-    walnutGrain = c.getImageData(0, 0, w, h);
-  });
+  const grain = walnutGrain!;
+  const wood = surface(grain.width, grain.height, c => c.putImageData(grain, 0, 0));
   wood.wrapS = wood.wrapT = RepeatWrapping;
   wood.repeat.set(2.6, 1);
   wood.offset.x = -.8;

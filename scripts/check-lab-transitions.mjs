@@ -64,6 +64,24 @@ async function tour(mobile) {
     }
 
     if (mobile) {
+      // A cold sheet used to cancel the whole move after 650 ms. Delay
+      // the sheet and the final still independently on real requests.
+      for (const [asset, delay, path] of [
+        ["motion/05", 1050, "/en/contact"],
+        ["about", 1300, "/en"],
+      ]) {
+        let requested = false;
+        const pattern = "**/lab/" + asset + ".webp";
+        await page.route(pattern, async route => {
+          requested = true;
+          await new Promise(resolve => setTimeout(resolve, delay));
+          await route.continue();
+        });
+        await visit(path, false, true);
+        assert(requested, asset);
+        await page.unroute(pattern);
+      }
+
       // Delay the portrait decode without blocking the form or navigation.
       // Releasing an obsolete decode must leave the new scene interactive.
       await page.evaluate(() => {

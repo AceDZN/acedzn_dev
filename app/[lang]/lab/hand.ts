@@ -15,6 +15,7 @@ export const epidermis = `
   // Unroll around the arm so the fine hair follows the long axis.
   vec2 skinUV = vec2(armPoint.x * 2.64, atan(armPoint.z,armPoint.y) / PI);
   vec2 pigment = texture2D(skinDetail, skinUV).rg;
+  float wristRoughness = .71 + .28 * pigment.g + .055 * pigment.r;
 `;
 export const wristBlend = `
   vec3 wristNormal = normalize(vNormal);
@@ -24,13 +25,14 @@ export const wristBlend = `
   // Soft window highlight across the radius and the back of the hand.
   vec3 halfKey = normalize(normalize(vViewPosition) + normalize(vec3(-.62,.9,.39)));
   vec3 surfaceNormal = normalize(mix(normal, wristNormal, wristMix));
-  float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 12.);
-  outgoingLight += skinWeightMask * gloss * (vec3(.076,.058,.049) + .028 * gloss);
+  float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 19.);
+  outgoingLight += skinWeightMask * gloss * (1. - .73 * pigment.g)
+    * (vec3(.044,.033,.028) + vec3(.079,.067,.056) * gloss * gloss);
   // Keep the diffuse skin detail under the warm key. Compress the
   // brightest band before the scene-wide highlight rolloff clips it.
   float hot = smoothstep(.52, 1.18, outgoingLight.r);
   outgoingLight *= 1. - skinWeightMask * hot * vec3(.135,.123,.104);
-  outgoingLight *= 1. - skinWeightMask * (pigment.g * vec3(.31,.445,.515) - .011 + pigment.r * hairMask);
+  outgoingLight *= 1. - skinWeightMask * ((pigment.g - .04) * vec3(.21,.44,.53) + pigment.r * hairMask);
 `;
 
 export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) {
@@ -88,7 +90,6 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       float joint = min(offset.x, innerFold);
       float lines = digit * (1. - smoothstep(.25,3.4,joint)) * (.5 + .5 * cos(3.6 * joint));
       float warmth = digit * (1. - smoothstep(1.,7.5,joint)) * (1. - plate);
-      float grain = fract(52.982 * fract(dot(floor(palm * 3.), vec3(.06711,.00584,.0531))));
       float inside = smoothstep(-1., 10., depth);
       // Creases fade toward the sides. Light on the dorsal knuckles
       // breaks into four separate highlights as the fingers flex.
@@ -110,29 +111,30 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       float pad = inside * smoothstep(18., 38., palm.y) * (1. - smoothstep(55., 78., palm.y));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.598,.264,.137), .74 * pad);
       diffuseColor.rgb *= 1. - vec3(.084,.146,.175) * crease;
-      diffuseColor.rgb *= 1. + .063 * (grain - .5) - .065 * lines;
+      diffuseColor.rgb *= 1. - .065 * lines;
       // Let skin tone show through the nail, with a soft blush in the
       // middle and a gradual falloff in brightness toward the side walls.
       float dome = 1. - smoothstep(.08, 1.04, abs(bed.x));
       vec3 enamel = mix(vec3(.505,.218,.15), vec3(.663,.337,.241), dome);
       enamel += vec3(.065,.072,.06) * smoothstep(.56, .94, bed.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, enamel, plate) * (1. - .108 * cuticle);
-      roughnessFactor -= .043 * head;
-      roughnessFactor -= .193 * plate;
       float cuff = 1. - smoothstep(7., 24., palm.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
-      roughnessFactor += .085 * cuff;
       float hairMask = wristMix * .21;
       ${epidermis}
       // Continue across the flatter palm past the wrist.
       vec2 palmUV = vec2(acrossDigit,palm.y + .42 * depth) / 74.;
       pigment = mix(texture2D(skinDetail, palmUV).rg, pigment, wristMix);
       float skinWeightMask = 1. - plate;
+      // Less sheen in the folds, with the same roughness as the
+      // forearm where the two materials meet at the wrist.
+      float palmRoughness = roughnessFactor + .08 * pad + .1 * crease - .088 * head - .245 * plate;
+      roughnessFactor = mix(palmRoughness + .28 * pigment.g * skinWeightMask, wristRoughness, wristMix);
     `).replace("#include <normal_fragment_maps>", `
       #include <normal_fragment_maps>
       float relief = .56 * head + .34 * tendon * dorsal - .21 * crease - .13 * flutes + .3 * plate * dome;
       vec2 tilt = vec2(dFdx(relief), dFdy(relief));
-      normal = normalize(normal - vec3(tilt, 0.) * (1. - wristMix));
+      normal = normalize(normal - vec3(clamp(tilt, vec2(-.12), vec2(.12)), 0.) * (1. - wristMix));
     `).replace("#include <opaque_fragment>", `
       outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.01,1.12,1.14), .168 * cuff);
       outgoingLight = mix(outgoingLight, vec3(.514,.221,.107), .18 * cuff);
@@ -142,7 +144,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       outgoingLight += valleys * ambient * vec3(.148,.066,.029);
       // Broad skin bounce fills the creases between curled fingers.
       float bounceWeight = smoothstep(14., 65., palm.y) * (1. - .81 * plate);
-      outgoingLight = mix(outgoingLight, vec3(.636,.266,.122), .21 * bounceWeight);
+      outgoingLight = mix(outgoingLight, vec3(.69,.282,.149), (.14 + .16 * ambient) * bounceWeight);
       // A broad fill on the palm-facing pads shows the webbing as the
       // hand turns toward the viewer, leaving the backs of the fingers matte.
       outgoingLight += vec3(.10,.044,.019) * inside * smoothstep(6.,30.,palm.y)
@@ -160,8 +162,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       outgoingLight *= 1. + vec3(.037,-.054,-.065) * warmth;
       outgoingLight *= 1. - mix(lines * .058, flutes * .162, inside);
       outgoingLight *= 1. - vec3(.062,.107,.119) * crease;
-      outgoingLight *= 1. + .088 * (grain - .5) * (1. - plate);
-      outgoingLight += vec3(.041,.008,.005) * smoothstep(99.,122.,palm.y) * (1. - plate);
+      outgoingLight += vec3(.071,.016,.013) * smoothstep(94.,119.,palm.y) * (1. - plate);
       outgoingLight += vec3(.066,.042,.03) * plate * (.55 + .45 * dome);
       outgoingLight += vec3(.36,.31,.27) * plate * pow(max(0.,dot(normal,normalize(vec3(-.27,.41,.87)))),33.);
       outgoingLight *= 1. - .145 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);

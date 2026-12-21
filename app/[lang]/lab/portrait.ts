@@ -24,7 +24,7 @@ function surfaceDetail() {
     for (let i = 0; i < 2100; i++) {
       const x = 512 * random(), y = 512 * random();
       const radius = .7 + 3.8 * random() ** 3;
-      c.fillStyle = "rgba(0,255,0," + (.08 + .36 * random()) + ")";
+      c.fillStyle = "rgba(0,255,0," + (.06 + .27 * random()) + ")";
       c.beginPath();
       c.ellipse(x, y, radius, radius * .81, random() * Math.PI, 0, 2 * Math.PI);
       c.fill();
@@ -34,6 +34,23 @@ function surfaceDetail() {
       c.fillStyle = "rgba(0,0,255," + (.08 + .49 * random()) + ")";
       c.fillRect(x, y, 3 + 11 * random(), .7 + 1.6 * random());
     }
+    // A second, softer scale of pigmentation survives the mobile mip
+    // levels. Wrap the patches at the edges of the repeating tile.
+    for (let i = 0; i < 110; i++) {
+      const x = 512 * random(), y = 512 * random(), r = 11 + 19 * random();
+      const tint = c.createRadialGradient(0, 0, 0, 0, 0, r);
+      tint.addColorStop(0, "rgba(0,255,0,.14)");
+      tint.addColorStop(1, "rgba(0,255,0,0)");
+      c.fillStyle = tint;
+      for (const dx of [x, x < 256 ? x + 512 : x - 512]) {
+        for (const dy of [y, y < 256 ? y + 512 : y - 512]) {
+          if (dx < -r || dy < -r || dx > 512 + r || dy > 512 + r) continue;
+          c.setTransform(1, 0, 0, 1, dx, dy);
+          c.fillRect(-r, -r, 2 * r, 2 * r);
+        }
+      }
+    }
+    c.resetTransform();
   });
   map.colorSpace = NoColorSpace;
   map.wrapS = map.wrapT = RepeatWrapping;
@@ -261,7 +278,8 @@ export function portrait(model: Object3D, gaze: Vector2) {
         ${epidermis}
         float skinWeightMask = max(arm, wristMix);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.881,.952,1.083), arm * (1. - wrist));
-        roughnessFactor = mix(roughnessFactor, .94, cloth + .42 * shirt) - .065 * smoothstep(135.,174.,x);
+        roughnessFactor = mix(roughnessFactor, .94, cloth + .42 * shirt);
+        roughnessFactor = mix(roughnessFactor, wristRoughness, skinWeightMask);
       `)
       .replace("#include <normal_fragment_maps>", `
         #include <normal_fragment_maps>
@@ -369,6 +387,8 @@ export function portrait(model: Object3D, gaze: Vector2) {
         vec3 p = vec3(abs(headPoint.x), headPoint.yz);
         float ear = ${mask};
         outgoingLight += ear * (.114 + .88 * diffuseColor.r) * vec3(.94,.305,.132);
+        float backlit = smoothstep(.78, 1.7, outgoingLight.r);
+        outgoingLight *= 1. - ear * backlit * vec3(.19,.31,.27);
         #include <opaque_fragment>
         gl_FragColor.a = 1. - .78 * ear;
       `);
@@ -430,16 +450,27 @@ export function portrait(model: Object3D, gaze: Vector2) {
     shader.vertexShader = "varying vec3 portraitPoint;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>", "#include <begin_vertex>\nportraitPoint = position;");
     shader.fragmentShader = "uniform vec2 gaze; uniform sampler2D skinDetail; varying vec3 portraitPoint;\n" + shader.fragmentShader.replace(
-      "#include <opaque_fragment>", `
+      "#include <roughnessmap_fragment>", `
+        #include <roughnessmap_fragment>
         // The facial blend shapes stop at the temples and jaw. Fade the
         // portrait lighting and occlusion into the unmodified scalp there.
-        vec3 baseLight = outgoingLight;
         float faceMix = smoothstep(-.036,.055,portraitPoint.z)
           * (1. - smoothstep(.948,.992,portraitPoint.y));
+        float skin = smoothstep(.015,.22,diffuseColor.r - diffuseColor.b);
+        vec2 cheek = (vec2(abs(portraitPoint.x), portraitPoint.y) - vec2(.14,.78)) * vec2(10.,17.);
+        vec2 bridge = (portraitPoint.xy - vec2(0.,.745)) * vec2(22.,11.);
+        float flush = exp(-dot(cheek,cheek));
+        float nose = exp(-dot(bridge,bridge));
+        float spots = texture2D(skinDetail, 2.12 * portraitPoint.xy + portraitPoint.z * vec2(.55,.31)).g;
+        // Oil on the nose and high cheek catches a smaller reflection.
+        // The same filtered pigment breaks it up as the head turns.
+        float oil = .57 * flush + nose;
+        roughnessFactor = mix(roughnessFactor, .71 - .19 * oil + .32 * spots, skin * faceMix);
+      `).replace("#include <opaque_fragment>", `
+        vec3 baseLight = outgoingLight;
         vec2 local = portraitPoint.xy - vec2(portraitPoint.x < 0. ? -.117 : .112, .854);
         float iris = (1. - smoothstep(.022, .035, length(local)))
             * smoothstep(-.002, .006, diffuseColor.b - diffuseColor.r);
-        float skin = smoothstep(.015,.22,diffuseColor.r - diffuseColor.b);
         vec3 scattering = diffuseColor.rgb * vec3(1.34, 1.29, 1.26);
         outgoingLight = mix(outgoingLight, scattering, skin * .318);
         // Skin under the brim gets softer fill than the exposed cheek.
@@ -450,17 +481,14 @@ export function portrait(model: Object3D, gaze: Vector2) {
         outgoingLight *= 1. - sunlit * skin * vec3(.091,.132,.14);
         // A broad window reflected in the cheek and on the lip of the nose.
         vec3 windowHalf = normalize(normalize(vViewPosition) + normalize(vec3(-.44,.53,1.)));
-        float sheen = pow(max(0., dot(normal, windowHalf)), 58.);
-        outgoingLight += skin * (vec3(.033,.031,.033) * sheen + vec3(.082,.077,.062) * pow(sheen, 2.));
+        float sheen = pow(max(0., dot(normal, windowHalf)), 34. + 31. * oil);
+        outgoingLight += skin * vec3(.106,.092,.079) * sheen * (.31 + oil * sheen) * (1. - spots);
         // A warm, grazing fill on the sunward cheek, ear and jaw.
         float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
         float rimLight = smoothstep(-.15,.72, dot(normal,normalize(vec3(-1.,.47,-.23))));
         outgoingLight += vec3(.27,.154,.078) * skin * rimLight * (.1 + .9 * rim);
         // Slight colour variance across the exposed bridge and cheeks.
-        vec2 cheek = (vec2(abs(portraitPoint.x), portraitPoint.y) - vec2(.14,.78)) * vec2(10.,17.);
-        float flush = exp(-dot(cheek,cheek));
-        float spots = texture2D(skinDetail, 2.12 * portraitPoint.xy + portraitPoint.z * vec2(.55,.31)).g;
-        outgoingLight *= 1. + skin * ((.023 - spots) * (.29 + .17 * flush) + flush * vec3(.034,-.056,-.038));
+        outgoingLight *= 1. + skin * ((.04 - spots) * vec3(.24,.43,.49) + (flush + .82 * nose) * vec3(.038,-.064,-.048));
         float lip = 1. - smoothstep(.018,.045, length((portraitPoint.xy - vec2(0., .586)) * vec2(.32, 1.)));
         outgoingLight *= mix(vec3(1.), vec3(1.23,.97,1.08), lip);
         // Broken stubble and a peach undertone on the beard line.
@@ -468,7 +496,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float grain = fract(52.982 * fract(dot(floor(grainUV),vec2(.06711,.00584))));
         float beard = 1. - smoothstep(.055,.108,abs(portraitPoint.x));
         beard *= 1. - smoothstep(.49,.568,portraitPoint.y);
-        outgoingLight *= mix(vec3(1.), vec3(1.018,.991,1.076), skin) * (1. + .052 * (grain-.5) * skin);
+        outgoingLight *= mix(vec3(1.), vec3(1.018,.991,1.076), skin);
         outgoingLight *= 1. + beard * .17 * (grain - .4);
         // The iris lives in the painted face. Move the optical centre
         // inside its mask without disturbing the lids or the blink shapes.

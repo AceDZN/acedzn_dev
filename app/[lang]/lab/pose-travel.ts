@@ -36,9 +36,11 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
     node, start: transform(), end: transform(),
     world: /(?:Head|Arm|Hand|Leg|Foot)$/.test(node.name),
     farArm: /Left(?:ForeArm|Hand)/.test(node.name),
+    lead: /Shoulder$/.test(node.name) ? .078 : /(?:Left|Right)Arm$/.test(node.name) ? .033 : 0,
     delay: handDelay(node.name),
   }));
   const head = model.getObjectByName("mixamorigHead")!;
+  const spine = model.getObjectByName("mixamorigSpine")!;
   const wrist = model.getObjectByName("mixamorigLeftHand")!;
   const forearm = wrist.parent!;
   const from = new Vector3(), to = new Vector3(), delta = new Vector3();
@@ -52,12 +54,40 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   let weight = 0, startWeight = 0, watchSize = 1;
   let greeting = travel.weights.contact, startGreeting = greeting;
   let step = travel.weights.notes, startStep = step;
+  let standing = 0, startStanding = 0;
   let reading = travel.weights.resume ?? 0, startReading = reading;
   let swingLift = 0, startLift = 0;
   let leavingBench = 0;
   const foot = model.getObjectByName("mixamorigLeftFoot")!;
   const shin = foot.parent!;
   const thigh = shin.parent!;
+  const alignment = new Quaternion();
+  const shoes = ["Right", "Left"].map(side => {
+    const shoe = model.getObjectByName("mixamorig" + side + "Foot")!;
+    return {
+      shoe, calf: shoe.parent!, skin: model.getObjectByName(side + "ShinSkin"),
+      start: new Vector3(), end: new Vector3(), stride: 0,
+    };
+  });
+  // The two standing portraits are a short step apart on the desk.
+  // Solve each calf to its own footprint while preserving the sole angle.
+  function plantShoes(amount: number) {
+    for (const { shoe, calf, skin, start, end, stride } of shoes) {
+      end.lerp(start, 1 - stride);
+      end.y += .013 * 4 * stride * (1 - stride);
+      shoe.getWorldQuaternion(rotation);
+      shoe.getWorldPosition(delta).lerp(end, amount);
+      delta.sub(calf.getWorldPosition(axis));
+      calf.getWorldQuaternion(parent);
+      axis.set(0, 1, 0).applyQuaternion(parent);
+      const ratio = delta.length() / (shoe.position.y * calf.matrixWorld.getMaxScaleOnAxis());
+      shoe.position.y *= ratio;
+      if (skin) skin.scale.y *= ratio;
+      parent.premultiply(alignment.setFromUnitVectors(axis, delta.normalize()));
+      calf.quaternion.copy(calf.parent!.getWorldQuaternion(alignment).invert()).multiply(parent);
+      shoe.quaternion.copy(parent.invert()).multiply(rotation);
+    }
+  }
   function stepOverDesk(lift: number) {
     // Fold at the hip to clear the rolling leaf, then extend the knee
     // slightly on the descent. Keep the sole pointing at the worktop.
@@ -88,6 +118,8 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         serial = travel.serial;
         head.getWorldPosition(from);
         startWeight = weight;
+        startStanding = standing;
+        for (const { shoe, start } of shoes) shoe.getWorldPosition(start);
         startStep = step;
         startReading = reading;
         startGreeting = greeting;
@@ -111,6 +143,8 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
     after(room: Room | undefined, portrait: boolean, watch: Object3D | null) {
       const t = MathUtils.smoothstep(travel.phase, .055, .82);
       const seated = !portrait && (room === "archive" || room === "resume");
+      const onDesk = portrait && (room === "archive" || room === "resume");
+      standing = MathUtils.lerp(startStanding, Number(onDesk), t);
       if (seated && !cloth) cloth = seatedTrousers(model.getObjectByName("Body") as SkinnedMesh);
       weight = MathUtils.lerp(startWeight, Number(seated), t);
       cloth?.update(weight);
@@ -125,6 +159,14 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         return;
       }
       head.getWorldPosition(to);
+      const sameDesk = startStanding * Number(onDesk);
+      if (sameDesk) {
+        for (const footstep of shoes) {
+          const first = footstep === shoes[startReading > .5 ? 1 : 0];
+          footstep.stride = MathUtils.smoothstep(t, first ? 0 : .5, first ? .5 : 1);
+          footstep.shoe.getWorldPosition(footstep.end);
+        }
+      }
       for (const { node, end, world } of joints) {
         read(node, end);
         if (world) node.getWorldQuaternion(end.quaternion);
@@ -133,35 +175,53 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // before applying its world-space interpolant.
       const arc = 4 * t * (1 - t);
       const sameSeat = startWeight * Number(seated);
+      // A redirected pose already contains part of the preceding lift.
+      const inherited = startLift * (1 - t);
+      const swingArc = arc * (1 - inherited);
+      swingLift = inherited + swingArc;
+      const transfer = swingArc * (1 - sameSeat - sameDesk);
+      const lead = transfer * (1.65 - 1.55 * t);
+      // Stand over the planted shoe until the next prop can support the elbow.
+      const balance = sameDesk * swingArc;
+      const direction = MathUtils.clamp((to.x - from.x) * 6, -1, 1);
       // Release the cheek before rising. When the elbow already has
       // support, lift off the knee early and ease into cheek contact.
       const chin = startReading - targetReading;
       const kneeToCheek = sameSeat * targetReading * (1 - startReading);
       const reach = t + arc * (.123 * chin + .065 * (startGreeting - targetGreeting)
         + .3 * kneeToCheek * (1 - t));
-      for (const { node, start, end, world, delay, farArm } of joints) {
-        const pace = farArm ? reach : t;
+      for (const { node, start, end, world, delay, farArm, lead: advance } of joints) {
+        const pace = farArm ? reach : t + advance * lead;
         node.position.lerp(start.position, 1 - pace);
         node.scale.lerp(start.scale, 1 - t);
         // Fade the offset at both ends so redirected moves begin at the
         // displayed pose and the final frame lands on the exact IK target.
         // Turn the palm up with the forearm and curl the fingers as
         // they leave the knee, keeping the stagger between knuckles.
-        const lead = farArm && node !== forearm ? .13 * kneeToCheek : 0;
-        const turn = pace + (lead - delay) * 4 * pace * (1 - pace);
+        const palmLead = farArm && node !== forearm ? .13 * kneeToCheek : 0;
+        let turn = pace + (palmLead - delay) * 4 * pace * (1 - pace);
+        if (sameDesk && (node === shoes[0].shoe || node === foot)) {
+          turn = MathUtils.lerp(t, shoes[node === foot ? 1 : 0].stride, sameDesk);
+        }
         if (world) {
           rotation.slerpQuaternions(start.quaternion, end.quaternion, turn);
           end.quaternion.copy(node.quaternion);
           node.parent!.getWorldQuaternion(parent).invert();
           node.quaternion.multiplyQuaternions(parent, rotation);
         } else node.quaternion.slerp(start.quaternion, 1 - turn);
+        if (node === spine) {
+          // Load the forward hip before the pelvis rises. The head and
+          // arms below still resolve against their world orientations.
+          axis.set(1, -.45 * direction, -.78 * direction).normalize();
+          axis.applyQuaternion(node.parent!.getWorldQuaternion(parent).invert());
+          node.rotateOnWorldAxis(axis, .115 * lead);
+          if (balance) {
+            axis.set(0, 0, 1).applyQuaternion(parent);
+            node.rotateOnWorldAxis(axis, .18 * balance);
+          }
+        }
       }
       delta.lerpVectors(from, to, t).sub(head.getWorldPosition(to));
-      // The captured pose includes any unfinished swing. As that pose
-      // blends out, open up the remaining range for the next gesture.
-      const inherited = startLift * (1 - t);
-      const swingArc = arc * (1 - inherited);
-      swingLift = inherited + swingArc;
       // Fold the index as the cap clears the pad, then open it again
       // before the gesture toward the CRT. Blend to a loose grip so a
       // redirected move cannot add a second curl to an already bent joint.
@@ -174,8 +234,11 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         tip.rotation.z = MathUtils.lerp(tip.rotation.z, -.405, release);
       }
       // The elbow and cushion stay planted when only the deck changes.
-      delta.y += .019 * swingArc * (1 - sameSeat);
+      delta.x += .016 * direction * lead - .065 * balance;
+      delta.z += .034 * lead;
+      delta.y += transfer * (.033 - .047 * (1 - t) ** 3) + .008 * balance;
       model.position.add(delta);
+      if (sameDesk) plantShoes(sameDesk);
       if (travel.weights.notes > 0) thigh.parent!.getWorldPosition(travel.hips);
       // For the foot and waving hand, the arc is tied to a specific room.
       // Subtract the part already in the starting pose. For a quadratic

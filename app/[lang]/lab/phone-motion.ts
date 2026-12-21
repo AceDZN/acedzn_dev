@@ -27,8 +27,9 @@ function sequence(reverse: boolean) {
 }
 const forwards = sequence(false), backwards = sequence(true);
 
-function decode(url: string) {
+function decode(url: string, priority: "auto" | "high" = "auto") {
   const image = new Image();
+  image.fetchPriority = priority;
   image.src = url;
   return image.decode();
 }
@@ -90,9 +91,11 @@ export function usePhoneMotion(
     visual.inert = true;
     // Keep the previous frame while decoding. Neither a failed download
     // nor an interrupted gesture should lock the new scene's hit targets.
-    const still = decode(`/lab/${evening ? "night/" : ""}${poster}.webp`);
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (from.scene === scene || saveData) {
+    const url = from.scene !== scene && !saveData ? sheetPath(from.scene, scene, evening) : null;
+    const motion = url && decode(url, "high");
+    const still = decode(`/lab/${evening ? "night/" : ""}${poster}.webp`);
+    if (!url || !motion) {
       timer = window.setTimeout(finish, 650);
       const reveal = () => { if (!done) finish(); };
       still.then(reveal, reveal);
@@ -126,8 +129,7 @@ export function usePhoneMotion(
         const dy = from.top + from.height - to.top - to.height;
         if (below) layout.push(below.animate([{ translate: `0 ${dy}px` }, { translate: "none" }], timing));
       }
-      // The new route is already usable. Bring in its text as the
-      // incoming props enter frame, on the same clock as the pose strip.
+      // Let the copy and layout respond to the tap even on a cold connection.
       const panel = to.panel;
       if (panel) {
         layout.push(panel.animate([
@@ -136,18 +138,31 @@ export function usePhoneMotion(
         ], { id: "lab-phone", duration: 350, delay: scene === 0 || from.scene === 0 ? 0 : 175,
           easing: "cubic-bezier(.25,.65,.22,1)", fill: "backwards" }));
       }
-      for (const a of layout) a.pause();
-      const url = sheetPath(from.scene, scene, evening);
-      timer = window.setTimeout(finish, 650);
-      Promise.all([decode(url), still]).then(() => {
+      // A slow high-resolution still must never block the rig. Hold its
+      // final pose if the still is catching up. Bound stalled requests so
+      // equipment controls always recover, even if the browser goes offline.
+      let posterReady = false;
+      let landed = false;
+      const settle = () => {
+        if (done) return;
+        landed = true;
+        visual.inert = false;
+        if (posterReady) finish();
+      };
+      const reveal = () => {
+        posterReady = true;
+        if (landed && !done) finish();
+      };
+      still.then(reveal, reveal);
+      timer = window.setTimeout(finish, 5000);
+      motion.then(() => {
         if (done) return;
         window.clearTimeout(timer);
         strip.style.backgroundImage = `url("${url}")`;
         clip = strip.animate(reverse ? backwards : forwards, { id: "lab-motion", duration, fill: "both" });
-        for (const a of layout) a.play();
-        clip.onfinish = finish;
-        timer = window.setTimeout(finish, duration + 300);
-      }).catch(() => { if (!done) finish(); });
+        clip.onfinish = settle;
+        timer = window.setTimeout(finish, duration + 1500);
+      }).catch(settle);
     }
     return () => {
       observer.disconnect();

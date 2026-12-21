@@ -17,6 +17,7 @@ import { FootShadow, Seat } from "./seat";
 import { Host } from "./host";
 import { Finish } from "./finish";
 import { Workshop } from "./workshop";
+import { prepareWalnut } from "./workshop-room";
 import { Hardware } from "./hardware";
 
 import { TapeDeck } from "./tape-deck";
@@ -464,7 +465,7 @@ let cached: Promise<GLTF> | undefined;
 function loadRig() {
   if (cached) return cached;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return cached = Promise.all([loader.loadAsync(originalRig), loader.loadAsync("/lab/alex-body.glb")])
+  return cached = Promise.all([loader.loadAsync(originalRig), loader.loadAsync("/lab/alex-body.glb"), prepareWalnut()])
     .then(([asset, layer]) => {
       installBody(asset.scene, layer.scene);
       return asset;

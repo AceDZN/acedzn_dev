@@ -194,6 +194,11 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     placeBadge();
   }
 
+  // The other stationery shadows share a material. Only this footprint
+  // should lighten and spread as the sneaker lifts.
+  const sole = notes ? contactShadow.children[0] as Mesh<PlaneGeometry, MeshBasicMaterial> : null;
+  if (sole) sole.material = sole.material.clone();
+
   function placeBadge() {
     // Raise the card from its own centre, with a little inertial roll.
     // Keep the low corner on or above the mat, even during a reversal.
@@ -213,8 +218,25 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       elbowShadow.visible = contact > 0;
       elbowShadow.scale.set(contact, 1, contact);
     }
-    contactShadow.visible = contact > 0;
-    contactShadow.scale.set(contact, 1, contact);
+    if (sole) {
+      const ankle = travel.leftAnkle;
+      const height = Math.max(0, ankle.y - .376);
+      const weight = MathUtils.smoothstep(travel.weights.notes, .71, .94);
+      sole.material.opacity = weight * (1 - MathUtils.smoothstep(height, 0, .09));
+      contactShadow.visible = sole.material.opacity > 0;
+      if (contactShadow.visible) {
+        // The prop trolley and the leg move in different coordinate systems.
+        root.worldToLocal(contactShadow.position.copy(ankle));
+        contactShadow.position.x += 18;
+        contactShadow.position.y = 0;
+        contactShadow.position.z += 3;
+        const spread = 1 + 4 * height;
+        contactShadow.scale.set(spread, 1, spread);
+      }
+    } else {
+      contactShadow.visible = contact > 0;
+      contactShadow.scale.set(contact, 1, contact);
+    }
     const ease = (value: number, goal: number) => reduced ? goal : MathUtils.damp(value, goal, 14, dt);
     if (notes) {
       // The board hangs on two hooks. It swings from the first until

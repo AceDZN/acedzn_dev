@@ -69,7 +69,8 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       start: new Vector3(), end: new Vector3(),
     };
   });
-  const openStance = new Vector3(-.311, .356, .176);
+  const supportStart = new Quaternion();
+  const openStance = new Vector3(-.311, .359, .176);
   // The front foot comes free first. Let it carry the weight while the
   // other shoe steps back, then bring it across the planted ankle again.
   function plantShoes(amount: number, stride: number, open: number, lift: number) {
@@ -82,22 +83,50 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       } else {
         const rise = 4 * stride * (1 - stride);
         end.x -= .016 * rise;
-        end.y += .024 * rise + .01 * stride * Math.sqrt(open);
+        end.y += .026 * rise + .003 * stride * Math.sqrt(open);
       }
       shoe.getWorldQuaternion(rotation);
       if (shoe === foot) {
         // Roll the inside edge onto the sole and turn the knee out
         // over the middle of the shoe before accepting the weight.
-        rotation.premultiply(alignment.setFromAxisAngle(axis.set(0, 0, 1), .425 * amount * open));
+        rotation.premultiply(alignment.setFromAxisAngle(axis.set(0, 0, 1), .435 * amount * open));
+        rotation.premultiply(alignment.setFromAxisAngle(axis.set(1, 0, 0), .118 * amount * open));
         axis.set(0, 1, 0).applyQuaternion(thigh.parent!.getWorldQuaternion(parent).invert());
         thigh.rotateOnWorldAxis(axis, .39 * amount * open);
+      } else {
+        // Roll the heel only during the step. Otherwise the ankle follows
+        // the rotating shin even while its position is pinned to the wood.
+        rotation.slerp(supportStart, amount * (1 - MathUtils.smoothstep(travel.phase, .694, .825)));
       }
       shoe.getWorldPosition(delta).lerp(end, amount);
       placeAnkle(shoe, calf, skin);
     }
   }
+  const hipPoint = new Vector3(), knee = new Vector3(), reachAxis = new Vector3();
+  function bendKnee(shoe: Object3D, calf: Object3D) {
+    // Intersect the two spheres around hip and ankle in the plane of
+    // the animated knee. The clips use different leg proportions, so take
+    // both segment lengths from this frame before anchoring the sole.
+    const hip = calf.parent!;
+    hip.getWorldPosition(hipPoint);
+    calf.getWorldPosition(knee).sub(hipPoint);
+    const upper = knee.length();
+    const lower = shoe.position.y * calf.matrixWorld.getMaxScaleOnAxis();
+    const distance = reachAxis.subVectors(delta, hipPoint).length();
+    if (distance < 1e-6) return;
+    reachAxis.divideScalar(distance);
+    const along = MathUtils.clamp((upper * upper + distance * distance - lower * lower) / (2 * distance), -upper, upper);
+    axis.copy(knee).projectOnPlane(reachAxis);
+    if (axis.lengthSq() < 1e-10) return;
+    axis.setLength(Math.sqrt(Math.max(0, upper * upper - along * along))).addScaledVector(reachAxis, along);
+    hip.parent!.getWorldQuaternion(parent).invert();
+    axis.applyQuaternion(parent);
+    alignment.setFromUnitVectors(knee.normalize().applyQuaternion(parent), axis.normalize());
+    hip.quaternion.premultiply(alignment);
+  }
   // Match the lower-leg mesh to the solved knee-to-ankle distance.
   function placeAnkle(shoe: Object3D, calf: Object3D, skin: Object3D | undefined) {
+    bendKnee(shoe, calf);
     delta.sub(calf.getWorldPosition(axis));
     calf.getWorldQuaternion(parent);
     axis.set(0, 1, 0).applyQuaternion(parent);
@@ -132,6 +161,11 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
     hand.quaternion.slerp(elbow.getWorldQuaternion(parent).invert().multiply(rotation), 1 - carry);
   }
 
+  function trackFeet() {
+    foot.getWorldPosition(travel.leftAnkle);
+    shoes[0].shoe.getWorldPosition(travel.rightAnkle);
+  }
+
   return {
     before(watch: Object3D | null) {
       if (serial !== travel.serial) {
@@ -139,6 +173,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         head.getWorldPosition(from);
         startWeight = weight;
         startStanding = standing;
+        shoes[0].shoe.getWorldQuaternion(supportStart);
         for (const { shoe, start } of shoes) shoe.getWorldPosition(start);
         startStep = step;
         startReading = reading;
@@ -176,6 +211,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       const targetReading = Number(room === "resume");
       reading = MathUtils.lerp(startReading, targetReading, t);
       if (t === 1) {
+        if (onDesk || targetStep) trackFeet();
         swingLift = 0;
         return;
       }
@@ -185,13 +221,14 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       const sit = startStanding * targetStep;
       const brace = sit * Math.sin(Math.PI * MathUtils.smoothstep(travel.phase, .025, .35));
       const load = sit * Math.sin(Math.PI * MathUtils.smoothstep(travel.phase, .28, .68));
+      const settle = sit * Math.sin(Math.PI * MathUtils.smoothstep(travel.phase, .48, .681));
       const sameDesk = startStanding * Number(onDesk);
       const stride = MathUtils.smoothstep(phase, .36, .64);
       const out = MathUtils.smoothstep(phase, 0, .38);
-      const back = MathUtils.smoothstep(phase, .62, 1);
+      const back = MathUtils.smoothstep(phase, .662, .994);
       const open = out - back;
       const liftFoot = 4 * open * (1 - open);
-      if (sameDesk) for (const { shoe, end } of shoes) shoe.getWorldPosition(end);
+      if (sameDesk || sit) for (const { shoe, end } of shoes) shoe.getWorldPosition(end);
       for (const { node, end, world } of joints) {
         read(node, end);
         if (world) node.getWorldQuaternion(end.quaternion);
@@ -246,7 +283,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
           // arms below still resolve against their world orientations.
           axis.set(1, -.45 * direction + .48 * changeChair, -.78 * direction).normalize();
           axis.applyQuaternion(node.parent!.getWorldQuaternion(parent).invert());
-          node.rotateOnWorldAxis(axis, .115 * lead + .12 * brace + .136 * load);
+          node.rotateOnWorldAxis(axis, .115 * lead + .12 * brace + .136 * load + .062 * settle);
           if (sit) {
             axis.set(0, 0, 1).applyQuaternion(parent);
             node.rotateOnWorldAxis(axis, .14 * brace - .065 * load);
@@ -274,7 +311,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       delta.z += .034 * lead;
       delta.y += transfer * (.033 - .047 * (1 - t) ** 3) - .025 * balance;
       if (sameDesk) {
-        const shift = MathUtils.smoothstep(phase, .25, .5) * MathUtils.smoothstep(1 - phase, .25, .5);
+        const shift = MathUtils.smoothstep(phase, .29, .46) * MathUtils.smoothstep(1 - phase, .29, .46);
         // Let the pelvis rise and follow the supporting foot as the
         // forearm releases the desk, with a soft bend on each landing.
         delta.x += sameDesk * (.053 * shift - .009 * liftFoot);
@@ -282,7 +319,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       }
       // Concentrate compression at contact and let it recover before
       // the raised shoe settles on the desk.
-      delta.y += .018 * brace - .035 * load * load;
+      delta.y += .018 * brace - .022 * load * load;
       delta.x += .016 * load - .016 * brace;
       model.position.add(delta);
       if (sameDesk) plantShoes(sameDesk, stride, open, liftFoot);
@@ -313,7 +350,17 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         shin.rotateOnWorldAxis(axis, .48 * clear);
         foot.quaternion.copy(shin.getWorldQuaternion(parent).invert()).multiply(rotation);
       }
-      if (travel.weights.notes > 0) thigh.parent!.getWorldPosition(travel.hips);
+      if (travel.weights.notes > 0) {
+        thigh.parent!.getWorldPosition(travel.hips);
+        if (sit) {
+          // Bring the pelvis down onto the seat before the heel settles.
+          // Absorb the landing and keep the weight over the cushion.
+          const catchSeat = sit * MathUtils.smoothstep(travel.phase, .29, .565);
+          delta.set(-.553, .346 - .008 * settle, .025).sub(travel.hips).multiplyScalar(catchSeat);
+          model.position.add(delta);
+          travel.hips.add(delta);
+        }
+      }
       // For the foot and waving hand, the arc is tied to a specific room.
       // Subtract the part already in the starting pose. For a quadratic
       // arc this leaves 4t(1-t) times the squared change in room weight.
@@ -328,10 +375,11 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       }
       if (dismount) {
         // Hold the soles above the worktop until the leaf retracts.
-        const hold = dismount ** 2 * (1 - MathUtils.smoothstep(away, .19, .39));
+        const hold = dismount ** 2 * (1 - MathUtils.smoothstep(away, sit ? .265 : .19, sit ? .49 : .39));
         const pass = MathUtils.smoothstep(away, 0, .19);
         const aroundToe = pass * hold * (1 - Math.abs(targetStep - startStep));
         if (hold) for (const { shoe, calf, skin, start } of shoes) {
+          if (sit && shoe === foot) continue;
           shoe.getWorldPosition(delta);
           const level = shoe === foot ? .364 + .03 * pass : .352 + .006 * pass;
           if (shoe === foot) {
@@ -340,11 +388,33 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
           }
           delta.y += Math.max(0, level - delta.y) * hold;
           // Keep the supporting heel in its footprint until the push ends.
-          if (sit && shoe !== foot) delta.lerp(start, sit * (1 - MathUtils.smoothstep(away, .11, .29)));
           shoe.getWorldQuaternion(rotation);
+          if (sit && shoe !== foot) {
+            const planted = sit * (1 - MathUtils.smoothstep(away, .255, .45));
+            delta.lerp(start, planted);
+            delta.y += .006 * planted * MathUtils.smoothstep(away, .09, .31);
+            rotation.slerp(supportStart, planted);
+          }
           placeAnkle(shoe, calf, skin);
         }
       }
+      if (sit) {
+        // Keep the swing in front of the stool, with one continuous
+        // rise and fall independent of the pelvis settling into the seat.
+        const { start, end, skin } = shoes[1];
+        const u = MathUtils.clamp((travel.phase - .11) / .539, 0, 1);
+        const lift = 16 * u * u * (1 - u) * (1 - u);
+        foot.getWorldQuaternion(rotation);
+        foot.getWorldPosition(delta);
+        end.lerp(start, 1 - MathUtils.smoothstep(u, 0, 1));
+        end.y += .074 * lift;
+        const plant = MathUtils.smoothstep(u, .48, 1);
+        delta.x += sit * ((end.x - delta.x) * plant + .037 * lift);
+        delta.z += sit * ((end.z - delta.z) * plant + .02 * lift);
+        delta.y = MathUtils.lerp(delta.y, end.y, sit);
+        placeAnkle(foot, shin, skin);
+      }
+      if (onDesk || travel.weights.notes) trackFeet();
       // Lift the resting hand clear of the crossing knee. Unfold the
       // greeting away from the cheek, keeping the watch on the radius.
       const wave = 4 * reach * (1 - reach) * (targetGreeting - startGreeting) ** 2;

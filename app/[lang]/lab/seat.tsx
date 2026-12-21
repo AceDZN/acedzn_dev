@@ -1,5 +1,8 @@
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import type { Travel } from "./travel";
 import { RoundedBox } from "@react-three/drei";
-import { CatmullRomCurve3, Vector3 } from "three";
+import { CatmullRomCurve3, MathUtils, Vector3, type Mesh, type PlaneGeometry, type ShaderMaterial } from "three";
 import type { Room } from "./rooms";
 
 // The padded return passes just in front of the fingers, then curves
@@ -83,15 +86,32 @@ export function Seat({ room }: { room: Room }) {
   );
 }
 
-export function FootShadow() {
-  return <ContactShadow position={[-.422,.3075,.192]} size={[.228,.346]} />;
+export function FootShadow({ travel }: { travel: Travel }) {
+  return <>
+    <ContactShadow position={[-.422,.3075,.192]} size={[.154,.233]} ankle={travel.rightAnkle} rest={.353} />
+    <ContactShadow position={[-.422,.3075,.192]} size={[.137,.194]} ankle={travel.leftAnkle} rest={.365} />
+  </>;
 }
 
-function ContactShadow({ position, size }: { position: [number, number, number]; size: [number, number] }) {
+function ContactShadow({ position, size, ankle, rest = 0 }: {
+  position: [number, number, number];
+  size: [number, number];
+  ankle?: Vector3;
+  rest?: number;
+}) {
+  const mesh = useRef<Mesh<PlaneGeometry, ShaderMaterial>>(null);
+  useFrame(() => {
+    if (!ankle || !mesh.current) return;
+    const height = ankle.y - rest;
+    mesh.current.material.uniforms.strength.value = MathUtils.smoothstep(height, -.018, -.006)
+      * (1 - MathUtils.smoothstep(height, 0, .041));
+    mesh.current.position.set(ankle.x + .014, position[1], ankle.z + .031);
+    mesh.current.scale.setScalar(1 + 10 * Math.max(0, height));
+  });
   return (
-    <mesh position={position} rotation-x={-Math.PI / 2}>
+    <mesh ref={mesh} position={position} rotation-x={-Math.PI / 2}>
       <planeGeometry args={size} />
-      <shaderMaterial transparent depthWrite={false}
+      <shaderMaterial uniforms={{ strength: { value: 1 } }} transparent depthWrite={false}
         vertexShader={`
           varying vec2 coord;
           void main() {
@@ -100,10 +120,11 @@ function ContactShadow({ position, size }: { position: [number, number, number];
           }
         `}
         fragmentShader={`
+          uniform float strength;
           varying vec2 coord;
           void main() {
             float contact = 1. - smoothstep(.03, .49, length(coord));
-            gl_FragColor = vec4(.038, .014, .005, .89 * contact * contact);
+            gl_FragColor = vec4(.038, .014, .005, .89 * strength * contact * contact);
           }
         `}
       />

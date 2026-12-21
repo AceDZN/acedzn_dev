@@ -9,6 +9,8 @@ export class Travel {
   phase = 1;
   // World-space anchor for the stool while the host changes seats.
   hips = new Vector3();
+  leftAnkle = new Vector3();
+  rightAnkle = new Vector3();
   // Shared furniture stays put between stations that use the same set.
   weights = { archive: 0, resume: 0, notes: 0, contact: 0 };
   private start = { ...this.weights };

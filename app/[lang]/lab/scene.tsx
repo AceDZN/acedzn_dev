@@ -286,7 +286,7 @@ function Stations(props: SetProps) {
     {[undefined, ...rooms].map(station =>
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}
-    {standing ? <FootShadow /> : <>
+    {standing ? <FootShadow travel={travel} /> : <>
       <Chair progress={props.progress} travel={travel} room="archive" />
       <Chair progress={props.progress} travel={travel} room="notes" portrait={portraitMode} />
       <Chair progress={props.progress} travel={travel} room="contact" portrait={portraitMode} />
@@ -309,8 +309,8 @@ const Chair = memo(function Chair({ travel, room, portrait, progress }: Pick<Set
       // seated hip is 64 mm above the pad and 79 mm behind its centre.
       const { x, y, z } = travel.hips;
       // Come up behind the swinging leg, then slide under the near hip.
-      const rise = fromDesk ? MathUtils.smoothstep(weight, .015, .19) : MathUtils.smoothstep(weight, 0, .12);
-      const settle = MathUtils.smoothstep(weight, fromDesk ? .60 : .94, 1);
+      const rise = fromDesk ? MathUtils.smoothstep(weight, .02, .136) : MathUtils.smoothstep(weight, 0, .12);
+      const settle = MathUtils.smoothstep(weight, fromDesk ? .42 : .94, 1);
       chair.current!.position.set(
         (x + (fromDesk ? .614 : .655)) * (1 - settle) + (fromDesk ? .064 * settle : 0),
         (y - (fromDesk ? .390 : .378)) * (1 - settle) - .35 * (1 - rise),

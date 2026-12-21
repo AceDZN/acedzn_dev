@@ -61,7 +61,7 @@ function surfaceDetail() {
 // Slide the cuffs along each humerus in bind space. Fade out before the
 // elbow and across the shoulder so both joints retain their full motion.
 function fitSleeves(body: SkinnedMesh) {
-  const { position, skinIndex, skinWeight } = body.geometry.attributes;
+  const { position, normal, skinIndex, skinWeight } = body.geometry.attributes;
   const point = new Vector3();
   for (const side of ["Right", "Left"]) {
     const index = body.skeleton.bones.findIndex(b => b.name === "mixamorig" + side + "Arm");
@@ -93,7 +93,40 @@ function fitSleeves(body: SkinnedMesh) {
   // as the wrist folds up to support the cheek.
   const elbow = body.skeleton.bones.findIndex(b => b.name === "mixamorigLeftForeArm");
   const upper = body.skeleton.bones.findIndex(b => b.name === "mixamorigLeftArm");
+  const right = body.skeleton.bones.findIndex(b => b.name === "mixamorigRightForeArm");
+  const shoulder = body.skeleton.bones.findIndex(b => b.name === "mixamorigRightArm");
+  const palm = body.skeleton.bones.findIndex(b => b.name === "mixamorigRightHand");
+  const toForearm = body.skeleton.boneInverses[right];
+  const fromForearm = toForearm.clone().invert();
+  const radial = new Vector3(), original = new Vector3();
   for (let i = 0; i < position.count; i++) {
+    const bone = skinIndex.getX(i);
+    if (bone === right || bone === shoulder || bone === palm) {
+      point.fromBufferAttribute(position, i).applyMatrix4(toForearm);
+      if (point.y < -.036 || point.y > .12) continue;
+      // Spread the twist of the reaching arm across the elbow instead of
+      // gathering the skin into a tight ring at the point of the bend.
+      if (point.y < .039) {
+        const fraction = MathUtils.smoothstep(point.y, -.035, .039);
+        skinIndex.setXYZW(i, right, shoulder, 0, 0);
+        skinWeight.setXYZW(i, fraction, 1 - fraction, 0, 0);
+      }
+      // Blend the off-centre forearm into the upper arm, carrying the
+      // surface normals with it so the old bulge doesn't catch the light.
+      const envelope = MathUtils.smoothstep(point.y, -.036, -.014) * (1 - MathUtils.smoothstep(point.y, .025, .058));
+      const radius = MathUtils.lerp(.026, .022, MathUtils.smoothstep(point.y, -.009, .038));
+      const scale = MathUtils.lerp(1, radius / Math.max(.001, Math.hypot(point.x,point.z)), .89 * envelope);
+      radial.set(point.x, .0018, point.z).transformDirection(fromForearm);
+      original.fromBufferAttribute(normal, i).lerp(radial, .83 * envelope).normalize();
+      normal.setXYZ(i, original.x, original.y, original.z);
+      // Taper both materials through the shared ring before the palm.
+      const taper = MathUtils.smoothstep(point.y, .026, .085) * (1 - MathUtils.smoothstep(point.y, .088, .12));
+      point.x *= scale * (1 - .17 * taper);
+      point.z *= scale * (1 - .17 * taper);
+      point.applyMatrix4(fromForearm);
+      position.setXYZ(i, point.x, point.y, point.z);
+      continue;
+    }
     if (skinIndex.getX(i) !== elbow && skinIndex.getX(i) !== upper) continue;
     point.fromBufferAttribute(position, i).applyMatrix4(body.skeleton.boneInverses[elbow]);
     if (point.y < -.039 || point.y > .024) continue;
@@ -288,10 +321,25 @@ export function portrait(model: Object3D, gaze: Vector2) {
         float wrist = smoothstep(202.,216., abs(p.x));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514, .221, .107), wrist);
         float arm = smoothstep(99.,124.,x) * smoothstep(.05,.15,warm) * smoothstep(361.,400.,p.y);
-        float hairMask = mix(.43, .21, wristMix);
         ${epidermis}
+        // A second pass of longer hairs wraps once around the forearm.
+        // Skew the grain toward the wrist and leave the palm side finer.
+        float forearm = arm * smoothstep(-.09,.065,armPoint.x) * (1. - wristMix);
+        float dorsal = smoothstep(-.07,.065,.47 * armPoint.y - .88 * armPoint.z);
+        vec2 down = texture2D(skinDetail, vec2(.58 * skinUV.x, .5 * skinUV.y - .16 * skinUV.x)).rg;
+        float hairMask = mix(.43, .21, wristMix) + forearm * (.08 + .22 * dorsal);
+        pigment.r = mix(pigment.r, down.r, forearm * (.41 + .34 * dorsal));
+        // The long extensor ridge narrows as the muscle gives way to
+        // tendon. Break up its highlight with the fine skin relief.
+        float span = .88 * armPoint.y + .47 * armPoint.z + .022 - .092 * armPoint.x;
+        float width = mix(.069,.024,smoothstep(.025,.36,armPoint.x));
+        float extensor = dorsal * (1. - smoothstep(0.,width,abs(span)));
+        float pores = .62 * pigment.g + .38 * down.g - .04;
+        float relief = .8 * extensor - .28 * pores - .13 * pigment.r;
+        wristRoughness += forearm * (.32 * pores + .19 * pigment.r - .075 * extensor);
         float skinWeightMask = max(arm, wristMix);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.881,.952,1.083), arm * (1. - wrist));
+        diffuseColor.rgb *= 1. + forearm * (.054 * extensor - pores * vec3(.23,.37,.43));
         roughnessFactor = mix(roughnessFactor, .94, cloth + .42 * shirt);
         roughnessFactor = mix(roughnessFactor, wristRoughness, skinWeightMask);
       `)
@@ -306,6 +354,7 @@ export function portrait(model: Object3D, gaze: Vector2) {
         normal = normalize(mix(normal, normalize(atElbow), .66 * arm * wrap));
         vec2 slope = clamp(vec2(dFdx(ridge),dFdy(ridge)),vec2(-.24),vec2(.24));
         normal = normalize(normal - vec3(slope, 0.) * (1.36 - .29 * cloth));
+        normal.xy -= forearm * clamp(vec2(dFdx(relief),dFdy(relief)),vec2(-.085),vec2(.085));
         normal.xy += vec2(.018,-.022) * ribbing * (shirt + cloth);
         normal = normalize(normal);
       `)
@@ -375,6 +424,10 @@ export function portrait(model: Object3D, gaze: Vector2) {
         ${neckLight}
         outgoingLight = mix(outgoingLight, neckLight, softEdge);
         ${wristBlend}
+        // Temper the hot reflection over the radius. Fade completely
+        // into the shared colour at the first row of hand vertices.
+        float polish = arm * smoothstep(.1,.27,armPoint.x) * (1. - smoothstep(.52,1.,wristMix));
+        outgoingLight *= 1. - polish * (.35 * hot + .65 * gloss) * vec3(.11,.18,.04);
         #include <opaque_fragment>
         // The underlying sculpt has a raised placket. Suppress its
         // depth shadow inside the crew neck, keeping the outer seam.

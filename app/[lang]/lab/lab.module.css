@@ -595,7 +595,11 @@
   display: block;
   width: 500%;
   height: 400%;
-  background-size: 100% 100%;
+}
+.previous > span > img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .lab[data-mode=mobile][data-room] .stage > :is(article,section) { animation: none; }
 /* The CRT dials live beside the portrait, outside its stacking context. */

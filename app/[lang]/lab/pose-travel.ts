@@ -183,6 +183,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       const lead = transfer * (1.65 - 1.55 * t);
       // Stand over the planted shoe until the next prop can support the elbow.
       const balance = sameDesk * swingArc;
+      const unload = sameDesk * MathUtils.smoothstep(t, 0, .14) * MathUtils.smoothstep(1 - t, 0, .14);
+      const changeChair = startStep * targetGreeting + startGreeting * targetStep;
+      const push = changeChair * swingArc;
       const direction = MathUtils.clamp((to.x - from.x) * 6, -1, 1);
       // Release the cheek before rising. When the elbow already has
       // support, lift off the knee early and ease into cheek contact.
@@ -212,12 +215,12 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         if (node === spine) {
           // Load the forward hip before the pelvis rises. The head and
           // arms below still resolve against their world orientations.
-          axis.set(1, -.45 * direction, -.78 * direction).normalize();
+          axis.set(1, -.45 * direction + .48 * changeChair, -.78 * direction).normalize();
           axis.applyQuaternion(node.parent!.getWorldQuaternion(parent).invert());
           node.rotateOnWorldAxis(axis, .115 * lead);
           if (balance) {
             axis.set(0, 0, 1).applyQuaternion(parent);
-            node.rotateOnWorldAxis(axis, .18 * balance);
+            node.rotateOnWorldAxis(axis, .25 * balance);
           }
         }
       }
@@ -234,7 +237,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         tip.rotation.z = MathUtils.lerp(tip.rotation.z, -.405, release);
       }
       // The elbow and cushion stay planted when only the deck changes.
-      delta.x += .016 * direction * lead - .065 * balance;
+      delta.x += .016 * direction * lead - .081 * balance - .019 * push;
       delta.z += .034 * lead;
       delta.y += transfer * (.033 - .047 * (1 - t) ** 3) + .008 * balance;
       model.position.add(delta);
@@ -243,12 +246,20 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // For the foot and waving hand, the arc is tied to a specific room.
       // Subtract the part already in the starting pose. For a quadratic
       // arc this leaves 4t(1-t) times the squared change in room weight.
-      if (targetStep !== startStep) stepOverDesk(arc * (targetStep - startStep) ** 2);
+      if (targetStep !== startStep) {
+        // Lead the opening desk with the heel, then roll back onto the
+        // sole on arrival. The phase is mirrored when returning to Notes.
+        const leaving = startStep > targetStep ? t : 1 - t;
+        const roll = push * (1 - leaving) ** 3;
+        stepOverDesk(arc * (targetStep - startStep) ** 2 + .66 * roll);
+        axis.set(1, 0, 0).applyQuaternion(shin.getWorldQuaternion(parent).invert());
+        foot.rotateOnWorldAxis(axis, .54 * roll);
+      }
       // Lift the resting hand clear of the crossing knee. Unfold the
       // greeting away from the cheek, keeping the watch on the radius.
       const wave = 4 * reach * (1 - reach) * (targetGreeting - startGreeting) ** 2;
       const passingKnee = startWeight * targetStep + startStep * Number(seated);
-      const lift = .376 - .355 * sameSeat - .078 * passingKnee;
+      const lift = .376 + .24 * changeChair - .355 * sameSeat - .078 * passingKnee;
       // Bring the fingers in front of the thigh as it uncrosses,
       // then coast down onto the leg after the shoe has cleared it.
       swing(hand, lift * swingArc * (1 + .3 * (1 - 2 * t)), .72, -.39 * passingKnee * swingArc);
@@ -262,7 +273,14 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // knee instead of passing across the other hand in silhouette.
       const clear = swingArc * (startReading * targetStep + startStep * targetReading);
       const around = .86 * clear + .39 * sameSeat * swingArc;
-      swing(wrist, sweep * wave - .16 * clear, .86, around);
+      // Clear the monitor before the rail moves. Keep the elbow bent
+      // while it travels across the gap to the clipboard.
+      if (unload) {
+        const arm = forearm.parent!;
+        axis.set(0, -.27, 1).normalize().applyQuaternion(arm.parent!.getWorldQuaternion(parent).invert());
+        arm.rotateOnWorldAxis(axis, .33 * unload - 1.04 * balance);
+      }
+      swing(wrist, sweep * wave - .16 * clear + 1.36 * balance, .86 + .14 * balance, around);
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   Box3, DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
@@ -380,6 +380,7 @@ function buffers() {
 
 export function Finish({ travel }: { travel: Travel }) {
   const target = useMemo(() => buffers(), []);
+  const first = useRef(true);
   useEffect(() => () => target.dispose(), [target]);
   useFrame(({ gl, scene, camera }) => {
     if (!gl.extensions.has("EXT_color_buffer_float")) {
@@ -396,6 +397,14 @@ export function Finish({ travel }: { travel: Travel }) {
     lens.set(1 / projection[0], 1 / projection[5]);
     clip.set(camera.near * camera.far / (camera.far - camera.near), camera.far / (camera.far - camera.near));
     gl.setRenderTarget(frame);
+    // Submit the scene's shader variants while the HTML poster is still
+    // visible. Leave the GPU a frame to link them before drawing the set.
+    if (first.current && gl.extensions.has("KHR_parallel_shader_compile")) {
+      first.current = false;
+      gl.compile(scene, camera);
+      gl.setRenderTarget(null);
+      return;
+    }
     gl.render(scene, camera);
     target.rig.update(scene, camera.matrixWorldInverse);
     target.key.set(-1.32, 2.28, .81).transformDirection(camera.matrixWorldInverse);

@@ -37,7 +37,7 @@ async function tour(mobile) {
         const clip = await page.waitForFunction(() =>
           document.getAnimations().find(a => a.id === "lab-motion"), null, { timeout: 2500 });
         const frame = await clip.evaluate(a => ({
-          sheet: a.effect.target.style.backgroundImage,
+          sheet: a.effect.target.querySelector("img").src,
           poses: new Set(a.effect.getKeyframes().map(k => k.transform)).size,
         }));
         const theme = await lab.getAttribute("data-evening") === "true" ? "night/" : "";
@@ -68,19 +68,22 @@ async function tour(mobile) {
       // the sheet and the final still independently on real requests.
       for (const [asset, delay, path] of [
         ["motion/05", 1050, "/en/contact"],
-        ["about", 1300, "/en"],
+        ["notes", 1300, "/en/notes"],
       ]) {
-        let requested = false;
+        let requests = 0;
         const pattern = "**/lab/" + asset + ".webp";
         await page.route(pattern, async route => {
-          requested = true;
+          requests++;
           await new Promise(resolve => setTimeout(resolve, delay));
           await route.continue();
         });
         await visit(path, false, true);
-        assert(requested, asset);
+        await page.waitForFunction(() => !document.querySelector('[data-mode=mobile] [class*=previous]').style.opacity);
+        if (asset.startsWith("motion/")) assert.equal(requests, 1, asset);
+        else assert(requests > 0, asset);
         await page.unroute(pattern);
       }
+      await visit("/en", false, true);
 
       // Delay the portrait decode without blocking the form or navigation.
       // Releasing an obsolete decode must leave the new scene interactive.

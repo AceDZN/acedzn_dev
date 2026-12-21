@@ -58,7 +58,9 @@ continuous animation and reduced motion after the upgrade.
 
 Touch screens, narrow windows and browsers without hardware WebGL 2 use
 [WebP stills](public/lab) rendered from the scene. The phone shots have their
-own camera framing. Reduced motion skips the camera travel and idle loop.
+own camera framing. Each pair of rooms shares a reversible [20-frame sequence](public/lab/motion)
+for each lighting mode. Navigation loads just the requested sequence. Data
+saver skips the download. Reduced motion skips camera travel and the idle loop.
 When changing the set, compare both languages at phone and desktop widths,
 test Back and Forward, and check the fallback with WebGL disabled.
 
@@ -101,3 +103,8 @@ once. Start the production build with `pnpm start`, then run
 `node scripts/check-lab-transitions.mjs` in another terminal. Pass a local
 server URL as the first argument if using a different port. The desktop pass
 requires hardware WebGL 2. The phone pass uses WebKit touch emulation.
+
+Run `node scripts/profile-lab.mjs` against the same server for a six-room
+tour with frame interval percentiles, transfer sizes and a Chromium CPU profile
+summary. Run it separately from other tests. Frame intervals measure browser
+callbacks. The phone animation advances one pose every 43 ms.

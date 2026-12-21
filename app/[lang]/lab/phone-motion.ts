@@ -27,11 +27,12 @@ function sequence(reverse: boolean) {
 }
 const forwards = sequence(false), backwards = sequence(true);
 
-function decode(url: string, priority: "auto" | "high" = "auto") {
+async function decode(url: string, priority: "auto" | "high" = "auto") {
   const image = new Image();
   image.fetchPriority = priority;
   image.src = url;
-  return image.decode();
+  await image.decode();
+  return image;
 }
 
 function sheetPath(a: number, b: number, evening: boolean) {
@@ -80,7 +81,7 @@ export function usePhoneMotion(
       clip?.cancel();
       for (const a of layout) a.cancel();
       outgoing?.remove();
-      strip.style.backgroundImage = "";
+      strip.replaceChildren();
       layer.style.backgroundImage = "";
       layer.style.opacity = "";
       visual.inert = false;
@@ -95,7 +96,7 @@ export function usePhoneMotion(
     const url = from.scene !== scene && !saveData ? sheetPath(from.scene, scene, evening) : null;
     const motion = url && decode(url, "high");
     const still = decode(`/lab/${evening ? "night/" : ""}${poster}.webp`);
-    if (!url || !motion) {
+    if (!motion) {
       timer = window.setTimeout(finish, 650);
       const reveal = () => { if (!done) finish(); };
       still.then(reveal, reveal);
@@ -155,10 +156,12 @@ export function usePhoneMotion(
       };
       still.then(reveal, reveal);
       timer = window.setTimeout(finish, 5000);
-      motion.then(() => {
+      motion.then(image => {
         if (done) return;
         window.clearTimeout(timer);
-        strip.style.backgroundImage = `url("${url}")`;
+        // Use the decoded image itself. Setting a CSS URL here can cause
+        // WebKit to request the whole sheet a second time on a cold load.
+        strip.append(image);
         clip = strip.animate(reverse ? backwards : forwards, { id: "lab-motion", duration, fill: "both" });
         clip.onfinish = settle;
         timer = window.setTimeout(finish, duration + 1500);

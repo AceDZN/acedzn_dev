@@ -303,16 +303,18 @@ const Chair = memo(function Chair({ travel, room, portrait, progress }: Pick<Set
     const weight = travel.weights[room] + (room === "archive" ? travel.weights.resume : 0);
     chair.current!.visible = weight > 0;
     if (!weight) return;
-    if (room === "notes" && !portrait) {
+    const fromDesk = portrait && (travel.weights.archive > 0 || travel.weights.resume > 0);
+    if (room === "notes" && (!portrait || fromDesk)) {
       // Keep the cushion under the pelvis while the knee lifts. The
       // seated hip is 64 mm above the pad and 79 mm behind its centre.
       const { x, y, z } = travel.hips;
-      const rise = MathUtils.smoothstep(weight, 0, .12);
-      const settle = MathUtils.smoothstep(weight, .94, 1);
+      // Come up behind the swinging leg, then slide under the near hip.
+      const rise = fromDesk ? MathUtils.smoothstep(weight, .015, .19) : MathUtils.smoothstep(weight, 0, .12);
+      const settle = MathUtils.smoothstep(weight, fromDesk ? .60 : .94, 1);
       chair.current!.position.set(
-        (x + .655) * (1 - settle),
-        (y - .378) * (1 - settle) - .35 * (1 - rise),
-        (z - .014) * (1 - settle),
+        (x + (fromDesk ? .614 : .655)) * (1 - settle) + (fromDesk ? .064 * settle : 0),
+        (y - (fromDesk ? .390 : .378)) * (1 - settle) - .35 * (1 - rise),
+        (z - (fromDesk ? .138 : .014)) * (1 - settle),
       );
       return;
     }

@@ -157,12 +157,17 @@ function dress(portrait: boolean, standing: boolean) {
   const pinboard = piece(wallFurniture);
   wall.add(books, pinboard);
   const ivy = piece(a => a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true)));
+  // Hang the contact vines from a common rail. The longer left runner
+  // falls behind the lamp, the shorter one ends above the drawers.
   const plants = piece(a => {
-    if (!portrait) {
-      a.at([-791,1028,-261],[0,.13,0],()=>pothos(a,true));
-      a.at([129,1064,-290],[0,.55,0],()=>pothos(a,true));
+    if (portrait) {
+      a.at([332,65,-312],[0,.88,0],()=>pothos(a,true,true));
+    } else {
+      a.at([-868,0,-315],[0,.6,.29],()=>pothos(a,true,true));
+      a.at([88,0,-322],[0,.75,0],()=>pothos(a,true,true));
     }
   });
+  if (!portrait) plants.scale.y *= 1.32;
   const extension = piece(a => bookReturn(a, portrait));
   const front = piece(a => a.at([-426,260,810],[0,.5,0],()=>pothos(a,false,true)));
   let slide = 0;
@@ -199,9 +204,9 @@ function dress(portrait: boolean, standing: boolean) {
     pinboard.position.set(MathUtils.lerp(-.006, -1.318, wide) - 1.405 * slide + .556 * phone,
       .03 * wide + .012 * phone, 0);
     ivy.visible = notes + contact > 0;
-    ivy.position.y = .93 * (1 - notes - contact);
+    ivy.position.y = .93 * (1 - notes - contact) + (portrait ? 0 : .128 * contact);
     plants.visible = contact > 0;
-    plants.position.y = .81 * (1 - contact);
+    plants.position.y = 1.095 + .81 * (1 - contact);
     front.position.set(-.055 * notes - (portrait ? .044 : .138) * contact, -.023 * notes - (portrait ? 0 : .018) * contact - .66 * (1 - wide), 0);
   }
 

@@ -12,14 +12,14 @@ const up = new Vector3(0, 1, 0);
 // fold under the palm while the index stays loose along the seat.
 const restingCurl = [[.448, .636, .235], [.628, .764, .3], [.694, .802, .335], [.792, .878, .372]];
 
-const deskCurl = [[.136, .205, .107], [.171, .234, .122], [.222, .288, .152], [.368, .425, .212]];
+const deskCurl = [[.307, .595, .247], [.457, .726, .298], [.336, .586, .36], [.458, .634, .383]];
 // The index and middle finger lead the wave. The outer fingers stay
 // loosely cupped and lag a little as the wrist changes direction.
 const waveCurl = [
-  [.067, .163, .063, .165],
-  [.013, .086, .035, .01],
-  [.079, .183, .087, -.095],
-  [.145, .362, .136, -.233],
+  [.072, .195, .07, .146],
+  [.034, .123, .045, .013],
+  [.114, .244, .096, -.089],
+  [.19, .406, .14, -.191],
 ];
 // Flexion at MCP, PIP and DIP plus the lateral angle. The index
 // fingertip remains the IK target throughout the change of grip.
@@ -114,8 +114,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     }
     if (waving) {
       palm.setFromEuler(rotation.set(-1.432, .201, -.248 + wave + flex, "ZXY")).multiply(palmDown);
-      thenar.rotation.set(.797 - .43 * flex, .32, -.135);
-      thumbMiddle.rotation.set(.056, -.105, .05);
+      thenar.rotation.set(.836 - .43 * flex, .36, -.188);
+      thumbMiddle.rotation.set(.083, -.135, -.005);
       thumbEnd.rotateX(-.044 - .23 * flex);
     }
     // Ease open the fingers over the leather return. Let the
@@ -154,7 +154,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       if (resting && room === "contact") {
         // Let the longer fingers take weight on the worktop while the
         // two outer fingers curl back into the palm at different heights.
-        base.rotation.x = .11 + (i - 1) * .059;
+        base.rotation.x = .095 + (i - 1) * .034;
         const [rootCurl, midCurl, endCurl] = deskCurl[i];
         base.rotation.z = -rootCurl;
         middle.rotation.z = -midCurl;
@@ -243,8 +243,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         if (right) elbow.set(-.645,.459,.247);
         else elbow.set(-.474,.407,-.103);
       } else if (room === "contact") {
-        if (right && portrait) elbow.set(-.596,.45,.387);
-        else if (right) elbow.set(-.614,.465,.302);
+        if (right && portrait) elbow.set(-.596,.482,.387);
+        else if (right) elbow.set(-.614,.505,.311);
         else {
           // Sweep the forearm from a planted elbow. A fingertip target
           // here would drive the wrist backwards as the palm rotates.
@@ -285,8 +285,9 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       bend.addScaledVector(aim, -aim.dot(bend)).normalize();
       elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
       if (!right && leadElbow > 0) {
-        // Let the elbow trail the turning palm until it faces the player.
-        elbow.lerp(bend.set(.203 - .249 * turn, .419 + .054 * turn, .048 - .172 * turn)
+        // Carry the elbow past the hinge before the cartridge rack swings up.
+        const clearRack = smoothstep(turn, .008, .607);
+        elbow.lerp(bend.set(.203 - .249 * clearRack, .419 + .054 * turn, .048 - .172 * clearRack)
           .sub(shoulder), leadElbow);
         forearm.position.set(0, elbow.length() / width, 0);
         hand.position.set(0, aim.subVectors(wrist, shoulder).sub(elbow).length() / width, 0);
@@ -544,15 +545,15 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (contact) {
           if (portraitMode) {
             near([-.467,.433,.471],[-.422,.296,.581],1.64,[-.35,.324,.621],.18,1,.12);
-            tip.set(-.254,.312,.443);
+            tip.set(-.254,.304,.443);
             far([-.409,.194,.296],[-.253,.067,.238],1.45,[-.063,.018,.282],.14);
           } else {
-            near([-.481,.449,.426],[-.393,.273,.548],1.57,[-.306,.248,.612],.15,1,.12);
+            near([-.48,.416,.45],[-.393,.273,.548],1.57,[-.306,.248,.612],.15,1,.12);
             far([-.409,.194,.296],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-            tip.set(-.294,.312,.359);
+            tip.set(-.321,.304,.39);
           }
-          // Rest the forearm behind the knee and spread the fingertips on the desk.
-          right(tip, .028, 1.26, .293, .83, .335, 1, room, { portrait: portraitMode });
+          // Drape the forearm over the raised knee and curl the fingers onto the desk.
+          right(tip, .838, 1.058, .437, .83, .335, 1, room, { portrait: portraitMode });
         } else {
           // Settle into a shallower cross to read the résumé. The heel
           // follows the knee, then the toe rocks once before resting.
@@ -560,15 +561,16 @@ export function bindHost(model: Object3D, initialPillar: number) {
           if (reading) near([-.168,.453,.552],[-.005,.266,.564],1.54,[.13,.302 + toe,.532],.16,1,.15,0);
           else near([-.132,.48,.54],[.022,.286,.559],1.54,[.161,.304,.541],.32,1,.15,0);
           far([-.053,.325,.659],[-.075,.068,.514],1.29,[.04,.047,.51],.036,1,-.049);
-          // Rest the ring finger on the leather return, with
-          // the index behind it. Uncurl to point at the VCR or timeline.
-          const show = reading ? 0 : Math.sin(Math.PI * smoothstep(phase, .26, .975));
-          const reach = reading ? .79 : 1;
-          tip.set(lerp(reading ? -.352 : -.353, (reading ? -.366 : -.338) + .201 * reach, show),
-            lerp(reading ? .3225 : .326, .321 + .225 * reach, show), lerp(reading ? .538 : .54, .477 - .067 * reach, show));
-          right(tip, lerp(reading ? .715 : .757, .56 - .762 * reach, show), lerp(reading ? .937 : 1.135, .733 + .702 * reach, show),
-            lerp(reading ? .272 : .18, .283 + .701 * reach, show), lerp(1.05, 1.226 - 1.156 * reach, show),
-            lerp(.323, .432 + .356 * reach, show), 1, room);
+          // Lift the index towards the VCR on arrival in Archive.
+          // The near hand stays relaxed on the chair in Résumé.
+          if (reading) {
+            right(tip.set(-.352, .3225, .538), .715, .937, .272, 1.05, .323, 1, room);
+          } else {
+            const show = Math.sin(Math.PI * smoothstep(phase, .39, .975));
+            tip.set(lerp(-.353, -.137, show), lerp(.326, .546, show), lerp(.54, .41, show));
+            right(tip, lerp(.757, -.202, show), lerp(1.135, 1.435, show), lerp(.18, .984, show),
+              lerp(1.05, .07, show), lerp(.323, .788, show), 1, room);
+          }
         }
         if (standing) {
           left(tip.set(room === "archive" ? -.25 : -.268,.597,.14), 1.311, -.2, -.802, .833, .322, 1, room, { standing: true });
@@ -688,7 +690,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       // fingers just outside the left edge as the rack locks upright.
       const brace = smoothstep(t, .21, .77);
       const clear = smoothstep(t, .14, .39) * (1 - smoothstep(t, .39, .73));
-      tip.set(lerp(-.066, .0195, brace) - .07 * clear,
+      tip.set(lerp(-.066, .0195, brace) - .103 * clear,
         lerp(.30345, .4447, brace) + .04 * glance + .092 * clear, lerp(.177, .23, brace));
       left(
         tip, lerp(-.119, .276, brace) - .19 * clear, lerp(-1.28, .554, brace),

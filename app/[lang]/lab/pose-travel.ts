@@ -129,17 +129,23 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // Parents are visited first. Store the local destination again
       // before applying its world-space interpolant.
       const arc = 4 * t * (1 - t);
-      // Release the cheek before rising. On arrival, let the elbow
-      // find its support before the fingers make contact.
+      const sameSeat = startWeight * Number(seated);
+      // Release the cheek before rising. When the elbow already has
+      // support, lift off the knee early and ease into cheek contact.
       const chin = startReading - targetReading;
-      const reach = t + arc * (.123 * chin + .065 * (startGreeting - targetGreeting));
+      const kneeToCheek = sameSeat * targetReading * (1 - startReading);
+      const reach = t + arc * (.123 * chin + .065 * (startGreeting - targetGreeting)
+        + .3 * kneeToCheek * (1 - t));
       for (const { node, start, end, world, delay, farArm } of joints) {
         const pace = farArm ? reach : t;
         node.position.lerp(start.position, 1 - pace);
         node.scale.lerp(start.scale, 1 - t);
         // Fade the offset at both ends so redirected moves begin at the
         // displayed pose and the final frame lands on the exact IK target.
-        const turn = pace - delay * 4 * pace * (1 - pace);
+        // Turn the palm up with the forearm and curl the fingers as
+        // they leave the knee, keeping the stagger between knuckles.
+        const lead = farArm && node !== forearm ? .078 * kneeToCheek : 0;
+        const turn = pace + (lead - delay) * 4 * pace * (1 - pace);
         if (world) {
           rotation.slerpQuaternions(start.quaternion, end.quaternion, turn);
           end.quaternion.copy(node.quaternion);
@@ -154,7 +160,6 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       const swingArc = arc * (1 - inherited);
       swingLift = inherited + swingArc;
       // The elbow and cushion stay planted when only the deck changes.
-      const sameSeat = startWeight * Number(seated);
       delta.y += .019 * swingArc * (1 - sameSeat);
       model.position.add(delta);
       if (travel.weights.notes > 0) thigh.parent!.getWorldPosition(travel.hips);

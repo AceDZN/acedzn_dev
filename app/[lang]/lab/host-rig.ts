@@ -12,7 +12,15 @@ const up = new Vector3(0, 1, 0);
 // fold under the palm while the index stays loose along the seat.
 const restingCurl = [[.448, .636, .235], [.628, .764, .3], [.694, .802, .335], [.792, .878, .372]];
 
-const deskCurl = [[.355, .45, .16], [.48, .54, .21], [.54, .63, .29], [.62, .68, .32]];
+const deskCurl = [[.276, .347, .112], [.182, .32, .143], [.429, .49, .232], [.563, .665, .321]];
+// The index and middle finger lead the wave. The outer fingers stay
+// loosely cupped and lag a little as the wrist changes direction.
+const waveCurl = [
+  [.056, .116, .05, .109],
+  [.036, .078, .038, .015],
+  [.104, .196, .092, -.042],
+  [.183, .332, .168, -.133],
+];
 const matCurl = [.372, .458, .547, .748];
 const lipCurl = [.256, .471, .426, .506];
 // The palm crosses the slope of the knee. The index opens away from
@@ -95,9 +103,9 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       thenar.rotateZ(.184);
     }
     if (waving) {
-      palm.setFromEuler(rotation.set(-1.432, .201, -.274 + wave + flex, "ZXY")).multiply(palmDown);
-      thenar.rotation.set(.854 - .26 * flex, -.224, -.206);
-      thumbMiddle.rotation.set(-.217, -.083, .106);
+      palm.setFromEuler(rotation.set(-1.432, .201, -.26 + wave + flex, "ZXY")).multiply(palmDown);
+      thenar.rotation.set(.873 - .37 * flex, -.298, -.278);
+      thumbMiddle.rotation.set(-.285, -.103, .046);
     }
     // Ease open the fingers over the leather return. Let the
     // ring finger support the hand while the middle finger relaxes.
@@ -107,10 +115,16 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     const curlStep = resting ? (room === "contact" ? -.01 : .019) : .045;
     for (let i = 0; i < fingers.length; i++) {
       const [base, middle, tip] = fingers[i];
-      // The fingers trail the change of direction at the wrist.
-      const amount = waving ? .054 + i * i * .024 + flex * (.18 + i * .102)
-        : i === 0 ? .06 + .33 * point : curl + i * curlStep;
-      base.rotation.set(waving ? (-.093 + .15 * flex) * (i - 1) : resting ? .05 - (i - 1) * .012 : .12 + (i - 1) * .03, 0, -amount);
+      if (waving) {
+        const [knuckle, bend, end, spread] = waveCurl[i];
+        const lag = flex * (.16 + i * .116);
+        base.rotation.set(spread + .12 * flex * (i - 1), 0, -knuckle - lag);
+        middle.rotation.set(0, 0, -bend - lag);
+        tip.rotation.set(0, 0, -end - .42 * lag);
+        continue;
+      }
+      const amount = i === 0 ? .06 + .33 * point : curl + i * curlStep;
+      base.rotation.set(resting ? .05 - (i - 1) * .012 : .12 + (i - 1) * .03, 0, -amount);
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
       if (onKnee) {
@@ -217,7 +231,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         if (right) elbow.set(-.604,.48,.29);
         else if (room === "archive") elbow.set(-.18,.437,.25);
         else elbow.set(-.154,.402,.17);
-      } else if (right) elbow.set(-.501,.605,.14);
+      } else if (right) elbow.set(room === "archive" ? -.464 : -.501,.605,room === "archive" ? .181 : .14);
       else elbow.set(room === "archive" ? -.214 : -.229, .747, .034);
       forearm.position.set(0, elbow.distanceTo(shoulder) / width, 0);
       hand.position.set(0, elbow.distanceTo(wrist) / (width * fullness), 0);
@@ -493,7 +507,10 @@ export function bindHost(model: Object3D, initialPillar: number) {
           near([-.433,.443,.129],[-.407,back ? .352 : .354,.121+step],.826,
             [-.371,back ? .263 : .257,.216+step], back ? -.66 : -.38);
           far([-.36,.455,.176],[-.451,back ? .364 : .367,.165+step],.838,[-.42,.276,.247+step],-.028);
-          right(tip.set(-.424,.467,.109), 1.975, -.619, .934, .46, .28, 1, room, { standing: true });
+          // On the archive poster lead the eye toward the CRT.
+          // Leave the résumé hand relaxed alongside the hip.
+          if (back) right(tip.set(-.424,.467,.109), 1.975, -.619, .934, .46, .28, 1, room, { standing: true });
+          else right(tip.set(-.266,.629,.225), -.17, 1.192, .875, .075, .84, 1, room, { standing: true });
         } else if (notes) {
           // The near shin clears the front corner. The far heel rests
           // on the desk and the toe reaches across the raised mat.
@@ -503,15 +520,15 @@ export function bindHost(model: Object3D, initialPillar: number) {
         } else if (contact) {
           if (portraitMode) {
             near([-.467,.433,.471],[-.422,.296,.581],1.64,[-.35,.324,.621],.18,1,.12);
-            tip.set(-.302,.303,.456);
+            tip.set(-.302,.3059,.456);
             far([-.409,.194,.296],[-.253,.067,.238],1.45,[-.063,.018,.282],.14);
           } else {
             near([-.481,.449,.426],[-.393,.273,.548],1.57,[-.306,.248,.612],.15,1,.12);
             far([-.409,.194,.296],[-.253,.11,.328],1.45,[-.066,.064,.422],.14);
-            tip.set(-.342,.303,.372);
+            tip.set(-.342,.3059,.372);
           }
           // Drape the wrist over the knee and land both long fingers on the desk.
-          right(tip, .75, 1.18, .435, .83, .335, 1, room, { portrait: portraitMode });
+          right(tip, .561, 1.045, .343, .83, .335, 1, room, { portrait: portraitMode });
         } else {
           // Settle into a shallower cross to read the résumé. The heel
           // follows the knee, then the toe rocks once before resting.

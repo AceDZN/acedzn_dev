@@ -12,14 +12,28 @@ for (const lang of ["en", "he"]) {
   for (const room of rooms) assert(paths.has("/" + lang + room), "Missing room " + lang + room);
   const prefix = "/" + lang;
   for (const path of paths) {
-    if (!path.startsWith(prefix) || path.includes("/blog") || path.endsWith("/cv")) continue;
+    if (!path.startsWith(prefix) || path.endsWith("/cv")) continue;
     const html = (await readFile(output + path + ".html", "utf8")).replace(/<script\b[^>]*>[^]*?<\/script>/g, "");
     assert(html.includes(`<html lang="${lang}" dir="${lang === "he" ? "rtl" : "ltr"}"`), path);
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
     assert.equal(new URL(canonical).pathname, path);
     assert.match(html, /<h1\b[^>]*>[^]+?<\/h1>/, path);
     const section = path.split("/")[2];
-    if (section === "projects") {
+    if (section === "notes") {
+      assert(html.includes('data-room="notes"'), path);
+      if (path === prefix + "/notes") {
+        for (const article of paths) {
+          if (article.startsWith(path + "/")) assert(html.includes(`href="${article}"`), article);
+        }
+      } else {
+        const slug = path.split("/")[3];
+        const post = JSON.parse(await readFile("data/blog/" + slug + ".json", "utf8"));
+        const content = lang === "he" ? post.contentHe : post.content;
+        const last = content.filter(block => block.type === "paragraph").at(-1);
+        assert(html.includes(`data-note="${slug}"`), path);
+        assert(html.includes(last.content.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;")), path);
+      }
+    } else if (section === "projects") {
       assert(html.includes('data-book="true"'), path);
       if (path.endsWith("/details")) assert(html.includes("<li>"), "Missing project features at " + path);
     } else if (section) {

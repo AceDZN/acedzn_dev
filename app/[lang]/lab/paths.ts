@@ -10,11 +10,11 @@ export const cartridges = ["workbook", "fuzzbox", "tapecut", "goeddy"];
 export const hasCartridge = (slug: string) => cartridges.includes(slug);
 
 // Keep prerendering, the sitemap and legacy bookmark validation in sync.
-export function portfolioPaths(slugs: string[]) {
+export function portfolioPaths(slugs: string[], articles: string[] = notes) {
   return [
     "", ...rooms, "projects", "archive/bikoreshet",
     ...employers.map(name => "resume/" + name),
-    ...notes.map(name => "notes/" + name),
+    ...articles.map(name => "notes/" + name),
     ...slugs.map(slug => "projects/" + slug),
     ...slugs.filter(hasCartridge).map(slug => "projects/" + slug + "/details"),
     ...(slugs.includes("workbook") ? ["projects/workbook/network"] : []),

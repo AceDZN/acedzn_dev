@@ -1,0 +1,34 @@
+{
+  "id": "procedural-ik",
+  "slug": "procedural-ik",
+  "title": "Why a wristwatch couldn’t fix my hand",
+  "titleHe": "למה שעון יד לא פתר את הבעיה ביד שלי",
+  "date": "2026-12-21",
+  "tags": ["animation", "three.js"],
+  "excerpt": "The hand looked fine in a still. Halfway to the cartridge player, the wrist came apart. Here’s how I debug a pose that only breaks in motion.",
+  "excerptHe": "בתמונה היד נראתה בסדר. באמצע הדרך לנגן המחסניות פרק כף היד התפצל. כך אני בודק תנוחה שנשברת רק בתנועה.",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {"type":"paragraph","content":"Look at the watch when I wave. Its strap used to hide the join between two different pieces of geometry. From one camera angle it almost worked. Turn the forearm and little triangles of skin poked through the leather."},
+    {"type":"heading","content":"Start with the switch"},
+    {"type":"paragraph","content":"In the Projects room the tip of my index finger has a precise job. It has to reach a switch. If I guess angles for my shoulder, elbow and wrist, a small shoulder error becomes a very visible miss at the fingertip."},
+    {"type":"paragraph","content":"Inverse kinematics lets me work backwards. I place the fingertip, choose a grip and work out where the wrist belongs. Given the lengths of the upper arm and forearm, the elbow can still swing around the line between shoulder and wrist. A guide tells it which way to bend."},
+    {"type":"heading","content":"Take the watch off"},
+    {"type":"paragraph","content":"A good test is to hide every accessory and rotate the arm through its whole range. Follow one patch of skin across the wrist. If it splits, fix how the mesh follows the bones before putting the strap back. The watch should follow the forearm even when the palm turns."},
+    {"type":"heading","content":"Interrupt the move"},
+    {"type":"paragraph","content":"Try going from Projects to Contact and switching to Archive halfway there. I save the pose you can see at the interruption, including the wrist orientation. That becomes the starting pose for the next move. Restarting at either end would make the hand jump."},
+    {"type":"paragraph","content":"My last check is a strip of frames played backwards. A hand that finds a support smoothly should also be able to let go of it."}
+  ],
+  "contentHe": [
+    {"type":"paragraph","content":"שימו לב לשעון כשאני מנופף. הרצועה הסתירה פעם את החיבור בין שני חלקים נפרדים של המודל. מזווית אחת זה כמעט עבד. כשסובבתי את האמה, משולשים קטנים של עור בצבצו דרך הרצועה."},
+    {"type":"heading","content":"מתחילים במתג"},
+    {"type":"paragraph","content":"בחדר הפרויקטים יש לאצבע המורה משימה מדויקת. היא צריכה להגיע למתג. אם אנחש את זוויות הכתף, המרפק ופרק כף היד, סטייה קטנה בכתף תהפוך לפספוס בולט בקצה האצבע."},
+    {"type":"paragraph","content":"קינמטיקה הפוכה מאפשרת לי לעבוד מהסוף להתחלה. אני מציב את קצה האצבע, בוחר אחיזה ומחשב איפה צריך להיות פרק כף היד. גם כשאורכי הזרוע והאמה ידועים, המרפק עדיין יכול להסתובב סביב הקו שבין הכתף לפרק כף היד. נקודת עזר קובעת לאיזה כיוון הוא יתכופף."},
+    {"type":"heading","content":"מורידים את השעון"},
+    {"type":"paragraph","content":"בדיקה טובה היא להסתיר את האביזרים ולסובב את היד לאורך כל טווח התנועה. עוקבים אחרי פיסת עור אחת ליד המפרק. אם היא מתפצלת, מתקנים את הקשר בין הרשת לעצמות לפני שמחזירים את הרצועה. השעון צריך לעקוב אחרי האמה גם כשכף היד מסתובבת."},
+    {"type":"heading","content":"עוצרים באמצע התנועה"},
+    {"type":"paragraph","content":"נסו לעבור מפרויקטים ליצירת קשר ובאמצע הדרך לעבור לארכיון. אני שומר את התנוחה שרואים ברגע המעבר, כולל הזווית של פרק כף היד. זו נקודת ההתחלה לתנועה הבאה. התחלה מאחת מתנוחות הקצה הייתה גורמת ליד לקפוץ."},
+    {"type":"paragraph","content":"לסיום אני מריץ את רצף התמונות לאחור. יד שנשענת בטבעיות על משטח צריכה גם לדעת להרפות ממנו."}
+  ]
+}

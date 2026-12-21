@@ -41,8 +41,7 @@ export default async function PortfolioLayout({ params, children }: {
             title: locale === "he" && post.titleHe ? post.titleHe : post.title,
           })),
         }))}
-      />
-      {children}
+      >{children}</Lab>
     </main>
   );
 }

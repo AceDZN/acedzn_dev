@@ -4,7 +4,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   skipTrailingSlashRedirect: true,
   async redirects() {
-    return [{ source: "/:lang(en|he)/about", destination: "/:lang", permanent: true }];
+    return [
+      { source: "/:lang(en|he)/about", destination: "/:lang", permanent: true },
+      { source: "/:lang(en|he)/blog/:path*", destination: "/:lang/notes/:path*", permanent: true },
+    ];
   },
   async rewrites() {
     return [

@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllProjectSlugs, getProjectBySlug } from "@/lib/projects";
 import { getCv } from "@/lib/cv";
-import { employers, href, notes, portfolioPaths } from "../../lab/paths";
-import { hebrewTitles, titles } from "../../lab/rooms";
+import { employers, href, portfolioPaths } from "../../lab/paths";
+import { getAllPosts, getPostBySlug } from "@/lib/blog";
+import { Notebook } from "../../lab/notebook";
+
+async function paths() {
+  return portfolioPaths(await getAllProjectSlugs(), (await getAllPosts()).map(post => post.slug));
+}
 
 export async function generateStaticParams() {
-  return portfolioPaths(await getAllProjectSlugs()).map(path => ({
+  return (await paths()).map(path => ({
     path: path ? path.split("/") : [],
   }));
 }
@@ -23,13 +28,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     projects: ["פרויקטים", "יישומי למידה, כלי אודיו וניסויים בבינה מלאכותית של אלכס סינדלובסקי."],
     archive: ["קפסולת זמן", slug ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "יותר מ־20 שנות פיתוח לרשת."],
     resume: ["קורות חיים", "הניסיון המקצועי והכישורים של אלכס סינדלובסקי."],
-    notes: ["רשימות מהשטח", "על תכנון מערכות, בדיקת רעיונות ויישום במעבדה."],
+    notes: ["רשימות מהשטח", "מדריך מעשי לשילוב בינה מלאכותית בפיתוח, בשיווק ובניהול, מהגדרת ההקשר ועד לאימות ואוטומציה."],
     contact: ["צרו קשר", "יצירת קשר עם אלכס סינדלובסקי לגבי פרויקטים ושיתופי פעולה."],
   } : {
     projects: ["Projects", "Learning apps, audio tools and AI experiments by Alex Sindalovsky."],
     archive: ["Time Capsule", slug ? "Tech news, tutorials and Fortnite events." : "20+ years of building for the web."],
     resume: ["Resume", "Alex Sindalovsky’s career timeline, engineering experience and skills."],
-    notes: ["Field notes", "How I design systems, test ideas and put them to work in the lab."],
+    notes: ["Field notes", "A practical guide to bringing AI into engineering, marketing and management, from context and tools to verification and automation."],
     contact: ["Contact", "Get in touch with Alex Sindalovsky about a project or collaboration."],
   };
   if (!Object.hasOwn(labels, section)) notFound();
@@ -44,7 +49,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description = project.description;
     if (project.image) image = project.image;
   } else if (section === "notes" && slug) {
-    title = (he ? hebrewTitles : titles)[notes.indexOf(slug)];
+    const post = await getPostBySlug(slug);
+    if (!post) notFound();
+    title = he && post.titleHe ? post.titleHe : post.title;
+    description = he && post.excerptHe ? post.excerptHe : post.excerpt;
   } else if (section === "resume" && slug) {
     const cv = await getCv();
     title += " · " + [...cv.experience, ...cv.earlier][employers.indexOf(slug)]?.company;
@@ -60,10 +68,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-// The shared layout renders the requested panel from the pathname, including
-// during static generation. A page change never replaces the WebGL canvas.
+// Only the requested article travels with the route. The shared layout keeps
+// the canvas and radio mounted as the server-rendered panel changes.
 export default async function PortfolioPage({ params }: Props) {
-  const { path = [] } = await params;
-  if (!portfolioPaths(await getAllProjectSlugs()).includes(path.join("/"))) notFound();
+  const { lang, path = [] } = await params;
+  if (!(await paths()).includes(path.join("/"))) notFound();
+  if (path[0] === "notes") {
+    return <Notebook he={lang === "he"} slug={path[1]} posts={await getAllPosts()} />;
+  }
   return null;
 }

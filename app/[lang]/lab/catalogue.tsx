@@ -126,6 +126,6 @@ export function ProjectStory({ project, he, projects, ejecting, onProject }: Pro
       <div className={s.children}>{[...related, ...siblings].map(p =>
         <Link key={p.slug} scroll={false} href={href(he, "projects/" + p.slug)}>{p.name}<ChevronRight /></Link>)}</div>
     </>}
-    {project.posts.map(post => <Link key={post.slug} href={href(he, "blog/" + post.slug)}>{post.title}</Link>)}
+    {project.posts.map(post => <Link key={post.slug} href={href(he, "notes/" + post.slug)}>{post.title}</Link>)}
   </article>;
 }

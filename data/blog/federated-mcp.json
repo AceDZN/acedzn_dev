@@ -1,0 +1,128 @@
+{
+  "id": "federated-mcp",
+  "slug": "federated-mcp",
+  "title": "Can we say everyone?",
+  "titleHe": "אפשר לכתוב ״לכולם״?",
+  "date": "2026-12-21",
+  "tags": ["mcp", "skills", "agents"],
+  "excerpt": "One word in a launch email can turn a good draft into a bad promise. Here’s how I’d give a marketing agent the tools and the skill to check it.",
+  "excerptHe": "מילה אחת במייל השקה יכולה להפוך טיוטה טובה להבטחה שאי אפשר לקיים. כך הייתי מלמד סוכן AI לבדוק למי באמת הגרסה זמינה.",
+  "readTime": 3,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "Imagine a launch email for a new PDF export button. The copy is ready. The screenshot looks great. I’m stuck on one word in the subject line. Can we really say everyone?"
+    },
+    {
+      "type": "paragraph",
+      "content": "The launch brief says the feature is for all teachers. The release record says the web rollout is complete for teachers on a school plan. Both documents can be right. One describes who the product is for. The other tells me who can click that button today."
+    },
+    {
+      "type": "paragraph",
+      "content": "I introduced generative AI across all the teams at TinyTap, including engineering, marketing and management. As a VP of R&D, I’m particularly interested in decisions like this one. Marketing knows which promises need checking. Engineering knows where the answers live. How do we make that knowledge available to the next person writing a launch email?"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "Who gets to decide what?"
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d start with two read-only tools. A tool performs one operation. Here, one fetches the approved brief from the marketing workspace. The other looks up the current rollout in the release system. Both take the same feature ID and return a source link and a timestamp."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d use the Model Context Protocol (MCP) to let the agent’s app discover and call tools on two separate servers. Each team can maintain its own server and enforce its own access rules. Neither server offers a way to send email."
+    },
+    {
+      "type": "paragraph",
+      "content": "A skill is the reusable procedure. It tells the agent which source to trust for each claim. The agent applies that procedure to a particular request, calls the tools and decides when it needs help."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "What I’d put in the skill"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Ask for the feature ID and a description of the audience. Fetch both records by ID.",
+        "Use the brief for the product name and benefit. Use the rollout for platform, plan and availability.",
+        "If either record is missing or the rollout is incomplete, stop and ask the release owner to confirm eligibility.",
+        "If the audience is too broad, suggest a narrower audience. Label the draft with that audience and attach both links for the reviewer."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d package those instructions with a draft template and this exact example. For an email aimed at all teachers, the draft would carry a note to the editor limiting the send to school plans. The opening line could be as simple as this."
+    },
+    {
+      "type": "paragraph",
+      "content": "You can now save a lesson as a PDF from the web editor."
+    },
+    {
+      "type": "paragraph",
+      "content": "Then I’d hand the skill to someone in marketing and change just one detail in the test data. The rollout is paused. If they get another polished email, we still have work to do."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "נניח שאנחנו עומדים לשלוח מייל השקה על כפתור חדש לייצוא שיעורים ל־PDF. הנוסח מוכן, צילום המסך נראה מצוין ואני מתעכב על מילה אחת בשורת הנושא. אפשר באמת לכתוב ״לכולם״?"
+    },
+    {
+      "type": "paragraph",
+      "content": "לפי הבריף, הכפתור מיועד לכל המורים. לפי מערכת ניהול הגרסאות, ההפצה הושלמה רק בגרסת הדפדפן ורק למורים עם מינוי בית ספרי. שני המסמכים יכולים לדייק. אחד מתאר למי פיתחנו את הכפתור. השני אומר לי מי יכול ללחוץ עליו היום."
+    },
+    {
+      "type": "paragraph",
+      "content": "ב־TinyTap הובלתי את ההטמעה של בינה מלאכותית יוצרת בכל הצוותים, כולל הפיתוח, השיווק וההנהלה. בתור סמנכ״ל פיתוח, דווקא החלטות כאלה מעניינות אותי. בשיווק יודעים אילו הבטחות צריך לבדוק. בפיתוח יודעים איפה למצוא את התשובות. איך דואגים שכל הידע הזה יעמוד לרשות מי שיכתוב את מייל ההשקה הבא?"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "מי קובע מה?"
+    },
+    {
+      "type": "paragraph",
+      "content": "הייתי מתחיל בשני כלים עם הרשאות קריאה בלבד. כל כלי מבצע פעולה אחת. הראשון שולף את הבריף המאושר מסביבת העבודה של צוות השיווק. השני בודק במערכת ניהול הגרסאות למי הפיצ׳ר זמין כרגע. שניהם מקבלים את אותו מזהה פיצ׳ר ומחזירים גם קישור למקור ואת מועד העדכון האחרון."
+    },
+    {
+      "type": "paragraph",
+      "content": "בעזרת פרוטוקול MCP (Model Context Protocol) היישום שבו הסוכן פועל יכול לגלות אילו כלים זמינים בשני שרתים נפרדים ולהפעיל אותם. כל צוות יכול לתחזק את השרת שלו ולקבוע מי רשאי לגשת לנתונים. אף אחד מהשרתים לא מאפשר לשלוח מיילים."
+    },
+    {
+      "type": "paragraph",
+      "content": "המיומנות (Skill) היא סדרת הוראות שאפשר להשתמש בה שוב ושוב. במקרה הזה היא מגדירה על איזה מקור להסתמך בכל סעיף במייל. הסוכן מיישם את ההוראות על הבקשה שקיבל, מפעיל את הכלים ומחליט מתי צריך לבקש עזרה."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "מה הייתי כותב בהוראות"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "בקש את מזהה הפיצ׳ר ותיאור של קהל היעד. שלוף את שני המסמכים לפי המזהה.",
+        "קח מהבריף את שם המוצר ואת התועלת למשתמש. בדוק במערכת ניהול הגרסאות באילו פלטפורמות ובאילו מסלולי מינוי הפיצ׳ר זמין כרגע.",
+        "אם אחד המסמכים חסר או שההפצה טרם הושלמה, עצור ובקש ממי שאחראי על הגרסה לאשר למי הפיצ׳ר זמין.",
+        "אם קהל היעד רחב מדי, הצע למי כדאי לשלוח את המייל. ציין בראש הטיוטה למי היא מיועדת וצרף את שני הקישורים לעיון העורך."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "להוראות הייתי מצרף תבנית למייל ואת הדוגמה הזו בדיוק. אם תכננו לשלוח את המייל לכל המורים, בראש הטיוטה תופיע הערה לעורך שמגבילה את המשלוח לבעלי מינוי בית ספרי. את המייל עצמו אפשר לפתוח במשפט פשוט."
+    },
+    {
+      "type": "paragraph",
+      "content": "מעכשיו אפשר לשמור שיעור כקובץ PDF ישירות ממסך העריכה בדפדפן."
+    },
+    {
+      "type": "paragraph",
+      "content": "עכשיו הייתי נותן למישהו מצוות השיווק לנסות את המיומנות ומשנה רק פרט אחד בנתוני הבדיקה. הפעם ההפצה הוקפאה באמצע. אם גם הפעם מתקבלת טיוטה מלוטשת למייל, יש לנו עוד עבודה."
+    }
+  ]
+}

@@ -20,7 +20,7 @@ import type { Cv } from "@/lib/cv";
 import { projects as projectTapes, reels } from "./reels";
 import { Archive, Receiver } from "./archive";
 import { Resume, resumeItems } from "./history";
-import { FieldPanels } from "./field-panels";
+import { Contact } from "./field-panels";
 import { rooms, hebrewTitles, titles, type Room } from "./rooms";
 import styles from "./lab.module.css";
 
@@ -105,9 +105,10 @@ type Props = {
   bio: string;
   pillars: { title: string; description: string }[];
   projects: LabProject[];
+  children: ReactNode;
 };
 
-export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects }: Props) {
+export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, children }: Props) {
   const he = locale === "he";
   const router = useRouter();
   const pathname = usePathname();
@@ -127,7 +128,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [tuning, setTuning] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selection, setSelection] = useState(initialSelection);
-  const displaySelection = room === "notes" ? Math.max(0, selection) : selection;
   const knobs = useRef<HTMLDivElement>(null);
   const [dialTurns, setDialTurns] = useState([0, 0]);
   const [lastProject, setLastProject] = useState("");
@@ -263,8 +263,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     visited.current = path;
     if (dream) queueMicrotask(wake);
     const article = mode === "mobile" && room === "notes" && slug
-      ? stage.current?.querySelector("article[aria-live]") : null;
-    if (article) article.scrollIntoView({ block: "nearest", behavior: "instant" });
+      ? stage.current?.querySelector("article[data-note]") : null;
+    if (article) article.scrollIntoView({ block: "start", behavior: "instant" });
     else window.scrollTo({ top: 0, behavior: "instant" });
   }, [path, dream, wake, mode, room, slug]);
 
@@ -408,7 +408,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       else if (book) document.getElementById(activeProject === "workbook" && !projectView ? "workbook-heading" : "project-heading")?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [room, book, transitioning, activeProject, projectView]);
+  }, [room, slug, book, transitioning, activeProject, projectView]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -422,12 +422,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         ejectTape();
       } else if (egg) {
         setEgg(false);
-      } else if (room || book) router.push(href(he));
+      } else if (room === "notes" && slug) router.push(href(he, "notes"), { scroll: false });
+      else if (room || book) router.push(href(he));
       else { setRequested(null); setPillar(null); }
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, room, egg, playing, radioOpen, router, he]);
+  }, [menu, book, room, slug, egg, playing, radioOpen, router, he]);
 
   function selectPillar(index: number) {
     const next = index === requested ? null : index;
@@ -608,7 +609,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           } : undefined}>
           {live && (
             <Fallback onFail={onFail}>
-              <Scene mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={displaySelection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -629,7 +630,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}
           {room && mode === "mobile" && !playing && (
-            <TouchTargets {...{room, he, onAction}} selection={displaySelection} />
+            <TouchTargets {...{room, he, onAction}} selection={selection} />
           )}
           {!room && mode === "mobile" && !playing && (book ? (
             <>
@@ -680,9 +681,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           setSelection(index);
         }} />}
         {room === "resume" && <Resume detail={detail} setDetail={inspectResume} cv={cvData} {...{he, selection, onAction}} />}
-        {(room === "notes" || room === "contact") && (
-          <FieldPanels key={room} {...{room, selection, onAction, he, copied, egg}} email={contact} />
-        )}
+        {room === "contact" && <Contact {...{selection, onAction, he, copied, egg}} email={contact} />}
+        {children}
         {((book && !transitioning) || ejecting) && (
           !project ? <Catalogue {...{he, projects, ejecting}} />
           : projectView === "details" || !hasCartridge(project.slug) ? <ProjectStory key={activeProject} {...{he, project, projects, ejecting, onProject}} />

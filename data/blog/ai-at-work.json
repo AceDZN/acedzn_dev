@@ -1,0 +1,120 @@
+{
+  "id": "ai-at-work",
+  "slug": "ai-at-work",
+  "title": "An AI pilot across three teams",
+  "titleHe": "פיילוט AI אחד בשלושה צוותים",
+  "date": "2026-12-21",
+  "tags": ["ai", "leadership"],
+  "excerpt": "Teachers who saw the tip printed three times as many worksheets. One teacher did all the printing. Would that detail survive three teams and an AI summary?",
+  "excerptHe": "בקבוצה שראתה את הטיפ הדפיסו פי שלושה דפי עבודה. מורה אחת הדפיסה את כולם. אחרי שהנתונים יעברו בין שלושה צוותים, האם הפרט הזה יופיע בסיכום של המודל?",
+  "readTime": 3,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "At TinyTap I introduced generative AI across all our teams and workflows, from development and marketing to management. When someone asks me where to start, I’d pick a decision that takes three teams to make. Then I’d sit down with the person who has to make it."
+    },
+    {
+      "type": "paragraph",
+      "content": "Imagine a lesson editor that just added printable worksheets. Marketing has room for one more in-app tip this month. Should we give that spot to a tip about printing? As the manager making the call, I’d gladly trade a few hundred extra print jobs for ten more teachers trying the feature."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "Give all three teams the same question"
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d put one question at the top of a shared document. Does showing the tip increase the share of eligible teachers who print their first worksheet within seven days?"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Engineering asks the model to trace a print request through the code. A developer checks where the app records success and what happens on a retry. She adds the event name, the teacher ID field and a small set of made-up events to the document.",
+        "Marketing uses that example to have the model draft an experiment plan. The campaign owner checks that only teachers who have never printed enter the experiment. She randomly assigns each teacher to see the tip or skip it and records the assignment once per teacher.",
+        "Management gives the model the plan and the results for both groups. I’d ask it to show the arithmetic behind its recommendation. Before giving up that slot, I want to see how many teachers entered each group and how many printed at least once."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "The thirty-copy test"
+    },
+    {
+      "type": "paragraph",
+      "content": "Before running the experiment, I’d put a trap in the sample data. Give each group 100 teachers. In the group that saw the tip, one teacher sends 30 successful print jobs. In the other group, ten teachers print once each."
+    },
+    {
+      "type": "paragraph",
+      "content": "A summary based on print volume gives the tip a threefold win. The first-use rates are 1% with the tip and 10% without it. If the wrong recommendation lands on my desk, I’d work backward through the document to find where we started counting jobs and put this example right there."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "Whose time did we save?"
+    },
+    {
+      "type": "paragraph",
+      "content": "To judge the AI pilot itself, I’d compare three experiment reviews before and three after introducing AI. Each team logs minutes spent preparing, checking and correcting the analysis. I’d also count decisions we had to reopen because the numbers were wrong."
+    },
+    {
+      "type": "paragraph",
+      "content": "If marketing saves twenty minutes and a developer spends an extra half hour checking the math, we’ve added ten minutes of work. That’s the calculation I’d take to the next team asking for a pilot."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "ב־TinyTap הטמעתי בינה מלאכותית יוצרת בכל הצוותים ובכל תהליכי העבודה, מהפיתוח והשיווק ועד להנהלה. כששואלים אותי מאיפה להתחיל, אני מציע לבחור החלטה אחת שדורשת עבודה של שלושה צוותים. את הפגישה הראשונה הייתי קובע עם מי שצריך לקבל אותה."
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח שהוספנו לעורך השיעורים אפשרות להדפיס דפי עבודה. לצוות השיווק נשאר מקום לעוד טיפ אחד באפליקציה החודש. כדאי להקדיש אותו להדפסה? בתור מי שצריך להחליט, הייתי מוותר בשמחה על עוד כמה מאות הדפסות אם בתמורה עוד עשרה מורים ינסו את האפשרות החדשה."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "אותה שאלה לשלושת הצוותים"
+    },
+    {
+      "type": "paragraph",
+      "content": "בראש המסמך המשותף הייתי כותב שאלה אחת. האם הצגת הטיפ מעלה את שיעור המורים שמדפיסים דף עבודה בפעם הראשונה בתוך שבעה ימים מרגע שהצטרפו לניסוי?"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "צוות הפיתוח מבקש מהמודל לעקוב בקוד אחרי בקשת הדפסה. מפתחת בודקת באיזה שלב המערכת מתעדת הדפסה מוצלחת ומה קורה כשמנסים שוב. היא מוסיפה למסמך את שם האירוע, את שם השדה שמזהה את המורה וכמה רשומות שהמציאה לצורך הדוגמה.",
+        "צוות השיווק נותן למודל את הדוגמה ומבקש ממנו להציע איך לערוך את הניסוי. מנהלת הקמפיין מוודאת שרק מורים שמעולם לא הדפיסו משתתפים בו. היא מחלקת אותם באקראי לשתי קבוצות, אחת שתראה את הטיפ ואחת שלא, ומתעדת את השיוך פעם אחת לכל מורה.",
+        "ההנהלה נותנת למודל את תוכנית הניסוי ואת התוצאות של שתי הקבוצות. הייתי מבקש ממנו להראות איך הגיע להמלצה שלו. לפני שאני מקצה לטיפ את המקום האחרון שנשאר, אני רוצה לדעת כמה מורים הצטרפו לכל קבוצה וכמה מהם הדפיסו לפחות פעם אחת."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "מבחן שלושים ההדפסות"
+    },
+    {
+      "type": "paragraph",
+      "content": "עוד לפני הניסוי הייתי מכניס לנתוני הדוגמה מקרה שעלול להכשיל אותנו. בכל קבוצה יש מאה מורים. בקבוצה שראתה את הטיפ, מורה אחת שלחה שלושים בקשות הדפסה וכולן הצליחו. בקבוצה השנייה עשרה מורים הדפיסו פעם אחת כל אחד."
+    },
+    {
+      "type": "paragraph",
+      "content": "אם סופרים הדפסות, הקבוצה שראתה את הטיפ מנצחת ביחס של שלושה לאחד. אם בודקים כמה מהמורים הדפיסו בפעם הראשונה, מקבלים 1% בקבוצה שראתה את הטיפ ו־10% בקבוצה שלא ראתה אותו. אם תגיע אליי המלצה שגויה, אעבור על המסמך מהסוף להתחלה עד שאמצא איפה התחלנו לספור הדפסות. בדיוק שם אוסיף את הדוגמה הזאת."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "content": "למי חסכנו זמן?"
+    },
+    {
+      "type": "paragraph",
+      "content": "כדי להעריך את הפיילוט עצמו, הייתי בודק איך ניתחנו תוצאות של שלושה ניסויים לפני שהכנסנו AI לתהליך ושלושה אחר כך. כל צוות ירשום כמה דקות השקיע בהכנה, בבדיקות ובתיקונים. הייתי סופר גם כמה החלטות נאלצנו לפתוח מחדש בגלל טעות בחישוב."
+    },
+    {
+      "type": "paragraph",
+      "content": "אם צוות השיווק חסך עשרים דקות ומפתחת השקיעה עוד חצי שעה בבדיקת החישובים, הוספנו לעצמנו עשר דקות עבודה. את החשבון הזה הייתי מביא לפגישה עם הצוות הבא שירצה להתחיל פיילוט."
+    }
+  ]
+}

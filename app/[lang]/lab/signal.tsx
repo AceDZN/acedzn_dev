@@ -115,19 +115,25 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   }, [-343, 0, 171]) : null;
   let contactShadow: Group;
   if (notes) {
-    // The far shoe rests on the cutting mat with its heel on the desk.
+    // The heel bears weight on the walnut. Follow the angled sole
+    // toward the toe, where the raised mat starts farther right on phone.
     contactShadow = part(a => {
-      a.shadow(-15, 6, 228, 115, 307.6);
-      a.shadow(-34, 1, 103, 87, 308);
-      a.shadow(45, 20, 176, 101, 310.7);
-      a.shadow(54, 28, 139, 76, 311);
+      a.shadow(-12, 8, 212, 117, 307.6);
+      a.shadow(-42, 2, 89, 79, 308);
+      a.shadow(-44, 5, 54, 39, 308);
+      a.shadow(39, 26, 167, 102, phone ? 307.6 : 310.7);
+      a.shadow(40, 39, 109, 64, phone ? 308 : 311);
+      a.shadow(32, 43, 71, 39, phone ? 308 : 311);
     }, [phone ? -268 : -332, 0, 265]);
   } else {
-    // The relaxed fingers curl onto the walnut, just inside the desk edge.
+    // Anchor to the index pad, including the portrait rig's 45 mm shift.
+    // Stagger the tighter shadows under the fingers along the desk edge.
     contactShadow = part(a => {
-      a.shadow(0, 0, 102, 83, 307.8);
-      a.shadow(23, 2, 55, 39, 308);
-    }, [phone ? -293 : -333, 0, phone ? 454 : 370]);
+      a.shadow(-32, -14, 110, 83, 307.8);
+      a.shadow(-3, 0, 37, 31, 308);
+      a.shadow(-8, 10, 32, 28, 308);
+      a.shadow(-21, 21, 28, 22, 308);
+    }, [phone ? -209 : -302, 0, phone ? 443 : 383]);
   }
   const tag = new Group();
   let badge: Group, shade: Group;

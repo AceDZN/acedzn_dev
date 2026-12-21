@@ -163,16 +163,17 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  // The phone camera cuts between opaque frames at the fastest part of a
-  // short pan. Only the portrait waits for decoding on a slow connection.
-  const photo = useRef<{ image: string; position: string; index: number; pose?: Keyframe } | null>(null);
+  // Keep the last decoded portrait sharp while the next one loads. The
+  // two planes travel at different speeds, with an opaque leading edge.
+  const photo = useRef<{ image: string; position: string; index: number } | null>(null);
   useLayoutEffect(() => {
     if (mode !== "mobile" || playing) {
       photo.current = null;
       return;
     }
     const layer = stage.current?.querySelector<HTMLElement>("." + styles.previous);
-    if (!layer?.parentElement) return;
+    const incoming = stage.current?.querySelector<HTMLElement>("." + styles.incoming);
+    if (!layer?.parentElement || !incoming) return;
     const visual = layer.parentElement;
     const current = getComputedStyle(visual);
     const image = current.backgroundImage;
@@ -182,51 +183,51 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const index = views.indexOf(room ?? (book ? "projects" : "about"));
     const previous = photo.current;
     const direction = Math.sign(index - (previous?.index ?? index)) * (he ? -1 : 1);
-    const pan = direction !== 0 && !reduced;
+    const next = { image, position, index };
     let cancelled = false;
-    let motion: Animation | undefined;
-    const sweep = (sign: number) => ({
-      transform: `translateX(${sign * 6}%) scale(1.2)`, filter: "blur(5px)",
-    });
-    const rest = { transform: "none", filter: "none" };
+    let exit: Animation | undefined;
+    let arrival: Animation | undefined;
     const reveal = () => {
-      layer.style.opacity = "0";
+      layer.style.opacity = incoming.style.opacity = "0";
+      layer.style.backgroundImage = incoming.style.backgroundImage = "none";
+      exit?.cancel();
+      arrival?.cancel();
       visual.inert = false;
     };
-    if (previous && (previous.image !== image || previous.pose)) {
+    if (previous && previous.image !== image) {
       layer.style.backgroundImage = previous.image;
       layer.style.backgroundPosition = previous.position;
       layer.style.opacity = "1";
       visual.inert = true;
-      if (pan) {
-        motion = layer.animate([previous.pose ?? rest, sweep(-direction)], {
-          id: "lab-phone", duration: 96, easing: "ease-in", fill: "forwards",
-        });
-      }
     }
     const poster = new window.Image();
     poster.src = url;
-    Promise.all([poster.decode(), motion?.finished]).then(() => {
+    // A stalled image must never lock out the prop controls.
+    const timeout = window.setTimeout(reveal, 1200);
+    poster.decode().then(() => {
       if (cancelled) return;
-      photo.current = { image, position, index };
-      const arrival = pan ? sweep(direction) : previous?.pose;
-      if (!arrival || reduced) return reveal();
-      motion?.cancel();
-      layer.style.backgroundImage = image;
-      layer.style.backgroundPosition = position;
-      motion = layer.animate([arrival, rest], {
-        id: "lab-phone", duration: 226, easing: "cubic-bezier(.16,.74,.26,1)",
-      });
-      motion.onfinish = () => { if (!cancelled) reveal(); };
+      window.clearTimeout(timeout);
+      photo.current = next;
+      if (!direction || reduced || !visual.inert) return reveal();
+      const timing = { id: "lab-phone", duration: 380, easing: "cubic-bezier(.32,.04,.16,1)", fill: "forwards" } as const;
+      incoming.style.backgroundImage = image;
+      incoming.style.backgroundPosition = position;
+      incoming.style.opacity = "1";
+      exit = layer.animate([
+        { transform: "none" },
+        { transform: `translateX(${-direction * 86}%)` },
+      ], timing);
+      arrival = incoming.animate([
+        { transform: `translateX(${direction * 100}%)` },
+        { transform: "none" },
+      ], timing);
+      arrival.onfinish = () => { if (!cancelled) reveal(); };
     }).catch(() => { if (!cancelled) reveal(); });
     return () => {
       cancelled = true;
-      // Carry the frame that is actually on screen into a rapid reversal.
-      if (photo.current && motion && layer.style.opacity === "1") {
-        const { transform, filter } = getComputedStyle(layer);
-        photo.current.pose = { transform, filter };
-      }
-      motion?.cancel();
+      window.clearTimeout(timeout);
+      // On rapid navigation, carry forward whichever portrait fills most of the frame.
+      if (arrival && (arrival.effect?.getComputedTiming().progress ?? 1) < .5) photo.current = previous;
       reveal();
     };
   }, [mode, room, book, cartridge, evening, playing, reduced, he]);
@@ -342,9 +343,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (mode === "mobile") {
       const panel = stage.current.querySelector(`.${styles.stage} > :is(article,section):not([inert])`);
       const entrance = panel?.animate([
-        { opacity: 0, transform: "translateY(10px)" },
+        { opacity: 0, transform: `translate(${(he ? -direction : direction) * 14}px, 6px)` },
         { opacity: 1, transform: "none" },
-      ], { id: "lab-phone", duration: 322, easing: "cubic-bezier(.24,.64,.26,1)" });
+      ], { id: "lab-phone", delay: 60, duration: 320, fill: "backwards", easing: "cubic-bezier(.32,.04,.16,1)" });
       return () => entrance?.cancel();
     }
     const view = enterView(stage.current, he ? -direction : direction, live, room);
@@ -691,7 +692,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
               <span />
             </button>}
-          {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
+          {mode === "mobile" && <>
+            <span aria-hidden="true" className={styles.previous} />
+            <span aria-hidden="true" className={styles.incoming} />
+          </>}
           {!live && !book && (!room || room === "notes") && (
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}

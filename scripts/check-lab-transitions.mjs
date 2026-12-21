@@ -36,7 +36,34 @@ async function tour(mobile) {
       assert.equal(await lab.getAttribute("data-transition"), "false", path);
       assert.equal(await link.getAttribute("aria-current"), "page", path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, path);
+      if (mobile) {
+        assert.equal(await lab.locator("canvas").count(), 0, path);
+        assert.equal(await lab.evaluate(root => root.getAnimations({ subtree: true })
+          .some(animation => animation.id === "lab-phone" && animation.playState === "running")), false, path);
+        if (path === "/en" || path === "/en/contact") {
+          await lab.getByRole("button", { name: "Red button", exact: true }).waitFor({ timeout: 2000 });
+        }
+      }
       if (canvas) assert(await canvas.evaluate(el => el.isConnected && !el.closest("[inert]")), path);
+    }
+
+    if (mobile) {
+      // Delay the portrait decode without blocking the form or navigation.
+      // Releasing an obsolete decode must leave the new scene interactive.
+      await page.evaluate(() => {
+        const original = HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode = function () {
+          if (!this.src.endsWith("/lab/contact.webp")) return original.call(this);
+          HTMLImageElement.prototype.decode = original;
+          return new Promise(resolve => { window.finishPortrait = resolve; });
+        };
+      });
+      await visit("/en/contact", true);
+      await page.waitForFunction(() => !!window.finishPortrait);
+      await lab.locator("textarea").fill("Test");
+      await visit("/en");
+      await page.evaluate(() => window.finishPortrait());
+      await lab.getByRole("button", { name: "Load Workbook" }).waitFor();
     }
 
     // Visit each unordered pair in both directions, including Archive → Notes.
@@ -49,6 +76,13 @@ async function tour(mobile) {
     }
     for (const path of ["/en/archive", "/en/notes", "/en/projects"]) await visit(path, true);
     await visit("/en");
+    if (mobile) {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await visit("/en/contact", true);
+      assert.equal(await lab.evaluate(root => root.getAnimations({ subtree: true })
+        .some(animation => animation.id === "lab-phone")), false);
+      await visit("/en");
+    }
     console.log(mobile ? "Mobile WebKit" : "Desktop Chromium", "passed all 30 transitions and interrupted navigation.");
   } finally {
     await browser.close();

@@ -573,7 +573,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // The near shin clears the front corner. The far heel rests
           // on the desk and the toe reaches across the raised mat.
           near([-.537,.385,.351],[-.492,.213,.403],1.23,[-.411,.162,.472],.2,1,-.36,.54);
-          far([-.375,.514,.185],[-.35,.375,.262],1.19,[-.269,.296,.306],.43);
+          far([-.375,.514,.185],[-.35,.370,.262],1.19,[-.269,.295,.306],.43);
           right(tip.set(-.39,.342,.439), .57, .902, .309, 1.24, .427, 1, room);
         } else if (contact) {
           if (portraitMode) {

@@ -5,6 +5,17 @@ import { chromium, webkit } from "playwright";
 const baseURL = process.argv[2] ?? "http://localhost:3000";
 const paths = ["/en", "/en/projects", "/en/archive", "/en/resume", "/en/notes", "/en/contact"];
 
+for (const lang of ["en", "he"]) {
+  const worksheet = await fetch(new URL(`/lab/pilot-${lang}.md`, baseURL), { redirect: "error" });
+  assert.equal(worksheet.status, 200);
+  assert.match(await worksheet.text(), /^# /);
+  for (const suffix of ["", "/hello-world"]) {
+    const old = await fetch(new URL(`/${lang}/blog${suffix}`, baseURL), { redirect: "manual" });
+    assert.equal(old.status, 308);
+    assert.equal(new URL(old.headers.get("location"), baseURL).pathname, `/${lang}/notes${suffix}`);
+  }
+}
+
 async function tour(mobile) {
   const browser = mobile ? await webkit.launch() : await chromium.launch({ channel: "chromium", args: ["--enable-gpu"] });
   try {

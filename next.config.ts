@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/:lang(en|he)/about", destination: "/:lang", permanent: true },
-      { source: "/:lang(en|he)/blog/:path*", destination: "/:lang/notes/:path*", permanent: true },
+      { source: "/:lang(en|he)/blog", destination: "/:lang/notes", permanent: true },
+      { source: "/:lang(en|he)/blog/:slug", destination: "/:lang/notes/:slug", permanent: true },
     ];
   },
   async rewrites() {

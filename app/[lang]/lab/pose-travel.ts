@@ -74,7 +74,10 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   function plantShoes(amount: number) {
     for (const { shoe, calf, skin, start, end, stride } of shoes) {
       end.lerp(start, 1 - stride);
-      end.y += .013 * 4 * stride * (1 - stride);
+      // Swing each shoe around the planted ankle as the legs cross.
+      const lift = 4 * stride * (1 - stride);
+      end.x += (shoe === foot ? -.028 : .032) * lift;
+      end.y += .021 * lift;
       shoe.getWorldQuaternion(rotation);
       shoe.getWorldPosition(delta).lerp(end, amount);
       delta.sub(calf.getWorldPosition(axis));
@@ -212,6 +215,10 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
           node.parent!.getWorldQuaternion(parent).invert();
           node.quaternion.multiplyQuaternions(parent, rotation);
         } else node.quaternion.slerp(start.quaternion, 1 - turn);
+        if (node === head && balance) {
+          axis.set(0, 0, 1).applyQuaternion(node.parent!.getWorldQuaternion(parent).invert());
+          node.rotateOnWorldAxis(axis, .22 * balance);
+        }
         if (node === spine) {
           // Load the forward hip before the pelvis rises. The head and
           // arms below still resolve against their world orientations.
@@ -220,7 +227,7 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
           node.rotateOnWorldAxis(axis, .115 * lead);
           if (balance) {
             axis.set(0, 0, 1).applyQuaternion(parent);
-            node.rotateOnWorldAxis(axis, .25 * balance);
+            node.rotateOnWorldAxis(axis, .33 * balance);
           }
         }
       }
@@ -237,9 +244,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         tip.rotation.z = MathUtils.lerp(tip.rotation.z, -.405, release);
       }
       // The elbow and cushion stay planted when only the deck changes.
-      delta.x += .016 * direction * lead - .081 * balance - .019 * push;
+      delta.x += .016 * direction * lead - .127 * balance - .019 * push;
       delta.z += .034 * lead;
-      delta.y += transfer * (.033 - .047 * (1 - t) ** 3) + .008 * balance;
+      delta.y += transfer * (.033 - .047 * (1 - t) ** 3) - .025 * balance;
       model.position.add(delta);
       if (sameDesk) plantShoes(sameDesk);
       if (travel.weights.notes > 0) thigh.parent!.getWorldPosition(travel.hips);
@@ -251,18 +258,18 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         // sole on arrival. The phase is mirrored when returning to Notes.
         const leaving = startStep > targetStep ? t : 1 - t;
         const roll = push * (1 - leaving) ** 3;
-        stepOverDesk(arc * (targetStep - startStep) ** 2 + .66 * roll);
+        stepOverDesk(arc * (targetStep - startStep) ** 2 + 2.05 * roll - .45 * push * leaving);
         axis.set(1, 0, 0).applyQuaternion(shin.getWorldQuaternion(parent).invert());
-        foot.rotateOnWorldAxis(axis, .54 * roll);
+        foot.rotateOnWorldAxis(axis, 1.14 * roll);
       }
       // Lift the resting hand clear of the crossing knee. Unfold the
       // greeting away from the cheek, keeping the watch on the radius.
       const wave = 4 * reach * (1 - reach) * (targetGreeting - startGreeting) ** 2;
       const passingKnee = startWeight * targetStep + startStep * Number(seated);
-      const lift = .376 + .24 * changeChair - .355 * sameSeat - .078 * passingKnee;
+      const lift = .376 + .41 * changeChair - .355 * sameSeat - .078 * passingKnee;
       // Bring the fingers in front of the thigh as it uncrosses,
       // then coast down onto the leg after the shoe has cleared it.
-      swing(hand, lift * swingArc * (1 + .3 * (1 - 2 * t)), .72, -.39 * passingKnee * swingArc);
+      swing(hand, lift * swingArc * (1 + .3 * (1 - 2 * t)), .72, -.39 * passingKnee * swingArc - .47 * push);
       const release = 1 - greeting;
       // A wide sweep would put the wrist through the cartridge rack.
       // Fold the arm in toward the torso while crossing the bench.
@@ -272,15 +279,15 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
       // From the cheek to the stool, guide the watch around the raised
       // knee instead of passing across the other hand in silhouette.
       const clear = swingArc * (startReading * targetStep + startStep * targetReading);
-      const around = .86 * clear + .39 * sameSeat * swingArc;
-      // Clear the monitor before the rail moves. Keep the elbow bent
-      // while it travels across the gap to the clipboard.
+      const around = .86 * clear + .39 * sameSeat * swingArc + .47 * balance;
+      // Let the elbow drop toward the ribs between the two supports.
+      // Counter-rotate the forearm so the relaxed hand stays below it.
       if (unload) {
         const arm = forearm.parent!;
-        axis.set(0, -.27, 1).normalize().applyQuaternion(arm.parent!.getWorldQuaternion(parent).invert());
-        arm.rotateOnWorldAxis(axis, .33 * unload - 1.04 * balance);
+        axis.set(0, .05, 1).normalize().applyQuaternion(arm.parent!.getWorldQuaternion(parent).invert());
+        arm.rotateOnWorldAxis(axis, .32 * unload - 2.04 * balance);
       }
-      swing(wrist, sweep * wave - .16 * clear + 1.36 * balance, .86 + .14 * balance, around);
+      swing(wrist, sweep * wave - .16 * clear + 1.96 * balance, .86 + .14 * balance, around);
       if (watch) {
         wrist.getWorldPosition(watch.position);
         forearm.getWorldQuaternion(watch.quaternion);

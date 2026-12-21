@@ -33,6 +33,33 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 const views = ["about", "projects", ...rooms] as const;
 
+// Eye midpoint and spacing in each portrait, in a 390px-wide frame.
+// Match the faces at the cut so the scenery changes around one character.
+const portraits = {
+  about: [220, 93, 30], projects: [191, 69, 27],
+  archive: [133, 58, 20], resume: [133, 52, 20],
+  notes: [111, 72, 17], contact: [146, 65, 23],
+} as const;
+type Portrait = keyof typeof portraits;
+
+function matchPortraits(from: Portrait, to: Portrait, width: number) {
+  const a = portraits[from], b = portraits[to];
+  const x = (a[0] + b[0]) / 2;
+  const y = Math.min((a[1] + b[1]) / 2, 1.1 * Math.min(a[1], b[1]));
+  // The shallowest crop is 390 × 247. Match the eye spacing at the
+  // smallest shared zoom that keeps all four edges covered.
+  const spacing = Math.max(...[a, b].map(([eyeX, eyeY, gap]) => gap * Math.max(
+    1.12, x / eyeX, (390 - x) / (390 - eyeX), (246 - y) / (246 - eyeY),
+  )));
+  function frame([eyeX, eyeY, gap]: typeof a) {
+    const scale = spacing / gap;
+    const dx = (x - scale * eyeX) * width / 390;
+    const dy = (y - scale * eyeY) * width / 390;
+    return `translate(${dx}px, ${dy}px) scale(${scale})`;
+  }
+  return [frame(a), frame(b)];
+}
+
 // Start after the route change has committed the new panel, before its first
 // paint. Keep the camera independent so a second navigation can interrupt it.
 function enterView(root: HTMLElement, direction: number, live: boolean, room?: Room) {
@@ -164,8 +191,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const nav = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   // Keep the last decoded portrait sharp while the next one loads. The
-  // two planes travel at different speeds, with an opaque leading edge.
-  const photo = useRef<{ image: string; position: string; index: number } | null>(null);
+  // panels and navigation remain independent of the image request.
+  const photo = useRef<{ image: string; position: string; view: Portrait } | null>(null);
   useLayoutEffect(() => {
     if (mode !== "mobile" || playing) {
       photo.current = null;
@@ -180,10 +207,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const position = current.backgroundPosition;
     const url = image.match(/^url\(["']?([^"')]+)["']?\)$/)?.[1];
     if (!url) return;
-    const index = views.indexOf(room ?? (book ? "projects" : "about"));
+    const view: Portrait = room ?? (book ? "projects" : "about");
     const previous = photo.current;
-    const direction = Math.sign(index - (previous?.index ?? index)) * (he ? -1 : 1);
-    const next = { image, position, index };
+    const next = { image, position, view } as const;
     let cancelled = false;
     let exit: Animation | undefined;
     let arrival: Animation | undefined;
@@ -208,29 +234,31 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       if (cancelled) return;
       window.clearTimeout(timeout);
       photo.current = next;
-      if (!direction || reduced || !visual.inert) return reveal();
-      const timing = { id: "lab-phone", duration: 380, easing: "cubic-bezier(.32,.04,.16,1)", fill: "forwards" } as const;
+      if (!previous || view === previous.view || reduced || !visual.inert) return reveal();
+      const [out, into] = matchPortraits(previous.view, view, visual.clientWidth);
       incoming.style.backgroundImage = image;
       incoming.style.backgroundPosition = position;
-      incoming.style.opacity = "1";
-      exit = layer.animate([
-        { transform: "none" },
-        { transform: `translateX(${-direction * 86}%)` },
-      ], timing);
+      // Switch at the same eye line, with no overlap between poses.
+      const cut = 180;
+      exit = layer.animate([{ transform: "none" }, { transform: out }], {
+        id: "lab-phone", duration: cut, easing: "cubic-bezier(.32,.08,.25,1)", fill: "forwards",
+      });
       arrival = incoming.animate([
-        { transform: `translateX(${direction * 100}%)` },
-        { transform: "none" },
-      ], timing);
+        { transform: into, opacity: 1 },
+        { transform: "none", opacity: 1 },
+      ], {
+        id: "lab-phone", delay: cut, duration: 260, easing: "cubic-bezier(.25,.65,.22,1)", fill: "forwards",
+      });
       arrival.onfinish = () => { if (!cancelled) reveal(); };
     }).catch(() => { if (!cancelled) reveal(); });
     return () => {
       cancelled = true;
       window.clearTimeout(timeout);
-      // On rapid navigation, carry forward whichever portrait fills most of the frame.
-      if (arrival && (arrival.effect?.getComputedTiming().progress ?? 1) < .5) photo.current = previous;
+      // A reversal starts from the more visible of the two shots.
+      if (arrival?.playState === "running" && arrival.effect?.getComputedTiming().progress === null) photo.current = previous;
       reveal();
     };
-  }, [mode, room, book, cartridge, evening, playing, reduced, he]);
+  }, [mode, room, book, cartridge, evening, playing, reduced]);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
@@ -343,9 +371,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (mode === "mobile") {
       const panel = stage.current.querySelector(`.${styles.stage} > :is(article,section):not([inert])`);
       const entrance = panel?.animate([
-        { opacity: 0, transform: `translate(${(he ? -direction : direction) * 14}px, 6px)` },
+        { opacity: .65, transform: `translate(${(he ? -direction : direction) * 10}px, 6px)` },
         { opacity: 1, transform: "none" },
-      ], { id: "lab-phone", delay: 60, duration: 320, fill: "backwards", easing: "cubic-bezier(.32,.04,.16,1)" });
+      ], { id: "lab-phone", duration: 410, easing: "cubic-bezier(.32,.04,.16,1)" });
       return () => entrance?.cancel();
     }
     const view = enterView(stage.current, he ? -direction : direction, live, room);

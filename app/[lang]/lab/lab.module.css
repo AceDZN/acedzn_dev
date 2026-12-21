@@ -584,6 +584,7 @@
 }
 .previous, .incoming {
   inset: 0;
+  transform-origin: top left;
   z-index: 2;
   opacity: 0;
   background-color: var(--paper);

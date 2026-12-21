@@ -24,9 +24,9 @@ export const wristBlend = `
   // Soft window highlight across the radius and the back of the hand.
   vec3 halfKey = normalize(normalize(vViewPosition) + normalize(vec3(-.62,.9,.39)));
   vec3 surfaceNormal = normalize(mix(normal, wristNormal, wristMix));
-  float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 15.);
-  outgoingLight += skinWeightMask * gloss * (vec3(.122,.096,.071) + .066 * gloss);
-  outgoingLight *= 1. - skinWeightMask * (pigment.g * vec3(.42,.63,.75) - .018 + pigment.r * hairMask);
+  float gloss = pow(max(0.,dot(surfaceNormal, halfKey)), 12.);
+  outgoingLight += skinWeightMask * gloss * (vec3(.076,.058,.049) + .028 * gloss);
+  outgoingLight *= 1. - skinWeightMask * (pigment.g * vec3(.26,.39,.46) - .011 + pigment.r * hairMask);
 `;
 
 export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) {
@@ -118,7 +118,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       float cuff = 1. - smoothstep(7., 24., palm.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
       roughnessFactor += .085 * cuff;
-      float hairMask = wristMix * .27;
+      float hairMask = wristMix * .21;
       ${epidermis}
       // Continue across the flatter palm past the wrist.
       vec2 palmUV = vec2(acrossDigit,palm.y + .42 * depth) / 74.;
@@ -138,7 +138,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       outgoingLight += valleys * ambient * vec3(.148,.066,.029);
       // Broad skin bounce fills the creases between curled fingers.
       float bounceWeight = smoothstep(14., 65., palm.y) * (1. - .81 * plate);
-      outgoingLight = mix(outgoingLight, vec3(.618,.247,.119), .16 * bounceWeight);
+      outgoingLight = mix(outgoingLight, vec3(.636,.266,.122), .21 * bounceWeight);
       // A broad fill on the palm-facing pads shows the webbing as the
       // hand turns toward the viewer, leaving the backs of the fingers matte.
       outgoingLight += vec3(.10,.044,.019) * inside * smoothstep(6.,30.,palm.y)

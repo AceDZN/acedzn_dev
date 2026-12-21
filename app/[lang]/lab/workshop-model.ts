@@ -38,6 +38,58 @@ export function randomStream() {
   };
 }
 
+// The merged assemblies retain millimetre coordinates, so the brush marks
+// travel with the controls. Filter out fine scratches at a distance.
+export function brushedFinish(paint: MeshStandardMaterial) {
+  paint.onBeforeCompile = shader => {
+    const varyings = "varying vec3 vPart; varying float vWear;\n";
+    shader.vertexShader = varyings + shader.vertexShader.replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      vPart = position;
+      vec3 direction = abs(normal);
+      vWear = smoothstep(.02, .25, 1. - max(max(direction.x,direction.y),direction.z));
+    `);
+    shader.fragmentShader = varyings + `
+      float scuff(vec3 p) {
+        vec3 g = fract(floor(p) * vec3(.1031, .1030, .0973));
+        g += dot(g, g.yxz + 33.33);
+        return fract((g.x + g.y) * g.z) - .5;
+      }
+    ` + shader.fragmentShader.replace("#include <metalnessmap_fragment>", `
+      #include <metalnessmap_fragment>
+      float detail = 1. - smoothstep(.72, 2.6, length(fwidth(vPart)));
+      float fleck = scuff(vPart * 1.42) * detail;
+      float wear = vWear * (.84 + .32 * fleck);
+      // Longer, finer marks on the turned brass than on powder-coated panels.
+      float brass = smoothstep(.35, .75, metalnessFactor);
+      float brush = scuff(vPart * vec3(.052, 1.07, .89)) * brass * detail;
+      diffuseColor.rgb *= .985 + .13 * fleck + .18 * brush;
+      diffuseColor.rgb += vec3(.098,.088,.071) * wear * wear * (1. - .62 * brass);
+      roughnessFactor = clamp(roughnessFactor + .06 * fleck + .092 * brush - .045 * wear, .13, .65);
+    `);
+  };
+}
+
+// Add fibres and the warm edge of the sheet before laying down the ink.
+// Bake once into the existing print atlas so type stays sharp at every scale.
+export function paperStock(c: CanvasRenderingContext2D, w: number, h: number, base: string) {
+  c.fillStyle = base;
+  c.fillRect(0, 0, w, h);
+  const edge = c.createLinearGradient(0, 0, w, .16 * h);
+  edge.addColorStop(0, "#8c50293d");
+  edge.addColorStop(.18, "#ac744817");
+  edge.addColorStop(.55, "#fff6e416");
+  edge.addColorStop(.89, "#8e5b3711");
+  edge.addColorStop(1, "#9d603826");
+  c.fillStyle = edge;
+  c.fillRect(0, 0, w, h);
+  const random = randomStream();
+  for (let j = 0; j < w * h / 32; j++) {
+    c.fillStyle = random() > .5 ? "#80431e24" : "#fffaf751";
+    c.fillRect(random() * w, random() * h, 1 + random() * 5, 1.3);
+  }
+}
+
 // All paper, instrument faces and illuminated screens share one print sheet.
 // Each receives a small gutter to keep neighboring ink out of its mipmaps.
 export function workshopMaterials() {
@@ -54,13 +106,14 @@ export function workshopMaterials() {
   });
   const paints = {
     matte: new MeshStandardMaterial({ ...options, roughness: .613 }),
-    metal: new MeshStandardMaterial({ ...options, roughness: .269, metalness: .78, envMapIntensity: 1.23 }),
+    metal: new MeshStandardMaterial({ ...options, roughness: .247, metalness: .79, envMapIntensity: 1.34 }),
     silk: new MeshStandardMaterial({ ...options, roughness: .365, metalness: .225, envMapIntensity: 1.1, side: DoubleSide }),
     print: new MeshStandardMaterial({ ...options, roughness: .86, alphaTest: .35, map: atlas, side: DoubleSide }),
     lit: new MeshBasicMaterial({ ...options, map: atlas, toneMapped: false }),
     bulb: new MeshBasicMaterial({ ...options, toneMapped: false }),
     shade: new MeshBasicMaterial({ ...options, map: shade, transparent: true, depthWrite: false }),
   };
+  brushedFinish(paints.metal);
   let x = 0, y = 0, next = 0;
 
   function printUV(geometry: BufferGeometry, w: number, h: number, paint: Paint) {

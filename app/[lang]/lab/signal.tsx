@@ -225,7 +225,8 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
       // Keep the board on the rear rail until the elbow is behind the knee.
       wall.position.z = -240 * (1 - MathUtils.smoothstep(travel.weights.notes, .56, 1));
       const drop = Math.min(MathUtils.smoothstep(entry, .063, .469),
-        1 - MathUtils.smoothstep(away, .01, .71));
+        1 - MathUtils.smoothstep(away, .01, .71),
+        1 - MathUtils.smoothstep(travel.weights.contact, .43, .79));
       const catchHook = Math.sin(Math.PI * MathUtils.smoothstep(entry, .451, .641));
       board.position.y = 685 + 675 * (1 - drop) - 13 * catchHook;
       board.rotation.z = .015 - .27 * (1 - drop) + .029 * catchHook;
@@ -242,13 +243,25 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         marks[i].visible = !phone && marks[i].scale.x > .01;
       });
     } else {
+      // Let the corkboard lift clear before the shelving enters. Bring
+      // the foreground tray in last so the two mugs never trade places.
+      if (!phone) {
+        wall.position.x += 900 * MathUtils.smoothstep(1 - travel.weights.contact, .02, .59);
+        const tray = 680 * (1 - MathUtils.smoothstep(travel.weights.contact, .24, .72));
+        deskItems.position.x = 36 + tray;
+        tag.position.x = -40 + tray;
+        pen.position.x = 159 + tray;
+      }
       // The greeting passes through the terminal's resting position.
       // Follow the arm phase in both directions, including reversals.
       // Start the trolley while the wrist is low, keeping its near edge
       // clear until the elbow has lifted above the case.
       const approach = MathUtils.smoothstep(travel.weights.contact, .12, .64);
       const clear = .38 * approach + .62 * MathUtils.smoothstep(travel.weights.contact, .55, .965);
-      terminal.position.x = (phone ? 43 : -27) + 555 * (1 - clear);
+      // The moving leaf already carries the terminal away from the wrist.
+      // Only add the remaining clearance as the raised foot comes down.
+      const reach = (phone ? 555 : 285) * (1 - clear);
+      terminal.position.x = (phone ? 43 : -27) + Math.max(0, reach - travel.clearance / root.scale.x);
       // A small bounce as the trolley brakes.
       if (!reduced && !tether.held && entry >= .754 && previousEntry < .754) {
         speed = 2.2;

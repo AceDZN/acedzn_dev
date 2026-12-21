@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 
 const baseURL = process.argv[2] ?? "http://localhost:3000";
-const paths = ["/en", "/en/projects", "/en/archive", "/en/notes", "/en/resume", "/en/contact"];
+const paths = ["/en", "/en/projects", "/en/archive", "/en/resume", "/en/notes", "/en/contact"];
 
 async function tour(mobile) {
   const browser = mobile ? await webkit.launch() : await chromium.launch({ channel: "chromium", args: ["--enable-gpu"] });
@@ -21,7 +21,8 @@ async function tour(mobile) {
     await lab.waitFor();
     const canvas = mobile ? null : await lab.locator("canvas").first().elementHandle();
 
-    async function visit(path, interrupt = false) {
+    async function visit(path, interrupt = false, expectMotion = false) {
+      const from = paths.indexOf(new URL(page.url()).pathname);
       if (mobile) await page.locator('[aria-controls="lab-nav"]').tap();
       const link = page.locator('#lab-nav a[href="' + path + '"]');
       if (mobile) await link.tap();
@@ -30,7 +31,20 @@ async function tour(mobile) {
       if (interrupt) return;
       // Observe the entire handoff. Both the previous and the next station
       // can render well after the URL and the main heading have changed.
-      await page.waitForTimeout(mobile ? 550 : 1900);
+      if (mobile && expectMotion) {
+        const to = paths.indexOf(path);
+        const pair = [from, to].sort().join("");
+        const clip = await page.waitForFunction(() =>
+          document.getAnimations().find(a => a.id === "lab-motion"), null, { timeout: 2500 });
+        const frame = await clip.evaluate(a => ({
+          sheet: a.effect.target.style.backgroundImage,
+          poses: new Set(a.effect.getKeyframes().map(k => k.transform)).size,
+        }));
+        const theme = await lab.getAttribute("data-evening") === "true" ? "night/" : "";
+        assert(frame.sheet.includes("/lab/motion/" + theme + pair + ".webp"), frame.sheet);
+        assert.equal(frame.poses, 20);
+        await clip.evaluate(a => a.finished);
+      } else await page.waitForTimeout(mobile ? 1100 : 1900);
       assert.deepEqual(errors, []);
       await lab.locator("h1:visible").first().waitFor();
       assert.equal(await lab.getAttribute("data-transition"), "false", path);
@@ -39,7 +53,7 @@ async function tour(mobile) {
       if (mobile) {
         assert.equal(await lab.locator("canvas").count(), 0, path);
         assert.equal(await lab.evaluate(root => root.getAnimations({ subtree: true })
-          .some(animation => animation.id === "lab-phone" && animation.playState === "running")), false, path);
+          .some(animation => ["lab-phone", "lab-motion"].includes(animation.id) && animation.playState === "running")), false, path);
         if (path === "/en" || path === "/en/contact") {
           await lab.getByRole("button", { name: "Red button", exact: true }).waitFor({ timeout: 2000 });
         }
@@ -70,17 +84,25 @@ async function tour(mobile) {
     for (const [i, from] of paths.entries()) {
       if (i > 0) await visit(from);
       for (const to of paths.slice(i + 1)) {
-        await visit(to);
-        await visit(from);
+        await visit(to, false, true);
+        await visit(from, false, true);
       }
     }
     for (const path of ["/en/archive", "/en/notes", "/en/projects"]) await visit(path, true);
     await visit("/en");
     if (mobile) {
+      await page.evaluate(() => localStorage.setItem("lab-theme", "dark"));
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator('[data-mode="mobile"][data-evening="true"]').waitFor();
+      await visit("/en/notes", false, true);
+      // Losing a sheet must leave both the route and the props usable.
+      await page.route("**/lab/motion/night/45.webp", route => route.abort());
+      await visit("/en/contact");
+      await visit("/en");
       await page.emulateMedia({ reducedMotion: "reduce" });
       await visit("/en/contact", true);
       assert.equal(await lab.evaluate(root => root.getAnimations({ subtree: true })
-        .some(animation => animation.id === "lab-phone")), false);
+        .some(animation => ["lab-phone", "lab-motion"].includes(animation.id))), false);
       await visit("/en");
     }
     console.log(mobile ? "Mobile WebKit" : "Desktop Chromium", "passed all 30 transitions and interrupted navigation.");

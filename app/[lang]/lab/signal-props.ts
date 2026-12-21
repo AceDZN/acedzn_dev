@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3 } from "three";
 import { stoneware } from "./stoneware";
-import { Assembly, randomStream, surface, type Point } from "./workshop-model";
+import { Assembly, paperStock, randomStream, surface, type Point } from "./workshop-model";
 
 export const brass = "#e5aa54", graphite = "#292326", espresso = "#54443f";
 export const front: Point = [Math.PI / 2, 0, 0];
@@ -186,10 +186,7 @@ export function note(a: Assembly, title: string, i: number, shadow: MeshBasicMat
   a.add(new PlaneGeometry(342, 254), [0, 0, -3], "#fff", shadow);
   a.box([0, 0, 0], [276, 182, 4], "#e9cfaf", 1);
   a.label([0, 0, 2.25], [275, 181], [496, 328], c => {
-    c.fillStyle = "#fff3da"; c.fillRect(0, 0, 496, 328);
-    const random = randomStream();
-    c.fillStyle = "#93561622";
-    for (let k = 0; k < 5100; k++) c.fillRect(496 * random(), 328 * random(), 2, .8);
+    paperStock(c, 496, 328, "#ffeed7");
     c.fillStyle = tags[i];
     c.fill(new Path2D("M0 92L92 0H0Z"));
     c.font = "900 52px Arial";
@@ -244,7 +241,7 @@ function books(a: Assembly) {
 export function engineeringPrint(a: Assembly) {
   a.box([0, 0, 0], [196, 296, 13], "#966136", 3, "silk");
   a.label([0, 0, 7], [172, 269], [344, 538], c => {
-    c.fillStyle = "#f7e3cb"; c.fillRect(0, 0, 344, 538);
+    paperStock(c, 344, 538, "#f3dbbc");
     c.strokeStyle = "#66513c33";
     for (let i = 0; i < 28; i++) {
       c.strokeRect(0, i * 20, 344, 0);

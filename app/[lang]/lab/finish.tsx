@@ -236,7 +236,7 @@ void main() {
     // At grazing angles a pen, switch foot or mug lip covers very few
     // samples. Reinforce just the innermost part of its footprint.
     float base = support * detail * detail;
-    occlusion += contribution * falloff * (.94 + .42 * blocker + .74 * detail + .76 * base);
+    occlusion += contribution * falloff * (.94 + .42 * blocker + .86 * detail + 1.24 * base);
     ray = mat2(-.7374,.6755,-.6755,-.7374) * ray;
   }
   // Reuse the AO normals for grazing highlights from the moving lamp
@@ -316,7 +316,7 @@ void main() {
   color += hero * edge * max(0., 1. - light.b) * vec3(1.26, .77, .42);
   float density = sceneColor.a * light.r * mix(.53, 1., hero);
   // Ease off where the depth spiral already picked up a crease.
-  density += .183 * light.b * mix(.6, 1., sceneColor.a) / (1. + 5. * density);
+  density += .211 * light.b * mix(.6, 1., sceneColor.a) / (1. + 5. * density);
   color *= exp(-vec3(7.29, 8.14, 8.98) * density);
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.089);

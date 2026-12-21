@@ -1,3 +1,6 @@
+import { stoneware } from "./stoneware";
+import { cuttingMat } from "./workshop-room";
+import { fountainPen } from "./workshop-props";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Color, Group, MathUtils, Mesh, type Material, type MeshBasicMaterial, type Texture } from "three";
 import { Assembly, workshopMaterials } from "./workshop-model";
@@ -104,6 +107,23 @@ export function Plaster({ travel, dusk }: { travel: Travel; dusk: RefObject<numb
   </>;
 }
 
+function coffee(a: Assembly) {
+  a.shadow(0, 0, 226, 190, .6);
+  a.cylinder([0, 6, 0], 68, 12, "#613821");
+  a.shadow(0, 0, 138, 138, 12.3);
+  a.at([0, 12, 0], [0, 0, 0], () => stoneware(a, 53));
+}
+
+function folio(a: Assembly) {
+  const ink = "#211b1d";
+  a.shadow(0, 0, 384, 255, .5);
+  a.box([0, 22, 0], [271, 33, 168], "#e3c5a4", 3);
+  for (const y of [4, 41]) a.box([0, y, 0], [282, 7, 177], ink, 3);
+  a.box([-138, 22, 0], [13, 44, 177], ink, 6, "silk");
+  for (let i = 0; i < 9; i++) a.box([0, 8 + 3 * i, 84], [266, .45, 1], "#b08b6c");
+  a.box([78, 22, 0], [21, 47, 181], "#b57a41", 4, "silk");
+}
+
 function dress(portrait: boolean, standing: boolean) {
   const paints = workshopMaterials();
   const root = new Group();
@@ -115,6 +135,14 @@ function dress(portrait: boolean, standing: boolean) {
     root.add(group);
     return group;
   };
+  // Archive and Résumé share a tabletop. The deck and printer can
+  // pass each other without a second cup, pen or journal crossing frame.
+  const accessories = portrait ? [] : [
+    { object: piece(cuttingMat), begin: 0, end: 1, yaw: -.083, x: .744, y: .019, z: .071, dx: -.108, dy: 0, dz: -.031 },
+    { object: piece(fountainPen), begin: 0, end: 0.34, yaw: .26, x: .552, y: .019, z: .367, dx: -.093, dy: 0, dz: -.128 },
+    { object: piece(folio), begin: 0.59, end: 1, yaw: -.39, x: .697, y: .307, z: .082, dx: -.25, dy: -.013, dz: .414 },
+    { object: piece(coffee), begin: 0.12, end: 0.77, yaw: -.21, x: .365, y: .307, z: .323, dx: .276, dy: .0106, dz: -.013 },
+  ];
   const start = standing ? -1250 : -195;
   const table = piece(a => {
     const finish = walnut();
@@ -170,8 +198,6 @@ function dress(portrait: boolean, standing: boolean) {
   if (!portrait) plants.scale.y *= 1.32;
   const extension = piece(a => bookReturn(a, portrait));
   const front = piece(a => a.at([-426,260,810],[0,.5,0],()=>pothos(a,false,true)));
-  let slide = 0;
-  let correction = 0;
 
   function move(travel: Travel, bench: number) {
     const { archive, resume, contact, notes } = travel.weights;
@@ -182,6 +208,16 @@ function dress(portrait: boolean, standing: boolean) {
     // Retract the return first so the shoe can swing over the edge.
     table.position.x += travel.clearance + .062 * 4 * wide * (1 - wide);
     const rest = standing ? 0 : archive + resume;
+    // Stagger the two lanes. The pen clears the coaster first, then
+    // the folio slides forward after the cup has moved to the right.
+    const mix = resume / Math.max(.001, rest);
+    const retreat = 1.16 * (1 - MathUtils.smoothstep(rest, .19, .88));
+    for (const { object, begin, end, yaw, x, y, z, dx, dy, dz } of accessories) {
+      object.visible = rest > 0;
+      const t = MathUtils.smoothstep(mix, begin, end);
+      object.rotation.y = yaw;
+      object.position.set(x + dx * t + retreat, y + dy * t, z + dz * t);
+    }
     journals.visible = rest > 0;
     journals.position.x = table.position.x + 1.28 * (1 - MathUtils.smoothstep(rest, .04, .61));
     extension.visible = notes > 0;
@@ -193,11 +229,7 @@ function dress(portrait: boolean, standing: boolean) {
     const clear = MathUtils.smoothstep(wide - library, .37, .968);
     wall.visible = clear < 1;
     wall.position.y = .98 * clear;
-    // Redirecting Projects → Résumé to About resets the bench while
-    // it's still in view. Ease out any remaining horizontal travel.
-    const target = bench * (1 - wide);
-    if (travel.phase === 0) correction = slide - target;
-    slide = target + correction * (1 - MathUtils.smoothstep(travel.phase, 0, .82));
+    const slide = bench * (1 - wide);
     const phone = portrait ? contact : 0;
     books.position.set(MathUtils.lerp(.006, -.954, wide) - .922 * slide - .426 * resume - .208 * phone,
       .182 * wide - .047 * phone, 0);

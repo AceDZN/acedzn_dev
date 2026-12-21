@@ -2,7 +2,7 @@ import {
   AdditiveBlending, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial,
   MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Shape, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
-import { Assembly, randomStream, surface, type Point } from "./workshop-model";
+import { Assembly, paperStock, randomStream, surface, type Point } from "./workshop-model";
 
 const brass = "#dea35a";
 const dark = "#382b24";
@@ -35,12 +35,12 @@ export function walnut() {
         const v = u + sin(u / 24) * 11 + 3 * sin(u / 17 + x / 282);
         const seam = .5 + .5 * cos(v * .36 + 2 * sin(v / 7));
         const rays = grain[128 + Math.floor(u * 2)] + 3 * sin(u * 1.24 + sin(x / 118));
-        const level = sin(u / 62 + x / 410) * 6 + 9 * sin(v / 17) - 17 * seam ** 5
+        const level = sin(u / 62 + x / 410) * 7 + 10 * sin(v / 17) - 21 * seam ** 5
           + rays - 41 * knot ** 3 + 20 * (random() - .5);
         const i = 4 * (y * w + x);
-        values[i] = 181 + level * .83;
-        values[i + 1] = 136 + level * .84;
-        values[i + 2] = 100 + level * .72;
+        values[i] = 177 + level * .92;
+        values[i + 1] = 133 + level * .88;
+        values[i + 2] = 98 + level * .79;
         values[i + 3] = 255;
       }
     }
@@ -62,10 +62,19 @@ export function walnut() {
   wood.wrapS = wood.wrapT = RepeatWrapping;
   wood.repeat.set(2.6, 1);
   wood.offset.x = -.8;
-  return new MeshPhysicalMaterial({
-    name: "walnut", map: wood, roughness: .51, bumpMap: wood, bumpScale: .00015,
-    clearcoat: .21, clearcoatRoughness: .35, envMapIntensity: .71,
+  const finish = new MeshPhysicalMaterial({
+    name: "walnut", map: wood, roughness: .47, bumpMap: wood, bumpScale: .00024,
+    clearcoat: .19, clearcoatRoughness: .31, envMapIntensity: .68,
   });
+  // Open pores scatter light more widely than the polished ridges.
+  // Reuse the linear albedo sample already fetched by the surface shader.
+  finish.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <roughnessmap_fragment>", `
+      #include <roughnessmap_fragment>
+      roughnessFactor += .19 * (.5 - smoothstep(.29, .57, sampledDiffuseColor.r));
+    `);
+  };
+  return finish;
 }
 
 // The two leaves of the bench part as Alex turns towards the reader.
@@ -218,12 +227,7 @@ function mount(a: Assembly) {
   a.at([92, 66, 17], [0, 0, .03], () => {
     a.box([0, 0, 0], [229, 174, 2], "#f4dec0", 1);
     a.label([0, 0, 1.2], [227, 172], [454, 344], c => {
-      c.fillStyle = "#e2c6ab";
-      c.fillRect(0, 0, 454, 344);
-      for (let i = 0; i < 7000; i++) {
-        c.fillStyle = random() < .48 ? "#66453814" : "#fffaf127";
-        c.fillRect(random() * 454, random() * 344, random() * 7, 2);
-      }
+      paperStock(c, 454, 344, "#e6cbb0");
       c.fillStyle = "#7856342e";
       for (let y = 30; y < 335; y += 15) c.fillRect(21, y, 411, 1);
       c.fillStyle = "#201817";
@@ -239,8 +243,7 @@ function mount(a: Assembly) {
   });
   a.at([-122, 60, 16], [0, 0, -.025], () => {
     a.label([0, 0, 1], [150, 179], [324, 358], c => {
-      c.fillStyle = "#d6b59b";
-      c.fillRect(0, 0, 324, 358);
+      paperStock(c, 324, 358, "#dfc1a1");
       c.strokeStyle = "#8c705e85";
       c.lineWidth = 1.2;
       for (let i = 20; i < 340; i += 14) {

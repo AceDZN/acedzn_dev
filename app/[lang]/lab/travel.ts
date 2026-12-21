@@ -112,9 +112,9 @@ export class Travel {
       camera.position.z -= (tape ? .39 : .234) * arc;
     }
     camera.quaternion.slerp(this.rotation, 1 - t);
-    const lead = printer ? .256 : board ? .286 : tape ? .215 : wave ? .174 : .042;
-    const rise = printer ? -.017 : board ? -.015 : tape ? .055 : wave ? -.026 : -.015;
-    if (sharedSeat) this.focus.set(-.309,.657,.111);
+    const lead = printer ? .256 : board || tape ? .286 : wave ? .323 : .042;
+    const rise = printer ? -.017 : tape ? .055 : wave ? -.077 : -.015;
+    if (sharedSeat) this.focus.set(-.234,.657,.111);
     else if (passingDesk) this.focus.set(x + lead * wide - .095, y + rise + .06, .08);
     else this.focus.set(x + lead * wide, y + rise, .04);
     if (camera.rotation.order !== "YXZ") camera.rotation.reorder("YXZ");
@@ -126,7 +126,7 @@ export class Travel {
     camera.rotation.x = lerp(camera.rotation.x, pitch, close);
     camera.rotation.x += .008 * Math.sin(2 * Math.PI * t) * arc;
     camera.rotation.z += .024 * glide * Math.cos(t * Math.PI);
-    const heightAtFocus = (sharedSeat ? .7 : printer ? .821 : board ? .667 : wave ? .692 : .649) * Math.max(1, 1.72 * height / width);
+    const heightAtFocus = (sharedSeat ? .752 : printer ? .821 : board ? .724 : wave ? .786 : .726) * Math.max(1, 1.72 * height / width);
     const fov = 2 * Math.atan(heightAtFocus / (2 * range)) * 180 / Math.PI;
     camera.fov = lerp(lerp(this.fov, camera.fov, t), fov, close);
     const end = camera.view?.enabled ? camera.view.offsetX / camera.view.fullWidth : 0;

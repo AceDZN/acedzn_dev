@@ -6,7 +6,8 @@ import { cartridges, employers, hasCartridge, href, notes, portfolioPaths } from
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
-import { Component, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePhoneMotion } from "./phone-motion";
 import { playSound } from "./sound";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
@@ -32,96 +33,6 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 const views = ["about", "projects", ...rooms] as const;
-
-// Eye midpoint and spacing in each portrait, in a 390px-wide frame.
-// Match the faces at the cut so the scenery changes around one character.
-const portraits = {
-  about: [220, 93, 30], projects: [191, 69, 27],
-  archive: [133, 58, 20], resume: [133, 58, 20],
-  notes: [111, 78, 17], contact: [146, 65, 23],
-} as const;
-type Portrait = keyof typeof portraits;
-
-function matchPortraits(from: Portrait, to: Portrait, width: number) {
-  const a = portraits[from], b = portraits[to];
-  const x = (a[0] + b[0]) / 2;
-  const y = Math.min((a[1] + b[1]) / 2, 1.1 * Math.min(a[1], b[1]));
-  // The inner frames are 390 × 279. Match the eye spacing at the
-  // smallest shared zoom that keeps all four edges covered.
-  const spacing = Math.max(...[a, b].map(([eyeX, eyeY, gap]) => gap * Math.max(
-    1.12, x / eyeX, (390 - x) / (390 - eyeX), (279 - y) / (279 - eyeY),
-  )));
-  function frame([eyeX, eyeY, gap]: typeof a) {
-    const scale = spacing / gap;
-    const dx = (x - scale * eyeX) * width / 390;
-    const dy = (y - scale * eyeY) * width / 390;
-    return `translate(${dx}px, ${dy}px) scale(${scale})`;
-  }
-  return [frame(a), frame(b)];
-}
-
-function portraitFor(path: string): Portrait {
-  const section = path.split("/")[0];
-  return views.find(view => view === section) ?? "about";
-}
-
-function decodePortrait(url: string) {
-  const image = new window.Image();
-  image.src = url;
-  return { image, ready: image.decode() };
-}
-
-// The URL changes immediately. For a phone room change, finish the short
-// push-in on the current panel before switching the text and portrait together.
-// Inner links, initial loads and reduced motion always render the URL directly.
-function usePhoneCut(target: string, animate: boolean, root: RefObject<HTMLElement | null>) {
-  const [shown, setShown] = useState(target);
-  const preload = useRef<ReturnType<typeof decodePortrait> | null>(null);
-  const from = portraitFor(shown), to = portraitFor(target);
-  const moving = animate && from !== to;
-  if (!moving && shown !== target) setShown(target);
-
-  useLayoutEffect(() => {
-    if (!moving) return;
-    const layer = root.current?.querySelector<HTMLElement>("." + styles.previous);
-    const panel = root.current?.querySelector(`.${styles.stage} > :is(article,section):not([inert])`);
-    const visual = layer?.parentElement;
-    // Share a single decode with the incoming shot. Give a cold request
-    // one extra beat, then let the panel open even on a stalled connection.
-    const slug = target.split("/")[1];
-    const poster = to === "projects" && hasCartridge(slug) ? slug : to;
-    const folder = root.current?.dataset.evening === "true" ? "night/" : "";
-    const shot = decodePortrait(`/lab/${folder}${poster}.webp`);
-    preload.current = shot;
-    const duration = 150;
-    let cancelled = false;
-    const hold = new Promise<void>(resolve => window.setTimeout(resolve, duration));
-    const deadline = window.setTimeout(() => setShown(target), 320);
-    Promise.allSettled([hold, shot.ready]).then(() => {
-      if (!cancelled) setShown(target);
-    });
-    const fade = panel?.animate([{ opacity: 1 }, { opacity: .45 }], {
-      id: "lab-phone", duration, easing: "ease-in", fill: "forwards",
-    });
-    let push: Animation | undefined;
-    if (layer && visual) {
-      const current = getComputedStyle(visual);
-      layer.style.backgroundImage = current.backgroundImage;
-      layer.style.backgroundPosition = current.backgroundPosition;
-      const [out] = matchPortraits(from, to, visual.clientWidth);
-      push = layer.animate([{ transform: "none", opacity: 1 }, { transform: out, opacity: 1 }], {
-        id: "lab-phone", duration, easing: "cubic-bezier(.32,.08,.25,1)", fill: "forwards",
-      });
-    }
-    return () => {
-      cancelled = true;
-      window.clearTimeout(deadline);
-      fade?.cancel();
-      push?.cancel();
-    };
-  }, [from, moving, root, target, to]);
-  return [moving ? shown : target, preload] as const;
-}
 
 // Start after the route change has committed the new panel, before its first
 // paint. Keep the camera independent so a second navigation can interrupt it.
@@ -203,8 +114,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [mode, setMode] = useState<"mobile" | "poster" | "webgl" | null>(null);
   const [reduced, setReduced] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
-  const destination = pathname.split("/").slice(2).join("/").replace(/\/$/, "");
-  const [path, preload] = usePhoneCut(destination, mode === "mobile" && !reduced, stage);
+  const path = pathname.split("/").slice(2).join("/").replace(/\/$/, "");
   const [section, slug] = path.split("/");
   const room = rooms.find(key => key === section);
   const book = section === "projects";
@@ -254,66 +164,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
-  // Keep the last decoded portrait sharp while the next one loads. The
-  // panels and navigation remain independent of the image request.
-  const photo = useRef<{ image: string; position: string; view: Portrait } | null>(null);
-  useLayoutEffect(() => {
-    if (mode !== "mobile" || playing) {
-      photo.current = null;
-      return;
-    }
-    const layer = stage.current?.querySelector<HTMLElement>("." + styles.previous);
-    if (!layer?.parentElement) return;
-    const visual = layer.parentElement;
-    const current = getComputedStyle(visual);
-    const image = current.backgroundImage;
-    const position = current.backgroundPosition;
-    const url = image.match(/^url\(["']?([^"')]+)["']?\)$/)?.[1];
-    if (!url) return;
-    const view: Portrait = room ?? (book ? "projects" : "about");
-    const previous = photo.current;
-    const next = { image, position, view } as const;
-    let cancelled = false;
-    let arrival: Animation | undefined;
-    const reveal = () => {
-      layer.style.opacity = "0";
-      layer.style.transform = "none";
-      layer.style.backgroundImage = "none";
-      arrival?.cancel();
-      visual.inert = false;
-    };
-    if (previous && previous.image !== image) {
-      layer.style.backgroundImage = previous.image;
-      layer.style.backgroundPosition = previous.position;
-      layer.style.transform = view === previous.view || reduced
-        ? "none" : matchPortraits(previous.view, view, visual.clientWidth)[0];
-      layer.style.opacity = "1";
-      visual.inert = true;
-    }
-    const pending = preload.current;
-    preload.current = null;
-    const decoded = pending?.image.src === url ? pending.ready : decodePortrait(url).ready;
-    // A stalled image must never lock out the prop controls.
-    const timeout = window.setTimeout(reveal, 1200);
-    decoded.then(() => {
-      if (cancelled) return;
-      window.clearTimeout(timeout);
-      photo.current = next;
-      if (!previous || view === previous.view || reduced || !visual.inert) return reveal();
-      const [, into] = matchPortraits(previous.view, view, visual.clientWidth);
-      layer.style.backgroundImage = image;
-      layer.style.backgroundPosition = position;
-      arrival = layer.animate([{ transform: into }, { transform: "none" }], {
-        id: "lab-phone", duration: 260, easing: "cubic-bezier(.25,.65,.22,1)", fill: "forwards",
-      });
-      arrival.onfinish = () => { if (!cancelled) reveal(); };
-    }).catch(() => { if (!cancelled) reveal(); });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-      reveal();
-    };
-  }, [mode, room, book, cartridge, evening, playing, reduced, preload]);
+  const scene = views.indexOf(room ?? (book ? "projects" : "about"));
+  usePhoneMotion(stage, mode === "mobile" && !playing, scene, room ?? (book ? cartridge : "about"), evening, reduced);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
@@ -375,9 +227,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   // Reset transient controls before painting the next route. The initial
   // render (including the static HTML) already reflects its URL.
-  const [menuPath, setMenuPath] = useState(destination);
-  if (menuPath !== destination) {
-    setMenuPath(destination);
+  const [menuPath, setMenuPath] = useState(path);
+  if (menuPath !== path) {
+    setMenuPath(path);
     setMenu(false);
   }
   const [previousPath, setPreviousPath] = useState(path);
@@ -427,14 +279,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     // The 3D workbench already choreographs About ↔ Projects and ejection.
     if (live && !room && (previous === "about" || previous === "projects")) return;
     const direction = Math.sign(views.indexOf(next) - views.indexOf(previous));
-    if (mode === "mobile") {
-      const panel = stage.current.querySelector(`.${styles.stage} > :is(article,section):not([inert])`);
-      const entrance = panel?.animate([
-        { opacity: .65, transform: `translate(${(he ? -direction : direction) * 10}px, 6px)` },
-        { opacity: 1, transform: "none" },
-      ], { id: "lab-phone", duration: 260, easing: "cubic-bezier(.32,.04,.16,1)" });
-      return () => entrance?.cancel();
-    }
+    if (mode === "mobile") return;
     const view = enterView(stage.current, he ? -direction : direction, live, room);
     // Pin clicks, reel and printer cues use the same clock as the props.
     const beats = room === "notes" ? [.61, .68, .74, .81] : [room === "resume" ? .675 : .75];
@@ -779,7 +624,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
               <span />
             </button>}
-          {mode === "mobile" && <span aria-hidden="true" className={styles.previous} />}
+          {mode === "mobile" && <span aria-hidden="true" className={styles.previous}><span /></span>}
           {!live && !book && (!room || room === "notes") && (
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}

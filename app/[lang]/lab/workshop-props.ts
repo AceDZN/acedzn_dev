@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, CylinderGeometry, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
-import { Assembly, flat, randomStream, type Point } from "./workshop-model";
+import { Assembly, flat, paperStock, randomStream, type Point } from "./workshop-model";
 import { stoneware } from "./stoneware";
 import { pothos } from "./workshop-room";
 
@@ -295,8 +295,7 @@ function clipboard(a: Assembly) {
   }
   a.box([0, 7, -1], [144, 3, 230], "#e1c8af", 1);
   a.label([0, 8.8, 0], [140, 223], [280, 446], c => {
-    c.fillStyle = "#ffefdf";
-    c.fillRect(0, 0, 280, 446);
+    paperStock(c, 280, 446, "#e3c8a9");
     c.strokeStyle = "#9d846c77";
     for (let y = 80; y < 436; y += 37) c.strokeRect(24, y, 232, 0);
     c.fillStyle = ebony;

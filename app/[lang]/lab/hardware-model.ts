@@ -8,8 +8,8 @@ import type { hardwareMaterials } from "./hardware-finish";
 
 type Finishes = ReturnType<typeof workshopMaterials>;
 type Ink = CanvasRenderingContext2D;
-const brass = "#d9a579", lightBrass = "#ffddad", bronze = "#875132";
-const black = "#19131a", dark = "#30282a", steel = "#d7b898";
+const brass = "#e6aa60", lightBrass = "#ffdca1", bronze = "#875132";
+const black = "#19131a", dark = "#30282a", steel = "#d6b293";
 const front: Point = [Math.PI / 2, 0, 0];
 
 function text(c: Ink, line: string, x: number, y: number, size: number, color = black) {
@@ -58,7 +58,7 @@ export function switchBar(paints: Finishes) {
   a.add(body, [0, 0, 0], "#534646", "silk");
   const plate = paints.metal.clone();
   plate.onBeforeCompile = paints.metal.onBeforeCompile;
-  plate.metalness = .62;
+  plate.metalness = .52;
   plate.roughness = .38;
   a.box([0, 9, 72], [270, 10, 3.5], "#e8b16b", 1.7, plate);
   a.bar([-133, 13.5, 73.4], [133, 13.5, 73.4], .95, lightBrass, "metal");
@@ -74,6 +74,7 @@ export function switchBar(paints: Finishes) {
     a.at([x, 51, -55], [-Math.PI / 2, 0, 0], () => screw(a, [0, 0, 0], 2.5));
     for (const z of [-64, 64]) {
       a.cylinder([x, 7, z], 11, 13, "#f3b965", "metal");
+      a.add(new TorusGeometry(10.65, .95, 6, 32), [x, 3.4, z], brass, "metal", front);
       a.add(new TorusGeometry(10.25, 1, 6, 32), [x, 13, z], lightBrass, "metal", front);
       a.cylinder([x, 2, z], 11.5, 2, bronze, "metal");
       a.cylinder([x, 14, z], 6, 4, lightBrass, "metal");
@@ -109,17 +110,24 @@ export function switchBar(paints: Finishes) {
       a.box([0, 0, .8], [60, 49, 3], "#e9c399", 1.5, "metal");
       const [line1, line2] = title.split(" ");
       a.label([0, 0, 2.4], [55, 46], [216, 168], c => {
-        const g = c.createLinearGradient(0, 0, 216, 168);
-        g.addColorStop(0, "#967961");
-        g.addColorStop(.14 + .04 * i, "#c1a079");
-        g.addColorStop(.49 + .07 * i, "#c3a27e");
-        g.addColorStop(1, "#aa8460");
+        const g = c.createLinearGradient(0, 0, 174, 122);
+        g.addColorStop(0, "#79573a");
+        g.addColorStop(.14 + .04 * i, "#ae8862");
+        g.addColorStop(.49 + .07 * i, "#c4a583");
+        g.addColorStop(1, "#a57d54");
         c.fillStyle = g;
         c.fillRect(0, 0, 216, 168);
         // Long scuffs catch the light along the direction of brushing.
         for (let row = 0; row < 168; row++) {
-          c.fillStyle = grain() > .5 ? "#ffedd608" : "#54271006";
+          c.fillStyle = grain() > .5 ? "#ffedd617" : "#54271015";
           c.fillRect(0, row, 216, 1);
+        }
+        for (const x of [6, 210]) for (const y of [11, 157]) {
+          const inset = c.createRadialGradient(x, y, 3, x, y + 2, 15);
+          inset.addColorStop(0, "#492611ab");
+          inset.addColorStop(1, "#49261100");
+          c.fillStyle = inset;
+          c.fillRect(x - 15, y - 13, 30, 30);
         }
         c.translate(108, 0); c.scale(.73, 1);
         c.strokeStyle = "#0d0909"; c.lineWidth = 1.4;

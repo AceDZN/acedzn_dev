@@ -6,9 +6,6 @@ import {
   Group, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2, Vector3,
 } from "three";
 import { Assembly, surface as texture, type Point, workshopMaterials } from "./workshop-model";
-import { stoneware } from "./stoneware";
-import { cuttingMat } from "./workshop-room";
-import { fountainPen } from "./workshop-props";
 import { periods, reels, stepTape } from "./reels";
 import { tv } from "./receiver-camera";
 import { cvSlip, reel, roller, tube } from "./tape-art";
@@ -256,22 +253,6 @@ function clipboard(a: Assembly, list: boolean) {
   a.cylinder([0, 255, 55], 13, 177, "#e2b36a", "metal", [0, 0, Math.PI / 2]);
 }
 
-function coffee(a: Assembly) {
-  a.shadow(0, 0, 226, 190, .6);
-  a.cylinder([0, 6, 0], 68, 12, "#613821");
-  a.shadow(0, 0, 138, 138, 12.3);
-  a.at([0, 12, 0], [0, 0, 0], () => stoneware(a, 53));
-}
-
-function folio(a: Assembly) {
-  a.shadow(0, 0, 384, 255, .5);
-  a.box([0, 22, 0], [271, 33, 168], "#e3c5a4", 3);
-  for (const y of [4, 41]) a.box([0, y, 0], [282, 7, 177], ink, 3);
-  a.box([-138, 22, 0], [13, 44, 177], ink, 6, "silk");
-  for (let i = 0; i < 9; i++) a.box([0, 8 + 3 * i, 84], [266, .45, 1], "#b08b6c");
-  a.box([78, 22, 0], [21, 47, 181], "#b57a41", 4, "silk");
-}
-
 function build(room: Props["room"], mobile: boolean) {
   const finish = workshopMaterials();
   const surface = new Assembly(finish);
@@ -284,13 +265,6 @@ function build(room: Props["room"], mobile: boolean) {
   root.scale.setScalar(.001);
   root.position.y = .307;
   const archive = room === "archive";
-
-  if (!mobile) {
-    surface.at(archive ? [744, -288, 71] : [636, -288, 40], [0, -.083, 0], () => cuttingMat(surface));
-    surface.at(archive ? [552, -288, 367] : [459, -288, 239], [0, .26, 0], () => fountainPen(surface));
-    surface.at(archive ? [697, 0, 82] : [447, -13, 496], [0, -.39, 0], () => folio(surface));
-    surface.at(archive ? [365, 0, 323] : [641, 10.6, 310], [0, -.21, 0], () => coffee(surface));
-  }
 
   let phosphor = 1;
   let updatePicture: ((index: number) => void) | undefined;
@@ -398,7 +372,7 @@ function build(room: Props["room"], mobile: boolean) {
   function animate(t: number, selection: number, entry: number, title?: string, playing = false) {
     if (archive) {
       // Turn the glass to the viewer as the VCR hits the end stop.
-      const tune = MathUtils.smoothstep(entry, .48, .88);
+      const tune = MathUtils.smoothstep(entry, .34, .90);
       machine.rotation.y = tv.yaw - .49 * (1 - tune) + .046 * Math.sin(tune * Math.PI);
       const picture = loadTape?.(t, selection, entry < 1) ?? selection;
       updatePicture?.(picture);

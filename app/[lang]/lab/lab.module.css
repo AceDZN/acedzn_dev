@@ -572,7 +572,23 @@
    Only the little patch of curved CRT glass changes between reels. */
 .visual:has(.previous) {
   overflow: clip;
-  transition: aspect-ratio 260ms cubic-bezier(.32,.04,.16,1);
+  transform-origin: top center;
+}
+.visual[inert]:has(.previous) { z-index: 1; }
+.lab .stage .intro.departing {
+  position: absolute;
+  display: block;
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: none;
+  top: 0;
+}
+.previous > span {
+  display: block;
+  width: 500%;
+  height: 400%;
+  background-size: 100% 100%;
 }
 .lab[data-mode=mobile][data-room] .stage > :is(article,section) { animation: none; }
 /* The CRT dials live beside the portrait, outside its stacking context. */
@@ -583,7 +599,7 @@
 }
 .previous {
   inset: 0;
-  transform-origin: top left;
+  overflow: hidden;
   z-index: 2;
   opacity: 0;
   background-color: var(--paper);

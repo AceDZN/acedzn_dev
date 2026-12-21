@@ -201,7 +201,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       return;
     }
     const phase = travel.phase;
-    const distance = station === "resume" ? 1.12 : station ? 1.49 : 1.79;
+    const distance = station === "resume" ? 1.12 : station === "archive" ? 1.21 : station ? 1.49 : 1.79;
     if (serial.current !== travel.serial) {
       // On reversal inherit the actual position, including the recoil
       // and depth of the rail, instead of replaying from an end stop.
@@ -215,12 +215,15 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     // Move the incoming trolley along the back rail while the departing
     // one rolls towards the front. Leave room for the arm to clear the deck.
     const land = station === "notes" ? .469 : station === "resume" ? .511
-      : station === "archive" ? .605 : station ? .52 : .56;
+      : station === "archive" ? .626 : station ? .473 : .56;
     const retire = room === "resume" ? .125 : room === "notes" ? .19 : !room ? .198 : room === "contact" ? .22 : .145;
     // The board drops from above, so it can enter before the deck clears.
     // Ease out of the rail early and spend more time braking in frame.
     const approach = MathUtils.smoothstep(phase, station === "notes" ? 0 : .043, land);
-    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, retire, station === "archive" || !station ? .67 : .608);
+    // A trolley already in motion has cleared the hand. Don't park
+    // it in the middle of the desk during a second navigation.
+    const leave = retire * (1 - MathUtils.smoothstep(previous.current.offset, 0, .28));
+    const slide = active ? approach * (1.52 - .52 * approach) : MathUtils.smoothstep(phase, leave, station === "archive" ? .756 : !station ? .67 : .608);
     const settle = active ? Math.sin(Math.PI * MathUtils.smoothstep(phase, land - .02, land + .124)) : 0;
     const offset = away.current = MathUtils.lerp(previous.current.offset, active ? 0 : 1, slide);
     const group = gear.current!;
@@ -232,8 +235,10 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     const cross = 4 * slide * (1 - slide) * Math.abs(previous.current.offset - Number(!active));
     // The tall corkboard has to leave on the back rail too. Otherwise
     // the near edge sweeps through the face as Alex turns to wave.
-    const rail = station === "resume" ? .035 : station === "contact" ? -.037 : -.109;
-    const depth = active || station === "notes" ? rail : .18;
+    // Keep the monitor behind the printer and the contact terminal.
+    const rear = station === "notes" || (station === "archive" && (room === "resume" || room === "contact"));
+    const inFront = station === "resume" || (station === "contact" && travel.weights.archive > 0);
+    const depth = rear || (active && !inFront) ? -.109 : .18;
     group.position.z = (1 - slide) * previous.current.z + cross * depth;
     if (station === "resume" && active) {
       // Present the clipboard closer to the lens before it hinges upright.
@@ -325,6 +330,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const progress = useRef(Number(room || book ? 1 : 0));
   // Remember the last swivel angle while the bench rolls out of view.
   const bench = useRef(Number(book));
+  const benchStart = useRef(Number(book));
   const entrance = useRef(0);
   const zoom = useRef(0);
   const dusk = useRef(Number(props.evening));
@@ -373,6 +379,9 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     const aspect = state.size.width / state.size.height;
     if (travel.advance(camera, room, reduced, dt)) {
       zoom.current = 0;
+      // On a quick return to the other side of the bench, carry the
+      // visible rack, leaves and wall through the rest of their turn.
+      benchStart.current = travel.wide < 1 ? bench.current : Number(book);
       t.current = Number(book);
       progress.current = room ? 1 : t.current;
       entrance.current = 1;
@@ -413,9 +422,10 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     // Ease twice so the camera slows during the magazine lift. Keeping a
     // linear component lets it coast through the midpoint in both directions.
     const { smoothstep } = MathUtils;
-    const p = bench.current = progress.current = .64 * t.current + .12 * (
+    const p = progress.current = .64 * t.current + .12 * (
       smoothstep(t.current, 0, 1) + smoothstep(t.current, 0, .5) + smoothstep(t.current, .5, 1)
     );
+    bench.current = MathUtils.lerp(benchStart.current, p, smoothstep(travel.phase, 0, .56));
     if (props.transitioning && (book ? p >= .83 : p <= .17)) props.onArrive();
     const height = .729 - .078 * p;
     const z = 1.32 - .08 * p + .065 * Math.sin(p * Math.PI);

@@ -1,5 +1,7 @@
-import { ArrowUpRight, AudioLines, ChevronRight, Disc3, Minus, Radio, Square, X } from "lucide-react";
+import { ArrowUpRight, AudioLines, ChevronRight, Disc3, Minus, Play, Radio, Square, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { AshPlayer } from "./ash-player";
+import songs from "./ash-tracks.json";
 import s from "./music-radio.module.css";
 
 const ash = "2FqKI6EOYXXFMhZVZPaJUJ";
@@ -40,7 +42,7 @@ export function MusicRadio({ open, onMinimize, he, title, tuning, tune }: Props)
   const source = bass ? "Suno" : archive && video ? "YouTube" : "Spotify";
   const src = bass ? "https://suno.com/embed/" + tracks[track][1]
     : archive && video ? "https://www.youtube-nocookie.com/embed/bltEn1A2zL4?playsinline=1&rel=0"
-    : "https://open.spotify.com/embed/artist/" + artist;
+    : "https://open.spotify.com/embed/artist/" + urbanation;
   const href = bass ? playlist : archive && video ? "https://www.youtube.com/watch?v=bltEn1A2zL4"
     : "https://open.spotify.com/artist/" + artist + (archive ? "" : "/discography/all");
 
@@ -50,7 +52,7 @@ export function MusicRadio({ open, onMinimize, he, title, tuning, tune }: Props)
     if (!tuning || !next) heading.current?.focus({ preventScroll: true });
   }
 
-  // Keep the same provider frame mounted while the listener browses the lab.
+  // Keep the player mounted while the listener browses the lab.
   return (
     <section className={s.radio} role="dialog" aria-labelledby="radio-title" data-radio
       id="lab-radio" inert={!open} hidden={!open}>
@@ -62,22 +64,22 @@ export function MusicRadio({ open, onMinimize, he, title, tuning, tune }: Props)
             : <button onClick={onMinimize} aria-label={he ? "סגירת הרדיו" : "Close radio"}><X /></button>}
         </header>
         {!tuning ? <>
-          <p>{he ? "בחרו תחנה ולחצו על הפעלה בנגן. המוזיקה תמשיך גם במעבר בין החדרים."
-            : "Pick a station and press play. The music stays on as you explore the lab."}</p>
+          <p>{he ? "בחרו תחנה. המוזיקה תמשיך להתנגן גם כשתעברו בין החדרים."
+            : "Pick a station. The music stays on as you explore the lab."}</p>
           <button className={s.station} onClick={() => select(1)}>
             <Disc3 /><span><strong>Ash Catchup</strong>
               {he ? "אמן ה־AI שלי שר בעיקר על פוקימון" : "My AI artist sings mostly about Pokémon"}</span>
-            <b>Spotify</b><ChevronRight />
+            <b>{songs.length} {he ? "שירים מלאים" : "full songs"}</b><Play fill="currentColor" />
           </button>
           <button className={s.station} onClick={() => select(2)}>
             <AudioLines /><span><strong>BassDesign</strong>
               {he ? "דאבסטפ ודראם אנד בייס" : "Dubstep and drum & bass"}</span>
-            <b>Suno</b><ChevronRight />
+            <b>Suno</b><ChevronRight className={s.chevron} />
           </button>
           <button className={s.station} onClick={() => select(3)}>
             <Disc3 /><span><strong>{stationName(3, he)}</strong>
               {he ? "להקת הראפ שלי לשעבר · לקהל בוגר" : "My former rap group · Mature audiences"}</span>
-            <b>Spotify<br />YouTube</b><ChevronRight />
+            <b>Spotify<br />YouTube</b><ChevronRight className={s.chevron} />
           </button>
         </> : <>
           <label className={s.selector}>
@@ -96,9 +98,10 @@ export function MusicRadio({ open, onMinimize, he, title, tuning, tune }: Props)
             <button onClick={() => setVideo(false)} aria-pressed={!video}>Spotify</button>
             <button onClick={() => setVideo(true)} aria-pressed={video}>YouTube · יחד</button>
           </div>}
+          {tuning === 1 ? <AshPlayer he={he} open={open} /> :
           <iframe key={src} src={src} title={name + " · " + (bass ? tracks[track][0] : source)}
             height={bass ? 240 : archive && video ? 270 : 352}
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" />
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" />}
           <footer>
             <button onClick={() => select(0)}><Square fill="currentColor" />{he ? "עצירה" : "Stop"}</button>
             <a href={href} target="_blank" rel="noopener noreferrer">

@@ -50,7 +50,20 @@ function expression(model: Object3D) {
   const features = face.morphTargetInfluences!;
   const lips = mouth.morphTargetInfluences!;
   const lipShape = mouth.morphTargetDictionary!;
-  return (p: number, still: boolean, startled: boolean, interest: number, room: Room | undefined, phase: number) => {
+  let closed = 0, departure = 0, journey = -1;
+  return (p: number, still: boolean, startled: boolean, interest: number, room: Room | undefined, travel: Travel) => {
+    const { phase, serial } = travel;
+    // Keep the current lip position if the user redirects a turn.
+    if (journey !== serial) {
+      journey = serial;
+      departure = closed;
+    }
+    const { smoothstep, lerp } = MathUtils;
+    const turn = lerp(departure, 1, smoothstep(phase, .05, .32))
+      * (1 - smoothstep(phase, .54, .91));
+    // The longer About ↔ Projects dolly has its own reversible clock.
+    const bench = room ? 0 : smoothstep(p, .16, .4) * (1 - smoothstep(p, .55, .79));
+    closed = still || startled ? 0 : Math.max(turn, bench);
     // Demand rendering has no idle frames for the rig’s smile to settle.
     if (still) {
       for (const mesh of [face, mouth]) {
@@ -60,11 +73,12 @@ function expression(model: Object3D) {
         if ("Scared" in morphs) weights[morphs.Scared] = startled ? .95 : 0;
       }
     }
+    lips[lipShape.Curious] = features[brow.Curious] = 0;
     if (!still && !startled && room) {
       // A focused look at the incoming machine. Use the same blend on
       // both surfaces of the mouth to keep the lip seam closed.
       const inspect = room === "contact" ? 0 : Math.sin(Math.PI * MathUtils.smoothstep(phase, .18, .96));
-      const curious = Math.min(.41, .27 * inspect + .14 * interest);
+      const curious = Math.min(.41, .27 * inspect + .14 * interest) * (1 - closed);
       lips[lipShape.Smile] = features[brow.Smile] *= 1 - curious * .73;
       lips[lipShape.Curious] = features[brow.Curious] = curious;
       if (room === "contact") {
@@ -73,8 +87,12 @@ function expression(model: Object3D) {
       }
     }
     const smile = features[brow.Smile];
+    // The rig's MBP shape seals both lips. Relax the cheeks first,
+    // keeping the brows responsive even while the mouth is closed.
+    lips[lipShape.Smile] = features[brow.Smile] = smile * (1 - closed);
+    lips[lipShape.MBP] = features[brow.MBP] = .94 * smoothstep(closed, .24, 1);
     const glance = Math.max(interest, Math.sin(Math.PI * p));
-    const open = smile * (.046 + .017 * p - .039 * glance);
+    const open = features[brow.Smile] * (.046 + .017 * p - .039 * glance);
     features[brow.JawOpen] = open;
     lips[lipShape.JawOpen] = open;
     const eyesOpen = 1 - Math.max(features[brow.BlinkLeft], features[brow.BlinkRight]);
@@ -126,7 +144,7 @@ export function Host({ switches, asset, travel, progress, swapPower, pillar, egg
           }
           actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches);
           actor.current.move.after(room, !!portraitMode, watch.current);
-          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel.phase);
+          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel);
         }}
       />
       <group ref={watch}>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
-  Group, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2,
+  Group, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry, Vector2, Vector3,
 } from "three";
 import { Assembly, surface as texture, type Point, workshopMaterials } from "./workshop-model";
 import { stoneware } from "./stoneware";
@@ -14,6 +14,8 @@ import { tv } from "./receiver-camera";
 import { cvSlip, reel, roller, tube } from "./tape-art";
 
 type Props = {
+  knobs: RefObject<HTMLDivElement | null>;
+  dialTurns: number[];
   shown: boolean;
   playing: boolean;
   slip?: string;
@@ -27,6 +29,8 @@ type Props = {
 
 const front: Point = [Math.PI / 2, 0, 0];
 const amber = "#dca353", ink = "#211b1d", bone = "#edd3b5";
+const dialY = [-2, -58];
+const notch = Math.PI / 8;
 
 function television(a: Assembly, mobile: boolean) {
   // Front face is the origin of the shell, with the picture tube centred on X.
@@ -40,13 +44,10 @@ function television(a: Assembly, mobile: boolean) {
     a.box([207, 129 - 7 * i, 11], [40, 4, 2], "#5b432e", .7);
     a.box([244, 110 - 15 * i, -96], [2, 7, 83], "#815b43", .9);
   }
-  for (const y of [-2, -58]) {
+  for (const y of dialY) {
     a.cylinder([206, y, 13], 20, 7, "#56381e", "silk", front);
-    a.cylinder([206, y, 20], 17, 11, amber, "metal", front);
-    a.cylinder([206, y, 27], 14, 6, "#655346", "metal", front);
-    a.box([206, y + 10, 30], [1.5, 7, 1], "#fae7ba");
-    for (let k = -5; k <= 5; k++) {
-      const angle = k * .39;
+    for (let k = 0; k < 16; k++) {
+      const angle = k * notch;
       a.box([206 + 23 * Math.sin(angle), y + 23 * Math.cos(angle), 11], [1, 3, 1], "#735848", 0, "matte", [0, 0, -angle]);
     }
   }
@@ -356,6 +357,19 @@ function build(room: Props["room"], mobile: boolean) {
   const machine = equipment.build();
   machine.scale.setScalar(1);
   machine.add(moving);
+  // Batch each moving cap separately from the fixed tick marks on the shell.
+  const dials = archive ? dialY.map(y => {
+    const cap = new Assembly(finish);
+    cap.cylinder([0, 0, -10], 17, 11, amber, "metal", front);
+    cap.cylinder([0, 0, -3], 14, 6, "#514035", "metal", front);
+    cap.box([0, 8, 1], [3.5, 14, 2], "#fff1c5", .7);
+    const dial = cap.build();
+    dial.scale.setScalar(1);
+    dial.position.set(206, 311 + y, 30);
+    machine.add(dial);
+    return dial;
+  }) : [];
+  const top = new Vector3(), bottom = new Vector3();
   const loadTape = archive && !mobile ? transport(machine, finish) : undefined;
   machine.position.set(...(archive
     ? mobile ? [-40, 0, 43] : [tv.x * 1000, 0, tv.z * 1000]
@@ -402,10 +416,10 @@ function build(room: Props["room"], mobile: boolean) {
       advance?.(length + Math.sin(feed * Math.PI * 32) * .007);
     }
   }
-  return { root, machine, moving, dispose, animate };
+  return { root, machine, moving, dispose, animate, dials, top, bottom };
 }
 
-export function TapeDeck({room, playing, slip, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
+export function TapeDeck({room, knobs, dialTurns, playing, slip, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
   const model = useMemo(() => build(room, portraitMode), [room, portraitMode]);
   const last = useRef({ selection, slip, playing });
   const elapsed = useRef(1);
@@ -416,8 +430,8 @@ export function TapeDeck({room, playing, slip, selection, portraitMode, reduced,
     canvas.style.removeProperty("cursor");
     model.dispose();
   }, [canvas, model]);
-  useEffect(() => { invalidate(); }, [selection, playing, model, invalidate]);
-  useFrame((_, dt) => {
+  useEffect(() => { invalidate(); }, [selection, playing, dialTurns, model, invalidate]);
+  useFrame(({ camera, size }, dt) => {
     if (!shown) return;
     const vcr = archive && !portraitMode;
     const pick = archive ? selection % reels.length : selection;
@@ -435,6 +449,25 @@ export function TapeDeck({room, playing, slip, selection, portraitMode, reduced,
     const arrival = vcr ? MathUtils.clamp((entry - .37) / .62, 0, 1)
       : archive ? MathUtils.smoothstep(entry, .65, .92) : .17 + .83 * MathUtils.smoothstep(entry, .53, 1);
     model.animate(Math.min(t, arrival), pick, entry, slip, playing);
+    if (archive && knobs.current) {
+      const { dials, top, bottom } = model;
+      dials.forEach((dial, i) => {
+        const target = -dialTurns[i] * notch;
+        const distance = target - dial.rotation.z;
+        dial.rotation.z = reduced || Math.abs(distance) < .003 ? target
+          : MathUtils.damp(dial.rotation.z, target, 15, Math.min(dt, .05));
+        if (dial.rotation.z !== target) invalidate();
+      });
+      // Keep native button hit areas centred through the camera's player zoom.
+      camera.updateMatrixWorld();
+      dials[0].getWorldPosition(top).project(camera);
+      dials[1].getWorldPosition(bottom).project(camera);
+      const style = knobs.current.style;
+      style.setProperty("left", Math.round((1 + top.x) * size.width / 2) + "px");
+      style.setProperty("top", Math.round((1 - top.y) * size.height / 2) + "px");
+      style.setProperty("width", Math.round((top.y - bottom.y) * size.height / 2) + "px");
+      style.setProperty("visibility", entry === 1 ? "visible" : "hidden");
+    }
     if (playing && vcr && t < 1) invalidate();
   });
 
@@ -456,10 +489,10 @@ export function TapeDeck({room, playing, slip, selection, portraitMode, reduced,
           event.stopPropagation();
           if (!archive) return onAction(0);
           const p = model.machine.worldToLocal(event.point.clone());
-          // Map the two channel dials and physical transport keys.
+          // Dial clicks belong to the projected buttons, never the VCR.
+          if (p.x > 173 && p.y > 207) return;
           const next = stepTape(selection, 1);
           const previous = stepTape(selection, -1);
-          if (p.x > 173 && p.y > 207) return onAction(p.y > 278 ? next : previous);
           if (p.y < 79) {
             if (p.x < 2) return onAction(previous);
             if (p.x < 58) return onAction(-1);

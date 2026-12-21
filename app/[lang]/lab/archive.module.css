@@ -1,3 +1,44 @@
+.knobs {
+  position: absolute;
+  z-index: 3;
+  visibility: hidden;
+  translate: -50% -25%;
+}
+.knobs button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.knobs button:hover { box-shadow: inset 0 0 0 2px #fff3cecc, 0 0 .42em #ffc241; }
+/* The two painted dial centres on the 1340 × 960 phone still are
+   78px apart. Grow small touch targets outwards from their midpoint. */
+.posterKnobs {
+  position: absolute;
+  z-index: 3;
+  left: 78.65cqw;
+  top: 34cqw;
+  translate: -50% -50%;
+  width: 10cqw;
+}
+.posterKnobs button {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  height: max(24px, 5.82cqw);
+}
+.posterKnobs button:first-child { align-items: end; padding-bottom: 1.36cqw; }
+.posterKnobs button:last-child { align-items: start; padding-top: 1.36cqw; }
+.posterKnobs span {
+  width: 3.1cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#ffe09a 0 0) center 8% / .33cqw 38% no-repeat, #61432e;
+  box-shadow: inset 0 0 .45cqw #26180c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .posterKnobs span { transition: transform .23s ease-out; }
+}
 .directory, .channels, .pager, .directory :is(button,strong), .transport, .transport :is(button,a) {
   display: flex;
   align-items: center;
@@ -87,22 +128,20 @@
 .rack button:active { box-shadow: inset 0 2px 4px #34201b38; }
 .rack button[data-selected=true] { background: #eeeaff; border-color: #143fcc; }
 .rack button strong { line-height: 1.12; }
-.rack button span {
-  display: grid;
-  place-items: center;
-  width: 2.45em;
-  height: 1.82em;
+.rack [data-cover] {
+  width: 3.8em;
+  aspect-ratio: 16 / 9;
   flex: none;
+  overflow: hidden;
   border-radius: .38em;
-  border: var(--edge);
-  box-shadow: inset 0 .13em .22em #8b614630;
-  background: #fff7eb;
+  background: url("/lab/tape-covers.svg") 0 50% / 300% 100% no-repeat;
 }
-.rack button span i { width: 1.55em; height: 1.55em; background: center/contain no-repeat; border-radius: .3em; }
-.rack button[data-selected=true] span:where(:not(:has(i))) { background: #0736d1; color: white; }
+.rack [data-cover="1"] { background-position-x: 50%; }
+.rack [data-cover="2"] { background-position-x: 100%; }
+.rack img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.rack img[data-loaded=true] { opacity: 1; }
 .rack small { white-space: nowrap; margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
 .rack button:focus-visible { outline-offset: 0; }
-.play { display: none; }
 /* Matches the camera in frameReceiver. The iframe fits completely inside
    the curved aperture, with a small black border at the corners. */
 .receiver {
@@ -161,13 +200,8 @@
   .rack { --row: max(44px, 2.93em); --gap: .31em; overscroll-behavior: auto; }
   .rack button { gap: .59em; padding: 0 .56em; font-size: max(12px,.92em); border-inline-start: .32em solid var(--stripe); }
   .rack button[data-selected=true] { border-inline-start-color: var(--stripe); }
-  .rack button span { width: 16.5cqw; height: 8.5cqw; }
-  .rack button span[data-cover] { background: url("/lab/tape-covers.svg") 0 50% / 300% 100% no-repeat; border: none; }
-  .rack button span[data-cover="1"] { background-position-x: 50%; }
-  .rack button span[data-cover="2"] { background-position-x: 100%; }
-  .rack button span[data-cover] > * { display: none; }
+  .rack [data-cover] { width: 16.5cqw; }
   .rack small { min-width: 3.9em; }
-  .rack button .play { flex: none; display: block; border-radius: 50%; width: 1.7em; height: 1.7em; padding: .38em; background: #201916; color: white; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .rack { scroll-behavior: smooth; }
@@ -206,6 +240,5 @@
 
 [data-evening=true] .rack button:hover { background: #455572; }
 [data-evening=true] .rack button[data-selected=true] { background: #343959; border-color: var(--accent); }
-[data-evening=true] .rack button span { color: #201533; }
 [data-evening=true] .dial i { background: var(--accent); outline-color: var(--accent); }
 [data-evening=true] .channels button { text-decoration-color: var(--accent); }

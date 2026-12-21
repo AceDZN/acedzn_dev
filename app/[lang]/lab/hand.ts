@@ -37,10 +37,16 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       #include <roughnessmap_fragment>
       // Nail coordinates follow the distal joint and the curved tip of
       // each digit independently, even when the thumb opposes the index.
-      vec2 corner = abs(plateUV.xy + vec2(0., .946)) - vec2(.205,.31);
-      float cuticle = 7. * max(length(max(corner,0.)) - .31, .45 - plateUV.z);
-      float plate = 1. - smoothstep(-.81,.54,cuticle);
-      float edge = 1. - smoothstep(.05,.78,abs(cuticle));
+      // Round the root more deeply than the trimmed tip. Fade the mask
+      // separately around the finger so the sides never draw a second rim.
+      vec2 bed = (plateUV.xy + vec2(0., .93)) / vec2(.49, .61);
+      float profile = mix(2.15, 3.15, smoothstep(-.65, .65, bed.y));
+      vec2 span = pow(abs(bed), vec2(profile));
+      float radius = pow(span.x + span.y, 1. / profile);
+      float backOfDigit = smoothstep(.36, .67, plateUV.z);
+      float plate = (1. - smoothstep(.79, 1.12, radius)) * backOfDigit;
+      float cuticle = (1. - smoothstep(.01, .22, abs(radius - 1.)))
+        * (1. - smoothstep(-.42, .67, bed.y)) * backOfDigit;
       float acrossDigit = .89 * palm.z - .457 * palm.x;
       // Use the four distinct joint rows from the skeleton. The
       // bends of the little finger sit nearly 15mm below the middle one.
@@ -69,7 +75,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       float fold = min(transverse, thenar + max(0.,palm.y - 54.));
       float diagonal = abs(palm.y - 43. + .37 * acrossDigit + .004 * acrossDigit * acrossDigit);
       fold = min(fold, diagonal + max(0., abs(acrossDigit - 2.) - 15.));
-      float crease = .74 * inside * (1. - smoothstep(.03, 1.4, fold))
+      float crease = .64 * inside * (1. - smoothstep(.03, 1.4, fold))
         * (1. - smoothstep(15., 28., abs(acrossDigit))) * smoothstep(13., 27., palm.y);
       // Soft fill between the index finger and the base of the thumb.
       float web = smoothstep(-23.,-12.,acrossDigit) * (1. - smoothstep(-12.,-2.,acrossDigit))
@@ -81,13 +87,14 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.598,.264,.137), .74 * pad);
       diffuseColor.rgb *= 1. - vec3(.084,.146,.175) * crease;
       diffuseColor.rgb *= 1. + .063 * (grain - .5) - .065 * lines;
-      float nailBed = smoothstep(-1.72, -.41, plateUV.y);
-      vec3 enamel = mix(vec3(.493,.217,.149), vec3(.626,.333,.227), nailBed);
-      diffuseColor.rgb = mix(diffuseColor.rgb, enamel, plate) * (1. - .124 * edge);
+      // Let skin tone show through the nail, with a soft blush in the
+      // middle and a gradual falloff in brightness toward the side walls.
+      float dome = 1. - smoothstep(.08, 1.04, abs(bed.x));
+      vec3 enamel = mix(vec3(.502,.206,.121), vec3(.596,.285,.182), dome);
+      enamel += vec3(.012,.029,.024) * smoothstep(-.22, .95, bed.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, enamel, .78 * plate) * (1. - .072 * cuticle);
       roughnessFactor -= .043 * head;
-      roughnessFactor -= .25 * plate;
-      float freeEdge = smoothstep(-.59, -.37, plateUV.y) * plate;
-      diffuseColor.rgb += vec3(.084, .081, .068) * freeEdge;
+      roughnessFactor -= .098 * plate;
       float cuff = 1. - smoothstep(7., 24., palm.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.514,.221,.107), cuff);
       roughnessFactor += .085 * cuff;
@@ -106,7 +113,7 @@ export function detailHand(hand: SkinnedMesh, model: Object3D) {
       outgoingLight += vec3(.10,.044,.019) * inside * smoothstep(6.,30.,palm.y)
         * smoothstep(.05,.9,normal.z) * (1. - .25 * crease);
       outgoingLight = mix(outgoingLight, vec3(.73,.31,.148) * (1. - .13 * crease), .09 * pad);
-      outgoingLight = mix(outgoingLight, vec3(.73,.326,.155), .16 * web * inside);
+      outgoingLight = mix(outgoingLight, vec3(.73,.326,.155), .34 * web * inside);
       outgoingLight += .098 * bounceWeight * vec3(1.,.7,.44)
         * pow(max(0.,dot(normal,normalize(vec3(-.5,.73,.54)))),5.);
       // Blush at the joints, cooler fine folds on the backs of the

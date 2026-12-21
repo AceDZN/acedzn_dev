@@ -114,6 +114,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [tuning, setTuning] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selection, setSelection] = useState(0);
+  const knobs = useRef<HTMLDivElement>(null);
+  const [dialTurns, setDialTurns] = useState([0, 0]);
   const [activeProject, setActiveProject] = useState("workbook");
   const network = activeProject === "workbook/network";
   const project = projects.find(p => projectPath(p.slug) === (network ? "workbook" : activeProject));
@@ -514,7 +516,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             backgroundImage: `url("/lab/night/${room ?? (book ? cartridge : "about")}${mode === "mobile" ? "" : "-wide"}.webp")`
           } : undefined}>
           {live && (
-            <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+            <Scene onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
               pillar={requested ?? 0} onLatch={index => {
                 if (index === (requested ?? 0) && requested !== pillar) {
                   setPillar(requested);
@@ -564,7 +566,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           ))}
         </div>
         {room === "archive" && playing && <Receiver {...{he, selection}} live={live && ready} play={onAction} stop={ejectTape} />}
-        {room === "archive" && <Archive {...{he, selection, playing}} play={onAction} seek={index => {
+        {room === "archive" && <Archive {...{he, selection, playing}} knobs={live ? knobs : undefined}
+          posterTurns={mode === "mobile" && !playing ? dialTurns : undefined} turn={channel => {
+          if (channel === Number(selection >= projectTapes.length)) cue("click");
+          setDialTurns(turns => turns.map((count, i) => count + Number(channel === i)));
+        }} play={onAction} seek={index => {
           cue("tape");
           const broadcast = index >= projectTapes.length;
           if (broadcast !== (selection >= projectTapes.length)) {
@@ -621,7 +627,7 @@ function TouchTargets({ room, he, selection, onAction }: {
   onAction: (index: number) => void;
 }) {
   const targets: [string, number, number, number, number, number][] = room === "archive"
-    ? [[he ? "ניגון קלטת" : "Play tape", selection, 62, 49, 42, 61]]
+    ? [[he ? "ניגון קלטת" : "Play tape", selection, 58, 44, 32, 40]]
     : room === "resume"
       ? [[he ? "הורדת PDF" : "Download PDF", 0, 76, 62, 35, 60]]
       : room === "contact" ? [

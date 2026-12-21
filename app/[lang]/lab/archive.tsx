@@ -1,5 +1,6 @@
-import { ArrowRight, ChevronDown, ChevronUp, ExternalLink, Play, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { ArrowRight, ChevronDown, ChevronUp, ExternalLink, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
+import Image from "next/image";
+import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { channelFor, projects, reels, stepTape } from "./reels";
 import s from "./history.module.css";
 import a from "./archive.module.css";
@@ -10,27 +11,57 @@ type Deck = {
   play: (index: number) => void;
 };
 
-export function Archive({ he, selection, play, playing, seek }: Deck & { playing: boolean; seek: (index: number) => void }) {
+function firstVisible(rack: HTMLDivElement) {
+  // Average across the rack so fractional row heights don't drift by
+  // a full item near the end of the longer channel.
+  const cards = rack.querySelectorAll("button");
+  const step = (cards[cards.length - 1].offsetTop - cards[0].offsetTop) / (cards.length - 1);
+  return step ? Math.min(cards.length - 3, Math.max(0, Math.round(rack.scrollTop / step))) : 0;
+}
+
+export function Archive({ he, selection, play, playing, seek, knobs, posterTurns, turn }: Deck & {
+  playing: boolean;
+  seek: (index: number) => void;
+  knobs?: RefObject<HTMLDivElement | null>;
+  posterTurns?: number[];
+  turn: (channel: number) => void;
+}) {
   const list = useRef<HTMLDivElement>(null);
   const { second, tapes, sections, offset, url } = channelFor(selection);
+  const channel = Number(second);
+  const positions = useRef([0, 0]);
+  const pending = useRef<number | null>(null);
+  const lastChannel = useRef(channel);
   const [page, setPage] = useState({ offset, first: 0 });
   if (page.offset !== offset) setPage({ offset, first: 0 });
   const first = page.offset === offset ? page.first : 0;
   const selected = selection - offset;
   const active = tapes[selected >= first && selected < first + 3 ? selected : first].stop;
-  function scrollToTape(start: number) {
+  function scrollToTape(start: number, behavior: ScrollBehavior = "auto") {
     const rack = list.current!;
     const cards = rack.querySelectorAll("button");
-    rack.scrollTo({ top: cards[start].offsetTop - cards[0].offsetTop });
+    rack.scrollTo({ top: cards[start].offsetTop - cards[0].offsetTop, behavior });
   }
-  function browse(direction: number) {
-    const end = tapes.length - 3;
-    const start = direction === 1 && first === end ? 0
-      : direction === -1 && first === 0 ? end
-      : Math.min(end, Math.max(0, first + direction * 3));
+  function browse(direction: number, target = channel) {
+    const index = target ? projects.length : 0;
+    const end = channelFor(index).tapes.length - 3;
+    // Count rapid turns from the destination, even mid-scroll.
+    const from = positions.current[target];
+    const start = direction === 1 && from === end ? 0
+      : direction === -1 && from === 0 ? end
+      : Math.min(end, Math.max(0, from + direction * 3));
+    positions.current[target] = start;
+    if (target !== channel) return seek(index);
+    pending.current = start;
     scrollToTape(start);
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (lastChannel.current !== channel) {
+      lastChannel.current = channel;
+      pending.current = null;
+      scrollToTape(positions.current[channel], "instant");
+      return;
+    }
     const rack = list.current;
     const button = rack?.querySelector<HTMLButtonElement>("[data-selected=true]");
     if (!rack || !button) return;
@@ -38,8 +69,15 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
     if (top < rack.scrollTop || top + button.offsetHeight > rack.scrollTop + rack.clientHeight) {
       rack.scrollTop = top - rack.querySelector("button")!.offsetTop;
     }
-  }, [selection]);
-  return (
+  }, [channel, selection]);
+  return <>
+    {(knobs || posterTurns) && <div key={knobs ? "live" : "poster"} dir="ltr" ref={knobs} className={knobs ? a.knobs : a.posterKnobs}>
+      {[he ? "קלטות פרויקטים נוספות" : "More Projects tapes", he ? "סרטוני ביקורשת נוספים" : "More Bikoreshet videos"].map((label, i) =>
+        <button key={label} title={label} aria-label={label} onClick={() => { turn(i); browse(1, i); }}>
+          {posterTurns && <span aria-hidden="true" style={{ transform: `rotate(${posterTurns[i] / 16}turn)` }} />}
+        </button>
+      )}
+    </div>}
     <article className={s.archive} data-playing={playing} data-channel={second ? 2 : 1}>
       <h1 id="room-heading" tabIndex={-1}>
         {second ? he ? "ביקורשת." : "Bikoreshet." : he ? "קפסולת זמן." : <>Time<br/> capsule.</>}
@@ -57,19 +95,22 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
           return (
             <button key={label} style={{ "--stripe": color } as CSSProperties}
               title={name} aria-label={name} aria-pressed={active === i}
-              onClick={() => { scrollToTape(index); seek(offset + index); }}>
+              onClick={() => { pending.current = null; scrollToTape(index); seek(offset + index); }}>
               <i aria-hidden="true" />{title.replace("–20", "–")}
             </button>
           );
         })}
       </div>
-      <div key={offset} ref={list} className={a.rack} onScroll={event => {
-        const rack = event.currentTarget;
-        const [top, next] = rack.querySelectorAll("button");
-        const step = next.offsetTop - top.offsetTop;
-        if (step) setPage({ offset, first: Math.min(tapes.length - 3, Math.max(0, Math.round(rack.scrollTop / step))) });
+      <div key={offset} ref={list} className={a.rack} onScrollEnd={event => {
+        pending.current = null;
+        positions.current[channel] = firstVisible(event.currentTarget);
+      }} onScroll={event => {
+        const first = firstVisible(event.currentTarget);
+        if (first === pending.current) pending.current = null;
+        if (pending.current === null) positions.current[channel] = first;
+        setPage({ offset, first });
       }} role="group" aria-label={second ? he ? "שידורי ביקורשת" : "Bikoreshet videos" : he ? "סרטוני פרויקטים" : "Project tapes"}>
-        {tapes.map(({id, title, he: local, time, period, color, mark, youtubeOnly}, i) => (
+        {tapes.map(({id, title, he: local, time, period, color, youtubeOnly}, i) => (
           <button key={id} style={{ "--stripe": color } as CSSProperties} title={`${he ? local : title} · ${time}`} data-selected={selected === i} aria-pressed={playing && selected === i} onClick={() => play(offset + i)}
             onKeyDown={event => {
               const target = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: tapes.length - 1 };
@@ -79,12 +120,16 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
               const buttons = list.current?.querySelectorAll("button");
               buttons?.[(index + tapes.length) % tapes.length].focus();
             }}>
-            <span aria-hidden="true" data-cover={i % 3}>{mark ? <i style={{ backgroundImage: `url(/lab/marks/${mark}.png)` }} /> :
-              <Play fill="currentColor" />}</span>
+            <span aria-hidden="true" data-cover={i % 3}>
+              <Image src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} width={320} height={180} alt="" unoptimized
+                onLoad={({ currentTarget }) => {
+                  // YouTube can return a 120px placeholder for an unavailable video.
+                  if (currentTarget.naturalWidth > 120) currentTarget.dataset.loaded = "true";
+                }} />
+            </span>
             <strong>{he ? local : title}</strong>
             <small><bdi dir="ltr">{second ? time : period}</bdi></small>
-            {youtubeOnly ? <ExternalLink className={a.external} aria-label={he ? "לצפייה ביוטיוב" : "Watch on YouTube"} /> :
-              <Play className={a.play} fill="currentColor" />}
+            {youtubeOnly && <ExternalLink className={a.external} aria-label={he ? "לצפייה ביוטיוב" : "Watch on YouTube"} />}
           </button>
         ))}
       </div>
@@ -111,7 +156,7 @@ export function Archive({ he, selection, play, playing, seek }: Deck & { playing
         {he ? "לארכיון ביוטיוב" : "View YouTube archive"} <ArrowRight />
       </a>
     </article>
-  );
+  </>;
 }
 
 // The native embed sits inside the glass. Leave the player's controls,

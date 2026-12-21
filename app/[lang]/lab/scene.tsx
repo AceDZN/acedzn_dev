@@ -24,6 +24,8 @@ import { Signal } from "./signal";
 import { rooms, titles, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
+  knobs: RefObject<HTMLDivElement | null>;
+  dialTurns: number[];
   book: boolean;
   playing: boolean;
   tuning: number;
@@ -237,7 +239,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       {(station === "contact" || station === "notes") &&
         <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, titles, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck playing={props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
+        <TapeDeck knobs={props.knobs} dialTurns={props.dialTurns} playing={props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }

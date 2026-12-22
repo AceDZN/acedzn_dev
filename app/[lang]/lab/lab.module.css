@@ -537,7 +537,6 @@
 .lab[data-room=archive] { --room-wide: url("/lab/archive-wide.webp"); --room-phone: url("/lab/archive.webp"); }
 .lab[data-room=resume] { --room-wide: url("/lab/resume-wide.webp"); --room-phone: url("/lab/resume.webp"); }
 .lab[data-room=notes] { --room-wide: url("/lab/notes-wide.webp"); --room-phone: url("/lab/notes.webp"); }
-.lab[dir=rtl][data-room=notes] { --room-wide: url("/lab/notes-he-wide.webp"); --room-phone: url("/lab/notes-he.webp"); }
 .lab[data-room=contact] { --room-wide: url("/lab/contact-wide.webp"); --room-phone: url("/lab/contact.webp"); }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   /* Match the full portrait and its touch map across the five inner views. */
@@ -611,7 +610,7 @@
 .lab[data-mode=mobile][data-room] .stage > :is(article,section) { animation: none; }
 /* The CRT dials live beside the portrait, outside its stacking context. */
 .lab[data-room=archive] .visual[inert]:has(.previous) + div { visibility: hidden; }
-.previous, .channel, .feed, .agents, .underline {
+.previous, .channel, .feed, .agents {
   position: absolute;
   pointer-events: none;
 }
@@ -667,12 +666,6 @@
   border-radius: .43cqw;
 }
 .agents[data-team=true] { transform: translate(104%, 18%) rotate(7deg); }
-.underline {
-  width: 7%;
-  height: .51cqw;
-  transform-origin: left center;
-  border-radius: 1em;
-}
 .feed {
   left: 66%;
   top: 51.6%;
@@ -686,7 +679,6 @@
   .channel::after { animation: scan .41s ease-out; }
   .feed { animation: feed .56s steps(8); }
   .agents { transition: transform .19s cubic-bezier(.21,.81,.28,1.19); }
-  .underline { animation: mark .25s ease-out; }
 }
 @keyframes scan {
   from { opacity: 1; transform: scaleY(.02); }
@@ -698,7 +690,6 @@
   25% { opacity: .84; }
   to { opacity: 0; transform: translateY(-165%); }
 }
-@keyframes mark { from { transform: scaleX(0); } }
 
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab[data-playing=true] .visual { display: none; }

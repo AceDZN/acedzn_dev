@@ -29,7 +29,6 @@ import { rooms, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
   outfit: Outfit;
-  pinTitles: string[];
   dream: "toss" | "battle" | null;
   mist: RefObject<HTMLDivElement | null>;
   dreamButton: RefObject<HTMLButtonElement | null>;
@@ -261,7 +260,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} />}
       {(station === "contact" || station === "notes") &&
-        <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} titles={props.pinTitles} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
         <TapeDeck knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>

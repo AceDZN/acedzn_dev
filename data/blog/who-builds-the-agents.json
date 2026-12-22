@@ -1,0 +1,117 @@
+{
+  "id": "who-builds-the-agents",
+  "slug": "who-builds-the-agents",
+  "published": false,
+  "tags": [
+    "ai-adoption",
+    "workflows",
+    "teams",
+    "mcp"
+  ],
+  "title": "Should every department build its own AI agents?",
+  "titleHe": "האם כל מחלקה צריכה לבנות לעצמה סוכני AI?",
+  "excerpt": "Sales knows what belongs in a proposal. Engineering knows who can read the CRM. When a discount rule changes on Friday, who should be able to fix the agent before Monday?",
+  "excerptHe": "במכירות יודעים מה צריך להופיע בהצעת מחיר. בפיתוח יודעים למי מותר לקרוא נתונים מה־CRM. כשמדיניות ההנחות משתנה, מי אמור לעדכן את הסוכן?",
+  "content": [
+    {
+      "type": "heading",
+      "content": "Start with the second department"
+    },
+    {
+      "type": "paragraph",
+      "content": "Think of a skill, connector or plugin you built for colleagues at TinyTap. If another team wanted something similar, what could they reuse safely? Which assumptions about the first team would quietly come along with it?"
+    },
+    {
+      "type": "heading",
+      "content": "Draw the workflow on one page"
+    },
+    {
+      "type": "paragraph",
+      "content": "Use a proposal assistant as a worked example. A sales rep picks an account. The assistant reads the deal, pulls the current price list and drafts a proposal. The rep checks it before it leaves the company. Now give the same connector to Marketing for a campaign brief. Which fields should disappear?"
+    },
+    {
+      "type": "paragraph",
+      "content": "Try dividing ownership by who can tell when something is wrong."
+    },
+    {
+      "type": "list",
+      "items": [
+        "Sales maintains the proposal template and examples of acceptable wording. A new paragraph should take minutes to test.",
+        "Finance owns the discount policy. The application checks the approved price against that policy, even if the prompt still mentions the old one.",
+        "Engineering maintains authentication, access to records and a way to restore the previous version. Marketing only gets the fields its task requires."
+      ]
+    },
+    {
+      "type": "heading",
+      "content": "How to tell whether the handoff worked"
+    },
+    {
+      "type": "paragraph",
+      "content": "Have a colleague who missed the training run a real task and then change one business rule. Note every step that still requires the original builder. Compare how long the next proposal takes to reach the customer, including corrections and approvals. If the team can change the wording but every policy update needs a ticket, is that the split you intended?"
+    },
+    {
+      "type": "heading",
+      "content": "The story only you can add"
+    },
+    {
+      "type": "paragraph",
+      "content": "Pick one decision you kept in R&D and one you were comfortable handing over. Describe what the other team knew that you didn’t. Use the proposal example only if you need a hypothetical illustration."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "heading",
+      "content": "מה קורה כשהמחלקה השנייה מצטרפת?"
+    },
+    {
+      "type": "paragraph",
+      "content": "בחר כלי או חיבור למערכת שבנית לעובדים ב־TinyTap. אם עוד מחלקה הייתה מבקשת משהו דומה, באיזה חלק הייתה יכולה להשתמש מיד? אילו הנחות על שיטת העבודה של המחלקה הראשונה היו עוברות איתו בלי ששמת לב?"
+    },
+    {
+      "type": "heading",
+      "content": "שרטט תהליך אחד"
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח שנציג בוחר לקוח, הסוכן קורא את פרטי העסקה, שולף מחירון עדכני ומכין הצעה. הנציג עובר עליה לפני השליחה. עכשיו גם צוות השיווק רוצה להשתמש באותו חיבור כדי להכין בריף לקמפיין. אילו שדות הוא בכלל לא אמור לראות?"
+    },
+    {
+      "type": "paragraph",
+      "content": "נסה לחלק את האחריות לפי מי שיזהה טעות בכל שלב."
+    },
+    {
+      "type": "list",
+      "items": [
+        "אנשי המכירות מתחזקים את התבנית ודוגמאות לניסוחים מקובלים. הם יכולים לנסות פסקה חדשה בעצמם.",
+        "מחלקת הכספים קובעת את מדיניות ההנחות. המערכת בודקת את המחיר לפי המדיניות העדכנית גם אם בפרומפט מופיע הכלל הישן.",
+        "הפיתוח אחראי לזהות המשתמש, להרשאות וליכולת לחזור לגרסה קודמת. השיווק מקבל רק את הנתונים שדרושים לו לקמפיין."
+      ]
+    },
+    {
+      "type": "heading",
+      "content": "איך יודעים שהצוות עצמאי?"
+    },
+    {
+      "type": "paragraph",
+      "content": "תן למישהו שפספס את ההדרכה להכין הצעה ואחר כך לשנות כלל אחד. באיזה שלב הוא זקוק למי שבנה את הכלי? מדוד כמה זמן עבר עד שההצעה הבאה הגיעה ללקוח, כולל תיקונים ואישורים. אם שינוי נוסח לוקח רגע אבל כל עדכון מדיניות מצריך טיקט לפיתוח, האם זאת החלוקה שרצית?"
+    },
+    {
+      "type": "heading",
+      "content": "מה להוסיף מהניסיון שלך"
+    },
+    {
+      "type": "paragraph",
+      "content": "בחר החלטה אחת שהשארת בפיתוח ואחת שהעברת למחלקה אחרת. מה האנשים שם ידעו שאתה לא ידעת? תרחיש הצעת המחיר הוא דוגמה אפשרית בלבד."
+    }
+  ],
+  "sources": [
+    {
+      "title": "TinyTap · VP of R&D responsibilities",
+      "url": "/en/resume/tinytap"
+    },
+    {
+      "title": "OpenAI · context and permissions for an internal data agent",
+      "url": "https://openai.com/index/inside-our-in-house-data-agent/"
+    }
+  ]
+}

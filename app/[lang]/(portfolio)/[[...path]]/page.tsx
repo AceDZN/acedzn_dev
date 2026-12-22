@@ -29,19 +29,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     projects: ["פרויקטים", "יישומי למידה, כלי אודיו וניסויים בבינה מלאכותית של אלכס סינדלובסקי."],
     archive: ["קפסולת זמן", slug ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "יותר מ־20 שנות פיתוח לרשת."],
     resume: ["קורות חיים", "הניסיון המקצועי והכישורים של אלכס סינדלובסקי."],
-    notes: ["הובלת AI בארגון", "אלכס סינדלובסקי על הטמעת AI ב־TinyTap, פיתוח תוכנה בעזרת AI והשאלה מתי המורה של GoEddy צריך לתת לתלמיד לסיים משפט."],
+    notes: ["רשימות", "בקרוב יעלו כאן רשימות של אלכס סינדלובסקי על הובלת צוותי פיתוח ועבודה עם AI."],
     contact: ["צרו קשר", "יצירת קשר עם אלכס סינדלובסקי לגבי פרויקטים ושיתופי פעולה."],
   } : {
     projects: ["Projects", "Learning apps, audio tools and AI experiments by Alex Sindalovsky."],
     archive: ["Time Capsule", slug ? "Tech news, tutorials and Fortnite events." : "20+ years of building for the web."],
     resume: ["Resume", "Alex Sindalovsky’s career timeline, engineering experience and skills."],
-    notes: ["AI leadership notes", "Alex Sindalovsky on leading AI adoption at TinyTap, reviewing AI-assisted code changes and deciding when GoEddy should let a student finish speaking."],
+    notes: ["Notes", "Coming soon. Alex Sindalovsky on leading engineering teams and working with AI."],
     contact: ["Contact", "Get in touch with Alex Sindalovsky about a project or collaboration."],
   };
   if (!Object.hasOwn(labels, section)) notFound();
   let [title, description] = labels[section];
   let image = "/lab/" + section + "-wide.webp";
-  if (section === "projects" && slug) {
+  if (section === "notes" && !slug && (await getAllPosts()).length) {
+    description = he ? "רשימות של אלכס סינדלובסקי על פיתוח והובלת צוותים." : "Engineering and leadership notes by Alex Sindalovsky.";
+  } else if (section === "projects" && slug) {
     const project = await getProjectBySlug(slug, lang);
     if (!project) notFound();
     title = project.name;
@@ -52,6 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   } else if (section === "notes" && slug) {
     const post = await getPostBySlug(slug);
     if (!post) notFound();
+    if (!post.published) return { title: he ? post.titleHe : post.title, robots: { index: false, follow: false } };
     title = he && post.titleHe ? post.titleHe : post.title;
     description = he && post.excerptHe ? post.excerptHe : post.excerpt;
   } else if (section === "resume" && slug) {
@@ -73,12 +76,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // the canvas and radio mounted as the server-rendered panel changes.
 export default async function PortfolioPage({ params }: Props) {
   const { lang, path = [] } = await params;
+  if (path[0] === "notes" && path.length <= 2) {
+    const he = lang === "he";
+    const post = path[1] ? await getPostBySlug(path[1]) : undefined;
+    if (path[1] && !post) notFound();
+    return <Notebook he={he} post={post} posts={await getAllPosts()} />;
+  }
   if (!(await paths()).includes(path.join("/"))) notFound();
   if (path[0] === "resume") {
     return <div className="hidden print:block"><CvDocument cv={await getCv()} /></div>;
-  }
-  if (path[0] === "notes") {
-    return <Notebook he={lang === "he"} slug={path[1]} posts={await getAllPosts()} />;
   }
   return null;
 }

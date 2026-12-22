@@ -1,5 +1,4 @@
 import { CatmullRomCurve3, EdgesGeometry, IcosahedronGeometry, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3 } from "three";
-import { notes } from "./paths";
 import { stoneware } from "./stoneware";
 import { Assembly, paperStock, randomStream, surface, type Point } from "./workshop-model";
 
@@ -182,57 +181,48 @@ export function paperShadow() {
   return new MeshBasicMaterial({ map, transparent: true, depthWrite: false });
 }
 
-export function note(a: Assembly, title: string, i: number, shadow: MeshBasicMaterial) {
+export function note(a: Assembly, color: string, i: number, shadow: MeshBasicMaterial) {
   // Cast the penumbra from the moving card, including the spring at impact.
   a.add(new PlaneGeometry(342, 254), [0, 0, -3], "#fff", shadow);
   a.box([0, 0, 0], [276, 182, 4], "#e9cfaf", 1);
   a.label([0, 0, 2.25], [275, 181], [496, 328], c => {
     paperStock(c, 496, 328, "#ffeed7");
-    c.fillStyle = tags[i];
+    c.fillStyle = color;
     c.fill(new Path2D("M0 92L92 0H0Z"));
-    // Balance the full article title beside its sketch. The large pin
-    // and the selection stroke occupy the top and bottom margins.
-    const rtl = /[א-ת]/.test(title);
-    c.direction = rtl ? "rtl" : "ltr";
-    c.textAlign = "start";
-    c.fillStyle = c.strokeStyle = "#181415";
-    c.lineWidth = 6; c.lineJoin = c.lineCap = "round";
-    const words = title.split(" ");
-    const lines: string[] = [];
-    let size = 54;
-    for (; size >= 36; size -= 2) {
-      c.font = `bold ${size}px Arial`;
-      lines.length = 0;
-      for (const word of words) {
-        const last = lines.at(-1);
-        if (last && c.measureText(last + " " + word).width <= 306) lines[lines.length - 1] += " " + word;
-        else lines.push(word);
+    // Four ink sketches stay the same across languages and editions.
+    c.strokeStyle = "#302336";
+    c.lineWidth = 10;
+    c.lineJoin = c.lineCap = "round";
+    const ink = (path: string) => c.stroke(new Path2D(path));
+    const wash = (path: string) => {
+      c.globalAlpha = .32;
+      c.fill(new Path2D(path));
+      c.globalAlpha = 1;
+    };
+    if (i === 0) {
+      // Two voices.
+      wash("M242 167Q243 124 325 129Q407 134 385 214L402 270L343 243Q239 266 242 167Z");
+      ink("M191 212L124 252L136 203Q77 175 113 119Q156 65 260 93Q335 116 290 182Q262 220 191 212Z");
+      ink("M313 134Q390 134 388 187Q390 214 370 225L390 268L330 241Q252 257 231 213");
+      for (const x of [163, 205, 247]) {
+        c.beginPath(); c.arc(x, 150, 10, 0, Math.PI * 2); c.fill();
       }
-      if (lines.length <= 3) break;
-    }
-    lines.forEach((line, j) => c.fillText(line, rtl ? 460 : 31, 181 + size * 1.08 * (j - (lines.length - 1) / 2), 306));
-    if (rtl) c.translate(-305, 0);
-    const slug = notes[i];
-    if (slug === "ai-at-work") {
-      // Compare time spent by the two teams.
-      c.stroke(new Path2D("M357 107V225H465"));
-      c.fillStyle = tags[i];
-      c.fillRect(375, 121, 30, 98);
-      c.fillRect(419, 186, 30, 33);
-    } else if (slug === "context-engineering") {
-      for (const y of [194, 170, 146]) {
-        const layer = new Path2D("M339 " + y + "l59 32 59 -32 -59 -32z");
-        c.fillStyle = "#fff3da"; c.fill(layer); c.stroke(layer);
-      }
-    } else if (slug === "federated-mcp") {
-      for (let j = 0; j < 4; j++) {
-        c.beginPath(); c.ellipse(400, 92 + 12 * j, 31, 12, 0, 0, Math.PI); c.stroke();
-      }
-      c.stroke(new Path2D("M369 92v36M431 92v36M400 140v68M400 161l-49 25v28M400 161l49 25v28"));
-      c.beginPath(); c.ellipse(400, 92, 31, 12, 0, 0, 2 * Math.PI); c.stroke();
-      for (let j = 0; j < 3; j++) c.stroke(new Path2D("M" + (351 + j * 49) + " 215l18 10v20l-18 10 -18 -10v-20z"));
+    } else if (i === 1) {
+      // A light bulb.
+      wash("M217 220Q213 196 188 166C132 57 355 32 316 163Q291 194 284 218Z");
+      ink("M214 219C208 194 172 178 177 138C186 45 339 55 318 155C314 177 283 199 281 219ZM216 241L279 237M234 262L263 261");
+      ink("M238 211L222 148L248 165L276 141L260 211M117 151L142 148M145 80L160 96M344 98L366 76M350 150L381 154M323 208L344 226M159 210L139 232");
+    } else if (i === 2) {
+      // A sharpened pencil.
+      wash("M183 197L338 66L382 117L221 245Z");
+      ink("M162 260L180 195L338 64Q356 48 381 86Q397 102 378 120L222 244ZM180 195L212 206L222 244M211 206L339 100M310 87L350 140M171 238L186 252");
+      ink("M105 268Q138 248 132 264T220 264T352 266");
     } else {
-      c.stroke(new Path2D("M352 106v52h52M353 158l25 -24a52 52 0 1 1 -9 66"));
+      // A paper plane taking off.
+      wash("M173 161L402 73L329 247L264 197L220 248L217 187Z");
+      ink("M161 159L399 70L327 248L247 187L399 70L207 186ZM207 186L218 249L265 202M218 249L247 187");
+      c.setLineDash([14, 19]);
+      ink("M69 216C110 179 180 269 100 262C71 245 140 202 185 232");
     }
   });
   a.cylinder([0, 79, 6], 9, 12, espresso, "metal", front);

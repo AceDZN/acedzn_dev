@@ -1,0 +1,104 @@
+{
+  "id": "ai-lead-mandate",
+  "slug": "ai-lead-mandate",
+  "published": false,
+  "tags": [
+    "ai-lead",
+    "strategy",
+    "leadership"
+  ],
+  "title": "What authority does an AI Lead actually need?",
+  "titleHe": "איזו סמכות צריך מי שמוביל את ה־AI בחברה?",
+  "excerpt": "An interview question for the CEO. If the best use of AI this quarter takes two engineers off the product roadmap, who can make that call?",
+  "excerptHe": "שאלה למנכ״ל בראיון עבודה. אם כדי לממש את פרויקט ה־AI הכי משתלם ברבעון צריך להוציא שני מפתחים מצוות המוצר, מי מוסמך להחליט על זה?",
+  "content": [
+    {
+      "type": "heading",
+      "content": "The advantage of having both jobs"
+    },
+    {
+      "type": "paragraph",
+      "content": "At TinyTap you led R&D and introduced AI tools across departments. Think of a decision you could make because you already ran engineering. Now imagine joining the same company as its first AI Lead, with the same expectations and no direct reports. How would you get that decision made?"
+    },
+    {
+      "type": "heading",
+      "content": "Give the CEO a real choice"
+    },
+    {
+      "type": "paragraph",
+      "content": "Suppose Sales wants an agent to draft proposals. Engineering wants to automate part of release testing. Both need the same engineer for the next month. Sales can show a backlog of proposals. Engineering can show how long a release waits for review. What evidence would make you pick one over the other?"
+    },
+    {
+      "type": "paragraph",
+      "content": "Use the choice to separate three jobs that turn up under the same title. A technical lead can design both systems. An adoption lead can get the teams to change how they work. Someone still has to decide which project gets staffed and what slips. Which part would you personally take on?"
+    },
+    {
+      "type": "heading",
+      "content": "Put the terms of the job on one page"
+    },
+    {
+      "type": "list",
+      "items": [
+        "What result will the CEO ask about in 90 days? Who in the department shares responsibility for it?",
+        "Whose time and budget can you commit? How does a disagreement with the VP of Engineering get resolved?",
+        "Who can stop a pilot that people love if it saves no time or creates extra work for another team?"
+      ]
+    },
+    {
+      "type": "heading",
+      "content": "One detail to get from your own experience"
+    },
+    {
+      "type": "paragraph",
+      "content": "Describe the point at which you had to spend something scarce to move an AI project forward. An afternoon with a senior engineer, access to a system or time from a department head would each tell a different story. Keep the interview scenario hypothetical."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "heading",
+      "content": "היתרון של סמנכ״ל פיתוח שמוביל גם את הטמעת ה־AI"
+    },
+    {
+      "type": "paragraph",
+      "content": "ב־TinyTap ניהלת את הפיתוח ובנית כלי AI למחלקות שונות. נסה להיזכר בהחלטה שיכולת לקבל בזכות התפקיד שכבר היה לך. עכשיו דמיין שהגעת לאותה חברה בתור AI Lead, עם אותן ציפיות ובלי שאף מפתח כפוף לך. איך היית מקדם את אותה החלטה?"
+    },
+    {
+      "type": "heading",
+      "content": "תן למנכ״ל לבחור"
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח שבמכירות רוצים סוכן שיכין הצעות מחיר ובפיתוח רוצים להפוך חלק מבדיקות הגרסה לאוטומטיות. בשתי המחלקות צריכים את אותו מפתח בחודש הקרוב. במכירות יכולים להראות כמה הצעות מחכות בתור. בפיתוח יודעים כמה זמן גרסה מחכה לאישור. מה ישכנע אותך לתת עדיפות לכל אחד מהם?"
+    },
+    {
+      "type": "paragraph",
+      "content": "תחת הכותרת AI Lead יכולים לחפש מישהו שיתכנן את שתי המערכות, מישהו שיצליח לשנות הרגלי עבודה בשתי המחלקות, או מנהל שיכריע מי יקבל את המפתח ומה יידחה. על אילו מההחלטות האלה היית לוקח אחריות?"
+    },
+    {
+      "type": "heading",
+      "content": "מה כדאי לסגור לפני שמקבלים את התפקיד"
+    },
+    {
+      "type": "list",
+      "items": [
+        "על איזו תוצאה ישאל המנכ״ל בעוד שלושה חודשים? מי במחלקה אחראי לה יחד איתך?",
+        "איזה תקציב ואילו אנשים עומדים לרשותך? מי מכריע אם סמנכ״ל הפיתוח מתנגד?",
+        "מי יכול לסגור פיילוט שכולם אוהבים אם מתברר שהוא רק העביר את העומס למחלקה אחרת?"
+      ]
+    },
+    {
+      "type": "heading",
+      "content": "הפרט שכדאי להביא מהניסיון שלך"
+    },
+    {
+      "type": "paragraph",
+      "content": "באיזה שלב נאלצת לוותר על משהו כדי לקדם פרויקט AI? חצי יום של מפתח בכיר, גישה למערכת או זמן של מנהלת מחלקה יובילו כל אחד לסיפור אחר. את תרחיש הראיון השאר כדוגמה."
+    }
+  ],
+  "sources": [
+    {
+      "title": "TinyTap · VP of R&D responsibilities",
+      "url": "/en/resume/tinytap"
+    }
+  ]
+}

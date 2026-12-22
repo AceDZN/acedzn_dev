@@ -1,5 +1,4 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
-import { views } from "./rooms";
 import styles from "./lab.module.css";
 
 type Portrait = {
@@ -36,16 +35,14 @@ async function decode(url: string, priority: "auto" | "high" = "auto") {
   return image;
 }
 
-function sheetPath(a: number, b: number, evening: boolean, he: boolean) {
+function sheetPath(a: number, b: number, evening: boolean) {
   const pair = `${Math.min(a, b)}${Math.max(a, b)}`;
-  // Only the corkboard has localized writing baked into the scenery.
-  const suffix = he && (views[a] === "notes" || views[b] === "notes") ? "-he" : "";
-  return `/lab/motion/${evening ? "night/" : ""}${pair}${suffix}.webp`;
+  return `/lab/motion/${evening ? "night/" : ""}${pair}.webp`;
 }
 
 export function usePhoneMotion(
   root: RefObject<HTMLElement | null>, enabled: boolean, scene: number,
-  poster: string, evening: boolean, reduced: boolean, he: boolean,
+  poster: string, evening: boolean, reduced: boolean,
 ) {
   const last = useRef<Portrait | null>(null);
   useLayoutEffect(() => {
@@ -96,7 +93,7 @@ export function usePhoneMotion(
     // Keep the previous frame while decoding. Neither a failed download
     // nor an interrupted gesture should lock the new scene's hit targets.
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    const url = from.scene !== scene && !saveData ? sheetPath(from.scene, scene, evening, he) : null;
+    const url = from.scene !== scene && !saveData ? sheetPath(from.scene, scene, evening) : null;
     const motion = url && decode(url, "high");
     const still = decode(`/lab/${evening ? "night/" : ""}${poster}.webp`);
     if (!motion) {
@@ -175,5 +172,5 @@ export function usePhoneMotion(
       if (!done && (!clip || Number(clip.currentTime) < duration / 2)) last.current = from;
       finish();
     };
-  }, [root, enabled, scene, poster, evening, reduced, he]);
+  }, [root, enabled, scene, poster, evening, reduced]);
 }

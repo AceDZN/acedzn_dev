@@ -45,7 +45,7 @@ ${projectDirectory}
 - /he: Hebrew version
 - /en/archive and /en/archive/bikoreshet: Project videos and tech broadcasts
 - /en/resume: Career timeline
-- /en/notes: Engineering notes
+- /en/notes: Engineering notes (coming soon)
 - /en/contact: Get in touch
 - /en/cv: Alex Sindalovsky's CV
 - /en/projects and /he/projects: Project directory

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { cartridges, employers, hasCartridge, href, notes, portfolioPaths } from "./paths";
+import { cartridges, employers, hasCartridge, href, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
@@ -104,13 +104,12 @@ type Props = {
   contact: string;
   title: string;
   bio: string;
-  pinTitles: string[];
   pillars: { title: string; description: string }[];
   projects: LabProject[];
   children: ReactNode;
 };
 
-export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, pinTitles, projects, children }: Props) {
+export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, children }: Props) {
   const he = locale === "he";
   const router = useRouter();
   const pathname = usePathname();
@@ -124,7 +123,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const plainCv = path === "cv";
   const employer = room === "resume" ? employers.indexOf(slug) : -1;
   const initialSelection = room === "archive" && slug === "bikoreshet" ? projectTapes.length
-    : room === "notes" ? notes.indexOf(slug) : 0;
+    : room === "notes" ? -1 : 0;
   const roomNames = he ? ["ארכיון","קורות חיים","רשימות","צרו קשר"] : ["Archive","Resume","Notes","Contact"];
   const [preview, setPreview] = useState<Room>();
   const [evening, setEvening] = useState(false);
@@ -168,8 +167,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const scene = views.indexOf(room ?? (book ? "projects" : "about"));
-  const poster = he && room === "notes" ? "notes-he" : room ?? (book ? cartridge : "about");
-  usePhoneMotion(stage, !plainCv && mode === "mobile" && !playing, scene, poster, evening, reduced, he);
+  const poster = room ?? (book ? cartridge : "about");
+  usePhoneMotion(stage, !plainCv && mode === "mobile" && !playing, scene, poster, evening, reduced);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
@@ -532,8 +531,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         link.download = "";
         link.click();
       } else window.print();
-    } else if (room === "notes") {
-      navigate(index < 0 ? "notes" : "notes/" + notes[index]);
     } else setSelection(index);
   }
 
@@ -642,7 +639,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           } : undefined}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene outfit={wardrobe.custom ?? wardrobe.daily} pinTitles={pinTitles} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -662,8 +659,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           {!live && !book && (!room || room === "notes") && (
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}
-          {room && mode === "mobile" && !playing && (
-            <TouchTargets {...{room, he, onAction, pinTitles}} selection={selection} />
+          {room && room !== "notes" && mode === "mobile" && !playing && (
+            <TouchTargets {...{room, he, onAction}} selection={selection} />
           )}
           {!room && mode === "mobile" && !playing && (book ? (
             <>
@@ -752,9 +749,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
 // Hit areas follow the physical controls in each portrait render. The panels
 // below expose the same actions as text for keyboard and screen reader users.
-function TouchTargets({ room, he, selection, onAction, pinTitles }: {
-  pinTitles: string[];
-  room: Room;
+function TouchTargets({ room, he, selection, onAction }: {
+  room: Exclude<Room, "notes">;
   he: boolean;
   selection: number;
   onAction: (index: number) => void;
@@ -763,12 +759,11 @@ function TouchTargets({ room, he, selection, onAction, pinTitles }: {
     ? [[he ? "ניגון קלטת" : "Play tape", selection, 58, 44, 32, 40]]
     : room === "resume"
       ? [[he ? "הורדת PDF" : "Download PDF", 0, 73, 58, 34, 53]]
-      : room === "contact" ? [
+      : [
         [he ? "העתקת כתובת דוא״ל" : "Copy email", 0, 71, 33, 29, 31],
         [he ? "הכפתור האדום" : "Red button", 1, 77, 69, 15, 23],
         [he ? "מספר הסוכנים" : "Toggle agents", 2, 59, 64, 15, 20],
-      ] : pinTitles
-        .map((title, i) => [title, i, 56.4 + 23.6 * (i % 2), 24.5 + 23.5 * Math.floor(i / 2), 22, 20]);
+      ];
   return <>
     {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projectTapes.length} aria-hidden="true"
       style={{ backgroundImage: reels[selection].mark ? `url(/lab/reel-${reels[selection].mark}.webp)` : undefined }}>
@@ -776,14 +771,9 @@ function TouchTargets({ room, he, selection, onAction, pinTitles }: {
     </span>}
     {room === "resume" && selection > 0 && <span key={selection} className={styles.feed} aria-hidden="true" />}
     {room === "contact" && <span className={styles.agents} data-team={selection === 1} aria-hidden="true" />}
-    {room === "notes" && selection >= 0 && <span key={selection} className={styles.underline} aria-hidden="true" style={{
-      left: (47.3 + 23.6 * (selection % 2)) + "%",
-      top: (32 + 23.5 * Math.floor(selection / 2)) + "%",
-      backgroundColor: ["#842ad3", "#f39605", "#0b9a64", "#2052ce"][selection],
-    }} />}
     {targets.map(([label, index, x, y, w, h]) => (
       <button key={label} className={styles.touchTarget} aria-label={label} onClick={() => onAction(index)}
-        aria-pressed={room === "notes" ? index === selection : room === "contact" && index === 2 ? selection === 1 : undefined}
+        aria-pressed={room === "contact" && index === 2 ? selection === 1 : undefined}
         style={{ left: x + "%", top: y + "%", width: w + "%", height: h + "%" }} />
     ))}
   </>;

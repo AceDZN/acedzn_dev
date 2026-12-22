@@ -24,7 +24,6 @@ type Props = {
   onAction: (index: number) => void;
   egg: boolean;
   email: string;
-  titles: string[];
 };
 
 // The display is a small texture on the radio itself. Redraw only during
@@ -62,7 +61,7 @@ function receiver(unit: Group) {
   };
 }
 
-function assemble(notes: boolean, phone: boolean, email: string, titles: string[]) {
+function assemble(notes: boolean, phone: boolean, email: string) {
   const paints = workshopMaterials();
   const root = new Group();
   root.scale.setScalar(.001);
@@ -145,7 +144,6 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
   let paintPortrait: ReturnType<typeof pass>;
   let board: Group;
   const papers: Group[] = [];
-  const marks: Group[] = [];
   let button: Group, cover: Group, stick: Group, terminal: Group;
 
   if (notes) {
@@ -153,12 +151,11 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
     board.rotation.set(.013, -.04, .015);
     board.scale.setScalar(phone ? 1.06 : .89);
     const shadow = paperShadow();
-    titles.forEach((title, i) => {
+    tags.forEach((color, i) => {
       const target: Point = [i % 2 ? 160 : -138, i < 2 ? 107 : -108, 24];
-      const paper = part(a => note(a, title, i, shadow), target, board, i);
+      const paper = part(a => note(a, color, i, shadow), target, board);
       paper.rotation.z = [.007, -.012, -.018, .008][i];
       papers.push(paper);
-      marks.push(part(a => a.box([0, 0, 0], [86, 5, 1], tags[i], .5, "bulb"), [-72, -68, 3], paper));
     });
   } else {
     if (!phone) {
@@ -261,10 +258,7 @@ function assemble(notes: boolean, phone: boolean, email: string, titles: string[
         // Carry the paper in at its printed size. A gentle tilt flattens
         // against the cork as the pin seats.
         card.scale.setScalar(.94 + .06 * pin);
-        card.position.z = ease(card.position.z, 24 + (i === hover ? 13 : i === selected ? 5 : 0));
-        card.rotation.x = ease(card.rotation.x, -.28 * (1 - pin) + (i === hover ? -.095 : i === selected ? -.044 : 0));
-        marks[i].scale.x = ease(marks[i].scale.x, i === selected ? 1 : 0);
-        marks[i].visible = !phone && marks[i].scale.x > .01;
+        card.rotation.x = ease(card.rotation.x, -.28 * (1 - pin));
       });
     } else {
       // Let the corkboard lift clear before the shelving enters. Bring
@@ -359,11 +353,11 @@ function action(event: ThreeEvent<MouseEvent>) {
   return null;
 }
 
-export function Signal({ travel, room, tuning, selection, portraitMode, reduced, shown, reveal, away, onAction, egg, email, titles }: Props) {
+export function Signal({ travel, room, tuning, selection, portraitMode, reduced, shown, reveal, away, onAction, egg, email }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
-  const model = useMemo(() => assemble(room === "notes", portraitMode, email, titles),
-    [room, portraitMode, email, titles]);
+  const model = useMemo(() => assemble(room === "notes", portraitMode, email),
+    [room, portraitMode, email]);
   const invalidate = useThree(s => s.invalidate);
   const drag = useRef<(() => void) | null>(null);
   useEffect(() => () => drag.current?.(), [model, reduced, shown]);

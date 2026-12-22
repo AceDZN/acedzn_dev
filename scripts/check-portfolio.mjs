@@ -50,12 +50,16 @@ for (const lang of ["en", "he"]) {
     } else if (section === "notes") {
       assert(html.includes('data-room="notes"'), path);
       if (path === prefix + "/notes") {
-        for (const article of paths) {
-          if (article.startsWith(path + "/")) assert(html.includes(`href="${article}"`), article);
+        const articles = [...paths].filter(article => article.startsWith(path + "/"));
+        if (!articles.length) {
+          assert(html.includes('data-notes="soon"'), path);
+          assert(!html.includes('href="' + path + '/'), path);
         }
+        for (const article of articles) assert(html.includes('href="' + article + '"'), article);
       } else {
         const slug = path.split("/")[3];
         const post = JSON.parse(await readFile("data/blog/" + slug + ".json", "utf8"));
+        assert.equal(post.published, true, "Unpublished note in sitemap at " + path);
         const content = lang === "he" ? post.contentHe : post.content;
         const last = content.filter(block => block.type === "paragraph").at(-1);
         assert(html.includes(`data-note="${slug}"`), path);

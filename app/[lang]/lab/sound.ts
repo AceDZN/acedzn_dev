@@ -29,7 +29,6 @@ export function playSound(context: AudioContext, cue: "click" | "boot" | "eject"
 
 // One-based tuning numbers match the receiver display. Zero is standby.
 export const stations = [
-  { name: "ASH FM", light: "#68ffce" },
-  { name: "SUNO", light: "#ffad52" },
-  { name: "ARCHIVE", light: "#ffcc82" },
+  { label: "Ash Catchup", name: "ASH FM", light: "#68ffce" },
+  { label: "BassDZN", name: "BassDZN", light: "#ffad52" },
 ];

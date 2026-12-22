@@ -122,7 +122,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       thenar.rotateZ(.172);
     }
     if (waving) {
-      palm.setFromEuler(rotation.set(-1.415, .152, -.256 + wave + flex, "ZXY")).multiply(palmDown);
+      palm.setFromEuler(rotation.set(-1.31, .12, -.242 + wave + flex, "ZXY")).multiply(palmDown);
       thenar.rotation.set(.777 - .43 * flex, .275, -.125);
       thumbMiddle.rotation.set(.134, -.118, .058);
       thumbEnd.rotateX(-.044 - .23 * flex);
@@ -255,7 +255,9 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     arm.scale.setScalar(width / trunk.scale.y);
     // Give the resting forearm volume all the way to the wrist. Keep
     // the dimensions of the palm independent of the forearm taper.
-    const fullness = seated && !right ? 1.032 : 1;
+    // The raised wrist is unloaded. Match the forearm to the heel
+    // of the palm while retaining the hand's independent scale.
+    const fullness = waving ? .884 : seated && !right ? 1.032 : 1;
     forearm.scale.setScalar(fullness);
     hand.scale.setScalar(handScale / (width * fullness));
     if (room) {
@@ -268,9 +270,10 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         if (right && portrait) elbow.set(-.596,.482,.387);
         else if (right) elbow.set(-.614,.51,.311);
         else {
-          // Sweep the forearm from a planted elbow. A fingertip target
-          // here would drive the wrist backwards as the palm rotates.
-          elbow.set(portrait ? -.371 : -.343, portrait ? .429 : .3317, portrait ? .145 : .171);
+          // Hold the elbow beside the ribs. Reaching down to the desk
+          // stretched both segments just to keep the wave at eye level.
+          if (portrait) elbow.set(-.365, .448, .131);
+          else elbow.set(-.339, .436, .081);
           wrist.copy(target).sub(elbow).applyAxisAngle(aim.set(0, 0, 1), wave).add(elbow);
         }
       } else if (!standing) {
@@ -327,7 +330,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     if (upperSkin) upperSkin.scale.y = lerp(1, forearm.position.y / upper, sleeveFit);
     if (lowerSkin) lowerSkin.scale.y = hand.position.y / lower;
     orientUpper(elbow);
-    arm.rotateY(standing ? (right ? -1.11 : -1.373) : room ? (right ? -1.625 : waving ? .585 : -.712) : right ? -.58 - .95 * turn : .07);
+    arm.rotateY(standing ? (right ? -1.11 : -1.373) : room ? (right ? -1.625 : waving ? 0 : -.712) : right ? -.58 - .95 * turn : .07);
     // Share the turn with the upper arm so the skin at the elbow
     // never has to absorb a half-turn between adjacent bones.
     if (toss?.roll) arm.rotateY(1.05 * toss.roll);
@@ -615,8 +618,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
             * smoothstep(cycle, 0, .22) * (1 - smoothstep(cycle, .88, 2.18));
           const sweep = -(.055 + .107 * Math.sin(cycle * 8)) * amplitude;
           const flex = -.103 * Math.sin(cycle * 8 - .56) * amplitude;
-          tip.set(portraitMode ? -.272 : -.249,
-            (portraitMode ? .65 : .619) - .03 * surprise, .196);
+          tip.set(portraitMode ? -.272 : -.261,
+            (portraitMode ? .64 : .632) - .03 * surprise, portraitMode ? .195 : .145);
           left(tip, 0, 0, 0, 0, 0, 1, room, { wave: sweep, portrait: portraitMode, flex });
         } else if (notes) {
           // Plant the palm behind the raised leg, with the thumb wrapping the desk edge.
@@ -630,7 +633,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
         if (watch) {
           wrist.getWorldPosition(watch.position);
           forearm.getWorldQuaternion(watch.quaternion);
-          watch.scale.setScalar(standing ? .59 : notes ? .73 : 1.08);
+          watch.scale.setScalar(standing ? .59 : notes ? .73 : contact ? .91 : 1.08);
           watch.translateY(-.021 * watch.scale.x);
         }
         if (portraitMode && !standing) {

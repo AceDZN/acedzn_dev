@@ -106,12 +106,6 @@ function assemble(notes: boolean, phone: boolean, email: string) {
     deskItems.position.set(36, 310.6 - 307 * deskItems.scale.y, 274);
   }
 
-  // The waving elbow lands just inside the left edge of the desk.
-  // Keep this separate from the moving fingertips near the front.
-  const elbowShadow = !notes && !phone ? part(a => {
-    a.shadow(10, 0, 86, 131, 307.6);
-    a.shadow(0, 0, 51, 69, 308);
-  }, [-343, 0, 171]) : null;
   let contactShadow: Group;
   if (notes) {
     // The heel bears weight on the walnut. Follow the angled sole
@@ -213,10 +207,6 @@ function assemble(notes: boolean, phone: boolean, email: string) {
     wall.position.x = -travel.clearance / root.scale.x;
     // Grow the contact shadow as the limb reaches its landing point.
     const contact = MathUtils.smoothstep(notes ? travel.weights.notes : travel.weights.contact, .9, 1);
-    if (elbowShadow) {
-      elbowShadow.visible = contact > 0;
-      elbowShadow.scale.set(contact, 1, contact);
-    }
     if (sole) {
       const ankle = travel.leftAnkle;
       const height = Math.max(0, ankle.y - (phone ? .3718 : .3721));

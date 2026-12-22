@@ -18,7 +18,7 @@ function play(audio: HTMLAudioElement) {
   });
 }
 
-export function AshPlayer({ he, open }: { he: boolean; open: boolean }) {
+export function AshPlayer({ he, open, onPlayback }: { he: boolean; open: boolean; onPlayback: (playing: boolean) => void }) {
   const audio = useRef<HTMLAudioElement>(null);
   const queue = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -81,11 +81,12 @@ export function AshPlayer({ he, open }: { he: boolean; open: boolean }) {
   }, [index, open]);
 
   return <>
-    <audio ref={audio} preload="none" onEnded={() => skip(1)}
-      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+    <audio ref={audio} preload="none" onEnded={() => { onPlayback(false); skip(1); }}
+      onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); onPlayback(false); }}
+      onPlaying={() => onPlayback(true)} onWaiting={() => onPlayback(false)} onEmptied={() => onPlayback(false)}
       onTimeUpdate={e => setElapsed(Math.floor(e.currentTarget.currentTime))}
       onLoadStart={() => { setFailed(false); setElapsed(0); }}
-      onError={() => { setPlaying(false); setFailed(true); }}
+      onError={() => { onPlayback(false); setPlaying(false); setFailed(true); }}
       onVolumeChange={e => { setVolume(e.currentTarget.volume); setMuted(e.currentTarget.muted); }} />
     <div className={s.deck}>
       <div className={s.now} aria-live="polite" aria-atomic="true">

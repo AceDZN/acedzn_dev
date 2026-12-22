@@ -1,13 +1,13 @@
-import { ArrowUpRight, AudioLines, ChevronRight, Disc3, Minus, Play, Radio, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, AudioLines, ChevronRight, Disc3, Minus, Play, Radio, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { AshPlayer } from "./ash-player";
+import { stations } from "./sound";
 import songs from "./ash-tracks.json";
 import s from "./music-radio.module.css";
 
 const ash = "2FqKI6EOYXXFMhZVZPaJUJ";
-const urbanation = "6HZUIV3muULDq19HfLJsRb";
 const playlist = "https://suno.com/playlist/1d22dff0-398e-4ce5-a8e1-f1594ed8edb6";
-// Suno embeds individual songs. Only include public tracks from BassDesign.
+// Suno embeds individual songs. Only include public tracks from BassDZN.
 const tracks = [
   ["עננים אפורים", "d4063f9c-b661-4f22-8fdf-e5b6f0bd6500"],
   ["בא מלמטה", "7f5be29f-8906-4497-9349-a5884af0e8c8"],
@@ -21,34 +21,21 @@ type Props = {
   he: boolean;
   title: string;
   tuning: number;
+  onPlayback: (playing: boolean) => void;
   tune: (value: number) => void;
 };
 
-export function stationName(tuning: number, he: boolean) {
-  return tuning === 3 ? (he ? "אורבניישן" : "Urbanation") : tuning === 2 ? "BassDesign" : "Ash Catchup";
-}
-
-export function MusicRadio({ open, onMinimize, he, title, tuning, tune }: Props) {
+export function MusicRadio({ open, onMinimize, he, title, tuning, tune, onPlayback }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     if (open) heading.current?.focus({ preventScroll: true });
   }, [open]);
   const [track, setTrack] = useState(0);
-  const [video, setVideo] = useState(false);
   const bass = tuning === 2;
-  const archive = tuning === 3;
-  const artist = archive ? urbanation : ash;
-  const name = stationName(tuning, he);
-  const source = bass ? "Suno" : archive && video ? "YouTube" : "Spotify";
-  const src = bass ? "https://suno.com/embed/" + tracks[track][1]
-    : archive && video ? "https://www.youtube-nocookie.com/embed/bltEn1A2zL4?playsinline=1&rel=0"
-    : "https://open.spotify.com/embed/artist/" + urbanation;
-  const href = bass ? playlist : archive && video ? "https://www.youtube.com/watch?v=bltEn1A2zL4"
-    : "https://open.spotify.com/artist/" + artist + (archive ? "" : "/discography/all");
+  const href = bass ? playlist : "https://open.spotify.com/artist/" + ash + "/discography/all";
 
   function select(next: number) {
     tune(next);
-    setVideo(false);
     if (!tuning || !next) heading.current?.focus({ preventScroll: true });
   }
 
@@ -67,46 +54,35 @@ export function MusicRadio({ open, onMinimize, he, title, tuning, tune }: Props)
           <p>{he ? "בחרו תחנה. המוזיקה תמשיך להתנגן גם כשתעברו בין החדרים."
             : "Pick a station. The music stays on as you explore the lab."}</p>
           <button className={s.station} onClick={() => select(1)}>
-            <Disc3 /><span><strong>Ash Catchup</strong>
+            <Disc3 /><span><strong>{stations[0].label}</strong>
               {he ? "אמן ה־AI שלי שר בעיקר על פוקימון" : "My AI artist sings mostly about Pokémon"}</span>
             <b>{songs.length} {he ? "שירים מלאים" : "full songs"}</b><Play fill="currentColor" />
           </button>
           <button className={s.station} onClick={() => select(2)}>
-            <AudioLines /><span><strong>BassDesign</strong>
+            <AudioLines /><span><strong>{stations[1].label}</strong>
               {he ? "דאבסטפ ודראם אנד בייס" : "Dubstep and drum & bass"}</span>
             <b>Suno</b><ChevronRight className={s.chevron} />
-          </button>
-          <button className={s.station} onClick={() => select(3)}>
-            <Disc3 /><span><strong>{stationName(3, he)}</strong>
-              {he ? "להקת הראפ שלי לשעבר · לקהל בוגר" : "My former rap group · Mature audiences"}</span>
-            <b>Spotify<br />YouTube</b><ChevronRight className={s.chevron} />
           </button>
         </> : <>
           <label className={s.selector}>
             {he ? "תחנה" : "Station"}
             <select value={tuning} onChange={event => select(Number(event.target.value))}>
-              {[1, 2, 3].map(id => <option key={id} value={id}>
-                {stationName(id, he)}{id === 3 ? he ? " · לקהל בוגר" : " · Mature" : ""}
-              </option>)}
+              {stations.map(({ label }, index) => <option key={label} value={index + 1}>{label}</option>)}
             </select>
           </label>
           {bass && <select dir="rtl" aria-label={he ? "בחירת שיר" : "Choose track"} value={track}
             onChange={event => setTrack(Number(event.target.value))}>
             {tracks.map(([title, id], index) => <option key={id} value={index}>{title}</option>)}
           </select>}
-          {archive && <div className={s.sources}>
-            <button onClick={() => setVideo(false)} aria-pressed={!video}>Spotify</button>
-            <button onClick={() => setVideo(true)} aria-pressed={video}>YouTube · יחד</button>
-          </div>}
-          {tuning === 1 ? <AshPlayer he={he} open={open} /> :
-          <iframe key={src} src={src} title={name + " · " + (bass ? tracks[track][0] : source)}
-            height={bass ? 240 : archive && video ? 270 : 352}
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" />}
+          {bass ? <iframe key={track} src={"https://suno.com/embed/" + tracks[track][1]}
+            title={stations[1].label + " · " + tracks[track][0]} height={240}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" />
+            : <AshPlayer he={he} open={open} onPlayback={onPlayback} />}
           <footer>
-            <button onClick={() => select(0)}><Square fill="currentColor" />{he ? "עצירה" : "Stop"}</button>
+            <button onClick={() => select(0)}><ArrowLeft className={s.chevron} />{he ? "תחנות" : "Stations"}</button>
             <a href={href} target="_blank" rel="noopener noreferrer">
               {bass ? he ? "לפלייליסט המלא ב־Suno" : "Full playlist on Suno"
-                : he ? "פתיחה ב־" + source : "Open on " + source}<ArrowUpRight />
+                : he ? "פתיחה ב־Spotify" : "Open on Spotify"}<ArrowUpRight />
             </a>
           </footer>
         </>}

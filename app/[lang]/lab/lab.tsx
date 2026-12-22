@@ -9,10 +9,10 @@ import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Sh
 import { Component, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
-import { playSound } from "./sound";
+import { playSound, stations } from "./sound";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
-import { MusicRadio, stationName } from "./music-radio";
+import { MusicRadio } from "./music-radio";
 import { ProjectPanel } from "./projects";
 import { Catalogue, ProjectStory, projectRoot, type LabProject } from "./catalogue";
 import { duration } from "./incident-timing";
@@ -128,6 +128,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [preview, setPreview] = useState<Room>();
   const [evening, setEvening] = useState(false);
   const [tuning, setTuning] = useState(0);
+  const [radioPlaying, setRadioPlaying] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [selection, setSelection] = useState(initialSelection);
   const knobs = useRef<HTMLDivElement>(null);
@@ -160,7 +161,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const onBattle = useCallback(() => setDream(value => value ? "battle" : null), []);
   const [radioOpen, setRadioOpen] = useState(false);
   const radioLabel = he ? "הרדיו של אלכס" : "Alex’s radio";
-  const tunerLabel = tuning ? radioLabel + " · " + stationName(tuning, he) : radioLabel;
+  const tunerLabel = tuning ? radioLabel + " · " + stations[tuning - 1].label : radioLabel;
   const radioToggle = useRef<HTMLButtonElement>(null);
   const stopLabel = he ? "עצירת הרדיו" : "Stop radio";
   const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
@@ -206,7 +207,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const radio = document.querySelector<HTMLAudioElement>("#lab-radio audio");
     resumeRadio.current = radio && !radio.paused ? radio : null;
     radio?.pause();
-    if (tuning > 1) setTuning(0);
+    if (tuning > 1) tune(0);
     setRadioOpen(false);
     setMenu(false);
     const track = battleMusic.current!;
@@ -495,6 +496,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function tune(station: number) {
     if (station) setPlaying(false);
+    setRadioPlaying(false);
     setTuning(station);
   }
 
@@ -503,7 +505,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       cue("tape");
       if (index < 0) return ejectTape();
       setRadioOpen(false);
-      setTuning(0);
+      tune(0);
       setSelection(index);
       setPlaying(true);
       return;
@@ -593,7 +595,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               onClick={radioOpen ? minimizeRadio : openRadio}>
               <Radio aria-hidden="true" />
             </button>
-            {!!tuning && <button title={stopLabel} aria-label={stopLabel} onClick={() => { tune(0); minimizeRadio(); }}>
+            {radioPlaying && <button title={stopLabel} aria-label={stopLabel} onClick={() => { tune(0); minimizeRadio(); }}>
               <Square fill="currentColor" />
             </button>}
           </div>
@@ -611,7 +613,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} onWake={wake} music={battleMusic.current!}/>}
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
         daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
-      <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} />
+      <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} onPlayback={setRadioPlaying} />
       {plainCv ? <div className={font}>{children}</div> : <div className={styles.stage} data-toss={tossing}>
         {!room && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>

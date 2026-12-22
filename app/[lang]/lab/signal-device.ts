@@ -133,7 +133,7 @@ export function pass(a: Assembly) {
     c.font = "bold 39px Arial"; c.fillStyle = graphite;
     c.fillText("ALEX", 142, 50); c.fillText("SINDALOVSKY", 142, 95, 306);
     c.fillStyle = "#b4977e"; c.fillRect(142, 115, 312, 2); c.fillStyle = graphite;
-    c.font = "bold 32px Arial"; c.fillText("VP R&D", 142, 163);
+    c.font = "bold 32px Arial"; c.fillText("AI LEAD", 142, 163);
     // Capture this rectangle in the shared print atlas while the
     // assembly is being drawn. Only Contact loads the portrait.
     const panel = c.getTransform();

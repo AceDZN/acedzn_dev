@@ -18,44 +18,46 @@ export interface BlogContentBlock {
   embedId?: string;
 }
 
-export interface BlogPost {
+interface Note {
   id: string;
   slug: string;
   title: string;
   titleHe?: string;
-  date: string;
   tags: string[];
   excerpt: string;
   excerptHe?: string;
-  readTime: number;
   content: BlogContentBlock[];
   contentHe?: BlogContentBlock[];
-  published: boolean;
+  sources?: { title: string; url: string }[];
 }
+
+export type BlogPost = Note & {
+  published: true;
+  date: string;
+  readTime: number;
+};
+
+export type WritingBrief = Note & { published: false };
 
 const BLOG_DIR = path.join(process.cwd(), "data", "blog");
 
-export async function getAllPosts(): Promise<BlogPost[]> {
+function readNotes(): (BlogPost | WritingBrief)[] {
   if (!fs.existsSync(BLOG_DIR)) return [];
-
-  const files = fs.readdirSync(BLOG_DIR).filter((f) => f.endsWith(".json"));
-  const posts: BlogPost[] = [];
-
-  for (const file of files) {
-    const content = fs.readFileSync(path.join(BLOG_DIR, file), "utf-8");
-    const post: BlogPost = JSON.parse(content);
-    if (post.published) {
-      posts.push(post);
-    }
-  }
-
-  posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  return posts;
+  return fs.readdirSync(BLOG_DIR)
+    .filter(file => file.endsWith(".json"))
+    .map(file => JSON.parse(fs.readFileSync(path.join(BLOG_DIR, file), "utf8")));
 }
 
-export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
-  const posts = await getAllPosts();
-  return posts.find((p) => p.slug === slug) ?? null;
+export async function getAllPosts(): Promise<BlogPost[]> {
+  return readNotes()
+    .filter(post => post.published === true)
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+}
+
+// Only a direct URL on the development server can preview a writing brief.
+export async function getPostBySlug(slug: string) {
+  return readNotes().find(post => post.slug === slug &&
+    (post.published === true || process.env.NODE_ENV === "development"));
 }
 
 export async function getPostsByTag(tag: string): Promise<BlogPost[]> {

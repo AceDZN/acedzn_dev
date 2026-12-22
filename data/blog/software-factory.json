@@ -1,0 +1,113 @@
+{
+  "id": "software-factory",
+  "slug": "software-factory",
+  "published": false,
+  "tags": [
+    "software-factory",
+    "ai-sdlc",
+    "engineering-management",
+    "coding-agents"
+  ],
+  "title": "How many coding agents can one engineering team keep up with?",
+  "titleHe": "עם כמה סוכני קוד צוות פיתוח אחד יכול לעבוד?",
+  "excerpt": "Before paying for another coding agent, count how many changes your team can review, release and support in a week.",
+  "excerptHe": "לפני שמשלמים על עוד סוכן קוד, כדאי לספור כמה שינויים הצוות מסוגל לבדוק, להעלות לייצור ולתחזק בשבוע.",
+  "content": [
+    {
+      "type": "heading",
+      "content": "Start at the end of the queue"
+    },
+    {
+      "type": "paragraph",
+      "content": "Open the last few changes your team shipped with an agent. For each one, mark when the task was ready, the agent opened the pull request, a human first reviewed it and the change reached production. Which interval would actually shrink if you ran twice as many agents?"
+    },
+    {
+      "type": "heading",
+      "content": "Put a number on the bottleneck"
+    },
+    {
+      "type": "paragraph",
+      "content": "Suppose two senior engineers can each protect 90 minutes a day for review. At 30 minutes of human attention per change, including second passes, that leaves room for six changes a day. If agents submit ten, four carry over. After a five-day week, twenty are still waiting. This is an example budget. Replace it with the team’s actual numbers."
+    },
+    {
+      "type": "paragraph",
+      "content": "What would you do on Tuesday morning? You could pause new runs, take a reviewer off feature work or invest in a test that would let reviewers skip a repetitive check. Each option costs a different person time."
+    },
+    {
+      "type": "heading",
+      "content": "Show how one ticket moves through a software factory"
+    },
+    {
+      "type": "paragraph",
+      "content": "Draw the AI-assisted software development life cycle (SDLC) for one change. Who writes the acceptance criteria? Which decisions can the agent make? Which checks run independently of the agent that wrote the code? Who watches the release?"
+    },
+    {
+      "type": "paragraph",
+      "content": "Try a rule for starting new work. When the oldest ready change has waited a full working day, have the next agent reproduce a reported failure or prepare a missing test for an open change. Give a person the call on whether the extra work would help."
+    },
+    {
+      "type": "heading",
+      "content": "What would justify another agent?"
+    },
+    {
+      "type": "paragraph",
+      "content": "Compare similar changes over two periods. Track time from ready to deployed, review minutes, spend per shipped change and how often someone had to fix it afterward. Include abandoned runs in the cost. If more changes ship because the tech lead spends evenings reviewing them, put those hours in the calculation."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "heading",
+      "content": "התחל בשינויים שכבר הגיעו לייצור"
+    },
+    {
+      "type": "paragraph",
+      "content": "בחר כמה משימות שהצוות השלים בעזרת סוכן. מתי כל משימה הייתה מוכנה לפיתוח? מתי הסוכן פתח PR? מתי מפתח התפנה לעבור עליו ומתי השינוי עלה לאוויר? איזה פרק זמן היה מתקצר אילו הפעלת פי שניים סוכנים?"
+    },
+    {
+      "type": "heading",
+      "content": "כמה זמן יש לצוות לבדיקת קוד?"
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח ששני מפתחים בכירים יכולים לפנות כל אחד שעה וחצי ביום לבדיקות קוד. אם כל שינוי דורש חצי שעה של תשומת לב, כולל סבב תיקונים, אפשר לבדוק שישה שינויים ביום. אם הסוכנים מגישים עשרה, ארבעה עוברים למחר. בסוף חמישה ימי עבודה מחכים בתור עשרים שינויים. בחישוב שלך כדאי להשתמש בנתונים מהצוות."
+    },
+    {
+      "type": "paragraph",
+      "content": "מה היית עושה כבר ביום השני? עוצר משימות חדשות, מוציא עוד מפתח מפיתוח פיצ׳ר כדי לעזור בבדיקות, או משקיע בכתיבת בדיקה אוטומטית שתחסוך לכולם עבודה חוזרת? מי משלם בזמן על כל אפשרות?"
+    },
+    {
+      "type": "heading",
+      "content": "איך נראית משימה אחת במפעל תוכנה?"
+    },
+    {
+      "type": "paragraph",
+      "content": "שרטט את מחזור פיתוח התוכנה בעזרת AI, מהגדרת המשימה ועד למעקב אחרי הגרסה. מי מגדיר מה ייחשב להצלחה? מה הסוכן מחליט לבד? אילו בדיקות פועלות בנפרד מהסוכן שכתב את הקוד? מי עוקב אחרי השינוי כשהוא מגיע למשתמשים?"
+    },
+    {
+      "type": "paragraph",
+      "content": "כלל שאפשר לנסות בצוות שהתחיל לצבור פערים. אם בקשה מוכנה לבדיקה מחכה יום עבודה שלם, לפני שפותחים עוד משימה בודקים אם סוכן יכול לשחזר תקלה או להשלים בדיקה שחסרה בשינוי פתוח. מי שעובר על הקוד יחליט אם זה יעזור לו."
+    },
+    {
+      "type": "heading",
+      "content": "מתי כדאי להוסיף עוד סוכן?"
+    },
+    {
+      "type": "paragraph",
+      "content": "השווה שינויים דומים בשתי תקופות. בדוק זמן מהגדרת המשימה ועד לייצור, דקות שהוקדשו לבדיקת קוד, עלות לשינוי שעלה לאוויר ותיקונים שנדרשו אחר כך. כלול בעלות גם הרצות שנזנחו. אם הצוות מספיק יותר כי ראש הצוות יושב בערב על בדיקות קוד, גם השעות האלה צריכות להיכנס לחישוב."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Stripe Engineering · coding agents and CI limits",
+      "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+      "title": "StrongDM · software factory and scenarios",
+      "url": "https://factory.strongdm.ai/"
+    },
+    {
+      "title": "METR · measuring developer productivity",
+      "url": "https://metr.org/blog/2026-02-24-uplift-update/"
+    }
+  ]
+}

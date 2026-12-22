@@ -1,0 +1,253 @@
+.knobs {
+  position: absolute;
+  z-index: 3;
+  visibility: hidden;
+  translate: -50% -25%;
+}
+.knobs button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+[data-room=archive] :is(.knobs,.posterKnobs) button:focus { outline: none; }
+:is(.knobs,.posterKnobs) button:focus-visible::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: .64em;
+  height: .86em;
+  background: #fff2ae;
+  clip-path: polygon(0 0,100% 50%,0 100%);
+}
+/* The two painted dial centres on the 1340 × 960 phone still are
+   78px apart. Grow small touch targets outwards from their midpoint. */
+.posterKnobs {
+  position: absolute;
+  z-index: 3;
+  left: 78.65cqw;
+  top: 34cqw;
+  translate: -50% -50%;
+  width: 10cqw;
+}
+.posterKnobs button {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  height: max(24px, 5.82cqw);
+}
+.posterKnobs button:first-child { align-items: end; padding-bottom: 1.36cqw; }
+.posterKnobs button:last-child { align-items: start; padding-top: 1.36cqw; }
+.posterKnobs span {
+  width: 3.1cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#ffe09a 0 0) center 8% / .33cqw 38% no-repeat, #61432e;
+  box-shadow: inset 0 0 .45cqw #26180c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .posterKnobs span { transition: transform .23s ease-out; }
+}
+.directory, .channels, .pager, .directory :is(button,a,strong), .transport, .transport :is(button,a) {
+  display: flex;
+  align-items: center;
+}
+.transport, .transport :is(button,a) { gap: .5em; }
+.directory { font-size: .81em; padding-inline: .5em 0; }
+.directory :is(button,a) { justify-content: center; min-height: 2.14em; min-width: 2.3em; }
+.directory :is(button,a):hover { color: var(--accent, #0736d1); }
+.channels { gap: 1em; font-weight: 560; }
+.channels a[aria-current] { font-weight: 750; text-decoration: underline .16em #007c82; text-underline-offset: .36em; }
+.pager { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.pager strong { min-width: 4.8em; justify-content: center; font-weight: 550; }
+.directory > button { position: relative; }
+.directory > button::before { content: ""; position: absolute; inset-inline-start: 0; height: 1.25em; border-inline-start: var(--edge); }
+/* The five stops share the leader colours of the tape spines. */
+.dial {
+  display: grid;
+  grid-template-columns: .82fr repeat(3, 1.12fr) .82fr;
+  position: relative;
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: auto 8% 24%;
+  height: 1px;
+  background: currentColor;
+  opacity: .48;
+}
+.dial button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 1em;
+  font-size: .8em;
+  font-weight: 590;
+  font-variant-numeric: tabular-nums;
+  min-height: 2.5em;
+  line-height: 1;
+}
+.dial i {
+  width: .7em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 24%;
+  translate: 0 50%;
+  background: var(--stripe);
+}
+.dial button[aria-pressed=true] { font-weight: 790; }
+.dial button[aria-pressed=true] i { outline: .1em solid var(--stripe); outline-offset: .13em; }
+@media (prefers-reduced-motion: no-preference) {
+  .dial i { transition: transform .25s cubic-bezier(.22,1.8,.41,1); }
+  .dial button:hover i { transform: scale(1.25); }
+}
+.rack {
+  --row: 2.52em;
+  --gap: .32em;
+  --pad: .25em;
+  margin-inline: calc(-1 * var(--pad));
+  position: relative;
+  display: grid;
+  grid-auto-rows: var(--row);
+  gap: var(--gap);
+  height: calc(3 * var(--row) + 2 * (var(--gap) + var(--pad)));
+  padding: var(--pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  scroll-padding: var(--pad);
+}
+.rack a {
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  padding: 0 .65em;
+  background: var(--face);
+  border: var(--edge);
+  border-radius: .58em;
+  box-shadow: inset 0 1px #ffffff42;
+  font-size: .94em;
+  text-align: start;
+  scroll-snap-align: start;
+}
+.rack a:hover { border-color: #513721; background: #fff; }
+.rack a:active { box-shadow: inset 0 2px 4px #34201b38; }
+.rack a[data-selected=true] { background: #eeeaff; border-color: #143fcc; }
+.rack a strong { min-width: 0; line-height: 1.12; overflow-wrap: anywhere; }
+.rack [data-cover] {
+  width: 3.8em;
+  aspect-ratio: 16 / 9;
+  flex: none;
+  overflow: hidden;
+  border-radius: .38em;
+  background: url("/lab/tape-covers.svg") 0 50% / 300% 100% no-repeat;
+}
+.rack [data-cover="1"] { background-position-x: 50%; }
+.rack [data-cover="2"] { background-position-x: 100%; }
+.rack img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.rack img[data-loaded=true] { opacity: 1; }
+.rack small { flex: none; white-space: nowrap; margin-inline-start: auto; font-size: .88em; font-variant-numeric: tabular-nums; border-inline-start: var(--edge); padding: .28em 0 .28em; padding-inline-start: .95em; }
+.rack a:focus-visible { outline-offset: 0; }
+/* Matches the camera in frameReceiver. The iframe fits completely inside
+   the curved aperture, with a small black border at the corners. */
+.receiver {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  container-type: size;
+  pointer-events: none;
+}
+.glass, .transport {
+  position: absolute;
+  left: 33.5%;
+  top: 44%;
+  width: min(43.4cqw, 77cqh);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.glass {
+  aspect-ratio: 1.28;
+  border-radius: 8%;
+  display: grid;
+  place-items: center;
+  background: #06060b;
+  box-shadow: 0 0 .48em #050507;
+}
+.glass iframe { width: 97%; height: max(200px, 90%); border: 0; }
+.transport {
+  top: calc(44% + min(16.96cqw, 30.1cqh) + 6.3cqh);
+  background: linear-gradient(#3d3635,#292322);
+  color: #fff6e3;
+  border: 1px solid #423832;
+  box-shadow: inset 0 1px #ffffff54, 0 .2em .4em #23120661;
+  border-radius: .52em;
+  font-size: clamp(14px, 1.12vw, 19px);
+  gap: .21em;
+  padding: .28em;
+}
+.transport :is(a,button) { height: max(38px,2.55em); padding: 0 .7em; border-radius: .31em; }
+.transport button { background: #ffffff10; }
+.transport :is(button,a):hover { background: #ffffff25; }
+.transport button:last-child { color: #ffd970; }
+.transport a { flex: 1; min-width: 0; justify-content: center; }
+.transport bdi { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.receiver[data-live=false] { left: 33.5%; right: auto; margin: auto 0; transform: translateX(-50%); width: min(64vw, 100svh - var(--bar)); aspect-ratio: 1; height: auto; border-radius: 1em; background: #382720 url("/lab/receiver.webp") center/cover no-repeat; }
+.receiver[data-live=false] .glass, .receiver[data-live=false] .transport { left: 50%; width: min(83cqw, 77cqh); }
+.receiver[data-live=false] .transport { top: calc(44% + min(32.4cqw, 30.1cqh) + 6.3cqh); }
+@media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
+  .receiver[data-live=false] { position: relative; inset: auto; transform: none; width: 100%; min-height: 370px; border-radius: 0; }
+  .receiver[data-live=false] .transport { top: calc(44% + 36.5cqh); width: min(93cqw, 77cqh); }
+  .receiver[data-live=false] .glass { width: 77cqh; }
+  .transport { gap: 0; font-size: 14px; }
+  .transport :is(a,button) { height: 44px; padding: 0 .45em; min-width: 40px; justify-content: center; }
+  .directory { font-size: max(12px,3.4cqw); padding: 0; }
+  .directory :is(button,a) { min-height: 40px; min-width: 36px; }
+  .dial button { font-size: max(11px,3.16cqw); min-height: max(44px,3.3em); }
+  .rack { --row: max(52px, 3.25em); --gap: .31em; overscroll-behavior: auto; }
+  .rack a { gap: .59em; padding: 0 .56em; font-size: max(13px,.95em); border-inline-start: .32em solid var(--stripe); }
+  .rack a[data-selected=true] { border-inline-start-color: var(--stripe); }
+  .rack [data-cover] { width: 16.5cqw; }
+  .rack small { min-width: 3.9em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rack { scroll-behavior: smooth; }
+  .receiver[data-live=true] { animation: signal .18s .69s ease-out backwards; }
+  .receiver[data-live=false] { animation: signal .27s ease-out; }
+}
+@keyframes signal { from { visibility: hidden; opacity: 0; } }
+
+.transport small { white-space: nowrap; color: #ffd585; font: bold .89em ui-monospace, monospace; }
+.external { flex: none; width: 1.2em; }
+.watch {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 96%;
+  height: 94%;
+  gap: 1em;
+  color: #fff;
+  text-align: center;
+  padding: 8%;
+  font-weight: 670;
+  font-size: clamp(16px, 5cqw, 28px);
+  border-radius: 8%;
+  background: repeating-linear-gradient(#07071733 0 1px,transparent 1px 4px), radial-gradient(ellipse at top,#533489,#12102e);
+}
+.watch span {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  font-size: .84em;
+  border-radius: .6em;
+  padding: .65em .95em;
+  color: #27181b;
+  background: #ffe6b6;
+}
+
+[data-evening=true] .rack a:hover { background: #455572; }
+[data-evening=true] .rack a[data-selected=true] { background: #343959; border-color: var(--accent); }
+[data-evening=true] .dial i { background: var(--accent); outline-color: var(--accent); }
+[data-evening=true] .channels a { text-decoration-color: var(--accent); }

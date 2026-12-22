@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { PostHogProvider } from "@/lib/analytics/posthog-provider";
 
-import { Header } from "../../components/header";
-import { Footer } from "../../components/footer";
-import { HtmlLangSetter } from "../../components/html-lang-setter";
-import { MAIN_APP_URL } from "../../lib/constants";
-import { getDictionary } from "../../lib/dictionary";
-import { createTranslator } from "@/lib/i18n";
+import { notFound } from "next/navigation";
+import { MAIN_APP_URL } from "@/lib/constants";
+import { getLangDir } from "@/lib/i18n";
+import { Alef } from "next/font/google";
+import "../globals.css";
+
+const alef = Alef({
+  weight: ["400", "700"],
+  subsets: ["latin", "hebrew"],
+  display: "swap",
+  variable: "--font-alef",
+});
 
 const getSeo = async (locale: "en" | "he") => {
   const dictionary = await import(`../../dictionaries/seo-${locale}.json`);
@@ -19,7 +25,8 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  const seo = await getSeo(lang as "en" | "he");
+  if (lang !== "en" && lang !== "he") notFound();
+  const seo = await getSeo(lang);
   const baseUrl = MAIN_APP_URL;
 
   return {
@@ -51,9 +58,9 @@ export async function generateMetadata({
       url: `${baseUrl}/${lang}`,
       images: [
         {
-          url: `${baseUrl}/og-image.png`,
-          width: 1200,
-          height: 630,
+          url: `${baseUrl}/lab/about-wide.webp`,
+          width: 1890,
+          height: 995,
           alt: seo.title,
         },
       ],
@@ -63,7 +70,7 @@ export async function generateMetadata({
       title: seo.twitter?.title || seo.title,
       description: seo.twitter?.description || seo.description,
       site: seo.twitter?.site || "@AceDZN",
-      images: [`${baseUrl}/og-image.png`],
+      images: [`${baseUrl}/lab/about-wide.webp`],
     },
     robots: {
       index: true,
@@ -130,47 +137,21 @@ export default async function LangLayout({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  if (lang !== "en" && lang !== "he") notFound();
   const structuredData = generateStructuredData(lang);
-  const dict = await getDictionary(lang as "en" | "he");
-  const t = createTranslator(dict);
 
   return (
-    <>
-      {structuredData.map((schema, index) => (
-        <script
-          key={index}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
-      ))}
-      <HtmlLangSetter lang={lang} />
-      <PostHogProvider>
-        <Header
-          lang={lang}
-          wordmark={t("hero.wordmark")}
-          translations={{
-            about: t("nav.about"),
-            work: t("nav.work"),
-            ideas: t("nav.ideas"),
-            cv: t("nav.cv"),
-            contact: t("nav.contact"),
-          }}
-        />
-        <main className="flex-grow">{children}</main>
-        <Footer
-          lang={lang}
-          translations={{
-            profileBlurb: t("footer.profileBlurb"),
-            getInTouch: t("footer.getInTouch"),
-            elsewhere: t("footer.elsewhere"),
-            tagline: t("footer.tagline"),
-            rights: t("footer.rights"),
-            contactEmail: t("contact.email"),
-            contactCity: t("contact.city"),
-            linkedin: "LinkedIn",
-          }}
-        />
-      </PostHogProvider>
-    </>
+    <html lang={lang} dir={getLangDir(lang)} className={alef.variable} data-scroll-behavior="smooth">
+      <body className="font-sans flex flex-col min-h-screen">
+        {structuredData.map((schema, index) => (
+          <script
+            key={index}
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          />
+        ))}
+        <PostHogProvider>{children}</PostHogProvider>
+      </body>
+    </html>
   );
 }

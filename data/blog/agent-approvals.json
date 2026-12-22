@@ -1,0 +1,111 @@
+{
+  "id": "agent-approvals",
+  "slug": "agent-approvals",
+  "published": false,
+  "tags": [
+    "adlc",
+    "agents",
+    "governance",
+    "evaluation"
+  ],
+  "title": "When can an AI agent act without approval?",
+  "titleHe": "מתי אפשר לתת לסוכן AI לפעול בלי אישור?",
+  "excerpt": "A support agent can tag a ticket, assign it to a queue, reply to a customer and close the case. Those are four separate release decisions.",
+  "excerptHe": "סוכן תמיכה יכול לתייג פנייה, להעביר אותה לצוות אחר, לענות ללקוח ולסגור את הפנייה. על כל אחת מארבע הפעולות האלה אפשר להחליט בנפרד.",
+  "content": [
+    {
+      "type": "heading",
+      "content": "The decision to make in a release meeting"
+    },
+    {
+      "type": "paragraph",
+      "content": "Use a hypothetical support inbox to explain the agent development life cycle (ADLC). The team wants to switch on automatic routing. The agent usually picks the right queue. One kind of ticket makes the decision harder."
+    },
+    {
+      "type": "paragraph",
+      "content": "A customer writes, “I can’t get into my account and there’s a charge I don’t recognize.” A person might send this to Billing or Account Access. The important test is whether the disputed charge gets attention before the ticket can be closed. What should the system do even when the teams disagree on the correct label?"
+    },
+    {
+      "type": "heading",
+      "content": "Build the release plan around that ticket"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Replay past cases with separate examples for mixed requests. Ask support leads to agree on what must happen next. Keep disputed cases in the test set.",
+        "Run the agent alongside the team without changing the queue. Inspect disagreements and check how often a second issue disappears.",
+        "Allow automatic routing for a narrow group of cases. Keep mixed requests with a person. Give the agent only the permissions required for routing.",
+        "After release, track time to the first useful response, transfers and missed issues. A missed dispute should trigger a specific response. Decide who can disable routing and who will recover affected tickets."
+      ]
+    },
+    {
+      "type": "heading",
+      "content": "The hard part of the next release"
+    },
+    {
+      "type": "paragraph",
+      "content": "A cheaper model passes the same routing tests. It also sends twice as many tickets to people for review. Would you ship it? Price the extra review time, look at which cases changed and work out how much human capacity is available. Treat the numbers as a thought experiment."
+    },
+    {
+      "type": "heading",
+      "content": "What to bring from work"
+    },
+    {
+      "type": "paragraph",
+      "content": "Pick an action you have actually trusted an agent to take, or one you chose to keep manual. What would you have needed to see to make the opposite decision? A redacted example of one failure could carry the whole piece."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "heading",
+      "content": "ההחלטה שצריך לקבל לפני העלייה לאוויר"
+    },
+    {
+      "type": "paragraph",
+      "content": "דרך תיבת תמיכה דמיונית אפשר להסביר את מחזור החיים של סוכן AI, או ADLC. הצוות רוצה להפעיל ניתוב אוטומטי. ברוב המקרים הסוכן בוחר בצוות הנכון. ואז מגיעה הפנייה הבאה."
+    },
+    {
+      "type": "paragraph",
+      "content": "״אני לא מצליח להיכנס לחשבון ויש לי חיוב שאני לא מזהה.״ נציג אחד יעביר את הפנייה למחלקת חיובים ואחר לצוות שמטפל בגישה לחשבון. איך מוודאים שמישהו יבדוק את החיוב לפני שהפנייה תיסגר, גם אם אין הסכמה לאיזה צוות היא שייכת?"
+    },
+    {
+      "type": "heading",
+      "content": "איך מתקדמים עם הסוכן הזה"
+    },
+    {
+      "type": "list",
+      "items": [
+        "מריצים את הסוכן על פניות מהעבר, כולל פניות עם שתי בעיות. מבקשים מאחראי התמיכה להסכים מה חייב לקרות בכל מקרה. משאירים בבדיקה גם את המקרים השנויים במחלוקת.",
+        "נותנים לסוכן להציע ניתוב בלי לשנות את התור בפועל. בודקים איפה הוא והנציגים בחרו אחרת ובכמה מהמקרים הבעיה השנייה נשכחה.",
+        "מאפשרים ניתוב אוטומטי לקבוצה מצומצמת של פניות. פניות מורכבות נשארות אצל נציג. הסוכן מקבל הרשאה לניתוב בלבד.",
+        "עוקבים אחרי הזמן עד למענה מועיל, העברות בין צוותים ובעיות שלא טופלו. אם חיוב חשוד נפל בין הכיסאות, מי יכול לעצור את הניתוב ומי יחזור לפניות שכבר הועברו?"
+      ]
+    },
+    {
+      "type": "heading",
+      "content": "ומה עושים בעדכון הבא?"
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח שמודל זול יותר עובר את אותן בדיקות ניתוב אבל מעביר לבדיקה אנושית פי שניים פניות. היית מחליף מודל? חשב כמה עולות שעות הבדיקה הנוספות, אילו פניות עברו לנציגים והאם יש מי שיטפל בהן. זאת דוגמה לדיון."
+    },
+    {
+      "type": "heading",
+      "content": "מה כדאי להביא מהעבודה"
+    },
+    {
+      "type": "paragraph",
+      "content": "בחר פעולה שאישרת לסוכן לבצע לבד או פעולה שהחלטת להשאיר בידי אדם. מה היה גורם לך לקבל את ההחלטה ההפוכה? אפשר לבנות את כל הרשימה סביב מקרה אחד, אחרי הסרת פרטים מזהים."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Anthropic · evaluating agent outcomes",
+      "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+    },
+    {
+      "title": "Anthropic · governing agent interactions",
+      "url": "https://www.anthropic.com/research/multi-agent-governance"
+    }
+  ]
+}

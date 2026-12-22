@@ -1,7 +1,29 @@
 import type { NextConfig } from "next";
 
+// Preserve old bookmarks without publishing draft URLs or catching future slugs.
+const retiredNotes = [
+  "agent-pipelines", "ai-at-work", "ai-lead", "approval-card", "closed-without-merge",
+  "context-engineering", "delete-a-rule", "department-of-one", "federated-mcp", "hello-world",
+  "manager-model", "merge-button", "missing-tickets", "morning-brief", "next-model",
+  "one-more-time", "procedural-ik", "save-a-seat", "second-demo", "third-retry",
+  "three-green-branches", "unseen-exam",
+];
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   skipTrailingSlashRedirect: true,
+  async redirects() {
+    return [
+      { source: "/:lang(en|he)/about", destination: "/:lang", permanent: true },
+      { source: "/:lang(en|he)/blog", destination: "/:lang/notes", permanent: true },
+      {
+        source: "/:lang(en|he)/notes/:slug(" + retiredNotes.join("|") + ")",
+        destination: "/:lang/notes",
+        permanent: false,
+      },
+      { source: "/:lang(en|he)/blog/:slug", destination: "/:lang/notes/:slug", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       {

@@ -103,10 +103,13 @@ function ContactShadow({ position, size, ankle, rest = 0 }: {
   useFrame(() => {
     if (!ankle || !mesh.current) return;
     const height = ankle.y - rest;
+    // As the shoe lifts, spread the shadow over a wider patch. Reduce
+    // density by the same area ratio so the soft shadow doesn't darken.
+    const spread = 1 + 14 * Math.max(0, height - .002);
     mesh.current.material.uniforms.strength.value = MathUtils.smoothstep(height, -.018, -.006)
-      * (1 - MathUtils.smoothstep(height, 0, .041));
+      * (1 - MathUtils.smoothstep(height, .002, .036)) / (spread * spread);
     mesh.current.position.set(ankle.x + .014, position[1], ankle.z + .031);
-    mesh.current.scale.setScalar(1 + 10 * Math.max(0, height));
+    mesh.current.scale.setScalar(spread);
   });
   return (
     <mesh ref={mesh} position={position} rotation-x={-Math.PI / 2}>

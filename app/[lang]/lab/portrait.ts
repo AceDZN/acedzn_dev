@@ -217,9 +217,12 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
       `)
       .replace("fabricTransform * vec4(position,", "fabricTransform * vec4(clothRest,");
     Object.assign(shader.uniforms, neckFrames);
-    shader.uniforms.elbowFrame = { value: model.getObjectByName("mixamorigLeftForeArm")!.matrixWorld };
+    for (const side of ["Left", "Right"]) {
+      shader.uniforms["upper" + side] = { value: model.getObjectByName("mixamorig" + side + "Arm")!.matrixWorld };
+      shader.uniforms["elbow" + side] = { value: model.getObjectByName("mixamorig" + side + "ForeArm")!.matrixWorld };
+    }
     shader.uniforms.skinDetail = { value: detail };
-    shader.fragmentShader = wristVarying + frames + "uniform mat4 elbowFrame;\n" + shader.fragmentShader
+    shader.fragmentShader = wristVarying + frames + "uniform mat4 upperLeft, upperRight, elbowLeft, elbowRight;\n" + shader.fragmentShader
       .replace("#include <roughnessmap_fragment>", `
         #include <roughnessmap_fragment>
         // Keep high-frequency weave in bind space. The stitch lines and
@@ -361,12 +364,24 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
       .replace("#include <normal_fragment_maps>", `
         #include <normal_fragment_maps>
         normal = normalize(mix(normal, nonPerturbedNormal, max(max(neckMask,.91 * shirt),max(wrist, .91 * cloth))));
-        // The folded joint has only a few rows of vertices. Round out
-        // the specular response near its point, retaining the skin texture.
-        vec3 atElbow = -vViewPosition - (viewMatrix * elbowFrame[3]).xyz;
-        float radius = .029 * length(elbowFrame[0].xyz);
-        float wrap = 1. - smoothstep(radius, 1.64 * radius, length(atElbow));
-        normal = normalize(mix(normal, normalize(atElbow), .66 * arm * wrap));
+        // Follow both segments around the bend. A sphere at the joint
+        // catches a ring of light even when the arm is almost straight.
+        // Project onto each half-axis, then ease between the two normals
+        // across the inside crease. Keep the fine skin relief below.
+        float wrap = 0.;
+        if (arm > 0.) {
+          mat4 elbow = p.x < 0. ? elbowRight : elbowLeft;
+          vec3 upperAxis = p.x < 0. ? upperRight[1].xyz : upperLeft[1].xyz;
+          vec3 upperDir = normalize(mat3(viewMatrix) * upperAxis);
+          vec3 lowerDir = normalize(mat3(viewMatrix) * elbow[1].xyz);
+          vec3 joint = (-vViewPosition - (viewMatrix * elbow[3]).xyz) / length(elbow[0].xyz);
+          vec3 above = joint - upperDir * min(0., dot(joint, upperDir));
+          vec3 below = joint - lowerDir * max(0., dot(joint, lowerDir));
+          float along = .5 * dot(joint, upperDir + lowerDir);
+          vec3 radial = mix(above, below, smoothstep(-.018,.018,along));
+          wrap = 1. - smoothstep(.039,.080,length(joint));
+          normal = normalize(mix(normal, radial / max(.008,length(radial)), .78 * arm * wrap));
+        }
         vec2 slope = clamp(vec2(dFdx(ridge),dFdy(ridge)),vec2(-.24),vec2(.24));
         normal = normalize(normal - vec3(slope, 0.) * (1.36 - .29 * cloth));
         normal.xy -= forearm * clamp(vec2(dFdx(relief),dFdy(relief)),vec2(-.085),vec2(.085));
@@ -447,7 +462,11 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         // The underlying sculpt has a raised placket. Suppress its
         // depth shadow inside the crew neck, keeping the outer seam.
         float placket = bareCotton * smoothstep(517.,540.,p.y) * (1. - smoothstep(43.,75.,x));
-        float occlusion = (1. - .85 * softEdge) * (1. - .81 * wrap * arm) * (1. - .70 * placket);
+        // Reserve the bottom of the receiver range for the elbow. Ease
+        // the screen-space rim out before the bend, where the window
+        // highlight already follows the smooth skin normal.
+        float receiver = 1. - wrap * arm * (2. - wrap);
+        float occlusion = (1. - .85 * softEdge) * receiver * (1. - .70 * placket);
         gl_FragColor.a = mix(occlusion, .19, wristMix);
       `);
   };

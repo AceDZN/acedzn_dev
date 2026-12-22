@@ -312,8 +312,11 @@ void main() {
   }
   vec3 light = sum / max(weights, .01);
   float hero = 1. - smoothstep(1.36, 1.68, z);
-  float edge = light.g * (1. - .74 * smoothstep(.11, .86, color.r));
+  // Only the elbow uses receiver values below .14. The grazing light
+  // from the depth buffer would draw a bright ring around its crease.
+  float edge = smoothstep(0., .14, sceneColor.a) * light.g * (1. - .74 * smoothstep(.11, .86, color.r));
   color += hero * edge * max(0., 1. - light.b) * vec3(1.26, .77, .42);
+  sceneColor.a = max(.14, sceneColor.a);
   float density = sceneColor.a * light.r * mix(.53, 1., hero);
   // Ease off where the depth spiral already picked up a crease.
   density += .211 * light.b * mix(.6, 1., sceneColor.a) / (1. + 5. * density);

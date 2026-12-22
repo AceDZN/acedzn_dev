@@ -171,6 +171,10 @@ export function detailHand(hand: SkinnedMesh, model: Object3D, detail: Texture) 
       outgoingLight += vec3(.066,.042,.03) * plate * (.55 + .45 * dome);
       outgoingLight += vec3(.36,.31,.27) * plate * pow(max(0.,dot(normal,normalize(vec3(-.27,.41,.87)))),33.);
       outgoingLight *= 1. - .145 * (1. - smoothstep(10., 38., palm.y)) * max(0., -normal.x);
+      // Preserve knuckle detail as the hand moves directly under the lamp.
+      // Roll off only the brightest skin, leaving the nail and cuff intact.
+      float over = max(0., outgoingLight.r - 1.05);
+      outgoingLight *= 1. - .46 * over / (1. + over) * (1. - plate) * (1. - wristMix);
       ${wristBlend}
       #include <opaque_fragment>
       gl_FragColor.a = mix(.54 - .22 * pad, .19, wristMix);

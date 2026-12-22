@@ -546,6 +546,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const { roles, skills } = resumeItems(cvData);
   const slip = detail === undefined ? undefined
     : roles[detail]?.company.split(" (החוברת)")[0] ?? skills[detail - roles.length]?.label;
+  const language = locale.toUpperCase();
+  const switchLanguage = he ? "מעבר לאנגלית" : "Switch to Hebrew";
   const controls = (
     <>
       <button className={styles.lighting} aria-label={he ? "מצב כהה" : "Dark mode"}
@@ -557,7 +559,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       </button>
       <a href={href(!he, path)} dir="ltr" hrefLang={he ? "en" : "he"}
         onClick={() => { document.cookie = `NEXT_LOCALE=${he ? "en" : "he"}; path=/; max-age=31536000; SameSite=Lax`; }}
-        aria-label={he ? "English" : "עברית"}>EN · HE</a>
+        title={switchLanguage} aria-label={`${language} · ${switchLanguage}`}>{language}</a>
     </>
   );
 

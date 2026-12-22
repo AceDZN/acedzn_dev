@@ -1,0 +1,122 @@
+{
+  "id": "missing-tickets",
+  "slug": "missing-tickets",
+  "title": "The tickets missing from the AI pilot",
+  "titleHe": "המשימות שאף אחד לא הכניס לפיילוט",
+  "date": "2026-12-22",
+  "tags": [
+    "ai",
+    "leadership",
+    "measurement"
+  ],
+  "excerpt": "Ask engineers to volunteer tasks for a productivity study and you’ve already changed what you’re measuring.",
+  "excerptHe": "ביקשתם מהמפתחים לבחור משימות לניסוי. עוד לפני שהפעלתם את המודל, כבר השפעתם על התוצאה.",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "Would you volunteer a production incident for a coin toss that decides whether you’re allowed to use your usual tools?"
+    },
+    {
+      "type": "paragraph",
+      "content": "How about a dull migration you’ve been putting off for a month because you know an agent could do most of it?"
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d probably keep both off the list. For completely different reasons."
+    },
+    {
+      "type": "paragraph",
+      "content": "That’s why I’m more interested in METR’s update on its developer productivity experiment than in the original headline. In its early 2025 study, experienced open-source developers took 19% longer on average with the AI tools in the experiment. The follow-up describes a much trickier problem. As developers got used to working with AI, some became reluctant to sign up or submit tasks they might have to do without it."
+    },
+    {
+      "type": "paragraph",
+      "content": "You could run an immaculate experiment on the work that’s left."
+    },
+    {
+      "type": "heading",
+      "content": "A very cheap check on the result"
+    },
+    {
+      "type": "paragraph",
+      "content": "Imagine I have 40 tickets in a sprint. Twelve make it into our pilot. On those twelve we measure a saving of half an hour each. That’s six hours. I can already see the slide somebody’s going to make, multiplying half an hour by forty."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d ask for the other 28 ticket titles."
+    },
+    {
+      "type": "paragraph",
+      "content": "Eight were urgent. Ten involved a repository the tool couldn’t access. Six were waiting for a decision from product. The last four were the migrations everybody quietly finished with an agent before the experiment started."
+    },
+    {
+      "type": "paragraph",
+      "content": "Those are invented numbers. They’re also four different management decisions. Keep the incident process intact. Decide if the second repo is worth supporting. Get product into the room. Find out how the migrations went."
+    },
+    {
+      "type": "paragraph",
+      "content": "And leave the six hours on the slide. Just put “12 of 40 tickets” in the same size type."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "תקלה בפרודקשן. מי מתנדב להטיל מטבע שיקבע אם מותר לו להשתמש בכלים שהוא רגיל לעבוד איתם?"
+    },
+    {
+      "type": "paragraph",
+      "content": "טוב, אז אולי את המיגרציה המשעממת שדחינו בחודש, זאת שכולנו יודעים שסוכן קוד יכול לסגור כמעט לבד, נכניס לניסוי?"
+    },
+    {
+      "type": "paragraph",
+      "content": "יש סיכוי טוב שאת שתי המשימות האלה הייתי משאיר בחוץ. כל אחת מסיבה אחרת לגמרי."
+    },
+    {
+      "type": "paragraph",
+      "content": "בגלל זה העדכון של METR על הניסוי שלהם מעניין אותי יותר מהכותרת שעשתה רעש בזמנו. בניסוי מתחילת 2025 לקח למפתחי קוד פתוח מנוסים בממוצע 19% יותר זמן לסיים משימות עם כלי ה־AI שנבדקו. בניסיון הבא החוקרים נתקלו בבעיה. חלק מהמפתחים כבר התרגלו לעבוד עם AI ולא התלהבו להירשם לניסוי או להכניס אליו משימות שאולי יצטרכו לבצע בלעדיו."
+    },
+    {
+      "type": "paragraph",
+      "content": "על מה שנשאר אפשר לעשות מחקר למופת."
+    },
+    {
+      "type": "heading",
+      "content": "אפשר לראות את שאר הטיקטים?"
+    },
+    {
+      "type": "paragraph",
+      "content": "ניקח ספרינט לדוגמה. מתוך 40 משימות הכנסנו לפיילוט 12 וחסכנו בממוצע חצי שעה למשימה. שש שעות בסך הכול. אני כבר רואה בעיניים את השקף שבו מישהו מכפיל חצי שעה בארבעים."
+    },
+    {
+      "type": "paragraph",
+      "content": "בואו נעבור רגע על הכותרות של 28 המשימות שנשארו בחוץ."
+    },
+    {
+      "type": "paragraph",
+      "content": "שמונה היו דחופות. עשר היו בריפו שלכלי אין גישה אליו. שש חיכו להחלטת מוצר. ואת ארבע המיגרציות שנשארו החבר׳ה כבר סיימו בשקט עם סוכן עוד לפני שהתחלנו למדוד."
+    },
+    {
+      "type": "paragraph",
+      "content": "המספרים בדוגמה מומצאים, אבל תראו כמה החלטות שונות מסתתרות בהם. את נוהל הטיפול בתקלות הייתי משאיר בשקט. לגבי הריפו השני שווה לבדוק כמה עולה לתמוך בו. בשש המשימות הבאות צריך שמישהו מהמוצר יחליט כבר. ועל המיגרציות דווקא בא לי לשמוע איך הלך."
+    },
+    {
+      "type": "paragraph",
+      "content": "ואת שש השעות תשאירו בשקף. רק תכתבו לידן, באותו גודל, ״12 מתוך 40 משימות״."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Hacker News discussion of METR’s developer study",
+      "url": "https://news.ycombinator.com/item?id=44522772"
+    },
+    {
+      "title": "METR’s follow-up on developer selection and study design",
+      "url": "https://metr.org/blog/2026-02-24-uplift-update/"
+    },
+    {
+      "title": "Mark Ajzenstadt on measuring delivery before rollout",
+      "url": "https://x.com/mardehaym/status/2134291160831336742"
+    }
+  ]
+}

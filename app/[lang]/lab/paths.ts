@@ -7,7 +7,22 @@ export const employers = [
 ];
 // Reading order also determines the pin positions on the physical board.
 export const notes = ["ai-at-work", "context-engineering", "federated-mcp", "agent-pipelines"];
-export const chapters = ["ai-lead", ...notes, "procedural-ik"];
+export const series = [
+  {
+    title: "Leading the rollout", titleHe: "הטמעת AI בצוות",
+    slugs: ["second-demo", "department-of-one", "morning-brief", "missing-tickets", "next-model"],
+  },
+  {
+    title: "Inside a software factory", titleHe: "איך עובד מפעל תוכנה",
+    slugs: ["three-green-branches", "merge-button", "third-retry", "unseen-exam", "delete-a-rule"],
+  },
+  {
+    title: "Running agents in production", titleHe: "סוכנים בסביבת ייצור",
+    slugs: ["manager-model", "save-a-seat", "closed-without-merge", "approval-card", "one-more-time"],
+  },
+];
+export const essays = series.flatMap(group => group.slugs);
+export const chapters = ["ai-lead", ...notes, ...essays, "procedural-ik", "hello-world"];
 export const cartridges = ["workbook", "fuzzbox", "tapecut", "goeddy"];
 export const hasCartridge = (slug: string) => cartridges.includes(slug);
 

@@ -80,6 +80,11 @@
 }
 .entry small { display: block; margin-bottom: .18em; }
 .entry span:nth-last-child(2) { margin-inline-start: auto; white-space: nowrap; }
+.series h2 { font-size: 1.2em; letter-spacing: -.025em; font-weight: 750; margin-block: 1.1em .55em; }
+.series .entry { min-height: 3.1em; }
+.number { color: var(--violet); font-size: .85em; font-variant-numeric: tabular-nums; }
+.entry:last-child { border-bottom: none; }
+.series + .collection { margin-top: 1em; }
 .archive summary { cursor: pointer; padding: .95em .75em; font-size: .87em; font-weight: 680; gap: .5em; }
 .archive summary::-webkit-details-marker { display: none; }
 .archive summary span { color: var(--muted); }

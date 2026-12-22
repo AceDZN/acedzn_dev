@@ -1,0 +1,114 @@
+{
+  "id": "delete-a-rule",
+  "slug": "delete-a-rule",
+  "title": "Who’s allowed to delete a rule from AGENTS.md?",
+  "titleHe": "מתי מותר למחוק הוראה מהקובץ של הסוכן?",
+  "date": "2026-12-22",
+  "tags": [
+    "ai",
+    "software-factory",
+    "context-engineering"
+  ],
+  "excerpt": "At the end of a bad coding session it takes five seconds to add a rule. Somewhere a future teammate is about to pay for it.",
+  "excerptHe": "בסוף סשן מתסכל קל להוסיף עוד הוראה לסוכן. נסו אחר כך לשכנע מישהו שמותר למחוק אותה.",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "I opened the instructions for agents in this very repository and found a warning in capital letters about Next.js. It tells the agent to read the guides installed with the project because the version has breaking changes."
+    },
+    {
+      "type": "paragraph",
+      "content": "The slightly surreal part is that Next.js itself puts that warning back if you remove it."
+    },
+    {
+      "type": "paragraph",
+      "content": "It’s a pretty good rule. The docs match the version we’re running. It also made me wonder how many of our own rules have somebody that committed to keeping them current."
+    },
+    {
+      "type": "paragraph",
+      "content": "Boris Cherny’s thread includes a habit I like, asking the agent to update its instructions after a correction. The easily missed part of the same tip is to keep editing that file down. OpenAI’s account of building with coding agents describes what happened when the instructions grew into one giant document."
+    },
+    {
+      "type": "heading",
+      "content": "The instruction I’d like to retire"
+    },
+    {
+      "type": "paragraph",
+      "content": "Suppose a generated change breaks the Hebrew layout. It’s tempting to write “Always check RTL” at the top of the file."
+    },
+    {
+      "type": "paragraph",
+      "content": "What I actually mean might be much narrower. The play button on a media player should still point right in Hebrew. The arrow for the next article should point left. Somebody flipped every icon on the page with one CSS selector."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d put those two controls side by side in a browser test. Keep a short note about the difference next to the icon component. Then give a fresh agent a similar task without the global reminder and see what happens."
+    },
+    {
+      "type": "paragraph",
+      "content": "If the failure is caught automatically, the rule can probably go. If the agent still spends twenty minutes discovering the test, keep a line showing how to run it."
+    },
+    {
+      "type": "paragraph",
+      "content": "I like the idea of reviewing deletions at the end of a sprint. We should be able to name at least one thing we used to beg the model to remember that the project now does for itself."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "פתחתי את קובץ ההוראות לסוכני קוד באתר שאתם קוראים עכשיו. באותיות גדולות באנגלית כתוב שם שהגרסה של Next.js פה שונה ממה שהמודל מכיר ושכדאי לו מאוד לקרוא את התיעוד שמותקן בפרויקט."
+    },
+    {
+      "type": "paragraph",
+      "content": "החלק המשעשע הוא שאם מוחקים את האזהרה, Next.js טורח להחזיר אותה בעצמו."
+    },
+    {
+      "type": "paragraph",
+      "content": "האמת? אחלה הוראה. ככה הסוכן קורא את התיעוד של הגרסה שבאמת מותקנת אצלי. כמה מההוראות שאנחנו כתבנו בעצמנו זוכות לתחזוקה מסורה כזאת?"
+    },
+    {
+      "type": "paragraph",
+      "content": "בטיפים של בוריס צ׳רני יש הרגל שאני אוהב. תיקנת את הסוכן? בקש ממנו לעדכן את ההוראות כדי שלא יחזור על הטעות. קל לפספס את המשך הטיפ, לעבור על הקובץ ולקצץ בו. ב־OpenAI כתבו מה קרה אצלם כשניסו לדחוס הכול למסמך אחד ענק."
+    },
+    {
+      "type": "heading",
+      "content": "הוראה שהייתי שמח למחוק"
+    },
+    {
+      "type": "paragraph",
+      "content": "נגיד שהסוכן שבר את התצוגה בעברית. הכי מתבקש להוסיף בתחילת הקובץ ״תמיד לבדוק RTL״."
+    },
+    {
+      "type": "paragraph",
+      "content": "אבל מה בעצם נשבר? המשולש של כפתור הניגון צריך להצביע ימינה גם בעברית. החץ לפוסט הבא צריך להצביע שמאלה. מישהו הפך את כל האייקונים באתר עם שורה אחת של CSS."
+    },
+    {
+      "type": "paragraph",
+      "content": "הייתי שם את שני הכפתורים האלה זה ליד זה בבדיקה שרצה בדפדפן, ומשאיר הסבר קצר ליד רכיב האייקונים. עכשיו פותחים שיחה חדשה ונותנים לסוכן משימה דומה בלי התזכורת בראש הקובץ."
+    },
+    {
+      "type": "paragraph",
+      "content": "אם הבדיקה תופסת את התקלה לבד, אפשר כנראה למחוק את ההוראה. אם הסוכן בזבז עשרים דקות רק כדי לגלות שקיימת בדיקה כזאת, נשאיר לו שורה עם הפקודה שמריצה אותה."
+    },
+    {
+      "type": "paragraph",
+      "content": "בא לי להכניס לסוף הספרינט מעבר קצר על מה שמחקנו. שנוכל להצביע על דבר אחד שפעם התחננו בפני המודל שיזכור והיום הפרויקט כבר עושה לבד."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Boris Cherny on how the Claude Code team works",
+      "url": "https://x.com/bcherny/status/2017742741636321619"
+    },
+    {
+      "title": "OpenAI on structuring a repository for coding agents",
+      "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+      "title": "Lauren (@poteto) on what a software factory actually does",
+      "url": "https://x.com/poteto/status/2130046873268334977"
+    }
+  ]
+}

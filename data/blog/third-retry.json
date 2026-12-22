@@ -1,0 +1,110 @@
+{
+  "id": "third-retry",
+  "slug": "third-retry",
+  "title": "How much would you pay for one more try?",
+  "titleHe": "כמה שווה עוד ניסיון אחד?",
+  "date": "2026-12-22",
+  "tags": [
+    "ai",
+    "software-factory",
+    "costs"
+  ],
+  "excerpt": "The most useful number in Stripe’s engineering post was two.",
+  "excerptHe": "בין כל המספרים בפוסט של צוות הפיתוח של Stripe, דווקא המספר שתיים גרם לי לעצור.",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "Stripe reported more than 1,300 agent-produced pull requests merged in a week, with people reviewing the work. I’m unlikely to need a system that big any time soon. Their limit of one or two rounds of continuous integration, though, I could use tomorrow."
+    },
+    {
+      "type": "paragraph",
+      "content": "Every time a coding agent says it’s going to try one more thing, it sounds so reasonable. It’s even polite about it."
+    },
+    {
+      "type": "paragraph",
+      "content": "Here’s the bill I’d like to see alongside the message."
+    },
+    {
+      "type": "code",
+      "content": "Full build                  12 min\nTest environment startup     3 min\nJobs ahead of this one       0\nJobs waiting behind it       6"
+    },
+    {
+      "type": "paragraph",
+      "content": "Those are example numbers for a single worker. Run the job again at the front of the queue and six other jobs each wait fifteen minutes longer. We’ve bought another attempt with ninety minutes of extra queue time. Nobody necessarily sat idle for ninety minutes. I would be very interested in which of those six jobs was a release."
+    },
+    {
+      "type": "heading",
+      "content": "What changed since the last attempt?"
+    },
+    {
+      "type": "paragraph",
+      "content": "A failing test includes the actual value and the expected value. The agent reproduces it locally, makes a small change and shows the test going green. I’d buy another full run."
+    },
+    {
+      "type": "paragraph",
+      "content": "The test environment never came up. I’d retry provisioning separately and leave the code alone."
+    },
+    {
+      "type": "paragraph",
+      "content": "The same timeout happened twice and the agent wants to double the timeout. Please send me the trace. Especially if the test is there to tell me the page is slow."
+    },
+    {
+      "type": "paragraph",
+      "content": "A retry limit is easy to put in a config file. The part I’d review once a month is the work people did after the bot ran out of tries. If ten developers all solved the same environment problem with the same command, I’ve found something worth automating on attempt zero."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "ב־Stripe דיווחו על יותר מ־1,300 שינויים בשבוע שסוכנים כתבו ואנשים בדקו לפני המיזוג. אין לי כרגע בעיה כזאת בחיים. לעומת זאת, את ההחלטה שלהם להגביל את הסוכן לסבב אחד או שניים של בדיקות ב־CI הייתי שוקל לאמץ כבר מחר."
+    },
+    {
+      "type": "paragraph",
+      "content": "בכל פעם שסוכן קוד כותב לי שיש לו עוד רעיון אחד לנסות, זה נשמע כל כך הגיוני. הוא אפילו מבקש יפה."
+    },
+    {
+      "type": "paragraph",
+      "content": "חסר לי רק החשבון הקטן הזה מתחת להודעה."
+    },
+    {
+      "type": "code",
+      "content": "בניית גרסה מלאה          12 דקות\nהקמת סביבת בדיקה          3 דקות\nמשימות לפנינו בתור        0\nמשימות שמחכות אחרינו      6"
+    },
+    {
+      "type": "paragraph",
+      "content": "בדוגמה הזאת יש מכונה אחת שמריצה את הכול. אם אתן לסוכן להידחף שוב לראש התור, כל אחת משש המשימות תחכה עוד רבע שעה. שילמנו על הניסיון הנוסף בתשעים דקות המתנה מצטברות. זה לא אומר שמישהו ישב שעה וחצי בחוסר מעש. כן מעניין אותי אם אחת המשימות בתור היא העלאת גרסה ללקוח."
+    },
+    {
+      "type": "heading",
+      "content": "מה השתנה מאז הפעם הקודמת?"
+    },
+    {
+      "type": "paragraph",
+      "content": "הסוכן שחזר אצלו בדיקה שנכשלה, שינה שתי שורות והראה לי שעכשיו היא עוברת? קיבלת עוד סיבוב."
+    },
+    {
+      "type": "paragraph",
+      "content": "סביבת הבדיקות בכלל לא עלתה? בוא ננסה להקים אותה שוב בלי לגעת בקוד."
+    },
+    {
+      "type": "paragraph",
+      "content": "עבר הזמן המוקצב בפעם השנייה והפתרון המוצע הוא להכפיל אותו? תראה לי קודם איפה נתקענו. במיוחד אם כל מטרת הבדיקה הזאת היא להתריע שהעמוד איטי."
+    },
+    {
+      "type": "paragraph",
+      "content": "את מספר הניסיונות קל להגביל בקובץ הגדרות. פעם בחודש הייתי מסתכל דווקא על מה שעשו המפתחים אחרי שנגמרו לבוט הניסיונות. אם עשרה אנשים הריצו את אותה פקודה כדי לסדר את הסביבה, מצאתי משהו ששווה להריץ אוטומטית עוד לפני הניסיון הראשון."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Stripe Engineering on Minions, blueprints and CI limits",
+      "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+      "title": "Ben Holmes on measuring the cost of a software factory",
+      "url": "https://x.com/BHolmesDev/status/2125243104987070632"
+    }
+  ]
+}

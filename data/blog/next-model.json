@@ -1,0 +1,102 @@
+{
+  "id": "next-model",
+  "slug": "next-model",
+  "title": "I’m willing to wait for a better model. For how long?",
+  "titleHe": "אולי נחכה למודל הבא?",
+  "date": "2026-12-22",
+  "tags": [
+    "ai",
+    "roadmap",
+    "product"
+  ],
+  "excerpt": "A school term starts on a schedule. Model releases have a calendar of their own.",
+  "excerptHe": "לשנת הלימודים יש תאריך פתיחה. למודל שאנחנו בונים עליו יש תוכניות משלו.",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "My first reaction to Boris Cherny describing engineers putting off features until the next model was relief. Finally, a respectable excuse for the contents of my backlog."
+    },
+    {
+      "type": "paragraph",
+      "content": "My second reaction was to try to put a date on it."
+    },
+    {
+      "type": "paragraph",
+      "content": "Consider a teacher uploading a photo of a handwritten worksheet. In this example the model handles the text beautifully and makes a mess of fractions. A 1 over a 2 ends up as 12. We could spend six weeks writing layout heuristics. We could also wait and try the next model."
+    },
+    {
+      "type": "paragraph",
+      "content": "There are really two bets here. One is that the model will get better at reading fractions. The other is that teachers actually want to photograph these sheets often enough to justify the engineering time. Only one of those bets gets cheaper if we wait."
+    },
+    {
+      "type": "heading",
+      "content": "What I’d ship before September"
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d try a version where the original image stays visible and the teacher marks the boxes students should fill in. No transcription required. Give it to a few teachers who already use paper worksheets and see if any of them come back with a second sheet."
+    },
+    {
+      "type": "paragraph",
+      "content": "Meanwhile, I’d make a folder of twenty examples we have permission to use. Include a crossed-out answer, a shadow along the fold and a page where Hebrew instructions surround an equation. Save today’s results. Decide upfront how many corrections a teacher can reasonably make before typing the thing would have been quicker."
+    },
+    {
+      "type": "paragraph",
+      "content": "The next time a model ships I have an afternoon’s work and a comparison I trust. If nobody brought a second worksheet, I also have an excellent reason to spend that afternoon elsewhere."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’m happy to wait for better handwriting recognition. I’d hate to wait six months to find out we were solving the wrong problem."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "בוריס צ׳רני כתב על מפתחים שדוחים פיצ׳רים כי המודל הבא כנראה יוכל לבנות אותם יותר בקלות. התגובה הראשונה שלי הייתה הקלה. סוף סוף יש לי הסבר מכובד למה שקורה אצלי בבקלוג."
+    },
+    {
+      "type": "paragraph",
+      "content": "אחר כך ניסיתי להבין איזה תאריך הייתי שם על משימה כזאת."
+    },
+    {
+      "type": "paragraph",
+      "content": "נגיד שמורה מצלמת דף עבודה בכתב יד. המודל מסתדר נהדר עם המלל וקורא חצי בתור 12 כי הוא פספס את קו השבר. אפשר להשקיע שישה שבועות בפיתוח פתרון משלנו לזיהוי המבנה של הדף. אפשר גם לחכות לגרסה הבאה."
+    },
+    {
+      "type": "paragraph",
+      "content": "יש פה שני הימורים. הראשון הוא שהמודל ישתפר בקריאת שברים. השני הוא שמורים בכלל ירצו לצלם מספיק דפים כאלה כדי שיהיה שווה להשקיע בפיתוח. ההמתנה עוזרת לי רק עם ההימור הראשון."
+    },
+    {
+      "type": "heading",
+      "content": "מה בכל זאת אפשר להספיק עד ספטמבר?"
+    },
+    {
+      "type": "paragraph",
+      "content": "הייתי מנסה גרסה שבה רואים על המסך את הדף המקורי והמורה מסמנת איפה התלמיד צריך להקליד תשובה. אין צורך לפענח אפילו מילה אחת. נותנים לכמה מורים שכבר עובדים עם דפים מודפסים לנסות ומחכים לראות מי חוזר עם דף שני."
+    },
+    {
+      "type": "paragraph",
+      "content": "בינתיים אפשר להכין תיקייה עם עשרים דוגמאות שמותר לנו להשתמש בהן. תשובה מחוקה, צל ליד הקיפול, הוראות בעברית עם משוואה באמצע. שומרים את הפלט של המודל הנוכחי ומחליטים כמה תיקונים עוד סביר לבקש מהמורה לעשות לפני שכבר יותר מהר להקליד הכול לבד."
+    },
+    {
+      "type": "paragraph",
+      "content": "ביום שייצא מודל חדש יש לי עבודה לאחר צהריים אחד ובסופה אוכל להשוות תוצאות. ואם אף אחד מהמורים לא חזר עם דף שני, אולי אפילו את אחר הצהריים הזה חסכתי."
+    },
+    {
+      "type": "paragraph",
+      "content": "אין לי בעיה לחכות חצי שנה לזיהוי טוב יותר של כתב יד. חבל לי לחכות חצי שנה כדי לגלות שאף אחד לא צריך את זה."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Boris Cherny on work deferred to future models",
+      "url": "https://x.com/bcherny/status/2133385146942529738"
+    },
+    {
+      "title": "Andrej Karpathy on testing whether improvements transfer",
+      "url": "https://x.com/karpathy/status/2031135152349524125"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "id": "three-green-branches",
+  "slug": "three-green-branches",
+  "title": "Three green branches and a broken lesson",
+  "titleHe": "כל הבדיקות עברו. השיעור נתקע.",
+  "date": "2026-12-22",
+  "tags": [
+    "ai",
+    "software-factory",
+    "engineering"
+  ],
+  "excerpt": "Give three coding agents the same afternoon. Save the last half hour for whoever has to put their work together.",
+  "excerptHe": "שלושה סוכני קוד עובדים במקביל. למי שומרים את חצי השעה האחרונה?",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "I have a small objection to the way people demo parallel coding agents. They tile four terminals across the screen and stop the recording just when I’d like them to press Record."
+    },
+    {
+      "type": "paragraph",
+      "content": "Show me the merge."
+    },
+    {
+      "type": "paragraph",
+      "content": "Boris Cherny’s thread on the Claude Code team made a good case for working in several Git worktrees. In a Hebrew post on software factories, Amit Rosen describes the less photogenic end of the afternoon, when you have to work out what three successful agents did to one another’s work."
+    },
+    {
+      "type": "paragraph",
+      "content": "Here’s a version that scares me more than a merge conflict. Nobody touches the same file."
+    },
+    {
+      "type": "heading",
+      "content": "A perfectly clean merge"
+    },
+    {
+      "type": "paragraph",
+      "content": "One agent adds a Resume button to a lesson player. It saves the current exercise number locally. Another lets the teacher reorder exercises after publishing. A third adds a progress report that counts completed exercises by their position in the lesson."
+    },
+    {
+      "type": "paragraph",
+      "content": "Each change has a perfectly reasonable test. The player resumes at exercise four. Dragging a question to the top works. Completing four questions gives you four ticks."
+    },
+    {
+      "type": "paragraph",
+      "content": "Now I’m a student. I finish the first three exercises and go to lunch. My teacher moves the last question to the top. I come back, press Resume and get a question I’ve already answered. According to the report I’ve also completed a question I’ve never seen."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d stop the three sessions for five minutes and get a decision from product. Does a student finish the version they started? Or should a teacher’s corrections reach everyone immediately?"
+    },
+    {
+      "type": "paragraph",
+      "content": "If we freeze the version, we need to remember which one. If we update it live, we need stable exercise IDs and a policy for removed questions. That decision changes all three tickets."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d still run them in parallel. In the fourth terminal, I’d ask an agent to test what happens over lunch."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "יש לי טענה קטנה לכל מי שמעלה סרטונים של עבודה עם כמה סוכני קוד במקביל. מחלקים את המסך לארבעה טרמינלים ועוצרים את ההקלטה בדיוק בנקודה שבה הייתי רוצה שתתחילו לצלם."
+    },
+    {
+      "type": "paragraph",
+      "content": "תראו לי את המיזוג."
+    },
+    {
+      "type": "paragraph",
+      "content": "בוריס צ׳רני סיפר איך בצוות של Claude Code עובדים במקביל בעותקי עבודה נפרדים של הקוד. עמית רוזן כתב בעברית על החלק הפחות פוטוגני של הסיפור, כשצריך להבין מה שלושה סוכנים שסיימו בהצלחה עשו אחד לשני."
+    },
+    {
+      "type": "paragraph",
+      "content": "אותי דווקא מטריד המקרה שבו אין אפילו התנגשות אחת בגיט. כל אחד עבד על קובץ אחר."
+    },
+    {
+      "type": "heading",
+      "content": "הכול עבר בבדיקות"
+    },
+    {
+      "type": "paragraph",
+      "content": "סוכן אחד הוסיף לנגן השיעורים כפתור ״להמשיך מאיפה שעצרתי״. הוא שומר את מספר התרגיל הנוכחי. השני נתן למורה אפשרות לסדר מחדש את התרגילים גם אחרי פרסום השיעור. השלישי הוסיף דוח התקדמות שמסמן אילו תרגילים הושלמו לפי המיקום שלהם בשיעור."
+    },
+    {
+      "type": "paragraph",
+      "content": "הבדיקות עוברות. חזרנו לתרגיל ארבע. אפשר לגרור שאלה לראש הרשימה. ארבע תשובות מקבלות ארבעה סימני וי."
+    },
+    {
+      "type": "paragraph",
+      "content": "עכשיו אני תלמיד. פתרתי שלושה תרגילים ויצאתי להפסקה. המורה העבירה את השאלה האחרונה לראש הדף. חזרתי לכיתה, לחצתי על ״המשך״ וקיבלתי שאלה שכבר פתרתי. בדוח מסומן שעניתי גם על שאלה שעוד לא ראיתי בחיים."
+    },
+    {
+      "type": "paragraph",
+      "content": "פה שווה לעצור לחמש דקות ולשאול את מנהלת המוצר אם תלמיד אמור לסיים את הגרסה שבה התחיל או שכל תיקון של המורה צריך להגיע מיד לכולם."
+    },
+    {
+      "type": "paragraph",
+      "content": "במקרה הראשון צריך לשמור את גרסת השיעור. במקרה השני צריך מזהה קבוע לכל תרגיל והחלטה מה עושים עם שאלה שנמחקה. התשובה תשנה את שלושת הטיקטים."
+    },
+    {
+      "type": "paragraph",
+      "content": "עדיין הייתי מריץ את שלושתם במקביל. לטרמינל הרביעי הייתי נותן לבדוק מה קורה בהפסקה."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Boris Cherny on how the Claude Code team works",
+      "url": "https://x.com/bcherny/status/2017742741636321619"
+    },
+    {
+      "title": "Amit Rosen · ממפתח תוכנה למנהל מפעל תוכנה",
+      "url": "https://www.linkedin.com/pulse/ממפתח-תוכנה-למנהל-מפעל-מה-זה-ai-software-factory-amit-rosen-gibzf/"
+    },
+    {
+      "title": "Hacker News discussion of software factory failures",
+      "url": "https://news.ycombinator.com/item?id=49023019"
+    }
+  ]
+}

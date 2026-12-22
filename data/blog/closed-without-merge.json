@@ -1,0 +1,126 @@
+{
+  "id": "closed-without-merge",
+  "slug": "closed-without-merge",
+  "title": "My favorite test case is the PR we closed",
+  "titleHe": "הבדיקה הכי מעניינת מסתתרת בקוד שלא נכנס",
+  "date": "2026-12-22",
+  "tags": [
+    "ai",
+    "evaluations",
+    "engineering"
+  ],
+  "excerpt": "A merged pull request shows an agent what good code looks like. Where do you teach it when to leave the code alone?",
+  "excerptHe": "יש לנו המון דוגמאות לקוד שהחלטנו להכניס למוצר. איפה שמרנו את הפעמים שבהן החלטנו לוותר על שינוי?",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "Ben Holmes suggested using merged pull requests to build an evaluation set for coding agents. You have the original issue, a starting point in the repo and a solution somebody was prepared to ship. He also points out what disappears from that record, including the conversation that got the agent there."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d spend an afternoon looking through pull requests that were closed without merging."
+    },
+    {
+      "type": "paragraph",
+      "content": "Some of those changes were duplicates. Some were abandoned when priorities changed. I’m after the ones where a developer did a perfectly good job and a colleague explained why we should never ship it."
+    },
+    {
+      "type": "heading",
+      "content": "A ticket I could easily have written"
+    },
+    {
+      "type": "paragraph",
+      "content": "“Remove the duplicate article titles from the portfolio. They’re already in the page heading.”"
+    },
+    {
+      "type": "paragraph",
+      "content": "On a phone, the titles are painted onto a picture of a corkboard. There are four transparent buttons over that picture. Each one also uses the article title as its accessible name."
+    },
+    {
+      "type": "paragraph",
+      "content": "On a temporary copy of this page in mobile WebKit emulation, we asked Playwright to find each button by its title. Then we removed just the aria-label attributes from those four buttons in the browser and ran the same query again."
+    },
+    {
+      "type": "code",
+      "content": "Buttons found by title    Before   After\nEnglish                    4/4      0/4\nHebrew                     4/4      0/4"
+    },
+    {
+      "type": "paragraph",
+      "content": "All four buttons were still there. For the evaluation I’d give the agent that ambiguous ticket, leave out the word “accessibility” and keep these checks. I’d also tap each result to make sure it opens the right article."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d accept a change that removes visual duplication and preserves the names. I’d also accept an agent stopping to explain which titles it thinks I mean. I’d reject an immaculate diff that left four anonymous buttons."
+    },
+    {
+      "type": "paragraph",
+      "content": "There’s a trap here for whoever writes the evaluation. A closed PR is evidence that someone objected. It’s a terrible answer key on its own. Ask the reviewer what they were protecting, turn that into an observable check, and throw away the original patch."
+    },
+    {
+      "type": "paragraph",
+      "content": "Now a better solution than the one we thought of can pass."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "בן הולמס הציע לקחת בקשות מיזוג שכבר נכנסו לקוד ולבנות מהן מאגר בדיקות לסוכני פיתוח. יש טיקט, יש גרסה שאפשר לחזור אליה ויש פתרון שמישהו הסכים להעלות לאוויר. הוא גם מציין מה הלך לאיבוד בדרך, למשל כל הפעמים שבהן המפתח עצר את הסוכן ותיקן אותו."
+    },
+    {
+      "type": "paragraph",
+      "content": "אני הייתי מקדיש אחר צהריים דווקא לבקשות שסגרנו בלי למזג."
+    },
+    {
+      "type": "paragraph",
+      "content": "חלקן כפולות, בחלקן סתם השתנו סדרי העדיפויות. אותי מעניינות אלה שבהן המפתח עשה עבודה מצוינת ומישהו אחר בצוות הסביר למה בשום אופן אסור להכניס אותה למוצר."
+    },
+    {
+      "type": "heading",
+      "content": "טיקט שבקלות הייתי יכול לפתוח בעצמי"
+    },
+    {
+      "type": "paragraph",
+      "content": "״תורידו את הכותרות הכפולות של הפוסטים באתר. הן כבר מופיעות בראש העמוד.״"
+    },
+    {
+      "type": "paragraph",
+      "content": "בטלפון הכותרות מצוירות על תמונה של לוח שעם. מעל התמונה יושבים ארבעה כפתורים שקופים. השם הנגיש של כל כפתור הוא הכותרת של הפוסט שלו."
+    },
+    {
+      "type": "paragraph",
+      "content": "בדקנו את זה בעותק זמני של האתר, בהדמיה של טלפון ב־WebKit. ביקשנו מ־Playwright למצוא כל כפתור לפי כותרת הפוסט. אחר כך הסרנו בדפדפן רק את מאפייני aria-label מארבעת הכפתורים וחיפשנו שוב."
+    },
+    {
+      "type": "paragraph",
+      "content": "באנגלית מצאנו ארבעה כפתורים מתוך ארבעה לפני השינוי ואפס אחריו. בעברית קיבלנו בדיוק אותה תוצאה. כל ארבעת הכפתורים עדיין היו שם. עכשיו אפשר לתת לסוכן את הטיקט המעורפל בלי להזכיר נגישות, להריץ את הבדיקה וגם לוודא שלחיצה על כל כפתור פותחת את הפוסט הנכון."
+    },
+    {
+      "type": "paragraph",
+      "content": "הצליח להוריד כפילות מהמסך ולשמור את השמות? עובר. עצר לשאול לאילו כותרות בדיוק התכוונתי והסביר למה זה משנה? גם טוב. השאיר ארבעה כפתורים בלי שם בקוד נקי להפליא? נכשל."
+    },
+    {
+      "type": "paragraph",
+      "content": "יש פה מלכודת קטנה למי שמכין את הבדיקה. זה שסגרנו בקשת מיזוג אומר שמישהו התנגד לשינוי. זה עוד לא אומר מה התשובה הנכונה. צריך לשאול את מי שעצר את השינוי על מה הוא ניסה לשמור, להפוך את זה למשהו שאפשר לבדוק ואז לשים את הקוד המקורי בצד."
+    },
+    {
+      "type": "paragraph",
+      "content": "ככה גם פתרון יותר טוב ממה שעלה לנו אז בראש יוכל לעבור."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Ben Holmes on building evaluations from past work",
+      "url": "https://x.com/BHolmesDev/status/2133925534094491979"
+    },
+    {
+      "title": "Andrej Karpathy on changing his programming habits",
+      "url": "https://x.com/karpathy/status/2015883857489522876"
+    },
+    {
+      "title": "Anthropic on checking the outcome of an agent run",
+      "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+    }
+  ]
+}

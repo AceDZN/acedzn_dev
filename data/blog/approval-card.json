@@ -1,0 +1,134 @@
+{
+  "id": "approval-card",
+  "slug": "approval-card",
+  "title": "I approved which version?",
+  "titleHe": "רגע, איזו גרסה אישרתי?",
+  "date": "2026-12-22",
+  "tags": [
+    "ai",
+    "agents",
+    "workflows"
+  ],
+  "excerpt": "An approval button in a chat looks simple until somebody edits the thing you approved.",
+  "excerptHe": "כפתור אישור בצ׳אט הוא רעיון מצוין. מה קורה אם מישהו משנה את הקובץ אחרי שלחצתי?",
+  "readTime": 2,
+  "published": true,
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "There’s a lovely demo from Chris Tate of an agent putting real controls inside a chat. Tables, buttons, little forms. I immediately wanted one for approving a batch of lessons."
+    },
+    {
+      "type": "paragraph",
+      "content": "I drew the card I thought I wanted."
+    },
+    {
+      "type": "code",
+      "content": "English for beginners\n12 lessons ready\n[Preview]   [Publish]"
+    },
+    {
+      "type": "paragraph",
+      "content": "Then I did the thing I do with almost every interface I design. I imagined coming back to it on my phone two days later."
+    },
+    {
+      "type": "paragraph",
+      "content": "Did I publish this? Is that the version with the recording we replaced? Why is the button still blue?"
+    },
+    {
+      "type": "heading",
+      "content": "What the card owes me"
+    },
+    {
+      "type": "paragraph",
+      "content": "Suppose I preview twelve lessons on Tuesday. A teacher spots a mistake in lesson seven, changes the recording and adds a thirteenth lesson. On Wednesday I open the original message and hit Publish."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d be unhappy with either obvious outcome. Publishing the current folder means I just approved material I haven’t seen. Publishing the old snapshot means I’ve put a recording we know is wrong in front of students."
+    },
+    {
+      "type": "paragraph",
+      "content": "Here’s the Wednesday card I want."
+    },
+    {
+      "type": "code",
+      "content": "11 lessons unchanged\nLesson 7 · new audio · 00:18\nLesson 13 · added since your review\n[Play change]   [Review new lesson]"
+    },
+    {
+      "type": "paragraph",
+      "content": "For that to work, the app needs a record of the versions I previewed. At publish time the server checks my permission and compares those versions with what it’s about to release in the same operation. If the folder changed, it sends back the differences. A second tap on a successful request should bring back the original receipt."
+    },
+    {
+      "type": "paragraph",
+      "content": "And the receipt is the bit I’d keep in the conversation. Thirteen lessons, which class, who published them, what time, link to the live version."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’m quite happy for the rest of the chat to scroll away."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "ראיתי דמו של כריס טייט שבו סוכן מציג בתוך הצ׳אט טבלאות, כפתורים וטפסים קטנים שאפשר ממש לעבוד איתם. ישר רציתי אחד כזה לאישור של סדרת שיעורים."
+    },
+    {
+      "type": "paragraph",
+      "content": "ציירתי לעצמי מה צריך להופיע בהודעה."
+    },
+    {
+      "type": "code",
+      "content": "אנגלית למתחילים\n12 שיעורים מוכנים\n[תצוגה מקדימה]   [פרסום]"
+    },
+    {
+      "type": "paragraph",
+      "content": "עכשיו בואו נפתח את אותה הודעה בטלפון יומיים אחר כך."
+    },
+    {
+      "type": "paragraph",
+      "content": "רגע, כבר פרסמתי את זה? זאת הגרסה עם ההקלטה שהחלפנו? אז למה הכפתור עדיין כחול?"
+    },
+    {
+      "type": "heading",
+      "content": "מה קרה מאז הפעם האחרונה שפתחתי את ההודעה"
+    },
+    {
+      "type": "paragraph",
+      "content": "ביום שלישי עברתי על 12 שיעורים. בערב מורה מצאה טעות בשיעור שבע והחליפה את ההקלטה. על הדרך הוסיפה שיעור מספר 13. ברביעי בבוקר פתחתי את ההודעה מאתמול ולחצתי על פרסום."
+    },
+    {
+      "type": "paragraph",
+      "content": "אם המערכת מפרסמת את מה שיש כרגע בתיקייה, אישרתי עכשיו חומר שעוד לא ראיתי. אם היא מפרסמת את מה שראיתי אתמול, התלמידים קיבלו הקלטה שאנחנו כבר יודעים שיש בה טעות."
+    },
+    {
+      "type": "paragraph",
+      "content": "זאת ההודעה שהייתי רוצה לקבל ברביעי."
+    },
+    {
+      "type": "code",
+      "content": "11 שיעורים נשארו כמו שהם\nשיעור 7 · הקלטה חדשה באורך 18 שניות\nשיעור 13 · נוסף מאז הבדיקה שלך\n[השמעת ההקלטה]   [פתיחת השיעור החדש]"
+    },
+    {
+      "type": "paragraph",
+      "content": "בשביל זה צריך לשמור אילו גרסאות ראיתי. ברגע הפרסום השרת בודק שיש לי הרשאה ומשווה את הגרסאות כחלק מאותה פעולה. משהו השתנה? חוזרת אליי רשימת ההבדלים. לחצתי בטעות פעמיים אחרי שהכול הצליח? אני רוצה לקבל שוב את אותו אישור ביצוע."
+    },
+    {
+      "type": "paragraph",
+      "content": "ודווקא את האישור הזה שווה להשאיר בצ׳אט. מי פרסם, מתי, לאיזו כיתה, כמה שיעורים וקישור למה שהתלמידים רואים עכשיו."
+    },
+    {
+      "type": "paragraph",
+      "content": "שאר ההתכתבות יכולה מבחינתי להיעלם במעלה המסך."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Chris Tate on interactive cards in chat",
+      "url": "https://x.com/ctatedev/status/2118853661040295997"
+    },
+    {
+      "title": "Anthropic on checking the outcome of an agent run",
+      "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+    }
+  ]
+}

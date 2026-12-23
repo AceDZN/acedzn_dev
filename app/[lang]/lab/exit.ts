@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3, type Object3D } from "three";
+import { MathUtils, Quaternion, Vector2, Vector3, type Object3D } from "three";
 import { bayCentre } from "./corner-cabinet";
 import { benchYaw, onBenchAt, type Outing } from "./outing";
 
@@ -34,7 +34,7 @@ export function bindExit(model: Object3D) {
   }
 
   const spot = new Vector3(), shelf = new Vector3();
-  let pointing = 0;
+  const gaze = new Vector2();
   return (out: Outing, watch: Object3D | null, dt: number) => {
     const beside = out.beside, l = beside ? 1 : out.leave;
     model.visible = beside || l < 1;
@@ -82,17 +82,17 @@ export function bindExit(model: Object3D) {
       aim(thigh, shin, .08 - .5 * beat, .04 * s, rise);
       aim(shin, foot, -.12 - .4 * Math.max(0, beat), 0, rise);
     }
-    // Show the shelf the visitor is looking at.
-    if (beside && out.hot) bayCentre(out.hot, shelf);
-    pointing = MathUtils.damp(pointing, Number(beside && !!out.hot), 7, dt);
-    if (pointing > .01) {
-      const { arm, forearm, hand } = limbs[1];
-      for (const [node, end] of [[arm, forearm], [forearm, hand]] as const) {
-        node.getWorldPosition(from);
-        spot.copy(onBenchAt(shelf.x, shelf.y, shelf.z, to)).sub(from).normalize();
-        end.getWorldPosition(to).sub(from).normalize();
-        spin(node, turn.setFromUnitVectors(to, spot).slerp(still, 1 - pointing));
-      }
+    // He looks over at the shelf the visitor is considering.
+    to.set(0, 0, 0);
+    if (beside && out.hot) {
+      bayCentre(out.hot, shelf);
+      onBenchAt(shelf.x, shelf.y, shelf.z + .1, spot).sub(head.getWorldPosition(from));
+      to.set(.36 * Math.atan2(spot.dot(side), spot.dot(forward)), -.5 * Math.atan2(spot.y, Math.hypot(spot.x, spot.z)), 0);
+    }
+    gaze.set(MathUtils.damp(gaze.x, to.x, 4.5, dt), MathUtils.damp(gaze.y, to.y, 4.5, dt));
+    if (beside && gaze.lengthSq() > 1e-6) {
+      spin(head, turn.setFromAxisAngle(up, gaze.x));
+      spin(head, turn.setFromAxisAngle(side, gaze.y));
     }
     if (watch) {
       wrist.getWorldPosition(watch.position);

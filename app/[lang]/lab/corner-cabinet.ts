@@ -1,7 +1,6 @@
 import { AdditiveBlending, Color, CylinderGeometry, Group, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3, type BufferGeometry, type Material } from "three";
 import { enamel, liveCanvas, texture } from "./game-bench";
 import { insects } from "./insects";
-import { secretAlbum, stickers, type Sticker } from "./stickers";
 import { Assembly, workshopMaterials, type Point } from "./workshop-model";
 import { walnut } from "./workshop-room";
 
@@ -13,6 +12,11 @@ export const cabinetAt = new Vector3(1.42, .307, .2);
 const names: Record<Pick, [string, string]> = {
   dare: ["DO NOT PUSH", "לא ללחוץ"], battle: ["DREAM BATTLE", "קרב בחלום"], prod: ["DON’T TOUCH PROD", "לא לגעת בפרודקשן"],
   squash: ["BUG SQUASH", "מחץ באגים"], signal: ["SIGNAL LOCK", "נעילת תדר"],
+};
+export const blurbs: Record<Pick, [string, string]> = {
+  dare: ["Cut 3 wires before the desk blows up", "לחתוך 3 חוטים לפני שהשולחן מתפוצץ"], battle: ["Beat or catch a legendary Pokémon", "להביס או לתפוס פוקימון אגדי"],
+  prod: ["One strange machine, 24 endings", "מכונה מוזרה אחת, 24 סופים"], squash: ["Defend the board with a brass mallet", "להגן על הלוח עם פטיש פליז"],
+  signal: ["Pull five hidden messages out of the static", "לחלץ חמישה מסרים מתוך הרעש"],
 };
 // x, y of the shelf floor, width, height and the colour of its light.
 const bays: Record<Pick, [number, number, number, number, string]> = {
@@ -238,28 +242,36 @@ export function gameCabinet(he: boolean) {
     c.stroke(); c.shadowBlur = 0; scope.map.needsUpdate = true;
   };
 
-  // The visitor's stickers, stuck along the bottom of the cabinet
-  const strip = liveCanvas(1080, 152);
-  keep(strip.map);
-  const album = new Mesh(keep(new PlaneGeometry(.54, .076)), keep(new MeshStandardMaterial({ map: strip.map, roughness: .6 })));
-  album.position.set(0, .0595, .112);
-  album.receiveShadow = true;
-  root.add(album);
-  build(root, a => { a.box([0, 59, 102], [560, 82, 16], "#3a2419", 3, "silk"); });
-  function stick(found: Sticker[]) {
-    const { c } = strip;
-    c.fillStyle = "#4b2f20"; c.fillRect(0, 0, 1080, 152); hebrew(c);
-    secretAlbum.forEach((id, i) => {
-      const x = 50 + i * 81.6, y = 76 + (i % 2 ? 24 : -24), got = found.includes(id);
-      c.save(); c.translate(x, y); c.rotate(((i * 37) % 17 - 8) * .035);
-      c.beginPath(); c.arc(0, 0, got ? 47 : 36, 0, 7);
-      if (got) { c.shadowColor = "#0009"; c.shadowBlur = 7; c.shadowOffsetY = 3; c.fillStyle = "#fffaf0"; c.fill(); c.shadowColor = "transparent"; c.font = "58px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif"; c.fillStyle = "#222"; c.fillText(stickers[id].icon, 0, 5); }
-      else { c.setLineDash([9, 8]); c.lineWidth = 3.5; c.strokeStyle = "#d9a86c80"; c.stroke(); c.font = "800 36px Arial"; c.fillStyle = "#d9a86c80"; c.fillText("?", 0, 3); }
-      c.restore();
-    });
-    strip.map.needsUpdate = true;
+  // The drawer front is a display. It names whatever he points at.
+  const panel = liveCanvas(1080, 152), dots = document.createElement("canvas");
+  keep(panel.map);
+  dots.width = dots.height = 4;
+  const ink = dots.getContext("2d")!;
+  ink.fillStyle = "#0b0504"; ink.fillRect(0, 0, 4, 1); ink.fillRect(0, 0, 1, 4);
+  const mesh = panel.c.createPattern(dots, "repeat")!;
+  const display = new Mesh(keep(new PlaneGeometry(.54, .076)), keep(new MeshBasicMaterial({ map: panel.map, toneMapped: false })));
+  display.position.set(0, .0595, .1125);
+  root.add(display);
+  build(root, a => { a.box([0, 59, 102], [560, 88, 16], iron, 3, "silk"); });
+  let shown = "";
+  function announce(hot: Pick | undefined, t: number, still: boolean) {
+    const lit = !!hot || still || t % 1.4 < .95, key = (hot ?? "") + lit;
+    if (key === shown) return;
+    shown = key;
+    const { c } = panel;
+    c.shadowBlur = 0; c.fillStyle = "#160a06"; c.fillRect(0, 0, 1080, 152); hebrew(c);
+    c.shadowColor = "#ff6a1a"; c.shadowBlur = 14;
+    if (hot) {
+      c.fillStyle = "#ffc46b"; c.font = "800 56px Arial"; c.fillText(names[hot][he ? 1 : 0], 540, 48, 1040);
+      c.fillStyle = "#ff9a45"; c.font = "700 44px Arial"; c.fillText(blurbs[hot][he ? 1 : 0], 540, 110, 1040);
+    } else {
+      c.globalAlpha = lit ? 1 : .2; c.fillStyle = "#ffa445"; c.font = "800 70px Arial"; if (!he) c.letterSpacing = "10px";
+      c.fillText(he ? "הכניסו מטבע" : "INSERT COIN", 540, 80, 1000); c.letterSpacing = "0px"; c.globalAlpha = 1;
+    }
+    c.shadowBlur = 0; c.fillStyle = mesh; c.fillRect(0, 0, 1080, 152);
+    panel.map.needsUpdate = true;
   }
-  stick([]);
+  announce(undefined, 0, true);
 
   root.traverse(part => {
     if (!(part instanceof Mesh) || !(part.material instanceof MeshStandardMaterial)) return;
@@ -269,9 +281,10 @@ export function gameCabinet(he: boolean) {
   root.updateMatrixWorld(true);
 
   return {
-    root, stick,
+    root,
     move(t: number, dt: number, hot: Pick | undefined, still: boolean) {
       const time = still ? 1.3 : t;
+      announce(hot, t, still);
       shelves.forEach(shelf => {
         const target = Number(shelf.id === hot);
         shelf.heat = still ? target : MathUtils.damp(shelf.heat, target, 9, dt);
@@ -293,5 +306,7 @@ export function gameCabinet(he: boolean) {
 }
 const white = new Color("#fff4de");
 export type Cabinet = ReturnType<typeof gameCabinet>;
-// Hit areas for the shelves, in metres from the cabinet.
-export const bayBoxes = games.map(id => { const [x, y, w, h] = bays[id]; return { id, at: [x / 1000, (y + h / 2 - 8) / 1000, .02] as Point, size: [w / 1000, (h + 24) / 1000, .22] as Point }; });
+// The front of each shelf with its name plate, in metres from the cabinet:
+// left, right, bottom and top. They meet edge to edge, without gaps.
+export const bayFronts = games.map(id => { const [x, y, w, h] = bays[id]; return { id, edges: [x - w / 2 - 8, x + w / 2 + 8, y - 22, y + h + 8].map(v => v / 1000) }; });
+export const bayFace = deep / 2000;

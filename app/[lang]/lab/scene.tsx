@@ -20,8 +20,6 @@ import { Finish } from "./finish";
 import { Workshop } from "./workshop";
 import { lightBench, studioMap } from "./bench-light";
 import { GameStage, OutingLens } from "./game-stage";
-import type { Pick as GamePick } from "./corner-cabinet";
-import type { Sticker } from "./stickers";
 import type { Game, Outing } from "./outing";
 import { prepareWalnut } from "./workshop-room";
 import { Hardware } from "./hardware";
@@ -57,9 +55,6 @@ type SceneProps = RoomState & DeskActions & {
   onProp: (prop: Prop) => void;
   onSignal: () => void;
   corner: boolean;
-  found: Sticker[];
-  onPick: (pick: GamePick) => void;
-  onHot: (pick?: GamePick) => void;
   meltdown: MeltdownPhase;
   evening: boolean;
   onLamp: () => void;
@@ -488,7 +483,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       <QuirksStage outing={props.outing} he={props.he} quirks={props.quirks} bubble={props.bubble} onProp={props.onProp} reduced={reduced}
         shown={!room && !book && !props.corner && !props.transitioning && !props.egg && props.meltdown === "idle" && !props.game} />
       {built && <GameStage {...{ reduced, direct }} he={props.he} out={props.outing} game={props.game} corner={props.corner} evening={props.evening}
-        found={props.found} onEnd={props.onOuting} onPick={props.onPick} onHot={props.onHot} />}
+        onEnd={props.onOuting} />}
       <OutingLens out={props.outing} />
       <Finish outing={props.outing} quirks={props.quirks} travel={travel} control={props.control} reduced={reduced} />
     </>

@@ -48,6 +48,15 @@
 .charge i b { display: block; height: 100%; background: #e8b265; transition: width .15s; }
 .charge[data-full=true] { color: #211207; background: #ffb454; }
 .charge strong { font-size: 22px; line-height: 1; }
+/* Signal Lock: the message on the card, the knobs without 3D. */
+.dash { display: flex; align-items: center; gap: 10px; }
+.hud .dash > button { width: 44px; padding: 0; }
+.card[data-low=true] { bottom: 22px; padding: 18px 26px; }
+.card .words { font: 700 19px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+.quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.scope { position: absolute; inset: 90px 0 auto; display: block; margin: 0 auto; width: min(760px, calc(100% - 28px)); border-radius: 10px; border: 1px solid #d8a86a4d; }
+.controls label { display: grid; gap: 4px; justify-items: center; padding: 4px 16px; font-weight: 700; }
+.controls input { width: min(300px, 80vw); height: 44px; accent-color: #e8b265; }
 .call { position: absolute; inset: 19% 0 auto; margin: 0; text-align: center; font-size: clamp(24px, 3.4vw, 46px); font-weight: 850; text-shadow: 0 2px 16px #000, 0 0 3px #000; pointer-events: none; }
 .call span { display: inline-block; }
 @media (max-width: 760px) {

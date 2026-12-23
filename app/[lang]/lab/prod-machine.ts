@@ -417,11 +417,13 @@ export function prodMachine(he: boolean) {
     for (let i = 0; i <= 11; i++) { const a = -2.35 + i * 4.7 / 11 - Math.PI / 2; c.fillStyle = i === 11 ? "#e8482a" : i === 4 ? "#9fd9a6" : "#e6d5ab"; c.fillText(String(i), Math.cos(a) * 214, Math.sin(a) * 214); }
   }), [-1.28, 1.02, .834]).castShadow = false;
   const knob = group([-1.28, 1.02, .834]);
-  const fluted = turned([[0, .24], [.13, .238], [.165, .22], [.18, .19], [.2, .05], [.245, .03], [.25, 0], [0, 0]], 120);
-  { const at = fluted.attributes.position; for (let i = 0; i < at.count; i++) { const x = at.getX(i), z = at.getZ(i), r = Math.hypot(x, z), y = at.getY(i); if (r > .15 && y > .04 && y < .22) { const k = 1 - .07 * (.5 + .5 * Math.cos(Math.atan2(z, x) * 20)); at.setX(i, x * k); at.setZ(i, z * k); } } fluted.computeVertexNormals(); }
+  const fluted = turned([[0, .15], [.115, .148], [.145, .136], [.155, .115], [.165, .036], [.235, .026], [.25, .014], [.25, 0], [0, 0]], 160);
+  { const at = fluted.attributes.position; for (let i = 0; i < at.count; i++) { const x = at.getX(i), z = at.getZ(i), r = Math.hypot(x, z), y = at.getY(i); if (r > .14 && y > .04 && y < .125) { const k = 1 - .07 * (.5 + .5 * Math.cos(Math.atan2(z, x) * 20)); at.setX(i, x * k); at.setZ(i, z * k); } } fluted.computeVertexNormals(); }
   facing(mesh(fluted, m.bakelite, [0, 0, 0], knob));
-  facing(mesh(turned([[0, .012], [.1, .01], [.11, 0]], 40), m.brass, [0, 0, .238], knob));
-  mesh(box([.018, .15, .012], .004), m.ivory, [0, .15, .215], knob);
+  facing(mesh(turned([[0, .012], [.1, .01], [.11, 0]], 40), m.brass, [0, 0, .148], knob));
+  // The pointer lies on the skirt and ends at the ticks. Raised on the grip,
+  // it read a number off whenever the camera looked at it from the side.
+  mesh(box([.026, .108, .01], .004), m.ivory, [0, .22, .028], knob).rotation.x = -.14;
   target("coffeeDown", [.42, .9, .36], [-1.5, 1.02, 1]);
   target("coffeeUp", [.42, .9, .36], [-1.06, 1.02, 1]);
   label(he ? "קפה" : "COFFEE", .56, .11, [-1.28, .53, .834]);

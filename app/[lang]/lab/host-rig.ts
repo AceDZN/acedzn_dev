@@ -35,15 +35,6 @@ const lipCurl = [
   [.27, .56, .217, -.043],
   [.444, .656, .328, -.148],
 ];
-// The palm crosses the slope of the knee. The index opens away from
-// the middle finger while the two outside fingers fold down the side.
-const kneeCurl = [
-  [.669, .755, .191, .289],
-  [.568, .716, .232, .115],
-  [.375, .73, .267, -.005],
-  [.466, .793, .34, -.128],
-];
-
 // Holding on to his hat, in the space of the head: the hand beside the
 // brim, in line with the forearm, with the fingers wrapped over the crown.
 const clutchAt = {
@@ -51,9 +42,23 @@ const clutchAt = {
   bend: new Vector3(-1, -.6, 0), curl: [.2, .38, .22],
 };
 
+// Hands at rest in the chair, in the space of the room. The right palm lies
+// on the padded arm with the fingers over its front edge, the left one cups
+// the raised knee. Each finger: flexion at MCP, PIP and DIP, then the spread.
+const chairArm = {
+  wrist: [-.39, .37, .52], fingers: [.35, -.05, .9], palm: [0, -1, -.1],
+  curl: [[.6, .5, .3, .1], [.65, .55, .3, .03], [.7, .6, .3, -.04], [.7, .65, .3, -.12]],
+};
+const kneeCap = {
+  wrist: [-.165, .512, .49], fingers: [.4, -.3, .8], palm: [-.1, -1, -.3],
+  curl: [[.4, .35, .2, .12], [.42, .38, .2, .03], [.45, .42, .2, -.05], [.45, .45, .25, -.13]],
+};
+type Rest = typeof chairArm & { amount: number };
+
 type Clutch = { amount: number; wrist: Vector3; palm: Quaternion };
 
 type ArmMotion = {
+  rest?: Rest;
   clutch?: Clutch;
   toss?: import("./dream-toss").DreamToss;
   wave?: number;
@@ -94,6 +99,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const shoulder = new Vector3(), wrist = new Vector3(), elbow = new Vector3();
   const aim = new Vector3(), bend = new Vector3();
   const rotation = new Euler(), palm = new Quaternion(), parent = new Quaternion();
+  const along = new Vector3(), across = new Vector3(), facing = new Vector3(), basis = new Matrix4();
 
   // Transport the seated pose's twist along the new bone direction. Both
   // segments point along local Y, but the two arms have different rolls.
@@ -110,9 +116,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const orientLower = align(forearm);
 
   return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number,
-    room?: Room, { wave = 0, standing = false, portrait = false, flex = 0, leadElbow = 0, toss, clutch }: ArmMotion = {}) => {
+    room?: Room, { wave = 0, standing = false, portrait = false, flex = 0, leadElbow = 0, toss, clutch, rest }: ArmMotion = {}) => {
     const waving = room === "contact" && !right;
-    const onKnee = !right && room === "archive" && !standing;
     const seated = room && !standing;
     const resting = right && seated;
     const size = standing ? .625 : room === "notes" ? .73 : room ? 1.08 : 1;
@@ -126,10 +131,6 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         thenar.rotateX(.19 * turn);
         thenar.rotateZ(lerp(.175, .19, turn));
       }
-    }
-    if (onKnee) {
-      thenar.rotateX(.265);
-      thenar.rotateZ(.172);
     }
     if (waving) {
       palm.setFromEuler(rotation.set(-1.31, .12, -.242 + wave + flex, "ZXY")).multiply(palmDown);
@@ -157,12 +158,6 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       base.rotation.set(resting ? .05 - (i - 1) * .012 : .12 + (i - 1) * .03, 0, -amount);
       middle.rotation.set(0, 0, -amount * 1.35);
       tip.rotation.set(0, 0, -amount * .62);
-      if (onKnee) {
-        const [knuckle, bend, end, spread] = kneeCurl[i];
-        base.rotation.set(spread, 0, -knuckle);
-        middle.rotation.z = -bend;
-        tip.rotation.z = -end;
-      }
       if (!right && !room) {
         // The pinky trails the index as the palm leaves the mat.
         const fold = smoothstep(turn, .055 * i, .82 + .055 * i);
@@ -231,9 +226,8 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         thenar.rotateZ(lerp(-.191, -.33, drape) * relax);
       }
     }
-    if (onKnee || waving) {
-      // Settle the heel of the palm on the knee, or sweep from the elbow.
-      // In these poses the fingers can flex without dragging the wrist.
+    if (waving) {
+      // Sweep from the elbow. The fingers can flex without dragging the wrist.
       wrist.copy(target);
     } else {
       // On the switches, solve back from the index pad to the wrist.
@@ -260,6 +254,23 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       thenar.quaternion.slerp(parent.setFromEuler(rotation.set(-.69 + .12 * grip, .72, -.82 - .25 * grip)), reach);
       thumbMiddle.quaternion.slerp(parent.setFromEuler(rotation.set(.16, -.26, -.37 - .23 * grip)), reach);
       thumbEnd.quaternion.slerp(parent.setFromEuler(rotation.set(.13, 0, -.16 * grip)), reach);
+    }
+    if (rest?.amount) {
+      const { amount, curl } = rest;
+      wrist.lerp(bend.fromArray(rest.wrist), amount);
+      along.fromArray(rest.fingers).normalize();
+      across.fromArray(rest.palm).cross(along).normalize();
+      palm.slerp(parent.setFromRotationMatrix(basis.makeBasis(facing.crossVectors(along, across), along, across)), amount);
+      for (let i = 0; i < fingers.length; i++) {
+        const [base, middle, end] = fingers[i], [knuckle, joint, last, spread] = curl[i];
+        base.rotation.x = lerp(base.rotation.x, spread, amount);
+        base.rotation.z = lerp(base.rotation.z, -knuckle, amount);
+        middle.rotation.z = lerp(middle.rotation.z, -joint, amount);
+        end.rotation.z = lerp(end.rotation.z, -last, amount);
+      }
+      thenar.quaternion.slerp(thumbRest, amount);
+      thumbMiddle.quaternion.slerp(middleRest, amount);
+      thumbEnd.quaternion.slerp(endRest, amount);
     }
     if (clutch?.amount) {
       const { amount } = clutch;
@@ -300,7 +311,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         }
       } else if (!standing) {
         if (right) elbow.set(-.604,.48,.29);
-        else if (room === "archive") elbow.set(-.16,.474,.234);
+        else if (room === "archive") elbow.set(-.22,.46,.24);
         else elbow.set(-.154,.402,.17);
       } else if (right) elbow.set(room === "archive" ? -.464 : -.501,.605,room === "archive" ? .181 : .14);
       else elbow.set(room === "archive" ? -.214 : -.229, .747, .034);
@@ -326,7 +337,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       hand.position.copy(wristRest).setLength(b / width);
       // The elbow lies on a circle around the shoulder-to-wrist axis.
       // Project the preferred bend direction onto that circle to avoid flips.
-      const along = (distance * distance + a * a - b * b) / (2 * distance);
+      const foot = (distance * distance + a * a - b * b) / (2 * distance);
       if (right) bend.set(lerp(-.897, -.27, turn), lerp(-.298, -1, turn), lerp(.31, .83, turn) + .39 * Math.sin(turn * Math.PI));
       else bend.set(lerp(.91, .94, turn), lerp(-1.18, -1, turn), lerp(.531, .069, turn));
       if (toss?.reach) {
@@ -335,7 +346,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       }
       if (clutch?.amount) bend.lerp(clutchAt.bend, clutch.amount);
       bend.addScaledVector(aim, -aim.dot(bend)).normalize();
-      elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
+      elbow.copy(aim).multiplyScalar(foot).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - foot * foot)));
       if (!right && leadElbow > 0) {
         // Carry the elbow past the hinge before the cartridge rack swings up.
         const clearRack = smoothstep(turn, .008, .607);
@@ -550,9 +561,9 @@ export function bindHost(model: Object3D, initialPillar: number) {
         spine.quaternion.copy(restSpine);
         spine.scale.setScalar(scale);
         neck.scale.setScalar(headSize / scale);
-        head.position.y = standing ? .092 : .073;
+        head.position.y = standing ? .1 : notes ? .094 : .1;
         supportShoulder.position.copy(shoulderRest);
-        model.rotation.set(.06, standing ? .179 : notes ? .59 : contact ? .894 : .74, standing ? -.194 : notes ? -.254 : contact ? -.349 : -.173, "ZXY");
+        model.rotation.set(.06, standing ? .179 : notes ? .59 : contact ? .894 : .74, standing ? -.194 : notes ? -.17 : contact ? -.18 : -.14, "ZXY");
         model.rotateY(turn * .64 - (reading ? .077 : 0));
         model.rotateZ(-turn * .34);
         model.position.set(0, 0, 0);
@@ -628,12 +639,12 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // Lift the index towards the VCR on arrival in Archive.
           // The near hand stays relaxed on the chair in Résumé.
           if (reading) {
-            right(tip.set(-.352, .3225, .538), .715, .937, .272, 1.05, .323, 1, room);
+            right(tip.set(-.352, .3225, .538), .715, .937, .272, 1.05, .323, 1, room, { rest: { ...chairArm, amount: 1 } });
           } else {
             const show = Math.sin(Math.PI * smoothstep(phase, .39, .975));
             tip.set(lerp(-.353, -.137, show), lerp(.326, .546, show), lerp(.54, .41, show));
             right(tip, lerp(.757, -.202, show), lerp(1.135, 1.435, show), lerp(.18, .984, show),
-              lerp(1.05, .07, show), lerp(.323, .788, show), 1, room);
+              lerp(1.05, .07, show), lerp(.323, .788, show), 1, room, { rest: { ...chairArm, amount: 1 - smoothstep(show, 0, .6) } });
           }
         }
         if (standing) {
@@ -652,7 +663,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
           // Plant the palm behind the raised leg, with the thumb wrapping the desk edge.
           left(tip.set(-.398,.315,.116), -.045, .52, .09, .54, .24, 1, room);
         } else if (room === "archive") {
-          left(tip.set(-.123,.50325,.493), .368, -.048, -.123, .81, .21, 1, room);
+          left(tip.set(-.123,.50325,.493), .368, -.048, -.123, .81, .21, 1, room, { rest: { ...kneeCap, amount: 1 } });
         } else {
           face.localToWorld(cheek.set(.048, .616, .099));
           left(cheek, -.952, -1.607, -.08, 1.605, .863, 1, room);
@@ -676,8 +687,10 @@ export function bindHost(model: Object3D, initialPillar: number) {
       spine.quaternion.copy(restSpine);
       spine.scale.setScalar(torsoScale);
       neck.scale.setScalar(lerp(.735, .694, move) / torsoScale);
-      head.position.y = lerp(.062, .076, move);
-      model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.58, move), lerp(-.076, -.45, move), "ZXY");
+      // Sit upright with a long neck. Tipping the chest under a level head
+      // pushes the shoulders up behind the ears like a hump.
+      head.position.y = lerp(.08, .106, move);
+      model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.58, move), lerp(-.076, -.1, move), "ZXY");
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);
       anchor.set(
@@ -756,7 +769,6 @@ export function bindHost(model: Object3D, initialPillar: number) {
       clutch.amount = alarm > .001 ? alarm : 0;
       if (clutch.amount) {
         face.localToWorld(clutch.wrist.copy(clutchAt.wrist));
-        clutch.wrist.y += reduced ? 0 : .003 * Math.sin(elapsed * 31) * alarm;
         // Swing out in front of his face on the way up.
         clutch.wrist.z += .1 * Math.sin(Math.PI * alarm);
         along.copy(clutchAt.fingers);

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { cartridges, employers, hasCartridge, href, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Gamepad2, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { Component, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
@@ -165,7 +165,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [repaired, setRepaired] = useState(false);
   const { found, fresh, award } = useStickers();
   const [quirks] = useState(() => new Quirks());
-  const [hot, setHot] = useState<GamePick>();
   const [outing] = useState(() => new Outing());
   const [game, setGame] = useState<Game>();
   const [playingGame, setPlayingGame] = useState(false);
@@ -278,8 +277,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (desk) say(lines.home);
     else document.getElementById("room-heading")?.focus({ preventScroll: true });
   }, [closeGame, say, desk]);
-  const showGame = useCallback((pick?: GamePick) => setHot(pick), []);
-  useEffect(() => { outing.aimAt(section === "arcade" && slug ? "signal" : hot); }, [outing, hot, section, slug]);
+  const hangShelves = useCallback((element: HTMLDivElement | null) => outing.hang(element ?? undefined), [outing]);
   const wake = useCallback(() => {
     battleMusic.current?.pause();
     setDream(null);
@@ -323,7 +321,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setRepaired(false);
     setEgg(false);
     setCameFrom(previous === "arcade" ? "arcade" : undefined);
-    setHot(undefined);
     setSpeech(undefined);
   }
 
@@ -545,7 +542,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         setSkill(undefined);
         if (slug) router.push(href(he, "resume"), { scroll: false });
       } else if (room === "notes" && slug) router.push(href(he, "notes"), { scroll: false });
-      else if (arcade && slug) router.push(href(he, "arcade"), { scroll: false });
       else if (room || book || arcade || plainCv) router.push(href(he));
       else { setRequested(null); setPillar(null); }
     }
@@ -576,7 +572,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (game || meltdown !== "idle") return;
     pauseRadio();
     cue("lock");
-    if (desk) say(next === "prod" ? lines.key : lines.squash);
+    if (desk) say(lines[next]);
     outing.reset();
     setPlayingGame(false);
     setLeaving(false);
@@ -591,9 +587,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   // One shelf of the cabinet. Two of the games are played at his desk, so
   // walk back there first.
   function onPick(pick: GamePick) {
-    if (pick === "prod" || pick === "squash") return openGame(pick);
+    if (pick === "prod" || pick === "squash" || pick === "signal") return openGame(pick);
     cue("click");
-    if (pick === "signal") return navigate("arcade/signal");
     navigate("");
     window.setTimeout(() => {
       if (location.pathname.replace(/\/$/, "") !== href(he)) return;
@@ -735,7 +730,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     cue("click");
     setMenu(false);
     setRadioOpen(false);
-    navigate("arcade/signal");
+    if (desk || arcade) return openGame("signal");
+    // From any other room the way to the bench goes past the cabinet.
+    navigate("arcade");
+    window.setTimeout(() => {
+      if (location.pathname.replace(/\/$/, "") === href(he, "arcade")) openGame("signal");
+    }, reduced ? 150 : live && ready ? 2300 : 700);
   }
 
   function openRadio() {
@@ -808,6 +808,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const shelf = fresh && (secretAlbum.includes(fresh as Secret) ? secretAlbum : endingAlbum);
   const controls = (
     <>
+      <Link scroll={false} className={styles.pad} href={href(he, "arcade")} aria-current={arcade ? "page" : undefined}
+        aria-label={arcadeLabel} title={arcadeLabel} onClick={() => { setMenu(false); if (!arcade) cue("click"); }}><Gamepad2 /></Link>
       <button className={styles.lighting} aria-label={he ? "מצב כהה" : "Dark mode"}
         title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
@@ -842,8 +844,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               {roomNames[i]}
             </Link>
           ))}
-          <Link scroll={false} href={href(he, "arcade")} aria-current={arcade ? "page" : undefined}
-            onClick={() => { setMenu(false); if (!arcade) cue("click"); }}>{arcadeLabel}</Link>
           <div>{controls}</div>
         </nav>
         <div className={styles.tools}>
@@ -903,11 +903,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <span role="status">{he ? "טוענים את המעבדה בתלת־ממד" : "Loading 3D lab"}</span>
           <button onClick={onFail}>{he ? "להמשיך ללא תלת־ממד" : "Use still version"}</button>
         </div>}
-        <div className={styles.visual} dir="ltr" aria-hidden={live && !desk}
+        <div className={styles.visual} dir="ltr" aria-hidden={live && !desk && !arcade}
           style={{ "--wide": `url("${imageBase}-wide.webp")`, "--phone": `url("${imageBase}.webp")` } as CSSProperties}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene {...{ quirks, bubble, onProp }} onSignal={openSignal} corner={arcade} found={found} onPick={onPick} onHot={showGame} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene {...{ quirks, bubble, onProp }} onSignal={openSignal} corner={arcade} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -930,8 +930,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           {room && room !== "notes" && mode === "mobile" && !playing && (
             <TouchTargets {...{room, he, onAction}} selection={selection} />
           )}
-          {arcade && mode === "mobile" && gameList.map(({ id, he: hebrew, name }) => <button key={id} data-shelf={id} className={styles.shelf}
-            aria-label={he ? hebrew : name} onClick={() => onPick(id)} />)}
+          {arcade && mode === "mobile" && gameList.map(({ id, title }) => <button key={id} data-shelf={id} className={styles.shelf}
+            aria-label={title[he ? 1 : 0]} onClick={() => onPick(id)} />)}
+          {arcade && live && <div ref={hangShelves} hidden className={styles.shelves} onPointerLeave={() => outing.aimAt()}>
+            {gameList.map(({ id, title, info }) => <button key={id} data-shelf={id} aria-label={title[he ? 1 : 0] + ". " + info[he ? 1 : 0]}
+              onPointerEnter={() => outing.aimAt(id)} onFocus={() => outing.aimAt(id)} onBlur={() => outing.aimAt()} onClick={() => onPick(id)} />)}
+          </div>}
           {(desk || book) && mode === "mobile" && !playing && (book ? (
             <>
               {root && cartridge !== "projects" && <button className={styles.cartridge}
@@ -996,7 +1000,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           : project.slug === "workbook" ? <Workbook {...{he, network, projects, onProject, ejecting}} eject={ejectProject} />
           : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={ejectProject} />
         )}
-        {arcade && <Arcade {...{ he, reduced, found, hot, cue, onPick }} signal={!!slug} away={!!game && !leaving} onHot={showGame} onAward={award} />}
+        {arcade && <Arcade {...{ he, found, onPick }} away={!!game && !leaving} />}
         {desk && (
           <div className={styles.switches} data-live={mode === null || live}>
             <h2>{he ? "מה אני עושה" : "What I do"}</h2>

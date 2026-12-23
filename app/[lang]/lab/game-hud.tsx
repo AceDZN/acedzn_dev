@@ -5,13 +5,16 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Hammer, Heart, LogOut
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { Game, Outing } from "./outing";
 import { copy, endings, freshRig, glyphNames, labels, notes, patience, reachable, touch, type Ending, type Part, type Rig } from "./prod";
+import { Signal } from "./signal-hud";
 import { fullCore, hotfixAt, multiplier, waves, type SquashEvent } from "./squash";
 import { endingSticker, type Sticker } from "./stickers";
 import s from "./game-hud.module.css";
 
 const GameCanvas = dynamic(() => import("./game-stage"), { ssr: false });
 type Cue = (name: "click" | "pop" | "boing" | "lock" | "boot" | "thud" | "crunch" | "clank" | "alarm" | "eject") => void;
-type Shared = { he: boolean; reduced: boolean; out: Outing; cue: Cue; found: Sticker[]; onAward: (id: Sticker) => void; onLeave: () => void; home: string };
+export type Shared = { he: boolean; reduced: boolean; out: Outing; cue: Cue; found: Sticker[]; onAward: (id: Sticker) => void; onLeave: () => void; home: string };
+
+const titles: Record<Game, [string, string]> = { prod: ["Don’t Touch Prod", "לא לגעת בפרודקשן"], squash: ["Bug Squash", "מחץ באגים"], signal: ["Signal Lock", "נעילת תדר"] };
 
 // Everything here floats over the real scene. The page below is inert while
 // the dialog is open, and the dialog itself has no background.
@@ -33,15 +36,15 @@ export function GameHud({ game, live, playing, evening, onArrive, ...shared }: S
     context?.getExtension("WEBGL_lose_context")?.loseContext();
     if (!context) queueMicrotask(onFail);
   }, [own, onFail]);
-  return <dialog ref={dialog} className={s.hud} data-game={game} data-own={own} data-playing={playing} data-flat={flat} aria-label={game === "prod" ? he ? "לא לגעת בפרודקשן" : "Don’t Touch Prod" : he ? "מחץ באגים" : "Bug Squash"}
+  return <dialog ref={dialog} className={s.hud} data-game={game} data-own={own} data-playing={playing} data-flat={flat} aria-label={titles[game][he ? 1 : 0]}
     onCancel={event => { event.preventDefault(); onLeave(); }}>
     {own && !flat && <div className={s.canvas}><GameCanvas {...{ game, he, out, reduced, evening, onFail }} onEnd={onArrive} /></div>}
-    {playing && (game === "prod" ? <Prod {...shared} flat={flat} /> : <Squash {...shared} flat={flat} />)}
+    {playing && (game === "prod" ? <Prod {...shared} flat={flat} /> : game === "squash" ? <Squash {...shared} flat={flat} /> : <Signal {...shared} flat={flat} />)}
     {own && !playing && <p className={s.wait} role="status">{he ? "מדליקים את המנורה..." : "Switching on the lamp..."}</p>}
   </dialog>;
 }
 
-function Bar({ home, title, onLeave, children }: { home: string; title: string; onLeave: () => void; children?: ReactNode }) {
+export function Bar({ home, title, onLeave, children }: { home: string; title: string; onLeave: () => void; children?: ReactNode }) {
   return <header className={s.bar}>
     <button onClick={onLeave}><LogOut />{home}</button>
     <h2>{title}</h2>

@@ -48,8 +48,10 @@ function makeWorkshop(he: boolean) {
     groups, lamp,
     move(t: number, away: number, wide: number) {
       right.position.x = .436 * t;
-      seat.position.x = -.045 - .677 * t;
-      seat.rotation.y = 1.04 * t;
+      // Swing the backrest round behind his shoulders as he turns.
+      seat.position.x = -.045 - .255 * t;
+      seat.position.z = -.05 * t;
+      seat.rotation.y = .7 * t;
 
       const turn = MathUtils.smoothstep(t, .24, .56);
       // Reverse the lamp arm above the frame while the camera crosses.

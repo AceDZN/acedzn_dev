@@ -1,11 +1,14 @@
 .arcade.arcade { padding: 1.45em; justify-content: flex-start; gap: 1.1em; scrollbar-width: thin; }
 .arcade .top { display: flex; align-items: center; gap: .6em; }
-.arcade .top h1 { flex: 1; margin: 0; font-size: 2.9em; }
+.arcade .top h1 { flex: 1; margin: 0; font-size: 2.6em; justify-content: space-between; }
+.arcade .top h1 span { font-size: .62em; font-weight: 650; letter-spacing: -.02em; }
 .arcade .top a { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: .5em; }
 .arcade .top a:hover { background: #89766824; }
 .arcade .top a:first-child:dir(rtl) svg { scale: -1 1; }
 .games, .album { list-style: none; margin: 0; padding: 0; display: grid; }
-.games { gap: .6em; }
+/* The shelves are the menu. Only a desktop without 3D needs a list. */
+.games { display: none; gap: .6em; }
+[data-mode=poster] .games { display: grid; }
 .games button {
   display: flex; align-items: center; gap: .95em; width: 100%; padding: .62em .9em; text-align: start;
   border: 1px solid #8d69514f; border-radius: .84em;
@@ -13,28 +16,30 @@
   box-shadow: inset 0 1px white, 0 .11em #bba796, 0 .24em .43em -.12em #44261438;
   transition: transform .15s, border-color .15s;
 }
-.games button:is(:hover,[data-hot=true]) { transform: translateY(-.1em); border-color: #c0632a; }
+.games button:hover { transform: translateY(-.1em); border-color: #c0632a; }
 .games button:active { transform: translateY(.08em); }
 .games i { flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; font-style: normal; font-size: 1.4em; border-radius: .36em; background: #2b1d1a; }
 .games b { display: block; font-size: 1.17em; font-weight: 750; letter-spacing: -.02em; }
 .games small { display: block; font-size: .86em; line-height: 1.3; }
 .games svg { margin-inline-start: auto; width: 1em; }
 .games button:dir(rtl) > svg { rotate: 180deg; }
-.arcade h2 { display: flex; justify-content: space-between; margin: .3em 0 .5em; font-size: 1.3em; }
-.album { grid-template-columns: 1fr 1fr; gap: .5em 1em; }
-.album li { display: flex; align-items: center; gap: .7em; min-width: 0; }
-.album i { flex: none; display: grid; place-items: center; width: 2.1em; height: 2.1em; border-radius: 50%; font-style: normal; font-size: 1.15em; font-weight: 800; color: #846f58; border: 1.5px dashed #846f5899; }
-.album b { display: block; font-size: .92em; font-weight: 720; line-height: 1.2; }
-.album small { display: block; font-size: max(13px,.82em); line-height: 1.28; }
-.album li[data-found=true] i { font-size: 1.4em; width: 1.73em; height: 1.73em; background: #fff; border: 0; rotate: var(--tilt); box-shadow: 0 0 0 3px #fff, 0 2px 7px #2b180a66; }
+/* Three across. The last one sits in the middle of its row. */
+.album { flex: 1 1 0; min-height: 0; grid-template-columns: repeat(3,1fr); grid-auto-rows: minmax(0,1fr); gap: .5em .9em; }
+.album li { display: flex; flex-direction: column; align-items: center; gap: .45em; min-width: 0; text-align: center; }
+.album li:last-child:nth-child(3n+1) { grid-column: 2; }
+.album i { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; font-style: normal; font-size: 1.6em; font-weight: 800; color: #846f58; border: 1.5px dashed #846f5899; }
+.album b { display: block; font-size: 1em; font-weight: 720; line-height: 1.2; }
+.album small { display: block; font-size: max(12px,.86em); line-height: 1.25; text-wrap: balance; }
+.album li[data-found=true] i { font-size: 1.9em; width: 1.75em; height: 1.75em; background: #fff; border: 0; rotate: var(--tilt); box-shadow: 0 0 0 3px #fff, 0 2px 7px #2b180a66; }[data-mode=poster] .album { flex: none; grid-auto-rows: auto; margin-top: .5em; }
+
 /* Hebrew headings need room above the baseline. */
 .arcade h1:lang(he) { line-height: 1.1; }
 [data-evening=true] .games button { background: var(--surface); border-color: var(--rim); box-shadow: var(--raised); }
-[data-evening=true] .games button:is(:hover,[data-hot=true]) { border-color: var(--accent); }
+[data-evening=true] .games button:hover { border-color: var(--accent); }
 [data-evening=true] .album i { color: #b8c6e4; border-color: #b8c6e480; }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .arcade.arcade { padding: 1.1em; font-size: clamp(15px,3.9cqw,20px); }
   .arcade .top h1 { font-size: 2.2em; }
-  .games button { min-height: 60px; }
+  .album { flex: none; grid-template-columns: 1fr 1fr; grid-auto-rows: auto; gap: 1.1em .9em; margin-top: .4em; }
+  .album li:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
 }
-@media (max-width: 520px) { .album { grid-template-columns: 1fr; } }

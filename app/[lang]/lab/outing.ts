@@ -2,15 +2,17 @@ import { Color, MathUtils, Matrix4, Quaternion, Raycaster, Vector2, Vector3, typ
 import type { Look, Machine, View } from "./prod-machine";
 import { freshRig, type Part } from "./prod";
 import { Squash, type SquashEvent } from "./squash";
+import { SignalLock } from "./signal-lock";
+import type { SignalStage } from "./signal-stage";
 import type { SquashStage } from "./squash-stage";
-import type { Pick } from "./corner-cabinet";
+import { bayFace, bayFronts, cabinetAt, type Pick } from "./corner-cabinet";
 
 // There is a second corner in the room: a game bench with a cabinet that
 // holds every game. The arcade page looks at the cabinet with Alex beside
 // it, and a game moves in on the bench. Two reversible clocks drive him,
 // the lights and the lens: one between the desk and the corner, and one
 // between the cabinet and a game.
-export type Game = "prod" | "squash";
+export type Game = "prod" | "squash" | "signal";
 const { smoothstep, clamp, lerp } = MathUtils;
 
 // The bench stands against the right hand wall, facing the desk.
@@ -33,7 +35,7 @@ export class Outing {
   away = 0;
   near = 0;
   private arrived = false;
-  // What the visitor points at. Alex points at it too.
+  // The shelf the visitor points at. Alex looks at it too.
   hot?: Pick;
   // Leaving faces left. On the way back he faces the desk.
   heading = -1;
@@ -53,11 +55,14 @@ export class Outing {
   squash = new Squash(event => this.heard(event));
   machine?: Machine;
   board?: SquashStage;
+  signal = new SignalLock();
+  receiver?: SignalStage;
   canvas?: HTMLCanvasElement;
   camera?: PerspectiveCamera;
-  attach(set?: { machine?: Machine; board?: SquashStage; canvas: HTMLCanvasElement; camera: PerspectiveCamera }) {
+  attach(set?: { machine?: Machine; board?: SquashStage; receiver?: SignalStage; canvas: HTMLCanvasElement; camera: PerspectiveCamera }) {
     this.machine = set?.machine;
     this.board = set?.board;
+    this.receiver = set?.receiver;
     this.canvas = set?.canvas;
     this.camera = set?.camera;
   }
@@ -140,6 +145,7 @@ export class Outing {
     return this.ray;
   }
   find(x: number, y: number): Part | undefined { const ray = this.aim(x, y); return ray && this.machine?.find(ray); }
+  grab(x: number, y: number) { const ray = this.aim(x, y); return ray && this.receiver?.grab(ray); }
   point(x: number, y: number) { const ray = this.aim(x, y); if (ray) this.board?.aim(ray); }
 
   frame(camera: PerspectiveCamera, width: number, height: number) {
@@ -165,6 +171,28 @@ export class Outing {
     camera.projectionMatrix.makePerspective(left, right, top, bottom, near, far, camera.coordinateSystem);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
+  }
+  // The shelves are ordinary buttons in the page, laid over the cabinet once
+  // the camera has settled in front of it.
+  shelves?: HTMLElement;
+  hang(shelves?: HTMLElement) { this.shelves = shelves; this.laid = ""; }
+  private laid = "";
+  private corners = new Vector3();
+  lay(camera: PerspectiveCamera, width: number, height: number) {
+    const set = this.shelves, open = this.corner && !this.playing && this.away === 1 && !this.near;
+    const key = open ? [width, height, this.bar].join() : "";
+    if (!set || key === this.laid) return;
+    this.laid = key;
+    set.hidden = !open;
+    if (!open) return;
+    bayFronts.forEach(({ edges: [left, right, bottom, top] }, i) => {
+      const at = (x: number, y: number) => {
+        const p = onBenchAt(cabinetAt.x + x, cabinetAt.y + y, cabinetAt.z + bayFace, this.corners).project(camera);
+        return [(p.x + 1) * width / 2, (1 - p.y) * height / 2 - this.bar];
+      };
+      const [x, y] = at(left, top), [x2, y2] = at(right, bottom), { style } = set.children[i] as HTMLElement;
+      style.left = x + "px"; style.top = y + "px"; style.width = x2 - x + "px"; style.height = y2 - y + "px";
+    });
   }
   // Bench space. Height of the picture at that range, how wide it has to be
   // against that, and where its centre sits across the window.

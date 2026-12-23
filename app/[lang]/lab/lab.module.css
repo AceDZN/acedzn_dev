@@ -49,7 +49,14 @@
 .bar nav > :is([aria-current],a:hover,button:hover,[data-preview=true])::after { transform: scaleX(1); }
 .tools { gap: 1.24vw; font-size: .9em; }
 .tools > .language { padding: .4em 1.3vw; border-inline: 1px solid #27160848; font-weight: 600; }
-.tools button { font-size: 1.15em; }
+.tools button, .pad { font-size: 1.15em; }
+.pad { position: relative; padding: .3em 0; }
+.pad::after { content: ""; position: absolute; inset: auto 0 -.1em; height: .16em; background: #05797a; transform: scaleX(0); transition: transform .18s; }
+.pad:is(:hover,[aria-current])::after { transform: scaleX(1); }
+.shelves { position: absolute; inset: 0; pointer-events: none; }
+.shelves button { position: absolute; pointer-events: auto; border-radius: 4px; }
+.shelves button:focus-visible { outline: 3px solid #ffd98c; outline-offset: -3px; }
+.visual > .shelves[hidden] { display: none; }
 .tools > button:last-child, .tools .cv span:last-child, .bar nav > div { display: none; }
 .cv { border: 1px solid #1f191494; padding: .5em .75em; border-radius: .4em; }
 .cv:hover, .stack:hover { background: #fff9; }
@@ -332,7 +339,7 @@
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab { --bar: clamp(54px,11.1vw,76px); }
   .bar { padding: 0 3.2vw; font-size: clamp(14px,3.5vw,19px); }
-  .tools > button:not(:last-child), .tools > .language, .tools .cv span:first-child, .bar nav { display: none; }
+  .tools > button:not(:last-child), .tools > :is(.language,.pad), .tools .cv span:first-child, .bar nav { display: none; }
   .brand { font-size: min(1.42em,4.78vw); }
   .tools { gap: 4vw; font-size: 1em; }
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
@@ -533,6 +540,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .lab *, .lab *::after { animation: none !important; transition: none !important; }
+  /* Without its exit the panel would stay on top of the next scene. */
+  .book[inert] { visibility: hidden; }
 }
 /* The shared social links have their own delayed inline motion. Keep them
    aligned with the email control while the panel moves as a group. */
@@ -726,14 +735,14 @@
     --accent: #64e4cb;
   }
   .lab[data-evening=true] .bar { background: linear-gradient(115deg,#121729,#222d44); border-color: var(--rim); }
-  .lab[data-evening=true] .bar nav > :is(a,button)::after { background: var(--accent); }
-  .lab[data-evening=true] :is(.tools > a,.cv,.stack b) { border-color: var(--rim); }
+  .lab[data-evening=true] :is(.bar nav > :is(a,button),.pad)::after { background: var(--accent); }
+  .lab[data-evening=true] :is(.tools > a:not(.pad),.cv,.stack b) { border-color: var(--rim); }
   .lab[data-evening=true] .lighting { color: #ffd47d; }
   .lab[data-evening=true] .stage, .lab[data-evening=true] .visual { background-color: var(--paper); }
   .lab[data-evening=true] .visual::before { background: linear-gradient(var(--paper),var(--paper) calc(100% - 8vw),transparent); }
   .lab[data-evening=true] .intro { text-shadow: 0 .04em .19em #080d24; }
   .lab[data-evening=true] .book { background: var(--panel); border-color: var(--rim); box-shadow: var(--raised); }
-  .lab[data-evening=true] .book p:not([data-paper] p) { color: #d6dfee; }
+  .lab[data-evening=true] .book p { color: #d6dfee; }
   .lab[data-evening=true] :is(.stack,.picker,.actions > :not(.primary)) {
     background: var(--surface); border-color: var(--rim); box-shadow: var(--raised);
   }

@@ -4,15 +4,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Group, HalfFloatType, WebGLRenderTarget, type PerspectiveCamera } from "three";
 import { BenchLights } from "./bench-light";
-import { bayBoxes, cabinetAt, gameCabinet, type Pick } from "./corner-cabinet";
+import { gameCabinet } from "./corner-cabinet";
 import { Finish } from "./finish";
 import { gameBench } from "./game-bench";
 import { Meltdown } from "./meltdown";
 import { benchAt, benchYaw, type Game, type Outing } from "./outing";
 import { prodMachine } from "./prod-machine";
 import { Quirks } from "./quirks";
+import { signalStage } from "./signal-stage";
 import { squashStage } from "./squash-stage";
-import type { Sticker } from "./stickers";
 import { Travel } from "./travel";
 import { prepareWalnut } from "./workshop-room";
 
@@ -20,23 +20,24 @@ type StageProps = {
   he: boolean; out: Outing; reduced: boolean; evening: boolean; game?: Game; corner?: boolean; instant?: boolean;
   // The page was opened here, so there is no trip to wait for.
   direct?: boolean;
-  found?: Sticker[]; onEnd: (end: "there" | "home") => void; onPick?: (pick: Pick) => void; onHot?: (pick?: Pick) => void;
+  onEnd: (end: "there" | "home") => void;
 };
 
 // The second corner of the room. It is built the first time somebody heads
 // there, and the camera waits until its shaders are ready.
-export function GameStage({ he, out, reduced, evening, game, corner = false, direct = false, instant, found, onEnd, onPick, onHot }: StageProps) {
+export function GameStage({ he, out, reduced, evening, game, corner = false, direct = false, instant, onEnd }: StageProps) {
   const root = useRef<Group>(null);
   const { gl, scene, camera, invalidate } = useThree();
   const set = useMemo(() => ({ bench: gameBench(), cabinet: gameCabinet(he) }), [he]);
   const piece = useMemo(() => {
     const machine = game === "prod" ? prodMachine(he) : undefined, board = game === "squash" ? squashStage(out.squash) : undefined;
-    return { machine, board, root: (machine ?? board)?.root, dispose() { machine?.dispose(); board?.dispose(); } };
+    if (game === "signal") out.signal.speak(he);
+    const receiver = game === "signal" ? signalStage(out.signal) : undefined;
+    return { machine, board, receiver, root: (machine ?? board ?? receiver)?.root, dispose() { machine?.dispose(); board?.dispose(); receiver?.dispose(); } };
   }, [game, he, out]);
   const ready = useRef(direct), first = useRef(true);
   useEffect(() => () => { set.bench.dispose(); set.cabinet.dispose(); }, [set]);
   useEffect(() => { set.bench.night(evening); }, [set, evening]);
-  useEffect(() => { if (found) set.cabinet.stick(found); }, [set, found]);
   useLayoutEffect(() => {
     out.visit(corner);
     if (first.current && direct) out.settle();
@@ -45,7 +46,7 @@ export function GameStage({ he, out, reduced, evening, game, corner = false, dir
   }, [out, corner, direct, invalidate]);
   useEffect(() => {
     let gone = false;
-    out.attach({ machine: piece.machine, board: piece.board, canvas: gl.domElement, camera: camera as PerspectiveCamera });
+    out.attach({ machine: piece.machine, board: piece.board, receiver: piece.receiver, canvas: gl.domElement, camera: camera as PerspectiveCamera });
     const go = () => {
       if (gone) return;
       ready.current = true;
@@ -74,22 +75,15 @@ export function GameStage({ he, out, reduced, evening, game, corner = false, dir
     if (out.away) set.cabinet.move(t, dt, out.hot, reduced);
     piece.machine?.render(out.view, out.turn, t, dt, reduced, out, aspect);
     piece.board?.render(t, dt, reduced, out, aspect);
+    piece.receiver?.render(t, dt, reduced, out, aspect);
     set.bench.close(out.near > .985 && out.away === 1);
     set.bench.shine(1 - out.near * (1 - out.light));
     if (end) onEnd(end);
   }, -1.8);
-  const canvas = gl.domElement, live = corner && !game;
-  useEffect(() => () => { canvas.style.removeProperty("cursor"); onHot?.(); }, [canvas, live, onHot]);
   return <group ref={root} position={benchAt} rotation-y={benchYaw} visible={direct}>
     <primitive object={set.bench.root} />
     <primitive object={set.cabinet.root} />
     {piece.root && <primitive object={piece.root} />}
-    {live && <group position={cabinetAt}>{bayBoxes.map(({ id, at, size }) => <mesh key={id} position={at}
-      onPointerOver={event => { event.stopPropagation(); canvas.style.setProperty("cursor", "pointer"); onHot?.(id); }}
-      onPointerOut={() => { canvas.style.removeProperty("cursor"); onHot?.(); }}
-      onClick={event => { event.stopPropagation(); if (out.away === 1) onPick?.(id); }}>
-      <boxGeometry args={size} /><meshBasicMaterial visible={false} />
-    </mesh>)}</group>}
   </group>;
 }
 
@@ -111,6 +105,9 @@ export default function GameCanvas({ onFail, ...stage }: StageProps & { onFail: 
 
 // Applied last, on top of whatever the desk camera was doing.
 export function OutingLens({ out }: { out: Outing }) {
-  useFrame(({ camera, size }) => out.frame(camera as PerspectiveCamera, size.width, size.height), -1.5);
+  useFrame(({ camera, size }) => {
+    out.frame(camera as PerspectiveCamera, size.width, size.height);
+    out.lay(camera as PerspectiveCamera, size.width, size.height);
+  }, -1.5);
   return null;
 }

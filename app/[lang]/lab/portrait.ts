@@ -1,6 +1,6 @@
 import type { Travel } from "./travel";
 import { softenKnees } from "./trousers";
-import { Bone, MathUtils, type Matrix4, NoColorSpace, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
+import { Bone, Float32BufferAttribute, MathUtils, type Matrix4, NoColorSpace, Vector3, RepeatWrapping, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Vector2 } from "three";
 import { detailHand, epidermis, wristBlend, wristVarying, wristVertex } from "./hand";
 import { randomStream, surface } from "./workshop-model";
 
@@ -137,53 +137,145 @@ function fitSleeves(body: SkinnedMesh) {
   }
 }
 
-// The scan has a buttoned placket pressed into the chest under the crew
-// neck. Relax that patch of cloth into its neighbours, keeping the drape.
-function pressChest(body: SkinnedMesh) {
-  const { position, normal } = body.geometry.attributes;
-  const rest = body.userData.fabricRest as Matrix4;
-  const cell = 13, cells = new Map<string, number[]>();
-  const millimetres = Array.from({ length: position.count }, (_, i) =>
-    new Vector3().fromBufferAttribute(position, i).applyMatrix4(rest).multiplyScalar(1000));
-  const key = (x: number, y: number, z: number) => x + "," + y + "," + z;
-  const patch: number[] = [];
-  millimetres.forEach((p, i) => {
-    if (p.y < 440 || p.z < 5 || Math.abs(p.x) > 95) return;
-    const id = key(Math.floor(p.x / cell), Math.floor(p.y / cell), Math.floor(p.z / cell));
-    const members = cells.get(id);
-    if (members) members.push(i);
-    else cells.set(id, [i]);
-    if (p.y > 470) patch.push(i);
+// The scan froze the drape of a standing figure into the shirt: a placket
+// under the crew neck, knots over the stomach, deep creases at the waist.
+// Unroll the torso around its axis, keep the outermost layer of cloth,
+// iron that flat and lay every vertex back onto it. Neighbours in a crease
+// also hang on different bones, so their weights are evened out as well.
+// Relax the creases over the shoulders in place, each point towards its
+// neighbours and back out again, so the slope from neck to arm survives.
+function relaxShoulders(body: SkinnedMesh, points: Vector3[], hold: (p: Vector3) => number) {
+  const { position, normal } = body.geometry.attributes, index = body.geometry.index!;
+  const welded = new Map<string, number>(), at: number[] = [], spots: Vector3[] = [], sides: Vector3[] = [];
+  points.forEach((p, i) => {
+    const key = p.toArray().map(n => Math.round(n * 20)).join();
+    if (!welded.has(key)) { welded.set(key, spots.length); spots.push(p.clone()); sides.push(new Vector3()); }
+    at[i] = welded.get(key)!;
+    sides[at[i]].add(new Vector3().fromBufferAttribute(normal, i));
   });
-  const toLocal = rest.clone().invert();
-  const sum = new Vector3(), facing = new Vector3(), other = new Vector3(), own = new Vector3();
-  const updates = patch.map(i => {
-    const p = millimetres[i];
-    own.fromBufferAttribute(normal, i);
-    sum.setScalar(0); facing.setScalar(0);
-    let total = 0;
-    const [a, b, c] = [p.x, p.y, p.z].map(v => Math.floor(v / cell));
-    for (let x = a - 1; x <= a + 1; x++) for (let y = b - 1; y <= b + 1; y++) for (let z = c - 1; z <= c + 1; z++) {
-      for (const j of cells.get(key(x, y, z)) ?? []) {
-        const near = 1 - millimetres[j].distanceToSquared(p) / (cell * cell);
-        if (near <= 0 || other.fromBufferAttribute(normal, j).dot(own) < .2) continue;
-        sum.addScaledVector(millimetres[j], near);
-        facing.addScaledVector(other, near);
-        total += near;
-      }
-    }
-    const collar = p.y - 599 + .464 * p.z;
-    const amount = MathUtils.smoothstep(p.y, 470, 505) * (1 - MathUtils.smoothstep(Math.abs(p.x), 60, 95))
-      * (1 - MathUtils.smoothstep(collar, -9, -2)) * MathUtils.smoothstep(p.z, 5, 20);
-    // Move along the surface normal only, so the print does not shrink.
-    const push = sum.divideScalar(total).sub(p).dot(own) * amount;
-    return { i, point: own.clone().multiplyScalar(push).add(p), facing: facing.normalize().lerp(own, 1 - amount).normalize().clone() };
-  });
-  for (const { i, point, facing: direction } of updates) {
-    point.multiplyScalar(.001).applyMatrix4(toLocal);
-    position.setXYZ(i, point.x, point.y, point.z);
-    normal.setXYZ(i, direction.x, direction.y, direction.z);
+  const near = spots.map(() => new Set<number>());
+  for (let i = 0; i < index.count; i += 3) for (let k = 0; k < 3; k++) {
+    const a = at[index.getX(i + k)], b = at[index.getX(i + (k + 1) % 3)];
+    if (a !== b) { near[a].add(b); near[b].add(a); }
   }
+  const amount = spots.map(hold), busy = amount.flatMap((n, i) => n > .002 && near[i].size ? [i] : []);
+  const spread = (from: Vector3[], strength: number) => {
+    const next = busy.map(i => {
+      const mean = new Vector3();
+      for (const j of near[i]) mean.add(from[j]);
+      return mean.divideScalar(near[i].size).sub(from[i]).multiplyScalar(strength * amount[i]).add(from[i]);
+    });
+    busy.forEach((i, k) => from[i].copy(next[k]));
+  };
+  for (const side of sides) side.normalize();
+  for (let pass = 0; pass < 60; pass++) {
+    spread(spots, .6);
+    spread(spots, -.61);
+    if (pass % 3 === 0) spread(sides, .8);
+  }
+  const own = new Vector3(), toLocal = (body.userData.fabricRest as Matrix4).clone().invert();
+  points.forEach((p, i) => {
+    if (amount[at[i]] < .002) return;
+    p.copy(spots[at[i]]);
+    own.copy(p).multiplyScalar(.001).applyMatrix4(toLocal);
+    position.setXYZ(i, own.x, own.y, own.z);
+    own.copy(sides[at[i]]).normalize();
+    normal.setXYZ(i, own.x, own.y, own.z);
+  });
+}
+
+function ironShirt(body: SkinnedMesh) {
+  // Rounded weights that miss a sum of one move a vertex by millimetres.
+  const precise = (name: string, size: number) => {
+    const from = body.geometry.attributes[name], to = new Float32BufferAttribute(from.count * size, size);
+    for (let i = 0; i < from.count; i++) for (let k = 0; k < size; k++) to.setComponent(i, k, from.getComponent(i, k));
+    body.geometry.setAttribute(name, to);
+    return to;
+  };
+  const position = precise("position", 3), normal = precise("normal", 3), skinWeight = precise("skinWeight", 4), { skinIndex } = body.geometry.attributes;
+  const rest = body.userData.fabricRest as Matrix4, toLocal = rest.clone().invert();
+  const columns = 72, rows = 48, low = 330, step = 6, middle = 2;
+  const points = Array.from({ length: position.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(position, i).applyMatrix4(rest).multiplyScalar(1000));
+  const place = (p: Vector3) => [(Math.atan2(p.x, p.z - middle) / (2 * Math.PI) + .5) * columns, (p.y - low) / step];
+  const sheet = new Float32Array(columns * rows), count = new Float32Array(columns * rows), pull = new Map<number, Float32Array>();
+  // A trace of an arm or a thigh is enough to ripple the print. The front of
+  // the shirt follows the trunk alone.
+  const { bones } = body.skeleton, find = (name: string) => bones.findIndex(b => b.name === "mixamorig" + name);
+  const trunk = bones.map((bone, i) => /Shoulder|Arm|Hand/.test(bone.name) ? find("Spine2") : /Leg|Thigh|Shin|Foot|Toe/.test(bone.name) ? find("Hips") : /Neck|Head/.test(bone.name) ? find("Spine2") : i);
+  // How far above the seam of the neckband a point lies.
+  const seam = (p: Vector3) => p.y - 599 + .464 * p.z;
+  relaxShoulders(body, points, p => MathUtils.smoothstep(p.y, 430, 470) * (1 - MathUtils.smoothstep(Math.abs(p.x), 84, 108)) * (1 - MathUtils.smoothstep(seam(p), -9, -3)));
+  points.forEach((p, i) => {
+    if (Math.abs(p.x) > 104 || seam(p) > -4) return;
+    const [u, v] = place(p).map(Math.round), r = Math.hypot(p.x, p.z - middle);
+    if (v < 0 || v >= rows || r < 40) return;
+    const at = v * columns + u % columns;
+    sheet[at] = Math.max(sheet[at], r);
+    count[at]++;
+    for (let k = 0; k < 4; k++) {
+      const bone = trunk[skinIndex.getComponent(i, k)], weight = skinWeight.getComponent(i, k);
+      if (!weight) continue;
+      if (!pull.has(bone)) pull.set(bone, new Float32Array(columns * rows));
+      pull.get(bone)![at] += weight;
+    }
+  });
+  // Average over the neighbourhood. Radii skip the cells no vertex fell into.
+  function iron(cloth: Float32Array, across: number, up: number, gaps: boolean) {
+    const next = new Float32Array(cloth.length);
+    for (let v = 0; v < rows; v++) for (let u = 0; u < columns; u++) {
+      let sum = 0, total = 0;
+      for (let b = -up; b <= up; b++) for (let a = -across; a <= across; a++) {
+        if (v + b < 0 || v + b >= rows) continue;
+        const value = cloth[(v + b) * columns + (u + a + columns) % columns];
+        if (gaps && !value) continue;
+        const weight = (1 - (a / (across + 1)) ** 2) * (1 - (b / (up + 1)) ** 2);
+        sum += value * weight; total += weight;
+      }
+      next[v * columns + u] = total ? sum / total : 0;
+    }
+    cloth.set(next);
+  }
+  for (let pass = 0; pass < 3; pass++) iron(sheet, 3, 7, true);
+  const hangs = [...pull];
+  for (const cloth of [count, ...pull.values()]) for (let pass = 0; pass < 3; pass++) iron(cloth, 4, 10, false);
+  const sample = (cloth: Float32Array, u: number, v: number) => {
+    v = MathUtils.clamp(v, 0, rows - 1.001);
+    const a = Math.floor(u), b = Math.floor(v), at = (x: number, y: number) => cloth[y * columns + (x + columns) % columns];
+    return MathUtils.lerp(MathUtils.lerp(at(a, b), at(a + 1, b), u - a), MathUtils.lerp(at(a, b + 1), at(a + 1, b + 1), u - a), v - b);
+  };
+  const radius = (u: number, v: number) => sample(sheet, u, v);
+  const facing = new Vector3(), own = new Vector3(), flat = new Vector3();
+  points.forEach((p, i) => {
+    // The flat of the chest can be pressed up to the neckband. Around the
+    // sides that would square off the slope of the shoulders into a hump.
+    const front = MathUtils.smoothstep((p.z - middle) / Math.hypot(p.x, p.z - middle), .5, .85);
+    const top = MathUtils.lerp(1 - MathUtils.smoothstep(p.y, 478, 532), 1 - MathUtils.smoothstep(seam(p), -34, -8), front);
+    const press = MathUtils.smoothstep(p.y, 362, 384) * (1 - MathUtils.smoothstep(Math.abs(p.x), 78, 100)) * top;
+    if (press < .002) return;
+    const [u, v] = place(p), angle = (u / columns - .5) * 2 * Math.PI, r = radius(u, v);
+    const turn = (radius(u + 1, v) - radius(u - 1, v)) * columns / (4 * Math.PI) / r, rise = (radius(u, v + 1) - radius(u, v - 1)) / (2 * step);
+    const sin = Math.sin(angle), cos = Math.cos(angle);
+    facing.set(sin - turn * cos, -rise, cos + turn * sin).normalize();
+    own.fromBufferAttribute(normal, i).lerp(facing, press).normalize();
+    flat.set(sin * r, p.y, middle + cos * r).lerp(p, 1 - press).multiplyScalar(.001).applyMatrix4(toLocal);
+    position.setXYZ(i, flat.x, flat.y, flat.z);
+    normal.setXYZ(i, own.x, own.y, own.z);
+    const share = new Map<number, number>(), crowd = Math.max(.0001, sample(count, u, v));
+    for (const [bone, cloth] of hangs) share.set(bone, press * sample(cloth, u, v) / crowd);
+    for (let k = 0; k < 4; k++) {
+      const bone = skinIndex.getComponent(i, k);
+      share.set(bone, (share.get(bone) ?? 0) + (1 - press) * skinWeight.getComponent(i, k));
+    }
+    // Only four bones fit. Take the fifth off all of them, so a bone fades
+    // out where it drops off the list instead of tearing the cloth.
+    const ranked = [...share].sort((a, b) => b[1] - a[1]), spare = ranked[4]?.[1] ?? 0;
+    const strongest = ranked.slice(0, 4).map(([bone, weight]) => [bone, weight - spare]), total = strongest.reduce((sum, [, weight]) => sum + weight, 0);
+    for (let k = 0; k < 4; k++) {
+      skinIndex.setComponent(i, k, strongest[k]?.[0] ?? 0);
+      skinWeight.setComponent(i, k, (strongest[k]?.[1] ?? 0) / total);
+    }
+  });
 }
 
 // Isolate the arm's longitudinal skin scale from the joint hierarchy.
@@ -228,7 +320,7 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
   const detail = surfaceDetail();
   const skin = detailHand(model.getObjectByName("WavingHand") as SkinnedMesh, model, detail);
   fitSleeves(model.getObjectByName("Body") as SkinnedMesh);
-  pressChest(model.getObjectByName("Body") as SkinnedMesh);
+  ironShirt(model.getObjectByName("Body") as SkinnedMesh);
   const unbind = segmentSkin(model.getObjectByName("Body") as SkinnedMesh);
   // The seated correction moves the vertices in bind space. Keep the
   // original pattern coordinates so the pocket stays sewn to the fabric.
@@ -307,7 +399,7 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         // the original outfit. Ease that dye out of the crew neck jersey,
         // retaining the screen print and the shadow in the sleeve opening.
         float jerseyDye = clamp(.33 + 6. * src.g, .36, 1.36);
-        diffuseColor.rgb *= mix(1., 1.08 / jerseyDye, shirt * (1. - yokeDye) * (1. - smoothstep(96.,135.,x)) * .83);
+        diffuseColor.rgb *= mix(1., 1.08 / jerseyDye, shirt * (1. - yokeDye) * (1. - smoothstep(96.,135.,x)));
         vec2 textile = vec2(p.x + .69 * p.z, p.y - .32 * p.z);
         float nap = texture2D(skinDetail, textile / 109.).b - .065;
 
@@ -358,8 +450,7 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         ridge += outside * lowerFlap * (.42 * rolledEdge - .29 * flapShadow);
         diffuseColor.rgb *= 1. + outside * (.024 * pocket - .31 * welting + .37 * threadLine * tack - .72 * flapShadow + .23 * rolledEdge - .12 * pleat);
 
-        // Sleeve cuff, armhole stitching and soft gathers radiating from
-        // the underarm. Preserve the ink on the centre of the chest.
+        // Sleeve cuff, armhole stitching and faint gathers at the underarm.
         float sleeve = smoothstep(65.,99.,x) * shirt;
         // Interlocking ribs track the arm in bind space. Fade them out
         // when the weave gets finer than the projected pixel footprint.
@@ -375,7 +466,6 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         float wrinkle = sin(.38 * axilla + .113 * across + sin(.115 * p.z));
         float rolls = sin(.21 * axilla + .08 * p.z + sin(.22 * across));
         float gathered = exp(-.0009 * (across + 6.) * (across + 6.));
-        float armpit = exp(-.0012 * (p.y - 485.) * (p.y - 485.));
         float stitch = min(abs(axilla - yoke),abs(axilla - 63.));
         float joinLine = 1. - smoothstep(.15,1.7,stitch);
         float needle = (1. - smoothstep(.14,.68,abs(stitch - 2.))) * step(.35,fract(.34 * (across + p.z)));
@@ -383,22 +473,8 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         float doubleSeam = 1. - smoothstep(.12,.83,abs(abs(rollHem) - 1.14));
         float hemTension = exp(-.007 * rollHem * rollHem);
         folds += hemTension * (.77 - doubleSeam * (1.52 - .66 * tack));
-        ridge += sleeve * (folds * .56 - .65 * joinLine + .28 * needle);
-        ridge += .68 * shirt * armpit * smoothstep(45.,70.,x) * sin(p.y * .33 + p.x * .085 - .12 * p.z);
-        // Compressed jersey falls in shallow diagonal folds over the lap.
-        float lap = p.y - 416. + .29 * p.x + .002 * p.x * p.x - .12 * p.z;
-        float drape = sin(.219 * lap + .84 * sin(.038 * p.x)) + .37 * sin(.368 * lap - .055 * p.x);
-        ridge += .91 * shirt * drape * exp(-.00051 * lap * lap);
-        // Shoulder tension draws a long, tapering fold toward the print.
-        // Shade the trough on one side only, turning with the chest.
-        float pull = x - 56. - .28 * (p.y - 516.) - .0018 * (p.y - 516.) * (p.y - 516.);
+        ridge += sleeve * (folds * .2 - .65 * joinLine + .28 * needle);
         float shoulder = smoothstep(437.,493.,p.y) * (1. - smoothstep(548.,582.,p.y)) * smoothstep(6.,39.,p.z);
-        ridge += shirt * shoulder * (.44 * exp(-.006 * pull * pull) - .58 * exp(-.015 * (pull - 11.) * (pull - 11.)));
-        // A shallow fold follows the grain from the collar into the
-        // armpit as the shoulders roll forward.
-        float tension = p.y - 574. + .81 * x - .18 * p.z;
-        ridge += shirt * smoothstep(10.,41.,p.z) * smoothstep(12.,39.,x) * (1. - smoothstep(70.,101.,x))
-          * exp(-.0014 * tension * tension) * sin(.237 * tension);
         ridge *= 1. - .8 * pale * shirt;
         diffuseColor.rgb *= 1. + .31 * ridge + sleeve * (.24 * needle - .18 * joinLine);
         float neckMask = (1. - smoothstep(40.,61.,length(vec2(p.x,p.z)))) * smoothstep(534.,551.,p.y);
@@ -537,7 +613,7 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         // the screen-space rim out before the bend, where the window
         // highlight already follows the smooth skin normal.
         float receiver = 1. - wrap * arm * (2. - wrap);
-        float occlusion = (1. - .85 * softEdge) * receiver * (1. - .70 * placket) * (1. - .8 * pale * yokeDye);
+        float occlusion = (1. - .85 * softEdge) * receiver * (1. - .70 * placket) * (1. - .9 * shirt * smoothstep(-74.,-50.,p.y - 599. + .464 * p.z) * (1. - smoothstep(84.,108.,x)));
         gl_FragColor.a = mix(occlusion, .19, wristMix);
       `);
   };

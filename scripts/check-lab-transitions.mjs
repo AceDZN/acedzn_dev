@@ -38,7 +38,7 @@ async function tour(mobile) {
     async function visit(path, interrupt = false, expectMotion = false) {
       const from = paths.indexOf(new URL(page.url()).pathname);
       if (mobile) await page.locator('[aria-controls="lab-nav"]').tap();
-      const link = page.locator('#lab-nav a[href="' + path + '"]');
+      const link = page.locator((mobile ? '#lab-nav' : 'header') + ' a[href="' + path + '"]').last();
       if (mobile) await link.tap();
       else await link.click();
       await page.waitForURL(path);

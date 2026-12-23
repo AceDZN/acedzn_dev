@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
-  AdditiveBlending, BoxGeometry, Color, ExtrudeGeometry, Group, InstancedMesh, MathUtils, Mesh, NormalBlending,
-  MeshStandardMaterial, Object3D, type PerspectiveCamera, Shape, Sprite, SpriteMaterial, Vector3,
+  AdditiveBlending, BoxGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedMesh, MathUtils, Mesh, NormalBlending,
+  MeshStandardMaterial, Object3D, Path, type PerspectiveCamera, Shape, Sprite, SpriteMaterial, Vector3,
 } from "three";
 import { rewindFor, type Meltdown, type MeltdownPhase } from "./meltdown";
 import { randomStream, surface } from "./workshop-model";
@@ -31,6 +31,9 @@ function puff(core: string, edge: string) {
 function sunglasses() {
   const root = new Group();
   const dark = new MeshStandardMaterial({ color: "#08080b", roughness: .08, metalness: .75, envMapIntensity: 2.4 });
+  // The tint fades from black at the brow to warm smoke at the cheek.
+  const tint = new MeshStandardMaterial({ vertexColors: true, roughness: .1, metalness: .55, envMapIntensity: 2.2 });
+  const smoke = new Color("#6b4a33"), black = new Color("#050507"), mix = new Color();
   for (const side of [-1, 1]) {
     const lens = new Shape();
     lens.moveTo(-.043, .022);
@@ -38,13 +41,22 @@ function sunglasses() {
     lens.quadraticCurveTo(.047, -.012, .023, -.027);
     lens.quadraticCurveTo(-.012, -.035, -.034, -.019);
     lens.quadraticCurveTo(-.045, -.004, -.043, .022);
-    const glass = new Mesh(new ExtrudeGeometry(lens, { depth: .006, bevelSize: .003, bevelThickness: .003, bevelSegments: 3, curveSegments: 10 }), dark);
+    const shape = new ExtrudeGeometry(lens, { depth: .003, bevelSize: .0015, bevelThickness: .0015, bevelSegments: 3, curveSegments: 14 });
+    const points = shape.attributes.position, colors: number[] = [];
+    for (let i = 0; i < points.count; i++) mix.lerpColors(smoke, black, smoothstep(points.getY(i), -.034, .012)).toArray(colors, colors.length);
+    shape.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    const frame = lens.clone();
+    frame.holes.push(new Path(lens.getPoints(14).map(p => p.clone().multiplyScalar(.93))));
+    const glass = new Group();
+    glass.add(new Mesh(shape, tint), new Mesh(new ExtrudeGeometry(frame, { depth: .006, bevelSize: .0014, bevelThickness: .0014, bevelSegments: 3, curveSegments: 14 }), dark));
     glass.scale.x = side;
     glass.position.set(side * .054, 0, 0);
-    glass.rotation.y = side * .2;
-    const arm = new Mesh(new BoxGeometry(.006, .011, .16), dark);
-    arm.position.set(side * .114, .013, -.085);
-    arm.rotation.y = side * -.2;
+    glass.rotation.y = side * .24;
+    // From the hinge back over the ear.
+    const hinge = new Vector3(side * .097, .014, -.007), ear = new Vector3(side * .137, .008, -.18);
+    const arm = new Mesh(new BoxGeometry(.005, .009, hinge.distanceTo(ear)), dark);
+    arm.position.copy(hinge).lerp(ear, .5);
+    arm.lookAt(ear);
     root.add(glass, arm);
   }
   const bridge = new Mesh(new BoxGeometry(.034, .008, .01), dark);
@@ -56,10 +68,10 @@ function sunglasses() {
     wear(amount: number) {
       const drop = 1 - amount;
       root.visible = amount > .01;
-      root.position.set(0, .768 + .55 * drop, .172 + .03 * drop);
+      root.position.set(0, .764 + .55 * drop, .152 + .05 * drop);
       root.rotation.set(-1.5 * drop, 0, 2.4 * drop);
     },
-    dispose() { root.traverse(part => { if (part instanceof Mesh) part.geometry.dispose(); }); dark.dispose(); } };
+    dispose() { root.traverse(part => { if (part instanceof Mesh) part.geometry.dispose(); }); dark.dispose(); tint.dispose(); } };
 }
 
 function pyrotechnics() {
@@ -186,8 +198,7 @@ export function MeltdownStage({ control, phase, reduced }: { control: Meltdown; 
         : phase === "saved" ? .018 * Math.exp(-2.6 * Math.max(0, control.t - heroDelay)) * Number(control.t > heroDelay) : 0;
       const hit = .014 * Math.exp(-7 * (performance.now() - control.jolt) / 1000);
       const slam = phase === "armed" ? .012 * (Math.exp(-5 * control.t) + Math.exp(-5 * Math.max(0, control.t - 1.75)) * Number(control.t > 1.75)) : 0;
-      const nerves = phase === "defuse" ? .0011 + .0016 * (1 - Math.min(1, control.left / 12)) : 0;
-      const amount = kick + hit + slam + nerves;
+      const amount = kick + hit + slam;
       camera.position.x += amount * (Math.sin(t * 61) + .6 * Math.sin(t * 97));
       camera.position.y += amount * (Math.sin(t * 73 + 1) + .6 * Math.sin(t * 113));
       camera.rotateZ(amount * 1.4 * Math.sin(t * 47) + (phase === "defuse" ? .028 * Math.sin(t * .7) : 0));

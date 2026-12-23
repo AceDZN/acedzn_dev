@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+  MathUtils,
   Color,
   Box3, DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
   type Matrix4, type Object3D, type SkinnedMesh,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import type { Outing } from "./outing";
 import type { Travel } from "./travel";
 import type { Meltdown } from "./meltdown";
 import { partyFor, type Quirks } from "./quirks";
@@ -269,7 +271,7 @@ uniform sampler2D depth;
 uniform vec2 clip;
 uniform sampler2D shadows;
 uniform vec2 stepSize;
-uniform float library; uniform vec3 mood;
+uniform float library; uniform vec3 mood; uniform float seated;
 void main() {
   float z = clip.x / (clip.y - texture2D(depth, vUv).x);
   vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
@@ -318,7 +320,7 @@ void main() {
   // Only the elbow uses receiver values below .14. The grazing light
   // from the depth buffer would draw a bright ring around its crease.
   float edge = smoothstep(0., .14, sceneColor.a) * light.g * (1. - .74 * smoothstep(.11, .86, color.r));
-  color += hero * edge * max(0., 1. - light.b) * vec3(1.26, .77, .42);
+  color += seated * hero * edge * max(0., 1. - light.b) * vec3(1.26, .77, .42);
   sceneColor.a = max(.14, sceneColor.a);
   float density = sceneColor.a * light.r * mix(.53, 1., hero);
   // Ease off where the depth spiral already picked up a crease.
@@ -362,17 +364,18 @@ function buffers() {
       limbs: { value: rig.points }, low: { value: rig.low }, high: { value: rig.high },
     },
   }));
-  const library = { value: 0 };
+  const library = { value: 0 }, seated = { value: 1 };
   const mood = new Color(1, 1, 1);
   const finish = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: grade,
     uniforms: {
       depth: { value: frame.depthTexture }, clip: { value: clip },
-      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library, mood: { value: mood },
+      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library, mood: { value: mood }, seated,
     },
   }));
   return {
     frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig, mood,
+    setSeated(value: number) { seated.value = value; },
     setLibraryFocus(weight: number) {
       library.value = weight;
     },
@@ -410,7 +413,7 @@ function alarmGrade(control: Meltdown, quirks: Quirks, reduced: boolean) {
   return mood;
 }
 
-export function Finish({ travel, control, quirks, reduced }: { quirks: Quirks; travel: Travel; control: Meltdown; reduced: boolean }) {
+export function Finish({ travel, control, quirks, reduced, outing }: { outing?: Outing; quirks: Quirks; travel: Travel; control: Meltdown; reduced: boolean }) {
   const target = useMemo(() => buffers(), []);
   const first = useRef(true);
   useEffect(() => () => target.dispose(), [target]);
@@ -422,6 +425,8 @@ export function Finish({ travel, control, quirks, reduced }: { quirks: Quirks; t
     const { size, step, lens, clip, shift, lamp, frame, ao, shade, finish } = target;
     target.setLibraryFocus(travel.weights.archive + travel.weights.resume);
     target.mood.copy(alarmGrade(control, quirks, reduced));
+    // The painted lamp light on his shirt only suits the seated pose.
+    target.setSeated(outing?.onBench ? 1 : 1 - MathUtils.smoothstep(outing?.leave ?? 0, 0, .16));
     gl.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
     ao.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));

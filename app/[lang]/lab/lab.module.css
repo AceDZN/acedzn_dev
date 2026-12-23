@@ -76,7 +76,7 @@
 .lab[data-book=true]:where([data-ready=false]) .visual { background-image: var(--wide); }
 .visual > div:not(.levers, .speech) { opacity: 0; transition: opacity .35s; }
 .lab[data-ready=true] .visual > div { opacity: 1; }
-.console, .levers, .alarm, .cartridge, .mobileBio, .hat, .face, .mug { display: none; }
+.console, .levers, .alarm, .cartridge, .mobileBio, .hat, .face, .mug, .key, .beetle { display: none; }
 @media (min-width: 960px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 5/3) and (hover: hover) and (pointer: fine) {
   .visual { background-color: #f2e6d9; background-size: 100% auto; background-position: center bottom; background-repeat: no-repeat; }
   .visual::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(100% - 46vw); background: linear-gradient(#f2e6d9, #f2e6d9 calc(100% - 8vw), transparent); }
@@ -91,6 +91,10 @@
   pointer-events: none;
 }
 .lab[data-meltdown=true] :is(.intro,.switches) { opacity: 0; }
+/* A game at the other bench. The top bar slides off and the scene takes the window. */
+.lab[data-game=live] .stage { z-index: 6; }
+.lab[data-game=live] .visual { position: fixed; z-index: 1; }
+.lab[data-game=live] :is(.intro,.switches) { opacity: 0; transition: opacity .28s; }
 .intro[inert] {
   opacity: 0;
   transform: translateX(-10%);
@@ -378,10 +382,12 @@
   .deskLink[data-desk="resume"] { left: 70%; top: 46%; width: 14%; height: 16%; }
   .deskLink[data-desk="notes"] { left: 65%; top: 65%; width: 19%; height: 26%; }
   .deskLink[data-desk="contact"] { left: 93%; top: 40%; width: 7%; height: 20%; }
-  .hat, .face, .mug { display: block; position: absolute; }
+  .hat, .face, .mug, .key, .beetle { display: block; position: absolute; }
   .hat { left: 40%; top: 6%; width: 29%; height: 18%; }
   .face { left: 45%; top: 24.5%; width: 20%; height: 21%; }
   .mug { left: 85.5%; top: 74.2%; width: 13.6%; height: 12.6%; }
+  .key { left: 76.5%; top: 24.5%; width: 11.5%; height: 13.5%; }
+  .beetle { left: 66%; top: 29.5%; width: 10.5%; height: 11%; }
   .visual .speech { top: 7%; left: 63%; max-width: 36%; font-size: 14px; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }

@@ -292,8 +292,14 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         // the ribbing. The skin inside the neckline is drawn further down.
         float yokeDye = smoothstep(-34.,-18.,p.y - 599. + .464 * p.z) * (1. - smoothstep(74.,104.,length(vec2(p.x,p.z * .94))));
         vec3 baseTee = topStyle == 3 ? texture2D(teePrint, vec2(.5, p.y / 183.)).rgb : teeColor;
-        diffuseColor.rgb = mix(diffuseColor.rgb, baseTee, yokeDye);
+        // The artwork reaches up into this area, so lay the print over the dye.
+        diffuseColor.rgb = mix(diffuseColor.rgb, topStyle > 0 ? printColor : baseTee, yokeDye);
         warm *= 1. - yokeDye;
+        // Warm lamp streaks are baked into the chest of the scan. Nothing
+        // on the front panel is skin, so dye them back to the shirt.
+        float panelFront = (1. - smoothstep(112.,134.,x)) * smoothstep(368.,384.,p.y) * (1. - smoothstep(596.,606.,p.y)) * smoothstep(-12.,2.,p.z) * (1. - yokeDye);
+        diffuseColor.rgb = mix(diffuseColor.rgb, printColor, panelFront * smoothstep(.004,.03,warm));
+        warm *= 1. - panelFront;
         float shirt = smoothstep(371.,401.,p.y) * (1. - smoothstep(.035,.115,warm));
         // The folds were drawn for black cotton, where they barely register.
         float pale = smoothstep(.02,.2,dot(teeColor, vec3(.3,.59,.11)));
@@ -498,6 +504,11 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         outgoingLight *= mix(vec3(1.),vec3(1.02,.95,.82),bareCotton);
         // Let the fabric show through the ink along the raised folds.
         outgoingLight *= 1. + (shirt - bareCotton) * (.85 * grain - .077 + .053 * ridge);
+        // A sharp crease beside the arm catches the lamp and reads as a stain
+        // on dark cotton. Hold it near the brightness of the cloth around it.
+        float clothLight = dot(outgoingLight, vec3(.3,.59,.11)), clothTone = dot(diffuseColor.rgb, vec3(.3,.59,.11));
+        float glare = max(1., clothLight / (.018 + .82 * clothTone));
+        outgoingLight = mix(outgoingLight, mix(outgoingLight / glare, diffuseColor.rgb * .9, .5 * smoothstep(1., 1.8, glare)), panelFront);
         outgoingLight *= 1. - .08 * hem;
         float exposed = smoothstep(.08,.16,warm) * smoothstep(361., 385., p.y);
         vec3 skin = diffuseColor.rgb * vec3(.96, 1.12, 1.12);

@@ -120,6 +120,7 @@ body:has(.dream[open]) { overflow: hidden; }
   mask-image:radial-gradient(ellipse at 50% 39%,transparent calc(70% - var(--fog,0) * 145%),#000 calc(137% - var(--fog,0) * 137%));
 }
 .dream[data-toss=true] .mist[data-live=false] {animation:cloudIn .65s .6s ease-in both;mask-image:none}
+.dream[data-toss=false] .mist::before,.dream[data-toss=false] .mist::after {animation:none}
 .dream[data-toss=false] .mist {animation:clearSky .8s ease-out forwards}
 @keyframes cloudIn {from{opacity:0}to{opacity:1}}
 @keyframes clearSky {from{opacity:1}to{opacity:0;visibility:hidden}}
@@ -153,6 +154,7 @@ body:has(.dream[open]) { overflow: hidden; }
   container-type:size;
 }
 .sky,.stars,.effects {position:absolute; inset:0; pointer-events:none}
+.effects { width:100%; height:100%; z-index:2 }
 .sky {
   background:linear-gradient(#0a013344, transparent 40%, #19032911 76%,#100626ab),
     url(/lab/dream/sunset.webp) center 54%/cover;
@@ -166,13 +168,6 @@ body:has(.dream[open]) { overflow: hidden; }
   animation:shine 4s linear infinite;
 }
 @keyframes shine {0%,100% {opacity:0}50%{opacity:1}100%{translate:0 -20vh}}
-.intro {
-  position:absolute; top:10%; left:50%; transform:translateX(-50%); width:max-content;
-  text-align:center; text-shadow:0 .1em #271043, .055em .065em #271043, -.055em -.04em #271043;
-}
-.intro h2,.finish h3 { font-weight:950;letter-spacing:-.055em;font-style:italic;font-size:min(4.2vw,8.5cqh);line-height:1.1 }
-.intro h2 {word-spacing:.06em}
-.intro em {color:var(--gold);font-style:inherit}
 .island {
   width:45%; height:12%; left:1%; bottom:7%;position:absolute;
   border-radius:50%;
@@ -185,7 +180,8 @@ body:has(.dream[open]) { overflow: hidden; }
   background:radial-gradient(ellipse closest-side at 71% 50%,#08051ee8,transparent),radial-gradient(ellipse closest-side at 26% 50%,#07031dcc,transparent);
 }
 .island[data-far]::before {background:radial-gradient(ellipse closest-side,#07031daa,transparent)}
-.alex,.friend,.foe { position:absolute;filter:drop-shadow(0 4px 0 #0b082baa) drop-shadow(0 0 2px #ffffde); }
+/* One cached layer each. A live drop shadow repaints on every frame of a hit. */
+.alex,.friend,.foe { position:absolute; will-change:transform }
 .alex {
   background:url(/lab/dream/alex.webp) center bottom/contain no-repeat;
   width:var(--trainer); aspect-ratio: .94; bottom:var(--floor);left:var(--edge-x);
@@ -193,12 +189,16 @@ body:has(.dream[open]) { overflow: hidden; }
 .friend {left:34%;bottom:11.5%;width:min(25cqw,46cqh);aspect-ratio:1;translate:-50% 0; }
 .foe {left:77%;bottom:19%;width:min(41cqw,57cqh);aspect-ratio:1;translate:-50% 0;animation:hovering 3.2s ease-in-out infinite alternate;}
 @keyframes hovering {to{translate:-50% -2.6cqh}}
+/* A dark shape slides in from the far side, then steps into the light. */
+.foe[data-meet=true] { animation:prowl 1.05s .35s cubic-bezier(.2,.7,.3,1) both }
+.foe[data-meet=true] .sprite { animation:reveal .3s 1.2s linear both }
+@keyframes prowl { from { transform:translateX(62cqw) } to { transform:none } }
+@keyframes reveal { from { filter:brightness(0) } to { filter:none } }
 .sprite {display:block;position:absolute;inset:0;background:center bottom/contain no-repeat;}
 /* Align the soles to the near platform despite each sprite's transparent padding. */
 .friend .sprite[data-id=garchomp] {translate:0 4%}
 .friend .sprite[data-id=charizard] {translate:0 6%}
 .friend .sprite[data-id=umbreon] {inset:20% 10% 0;translate:0 8%}
-.foe .sprite {filter:drop-shadow(0 0 10px #ff529691)}
 /* Status boxes: cream plate, slanted edge and a black gauge, as on the handheld. */
 .health {
   position:absolute; top:12%; left:5%; width:clamp(230px,30%,430px);
@@ -307,7 +307,7 @@ body:has(.dream[open]) { overflow: hidden; }
 .keys b { font-size:1.28em; font-weight:830; letter-spacing:-.025em }
 .keys small { font-size:.88em; color:#efe6ff; font-weight:600 }
 .finish { display:flex; align-items:center; justify-content:center; gap:1.2em; color:#fff }
-.finish h3 { text-align:start; color:var(--gold); font-size:2.4em }
+.finish h3 { font-weight:950; letter-spacing:-.055em; font-style:italic; line-height:1.1; text-align:start; color:var(--gold); font-size:2.4em }
 .finish > div { max-width:32em }
 .finish button { min-height:48px; padding:.5em 1.3em; border-radius:10px; font-weight:800; background:#5b5489; box-shadow:inset 0 2px #fff4, inset 0 -4px #0003 }
 .finish button:first-of-type { background:#d9443c }
@@ -319,6 +319,13 @@ body:has(.dream[open]) { overflow: hidden; }
 [data-fx=faint][data-side=foe] .foe { opacity:1; animation:drop .7s ease-in forwards }
 [data-fx=faint][data-side=ally] .friend { opacity:1; animation:drop .7s ease-in forwards }
 @keyframes drop { to { transform:translateY(34cqh); opacity:0; clip-path:inset(0 0 60% 0) } }
+[data-fx=attack][data-move=dragonAscent] .foe { animation:ascend 1.5s linear both !important }
+@keyframes ascend { 0% { transform:none } 8% { transform:translateY(5cqh) } 34%,52% { transform:translateY(-120cqh) } 53% { transform:translate(0,-120cqh) } 76% { transform:translate(-40cqw,12cqh) } 88% { transform:translate(-12cqw,-10cqh) } to { transform:none } }
+[data-fx=attack][data-move=extremeSpeed] .foe { animation:dash .8s linear both !important }
+@keyframes dash { 0%,12% { transform:none; opacity:1 } 18%,30% { transform:translate(-20cqw,6cqh); opacity:0 } 40%,66% { transform:translate(-37cqw,14cqh); opacity:1 } 74%,86% { opacity:0 } to { transform:none; opacity:1 } }
+[data-fx=attack]:is([data-move=dragonClaw],[data-move=foulPlay]) .friend { animation:pounce .95s ease-in-out both !important }
+@keyframes pounce { 0% { transform:none } 14% { transform:translate(-3cqw,1cqh) } 34%,66% { transform:translate(27cqw,-13cqh) } to { transform:none } }
+[data-fx=attack][data-move=earthquake] .stage { animation:quake .3s linear 4 }
 [data-fx=attack][data-side=ally] .friend { animation:lunge .42s ease-in-out }
 [data-fx=attack][data-side=foe] .foe { animation:lungeBack .42s ease-in-out }
 @keyframes lunge { 45% { transform:translate(5cqw,-3cqh) } }
@@ -330,49 +337,6 @@ body:has(.dream[open]) { overflow: hidden; }
 [data-fx=recall] .friend { animation:recall .5s ease-in forwards }
 @keyframes recall { 30% { filter:brightness(6) } to { transform:translate(-14cqw,4cqh) scale(.04); filter:brightness(8); opacity:0 } }
 [data-fx=send] .friend { animation:arrive .46s .72s both }
-.strike { position:absolute; inset:0; --sx:var(--ax); --sy:var(--ay); --ex:var(--bx); --ey:var(--by) }
-.strike[data-side=foe] { --sx:var(--bx); --sy:var(--by); --ex:var(--ax); --ey:var(--ay) }
-.strike i {
-  position:absolute; width:min(7cqw,12cqh); aspect-ratio:1; border-radius:50%; translate:-50% -50%; opacity:0;
-  background:radial-gradient(#fff 12%,var(--type) 48%,transparent 71%);
-  animation:volley .3s ease-in both;
-}
-.strike i:nth-child(2) { animation-delay:.03s } .strike i:nth-child(3) { animation-delay:.06s; scale:.8 }
-.strike i:nth-child(4) { animation-delay:.09s; scale:1.2 } .strike i:nth-child(5) { animation-delay:.12s; scale:.7 }
-.strike i:nth-child(6) { animation-delay:.15s } .strike i:nth-child(7) { animation-delay:.18s; scale:1.35 }
-@keyframes volley { from { left:var(--sx); top:var(--sy); opacity:1 } 90% { opacity:1 } to { left:var(--ex); top:var(--ey); opacity:0 } }
-.strike[data-type=Rock] i { border-radius:24%; background:linear-gradient(140deg,#e8d59b,#7b6436 60%); box-shadow:inset -4px -5px #0005; animation-name:fall }
-@keyframes fall { from { left:calc(var(--ex) + 4cqw); top:-10%; rotate:0deg; opacity:1 } 90% { opacity:1 } to { left:var(--ex); top:var(--ey); rotate:220deg; opacity:0 } }
-.strike[data-type=Normal] i { width:2.5cqw; border-radius:50% 0 0 50%; aspect-ratio:7; background:linear-gradient(90deg,transparent,#fff) }
-.strike:is([data-move=dragonClaw],[data-move=foulPlay]) i:nth-child(n+4) { display:none }
-.strike:is([data-move=dragonClaw],[data-move=foulPlay]) i {
-  left:var(--ex); top:var(--ey); width:min(3cqw,5cqh); aspect-ratio:.13; border-radius:50%; margin-left:-4cqw; rotate:28deg;
-  background:linear-gradient(#fff,var(--type)); box-shadow:0 0 18px var(--type); animation:slash .3s .12s both;
-}
-.strike:is([data-move=dragonClaw],[data-move=foulPlay]) i:nth-child(2) { margin-left:0 } .strike:is([data-move=dragonClaw],[data-move=foulPlay]) i:nth-child(3) { margin-left:4cqw }
-@keyframes slash { from { clip-path:inset(0 0 100% 0); opacity:1 } 55% { clip-path:inset(0); opacity:1 } to { clip-path:inset(100% 0 0 0); opacity:0 } }
-.strike[data-move=hyperBeam]::before,.strike[data-move=dragonPulse]::before {
-  content:""; position:absolute; left:var(--sx); top:var(--sy); height:min(9cqw,13cqh); width:50cqw; translate:0 -50%; transform-origin:left center; rotate:-14deg; border-radius:99px;
-  background:linear-gradient(transparent,var(--type) 18%,#fff 42% 58%,var(--type) 82%,transparent); animation:beam .44s ease-out both;
-}
-.strike[data-side=foe][data-move=hyperBeam]::before { rotate:166deg; --type:#ff9d2e }
-@keyframes beam { from { scale:0 1 } 40% { scale:1 1 } 80% { opacity:1; scale:1 1.2 } to { opacity:0; scale:1 0 } }
-.impact {
-  position:absolute; left:var(--bx); top:var(--by); translate:-50% -50%; width:min(20cqw,36cqh); aspect-ratio:1;
-  background:conic-gradient(from 8deg,#fff 0 6%,transparent 0 12%,#fff 0 21%,transparent 0 27%,#fff 0 35%,transparent 0 42%,#fff 0 52%,transparent 0 60%,#fff 0 68%,transparent 0 76%,#fff 0 85%,transparent 0 92%,#fff 0);
-  mask-image:radial-gradient(#000 22%,#000a 38%,transparent 68%);
-  filter:drop-shadow(0 0 12px var(--type)); animation:burst .34s ease-out both;
-}
-.impact[data-side=ally],.aura[data-side=ally] { left:var(--ax); top:var(--ay) }
-@keyframes burst { from { scale:.2; opacity:1 } to { scale:1.3; opacity:0 } }
-.aura {
-  position:absolute; left:var(--bx); top:var(--by); translate:-50% -50%; width:min(20cqw,34cqh); height:min(24cqw,40cqh); border-radius:30%;
-  background:repeating-linear-gradient(#ff784d00 0 12px,#ff784d 13px 20px); mask-image:linear-gradient(transparent,#000 30% 70%,transparent); animation:sink .7s linear both;
-}
-.aura:not([data-up=true]) { background:repeating-linear-gradient(#4b8dff00 0 12px,#4b8dff 13px 20px) }
-.aura[data-up=true] { animation-direction:reverse }
-.aura[data-heal=true] { background:radial-gradient(circle,#fff 12%,#65ffa3 22%,transparent 34%) 0 0/28px 28px }
-@keyframes sink { from { background-position:0 -40px; opacity:.9 } to { background-position:0 60px; opacity:.5 } }
 .foe[data-held=true] { animation:none; transform:scale(.02); opacity:0; transition:transform .3s .5s, opacity .2s .66s }
 [data-fx=break] .foe { animation:arrive .5s both }
 .capture { position:absolute; left:var(--bx); top:var(--by); width:clamp(30px,8cqh,64px); translate:-50% 0; aspect-ratio:1; margin-top:14cqh }
@@ -385,47 +349,6 @@ body:has(.dream[open]) { overflow: hidden; }
 @keyframes settle { from { top:32% } 70% { top:var(--by) } 85% { top:calc(var(--by) - 3cqh) } to { top:var(--by) } }
 @keyframes wobble { 25% { rotate:-24deg; translate:-14% } 65% { rotate:24deg; translate:14% } }
 @keyframes locked { 40% { scale:1.2; filter:brightness(1.9) } }
-.cast {position:absolute;inset:0;pointer-events:none;z-index:1;filter:drop-shadow(0 0 9px var(--team))}
-.thrownBall,.flash {
-  position:absolute;
-  left:var(--ax);top:var(--ay);
-  translate:-50% -50%;
-}
-.thrownBall {
-  width:clamp(23px,6.4cqh,54px);aspect-ratio:1;
-  background:radial-gradient(circle at 32% 20%,white 5%,transparent 6%),
-    radial-gradient(circle at 35% 22%,transparent 46%,#26154b55 47%),
-    linear-gradient(#ff3546 43%,#161127 44% 56%,#fffbef 57%);
-  border:solid 3px #1c0c27;
-  border-radius:50%;
-  animation:throwX .76s linear forwards,throwY .76s forwards;
-}
-.thrownBall::before {
-  content:"";position:absolute;inset:28%;border-radius:50%;
-  background:radial-gradient(#fff 37%,#9d91af 39% 43%,white 45% 50%,#120724 54%);
-}
-@keyframes throwX {
-  from {left:calc(var(--edge-x) + var(--trainer) * .95);rotate:0deg}
-  96% {opacity:1}
-  to {left:var(--ax);rotate:680deg;opacity:0}
-}
-@keyframes throwY {
-  from {top:calc(100% - var(--floor) - var(--trainer) * .79);animation-timing-function:ease-out}
-  43% {top:calc(var(--ay) - 34cqh);animation-timing-function:ease-in}
-  to {top:var(--ay)}
-}
-.flash {
-  width:min(39cqw,65cqh);aspect-ratio:1;
-  background:radial-gradient(white 12%,var(--team) 18%,transparent 59%);
-  animation:flare .6s .69s both;
-}
-.flash::before,.flash::after {
-  content:"";position:absolute;inset:0;border-radius:50%;
-  mask-image:radial-gradient(#000 30%,transparent 69%);
-  background:repeating-conic-gradient(from 9deg,#fff 0deg 4deg,transparent 5deg 29deg);
-}
-.flash::after {rotate:14deg;inset:17%;border:.35em solid white;mask-image:none;background:none}
-@keyframes flare {from{scale:.1;opacity:0}27%{opacity:1;scale:.9}to{scale:1.35;opacity:0}}
 @keyframes arrive {
   from {opacity:0;filter:brightness(6);transform:translateY(-4cqh)}
   36% {opacity:1;filter:brightness(2)}
@@ -438,8 +361,6 @@ body:has(.dream[open]) { overflow: hidden; }
 }
 @media(max-aspect-ratio:1/1) {
   .top { top:max(1.5vh,env(safe-area-inset-top)) }
-  .intro { top:14% }
-  .intro h2 { font-size:min(7.1vw,6.5cqh) }
   .health { left:3%; top:12%; width:56%; font-size:clamp(12px,3.6vw,18px) }
   .health:not([data-enemy=true]) { right:3%; bottom:3% }
   .island { width:77%; left:0; bottom:17%; height:7% }
@@ -475,7 +396,6 @@ body:has(.dream[open]) { overflow: hidden; }
   .dream { font-size:13px }
   .top { top:4px }
   .top button { min-height:36px }
-  .intro { top:15% }
   .health { top:max(44px,13%) }
   .stage { min-height:190px }
   .controls { min-height:126px; padding-block:7px 9px; gap:.5em }
@@ -484,5 +404,5 @@ body:has(.dream[open]) { overflow: hidden; }
 }
 @media(prefers-reduced-motion:reduce) {
   .dream *, .dream *::before, .dream *::after, .trigger, .trigger span { animation:none !important; transition:none !important }
-  .effects,.mist,.impact,.aura,.cast { display:none }
+  .effects,.mist { display:none }
 }

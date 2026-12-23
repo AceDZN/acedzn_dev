@@ -1,5 +1,5 @@
 // Resume audio only from an explicit user gesture.
-export function playSound(context: AudioContext, cue: "click" | "boot" | "eject" | "alarm" | "tape" | "print" | "pop" | "boing" | "lock" | "sip" | "disco") {
+export function playSound(context: AudioContext, cue: "click" | "boot" | "eject" | "alarm" | "tape" | "print" | "pop" | "boing" | "lock" | "sip" | "disco" | "thud" | "crunch" | "clank") {
   const notes = {
     click: [870, 340],
     print: [460, 577, 640, 641, 638, 570, 464, 460, 380, 197],
@@ -11,9 +11,12 @@ export function playSound(context: AudioContext, cue: "click" | "boot" | "eject"
     lock: [660, 990],
     sip: [240, 380, 520, 610],
     disco: [392, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5],
+    thud: [150, 64],
+    crunch: [920, 610, 340, 210, 120],
+    clank: [1480, 2210],
     alarm: [220, 164.81, 220, 164.81],
   };
-  const click = cue === "click" || cue === "print" || cue === "tape" || cue === "pop" || cue === "sip";
+  const click = cue === "click" || cue === "print" || cue === "tape" || cue === "pop" || cue === "sip" || cue === "thud" || cue === "crunch";
   const spacing = cue === "print" ? .033 : cue === "tape" ? .052 : click ? .012 : cue === "alarm" ? .17 : .075;
   notes[cue].forEach((hz, i) => {
     const oscillator = context.createOscillator();

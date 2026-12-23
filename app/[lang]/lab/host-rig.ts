@@ -44,6 +44,9 @@ const kneeCurl = [
   [.466, .793, .34, -.128],
 ];
 
+// Palm on the side of the brim, fingers over the crown.
+const grab = [-1.3, 0, -1.3];
+
 type ArmMotion = {
   toss?: import("./dream-toss").DreamToss;
   wave?: number;
@@ -485,11 +488,13 @@ export function bindHost(model: Object3D, initialPillar: number) {
   });
   const attention = bindAttention();
   let greeting = 0, waving = false;
+  let alarm = 0;
   let selection = initialPillar, surprise = 0, lift = 0, elapsed = 0;
   return {
     model,
     attention: attention.pose,
-    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1, phase = 1, switches?: import("./switch-motion").SwitchMotion, toss?: import("./dream-toss").DreamToss) {
+    update(t: number, pillar: number, pointer: Vector2, egg: boolean, reduced: boolean, dt: number, watch: Object3D | null, room?: Room, portraitMode = false, choice = 0, swapPower = 1, phase = 1, switches?: import("./switch-motion").SwitchMotion, toss?: import("./dream-toss").DreamToss, panic = 0) {
+      alarm = reduced ? panic : damp(alarm, panic, 9, Math.min(dt, .05));
       const move = smoothstep(t, .04, .57);
       const glance = Math.sin(Math.PI * smoothstep(t, .15, 1));
       const reach = smoothstep(t, .58, .86);
@@ -724,10 +729,19 @@ export function bindHost(model: Object3D, initialPillar: number) {
         lerp(lerp(gripZ, .418 - .047 * support, pull), .2928 + depth * Math.cos(.04), reach),
       );
       const turn = smoothstep(t, 0, .72);
+      // The red button film. He lets go of the switches and grabs his hat.
+      if (alarm > .001) {
+        const shake = reduced ? 0 : .004 * Math.sin(elapsed * 31) * alarm;
+        const over = .1 * Math.sin(Math.PI * alarm);
+        face.localToWorld(cheek.set(-.2, .93, .1));
+        tip.lerp(cheek, alarm);
+        tip.x += shake - over * .6;
+        tip.z += over;
+      }
       right(
-        tip, lerp(.049, -.537, point), lerp(-.443 + pivot * (1 - pull), 1.316, sweep),
-        lerp(.361, 1.083, turn), 1.244 * (1 - pull) + 1.27 * reach, lerp(.6, .916, support), turn,
-        undefined, { toss, flex: toss?.reach },
+        tip, lerp(lerp(.049, -.537, point), grab[0], alarm), lerp(lerp(-.443 + pivot * (1 - pull), 1.316, sweep), grab[1], alarm),
+        lerp(lerp(.361, 1.083, turn), grab[2], alarm), lerp(1.244 * (1 - pull) + 1.27 * reach, .3, alarm), lerp(lerp(.6, .916, support), .34, alarm), turn,
+        undefined, { toss, flex: Math.max(toss?.reach ?? 0, alarm) },
       );
 
       // Lift clear before the player crosses the mat, then drape the

@@ -78,7 +78,7 @@ export type Beat = {
   view: Battle;
 };
 export type Line = { key: LineKey; who?: Species; wild?: boolean; move?: MoveId; stat?: Stat; amount?: number; item?: Item };
-export type LineKey = "appeared" | "go" | "back" | "used" | "missed" | "critical" | "super" | "weak" | "immune" | "burned" | "poisoned"
+export type LineKey = "appeared" | "choose" | "go" | "back" | "used" | "missed" | "critical" | "super" | "weak" | "immune" | "burned" | "poisoned"
   | "hurtBurn" | "hurtPoison" | "failed" | "healed" | "full" | "flinched" | "recharge" | "rose" | "sharply" | "fell" | "fainted" | "item" | "cured"
   | "revived" | "threw" | "threwMaster" | "broke0" | "broke1" | "broke2" | "broke3" | "caught" | "won" | "lost" | "fled" | "noPP";
 
@@ -133,8 +133,7 @@ export function catchChance(foe: Mon) {
 export function opening(battle: Battle): Beat[] {
   const { id } = battle.party[battle.active];
   return [
-    { text: { key: "appeared", who: "rayquaza" }, view: battle },
-    { text: { key: "go", who: id }, effect: { kind: "send", side: "ally" }, view: battle },
+    { text: { key: "choose", who: id }, effect: { kind: "send", side: "ally" }, view: battle },
   ];
 }
 

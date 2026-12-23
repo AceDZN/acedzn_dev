@@ -15,6 +15,8 @@ import dreamStyle from "./dream.module.css";
 import { MeltdownFilm } from "./meltdown-film";
 import { Meltdown, type MeltdownPhase } from "./meltdown";
 import { Arcade, type Cabinet } from "./arcade";
+import { GameHud } from "./game-hud";
+import { Outing, type Game } from "./outing";
 import { lines, pokes, Quirks, sips, type Prop } from "./quirks";
 import { album, stickers, useStickers } from "./stickers";
 import { MusicRadio } from "./music-radio";
@@ -161,6 +163,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const { found, fresh, award } = useStickers();
   const [quirks] = useState(() => new Quirks());
   const [arcade, setArcade] = useState<Cabinet>();
+  const [outing] = useState(() => new Outing());
+  const [game, setGame] = useState<Game>();
+  const [playingGame, setPlayingGame] = useState(false);
   const [speech, setSpeech] = useState<{ text: string; held?: boolean }>();
   const [masterBall, setMasterBall] = useState(false);
   const bubble = useRef<HTMLDivElement>(null);
@@ -251,6 +256,21 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (phase === "boom") award("boom");
     if (phase === "saved") award("hero");
   }, [award]);
+  const closeGame = useCallback(() => {
+    outing.reset();
+    setGame(undefined);
+    setPlayingGame(false);
+    if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
+    resumeRadio.current = null;
+  }, [outing]);
+  const onOuting = useCallback((end: "there" | "home") => {
+    if (end === "there") {
+      setSpeech(undefined);
+      return setPlayingGame(true);
+    }
+    closeGame();
+    say(lines.home);
+  }, [closeGame, say]);
   const wake = useCallback(() => {
     battleMusic.current?.pause();
     setDream(null);
@@ -310,12 +330,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     visited.current = path;
     if (dream) queueMicrotask(wake);
     if (control.phase !== "idle") queueMicrotask(standDown);
+    if (game) queueMicrotask(closeGame);
     if (room === "resume" && visitedResume) return;
     const article = mode === "mobile" && room === "notes" && slug
       ? stage.current?.querySelector("article[data-note]") : null;
     if (article) article.scrollIntoView({ block: "start", behavior: "instant" });
     else window.scrollTo({ top: 0, behavior: "instant" });
-  }, [path, dream, wake, mode, room, slug, control, standDown]);
+  }, [path, dream, wake, mode, room, slug, control, standDown, game, closeGame]);
 
   useLayoutEffect(() => {
     // The document has no stage to animate into or out of.
@@ -399,10 +420,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function onProp(prop: Prop) {
     const count = tally.current;
-    if (prop === "bug") {
-      cue("pop");
-      return setArcade("bugs");
-    }
+    if (prop === "bug") return openGame("squash");
+    if (prop === "key") return openGame("prod");
     if (prop === "hat") {
       cue("boing");
       quirks.mark("hat");
@@ -542,6 +561,28 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }
   }
 
+  function openGame(next: Game) {
+    if (game || meltdown !== "idle") return;
+    setArcade(undefined);
+    if (path) {
+      navigate("");
+      window.setTimeout(() => begin(next), reduced ? 100 : 1700);
+    } else begin(next);
+  }
+  function begin(next: Game) {
+    pauseRadio();
+    cue("lock");
+    say(next === "prod" ? lines.key : lines.squash);
+    outing.reset(live && ready ? document.querySelector("header")?.offsetHeight : 0, evening);
+    setPlayingGame(false);
+    setGame(next);
+  }
+  function leaveGame() {
+    setPlayingGame(false);
+    if (live && ready && outing.clock) outing.finish();
+    else closeGame();
+  }
+
   function surprise() {
     if (book) return;
     if (egg) return setEgg(false);
@@ -582,7 +623,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [fresh, complete, say]);
 
   // Left alone at the desk for a while, he nods off.
-  const idle = !path && !dream && !arcade && !wardrobeOpen && meltdown === "idle" && mode !== null;
+  const idle = !path && !dream && !arcade && !game && !wardrobeOpen && meltdown === "idle" && mode !== null;
   useEffect(() => {
     if (!idle) return;
     let timer = 0;
@@ -656,7 +697,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [he]);
 
   useEffect(() => {
-    console.log("%cYou opened the back of the machine.%c\nIt runs on Next.js, three.js and too much coffee.\nTwelve stickers are hidden around the lab. If you like finding out how things work, say hi: " + location.origin + href(he, "contact"),
+    console.log("%cYou opened the back of the machine.%c\nIt runs on Next.js, three.js and too much coffee.\n" + album.length + " stickers are hidden around the lab. If you like finding out how things work, say hi: " + location.origin + href(he, "contact"),
       "font: 800 18px system-ui; color: #f23b32", "font: 14px system-ui");
   }, [he]);
 
@@ -669,6 +710,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   function ejectTape() {
     setPlaying(false);
     document.querySelector<HTMLAnchorElement>("[data-selected=true]")?.focus({preventScroll: true});
+  }
+
+  function openSignal() {
+    cue("click");
+    setMenu(false);
+    setRadioOpen(false);
+    setArcade("signal");
   }
 
   function openRadio() {
@@ -758,7 +806,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
       data-cv={plainCv || undefined}
-      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"}
+      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"} data-game={game && live && ready ? "live" : undefined}
       onPointerDown={(e) => {
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
@@ -806,7 +854,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       <audio ref={battleMusic} src="/lab/ash/qzwfu2574587.mp3" preload="none" loop />
       {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} master={masterBall} onResult={onBattleResult} onWake={wake} music={battleMusic.current!}/>}
       {arcade && <Arcade {...{ he, reduced, found, cue }} start={arcade} onAward={award} onClose={() => setArcade(undefined)}
-        onBattle={() => { setArcade(undefined); fallAsleep(); }}
+        onGame={openGame} onBattle={() => { setArcade(undefined); fallAsleep(); }}
         onDare={() => {
           setArcade(undefined);
           if (!path) return surprise();
@@ -817,10 +865,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         <i aria-hidden="true">{stickers[fresh].icon}</i>
         <span><small>{he ? "מדבקה חדשה" : "New sticker"} · <bdi dir="ltr">{found.length}/{album.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
       </>}</div>
+      {game && <GameHud key={game} {...{ game, he, reduced, cue, found }} out={outing} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
       {meltdown !== "idle" && <MeltdownFilm {...{ he, reduced, control }} live={live && ready} phase={meltdown} setPhase={onMeltdown} onClose={standDown} />}
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
         daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
-      <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} onPlayback={setRadioPlaying} />
+      <MusicRadio open={radioOpen} onMinimize={minimizeRadio} onSignal={openSignal} he={he} title={radioLabel} tuning={tuning} tune={tune} onPlayback={setRadioPlaying} />
       {plainCv ? <div className={he ? undefined : font}>{children}</div> : <div className={styles.stage} data-toss={tossing}>
         {!room && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
@@ -846,7 +895,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           style={{ "--wide": `url("${imageBase}-wide.webp")`, "--phone": `url("${imageBase}.webp")` } as CSSProperties}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene {...{ quirks, bubble, onProp }} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene {...{ quirks, bubble, onProp }} onSignal={openSignal} arcade={!!arcade} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -856,7 +905,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                 onLoad={() => onProject("workbook")} onEgg={surprise} />
             </Fallback>
           )}
-          {!room && !book && !transitioning && !egg && meltdown === "idle" &&
+          {!room && !book && !transitioning && !egg && !game && meltdown === "idle" &&
             <button ref={dreamButton} onClick={fallAsleep} aria-haspopup="dialog"
               className={dreamStyle.trigger} data-model={live && ready} data-phone={mode === "mobile"}
               aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
@@ -900,6 +949,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               <button className={styles.hat} aria-label={he ? "הכובע של אלכס" : "Alex’s hat"} onClick={() => onProp("hat")} />
               <button className={styles.face} aria-label={he ? "אלכס" : "Alex"} onClick={() => onProp("head")} />
               <button className={styles.mug} aria-label={he ? "ספל הקפה" : "Coffee mug"} onClick={() => onProp("mug")} />
+              <button className={styles.key} aria-label={he ? "המפתח ללא לגעת בפרודקשן" : "Key to Don’t Touch Prod"} onClick={() => onProp("key")} />
+              <button className={styles.beetle} aria-label={he ? "חיפושית: מחץ באגים" : "Beetle: Bug Squash"} onClick={() => onProp("bug")} />
               {balloon}
               <button className={styles.alarm} aria-label={he ? "הכפתור האדום" : "Red button"}
                 onClick={surprise} />

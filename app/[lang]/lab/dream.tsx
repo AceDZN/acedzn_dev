@@ -3,6 +3,7 @@ import { AudioLines, ChevronLeft, VolumeX, X } from "lucide-react";
 import { begin, dex, effectiveness, moves, opening, partners, play, type Action, type Battle, type Beat, type Item, type Mon, type MoveId, type Species } from "./battle";
 import { items, sentence, typeNames } from "./battle-copy";
 import { battleSound } from "./battle-sound";
+import { battleFx, fxTime } from "./battle-fx";
 import { TypeBadge, Types } from "./dream-types";
 import s from "./dream.module.css";
 
@@ -83,6 +84,7 @@ function Typed({ text, still }: { text: string; still: boolean }) {
 function holdFor(beat: Beat, still: boolean) {
   const reading = beat.text ? 640 : 0;
   if (still) return beat.text ? 1100 : 0;
+  if (beat.effect?.move) return fxTime[beat.effect.move];
   const scene = { attack: 470, hit: 640, status: 560, stat: 780, heal: 800, faint: 820, recall: 560, send: 1050, throw: 980, shake: 820, break: 900, caught: 1500 };
   return Math.max(reading + (beat.text ? 620 : 0), beat.effect ? scene[beat.effect.kind] : 0);
 }
@@ -96,6 +98,10 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
   const [queue, setQueue] = useState<Beat[]>([]);
   const [serial, setSerial] = useState(0);
   const [entered, setEntered] = useState(false);
+  // The wild Pokémon gets its entrance before anybody picks a partner.
+  const [greeted, setGreeted] = useState(false);
+  const board = useRef<HTMLCanvasElement>(null);
+  const fx = useRef<ReturnType<typeof battleFx> | null>(null);
   const [menu, setMenu] = useState<Menu>("main");
   const [hint, setHint] = useState<MoveId>();
   const [audible, setAudible] = useState(!music.paused);
@@ -120,6 +126,22 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     };
   }, [music]);
   useEffect(() => () => sound.close(), [sound]);
+  useEffect(() => {
+    if (reduced) return;
+    const show = fx.current = battleFx(board.current!);
+    return () => { show.stop(); fx.current = null; };
+  }, [reduced]);
+
+  const meeting = !battle && !greeted && !tossing;
+  useEffect(() => {
+    if (!meeting) return;
+    const roar = setTimeout(() => {
+      fx.current?.shine();
+      if (heard.current) sound.cry("rayquaza");
+    }, reduced ? 0 : 1050);
+    const timer = setTimeout(() => setGreeted(true), reduced ? 1600 : 3100);
+    return () => { clearTimeout(roar); clearTimeout(timer); };
+  }, [meeting, reduced, sound]);
 
   const advance = useCallback(() => {
     setSerial(value => value + 1);
@@ -133,10 +155,11 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     return () => clearTimeout(timer);
   }, [beat, serial, reduced, advance]);
   useEffect(() => {
-    if (!beat || !heard.current) return;
-    const { effect: action, text, view: next } = beat;
-    if (text?.key === "appeared") sound.cry("rayquaza");
-    if (!action) return;
+    if (!beat?.effect) return;
+    const { effect: action, view: next } = beat;
+    const tint = action.type ? typeNames[action.type][1] : action.kind === "send" ? dex[next.party[next.active].id].color : "#fff1b8";
+    fx.current?.play(action, tint);
+    if (!heard.current) return;
     const mon = action.side === "ally" ? next.party[next.active] : next.foe;
     if (action.kind === "attack" || action.kind === "status") sound.attack();
     if (action.kind === "hit") sound.hit(action.power ?? 1);
@@ -216,15 +239,16 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     if (section && !section.contains(document.activeElement)) {
       section.querySelector<HTMLButtonElement>("[data-pick]:enabled, button:enabled")?.focus({ preventScroll: true });
     }
-  }, [screenKey, busy, tossing, over, battle]);
+  }, [screenKey, busy, meeting, tossing, over, battle]);
 
   function steer(event: React.KeyboardEvent) {
     if (tossing || event.altKey || event.ctrlKey || event.metaKey) return;
     const { key } = event;
-    if (busy) {
+    if (busy || meeting) {
       if (!event.repeat && (key === "Enter" || key === " " || key.toLowerCase() === "z") && !(event.target as Element).closest("header")) {
         event.preventDefault();
-        advance();
+        if (meeting) setGreeted(true);
+        else advance();
       }
       return;
     }
@@ -260,7 +284,7 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
   // Keep the last sentence up through silent beats such as the ball shaking.
   const [lastLine, setLastLine] = useState("");
   if (line && line !== lastLine) setLastLine(line);
-  const spoken = busy ? line ?? lastLine : "";
+  const spoken = meeting ? sentence({ key: "appeared", who: "rayquaza" }, he) : busy ? line ?? lastLine : "";
   const caught = battle?.phase === "caught";
   const holding = effect && ["throw", "shake", "caught"].includes(effect.kind) || caught && !busy;
   const song = "Pokémon Battle Tune";
@@ -273,7 +297,7 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     data-toss={tossing} onKeyDown={steer}
     onCancel={event => { event.preventDefault(); if (!back()) onWake(); }}>
     <div ref={mist} className={s.mist} aria-hidden="true" data-live={live} />
-    <div className={s.world} data-fx={effect?.kind} data-side={effect?.side} data-heavy={(effect?.power ?? 1) > 1}
+    <div className={s.world} data-fx={effect?.kind} data-move={effect?.move} data-side={effect?.side} data-heavy={(effect?.power ?? 1) > 1}
       style={{ "--team": ally ? dex[ally.id].color : undefined, "--type": effect?.type ? typeNames[effect.type][1] : "#fff" } as CSSProperties}>
       <header className={s.top}>
         <button onClick={() => audible ? music.pause() : void music.play().catch(() => {})}
@@ -282,35 +306,26 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
         </button>
         <button onClick={onWake}>{he ? "להתעורר" : "Wake up"} <X /></button>
       </header>
-      <div className={s.stage} dir="ltr" onClick={() => { if (busy) advance(); }}>
+      <div className={s.stage} dir="ltr" onClick={() => { if (meeting) setGreeted(true); else if (busy) advance(); }}>
         <div className={s.sky} />
         <div className={s.stars} />
         <div className={s.island} /><div className={s.island} data-far />
         <div className={s.alex} />
-        <div className={s.foe} data-out={!!view && !view.foe.hp && effect?.kind !== "hit"} data-held={!!holding}><Sprite id="rayquaza" /></div>
-        {ally && entered && <div className={s.friend} data-out={!ally.hp && effect?.kind !== "hit"} key={ally.id}><Sprite id={ally.id} /></div>}
-        {effect?.kind === "send" && <div key={serial} className={s.cast} aria-hidden="true">
-          <div className={s.thrownBall} /><div className={s.flash} />
-        </div>}
+        <div className={s.foe} data-fighter="foe" data-meet={meeting && !reduced} data-out={!!view && !view.foe.hp && effect?.kind !== "hit"} data-held={!!holding}><Sprite id="rayquaza" /></div>
+        {ally && entered && <div className={s.friend} data-fighter="ally" data-out={!ally.hp && effect?.kind !== "hit"} key={ally.id}><Sprite id={ally.id} /></div>}
         {holding && <div key={"ball" + serial} className={s.capture} data-kind={effect?.kind ?? "caught"} aria-hidden="true"><i /></div>}
-        {effect && (effect.kind === "attack" || effect.kind === "status") && <div key={"fx" + serial} className={s.effects} aria-hidden="true">
-          <div className={s.strike} data-side={effect.side} data-type={effect.type} data-move={effect.move}>{Array.from({ length: 7 }, (_, i) => <i key={i} />)}</div>
-        </div>}
-        {effect?.kind === "hit" && <div key={"hit" + serial} className={s.impact} data-side={effect.side} aria-hidden="true" />}
-        {effect?.kind === "stat" && <div key={"stat" + serial} className={s.aura} data-side={effect.side} data-up={!!effect.up} aria-hidden="true" />}
-        {effect?.kind === "heal" && <div key={"heal" + serial} className={s.aura} data-side={effect.side} data-up data-heal aria-hidden="true" />}
         {view && target && !over && <>
           <Health mon={target} foe he={he} still={reduced} />
           {ally && entered && <Health key={ally.id} mon={ally} he={he} still={reduced} party={view.party} />}
         </>}
-        {!battle && <div className={s.intro} dir={he ? "rtl" : "ltr"}>
-          <h2>{he ? <>מי יוצא מול <em>רייקוואזה</em>?</> : <>Who will face <em>Rayquaza</em>?</>}</h2>
-        </div>}
+        <canvas ref={board} className={s.effects} aria-hidden="true" />
       </div>
-      <section className={s.controls} data-screen={!battle ? "pick" : busy ? "talk" : over ? "over" : typeof screen === "string" ? screen : "party"}>
+      <section className={s.controls} data-screen={meeting ? "talk" : !battle ? "pick" : busy ? "talk" : over ? "over" : typeof screen === "string" ? screen : "party"}>
         <div className={s.live} aria-live="polite">{spoken}</div>
-        {!battle ? <>
-          <h3>{he ? "בחרו את הפוקימון הראשון" : "Choose your lead Pokémon"}</h3>
+        {meeting ? <button className={s.box} data-talk onClick={() => setGreeted(true)} aria-label={he ? "הלאה" : "Next"}>
+          <Typed key="meet" text={spoken} still={reduced} /><span className={s.more} aria-hidden="true">▼</span>
+        </button> : !battle ? <>
+          <h3>{he ? "במי תבחרו?" : "Which Pokémon do you choose?"}</h3>
           <div className={s.keys} data-picker>{partners.map((id, i) =>
             <button key={id} data-pick onClick={() => choose(i)} style={{ "--color": dex[id].color } as CSSProperties}>
               <Sprite id={id} />
@@ -326,7 +341,7 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
               : over === "won" ? he ? `רייקוואזה הובס ${turns(battle.turn - 1, true)}. אפשר גם לתפוס אותו.` : `Rayquaza went down in ${turns(battle.turn - 1)}. You could also catch it.`
               : he ? "טיפ: מהלכי דרקון וסלע פוגעים בו פי שניים, וכווייה חותכת לו את ההתקפה." : "Tip: Dragon and Rock moves hit it for double, and a burn halves its Attack."}</p>
           </div>
-          <button data-pick onClick={() => { setBattle(undefined); setView(undefined); setEntered(false); }}>{he ? "קרב נוסף" : "Rematch"}</button>
+          <button data-pick onClick={() => { setBattle(undefined); setView(undefined); setEntered(false); setGreeted(false); }}>{he ? "קרב נוסף" : "Rematch"}</button>
           <button data-pick onClick={onWake}>{he ? "להתעורר" : "Wake up"}</button>
         </div> : ally && target && <>
           {screen === "main" && <>

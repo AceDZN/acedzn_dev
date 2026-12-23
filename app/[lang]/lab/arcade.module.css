@@ -14,7 +14,8 @@
   box-shadow: 0 0 0 1px #48311e30, 0 24px 80px #120b0480;
   font-size: 16px;
 }
-.arcade[data-screen=bugs], .arcade[data-screen=signal] { width: min(560px, 94vw); }
+.arcade[data-screen=bugs] { width: min(880px, 96vw); }
+.arcade[data-screen=signal] { width: min(620px, 96vw); }
 .arcade::backdrop { background: #150d066e; }
 .panel { display: grid; gap: 16px; padding: 18px 24px 24px; background: var(--panel, linear-gradient(125deg,#fffaf4,#eee6d9)); }
 .panel header { display: flex; align-items: center; gap: 8px; }
@@ -23,7 +24,7 @@
 .panel header button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .panel header button:hover { background: #98794930; }
 .panel header button:first-child:dir(rtl) svg { scale: -1 1; }
-.arcade button:focus-visible, .scope:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.arcade button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .games button {
   display: grid;
@@ -49,32 +50,6 @@
 .album small { display: block; font-size: 13px; line-height: 1.25; opacity: .82; }
 .album li[data-found=true] { border: 1.5px solid #e2a62f; background: #ffcf5224; }
 .album li[data-found=true] i { font-size: 27px; background: #fff; rotate: var(--tilt); box-shadow: 0 0 0 3px #fff, 0 2px 7px #2b180a66; }
-.game { display: grid; gap: 12px; outline: none; }
-.game > p, .call p { text-align: center; font-weight: 600; }
-.score { display: flex; justify-content: space-between; font-size: 15px; }
-.score b { font-variant-numeric: tabular-nums; font-size: 1.3em; }
-.score [data-hot=true] { color: #b83a10; font-weight: 850; font-size: 1.3em; }
-.holes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.holes button {
-  aspect-ratio: 1.42;
-  border-radius: 16px;
-  overflow: hidden;
-  touch-action: manipulation;
-  background: radial-gradient(ellipse at 50% 74%, #120d18 0 34%, #2b2138 54%, #3a2f56 55%);
-  box-shadow: inset 0 2px #ffffff26, 0 4px #17101f;
-}
-.holes button[data-kind=splat] { background: #238a57; }
-.holes button[data-kind=oops] { background: #a92f22; }
-.holes i { display: block; font-style: normal; font-size: clamp(36px, 9vw, 56px); line-height: 1; animation: pop .16s cubic-bezier(.3,1.7,.5,1); }
-.holes[data-still=true] i { animation: none; }
-@keyframes pop { from { transform: translateY(60%) scale(.5); } }
-.call { display: grid; justify-items: center; gap: 10px; }
-.call button { min-height: 46px; padding: .4em 2em; border-radius: 12px; color: #fff; background: var(--blue); font-weight: 760; }
-.call button:hover { filter: brightness(1.14); }
-.scope { width: 100%; height: auto; border-radius: 12px; cursor: crosshair; touch-action: none; box-shadow: inset 0 0 0 2px #6b491d, 0 3px 10px #0004; }
-.knobs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.knobs label { font-weight: 650; font-size: 14px; }
-.knobs input { display: block; width: 100%; height: 32px; accent-color: var(--blue); }
 @media (max-width: 760px) {
   .panel { padding: 12px 14px 18px; }
   .games { grid-template-columns: 1fr 1fr; }

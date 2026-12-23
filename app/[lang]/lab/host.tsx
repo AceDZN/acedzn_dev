@@ -14,6 +14,7 @@ import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
 import { Watch } from "./watch";
 import { ponytail } from "./ponytail";
+import { bindExit } from "./exit";
 
 function screenPrint(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d")!;
@@ -30,6 +31,7 @@ type HostProps = {
   outfit: Outfit;
   toss: import("./dream-toss").DreamToss;
   quirks: import("./quirks").Quirks;
+  outing: import("./outing").Outing;
   switches: import("./switch-motion").SwitchMotion;
   asset: GLTF;
   travel: Travel;
@@ -37,6 +39,7 @@ type HostProps = {
   swapPower: RefObject<number>;
   pillar: number;
   egg: boolean;
+  panic: boolean;
   reduced: boolean;
   room?: Room;
   portraitMode?: boolean;
@@ -112,8 +115,8 @@ function expression(model: Object3D) {
   };
 }
 
-export function Host({ outfit, toss, quirks, switches, asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
-  const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
+export function Host({ outfit, toss, quirks, outing, switches, asset, travel, progress, swapPower, pillar, egg, panic, reduced, room, portraitMode, selection }: HostProps) {
+  const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; walk: ReturnType<typeof bindExit>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   useFrame(() => actor.current?.move.before(watch.current), -1);
   const pointer = useThree(state => state.pointer);
@@ -144,6 +147,7 @@ export function Host({ outfit, toss, quirks, switches, asset, travel, progress, 
             actor.current = {
               ...bound,
               move,
+              walk: bindExit(model),
               animate: expression(model),
               dispose() {
                 hair.removeFromParent();
@@ -154,8 +158,9 @@ export function Host({ outfit, toss, quirks, switches, asset, travel, progress, 
               },
             };
           }
-          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches, toss);
+          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches, toss, panic ? 1 : 0);
           actor.current.move.after(room, !!portraitMode, watch.current);
+          actor.current.walk(outing, watch.current);
           actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel, Math.max(toss.sleep, quirks.sleep));
         }}
       />

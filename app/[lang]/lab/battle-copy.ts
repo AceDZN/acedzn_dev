@@ -27,6 +27,7 @@ export function sentence({ key, who, wild, move, stat, item }: Line, he: boolean
   const thing = item ? he ? items[item].he : items[item].name : "";
   if (he) switch (key) {
     case "appeared": return `${name} פראי הופיע!`;
+    case "choose": return `${name}, אני בוחר בך!`;
     case "go": return `קדימה, ${name}!`;
     case "back": return `${name}, מספיק! חזרה לכדור!`;
     case "used": return `המהלך של ${name}: ${action}!`;
@@ -64,7 +65,8 @@ export function sentence({ key, who, wild, move, stat, item }: Line, he: boolean
     case "noPP": return "לא נשאר PP למהלך הזה!";
   }
   switch (key) {
-    case "appeared": return `A wild ${name} appeared!`;
+    case "appeared": return `Wild ${name} appeared!`;
+    case "choose": return `${name}, I choose you!`;
     case "go": return `Go! ${name}!`;
     case "back": return `${name}, that's enough! Come back!`;
     case "used": return `${full} used ${action}!`;

@@ -32,7 +32,7 @@ function bezel(a: Assembly, p: Point, r: number) {
   a.cylinder(p, r, 1, "#181310", "metal", front);
 }
 
-export function switchBar(paints: Finishes) {
+export function switchBar(paints: Finishes, he: boolean) {
   const a = new Assembly(paints);
   a.shadow(0, 0, 460, 210, 3.1);
   a.shadow(0, 27, 422, 157, 3.2);
@@ -84,7 +84,9 @@ export function switchBar(paints: Finishes) {
     });
   }
   const grain = randomStream();
-  const levers = ["Web Developer", "Tech Leader", "EdTech Builder", "AI Tinkerer"].map((title, i) => {
+  const labels = he ? ["פיתוח אתרים", "הובלת צוותים", "טכנולוגיות למידה", "בינה מלאכותית"]
+    : ["Web Developer", "Tech Leader", "EdTech Builder", "AI Tinkerer"];
+  const levers = labels.map((title, i) => {
     const x = (i - 1.5) * 64;
     a.shadow(x, -38, 64, 60, 51.77);
     a.cylinder([x, 52, -39], 19, 3, black, "metal");
@@ -286,7 +288,7 @@ function trimRing() {
   });
 }
 
-export function player(paints: Finishes) {
+export function player(paints: Finishes, he: boolean) {
   const a = new Assembly(paints);
   const bone = "#dfcbb1";
   a.shadow(0, 0, 424, 298, 3.05);
@@ -297,7 +299,7 @@ export function player(paints: Finishes) {
   a.box([60, 19, 107], [111, 15, 1.5], "#785e4a", .75, "matte");
   a.box([60, 19, 107.5], [109, 13.5, 1], "#cdb69e", .5, "matte");
   a.label([60, 19, 108.6], [99, 11], [312, 36], c => {
-    text(c, "3D   ENGINEERING   LAB", 156, 20, 22);
+    text(c, he ? "מעבדת פיתוח בתלת־ממד" : "3D   ENGINEERING   LAB", 156, 20, 22);
   });
   a.add(housing(240, 1), [0, 0, 0], dark, "silk");
   // Rear saddle under the rotating magazine.
@@ -352,10 +354,10 @@ export function player(paints: Finishes) {
       for (const y of [-10, 24]) screw(a, [x, y, 9], 1.8);
     }
     a.label([88, 37, 3], [34, 10], [152, 40], c => {
-      text(c, "POWER", 76, 23, 36, "#f4e9db");
+      text(c, he ? "הפעלה" : "POWER", 76, 23, 36, "#f4e9db");
     });
     a.label([88, -26, 3], [45, 10], [200, 40], c => {
-      text(c, "OFF     ON", 100, 22, 35, "#f4e9db");
+      text(c, he ? "פועל      כבוי" : "OFF     ON", 100, 22, he ? 29 : 35, "#f4e9db");
     });
     bezel(a, [88, 7, 9], 10);
     a.ball([88, 7, 10], 7, steel);
@@ -379,7 +381,7 @@ export function player(paints: Finishes) {
 const rackPitch = 80;
 export const bayCenter = (bay: number) => -125 + (bay + .5) * rackPitch;
 
-export function rack(paints: ReturnType<typeof hardwareMaterials>) {
+export function rack(paints: ReturnType<typeof hardwareMaterials>, he: boolean) {
   const a = new Assembly(paints);
   a.box([0, 17, -39], [213, 398, 22], dark, 10, "silk");
   a.box([0, -165, -36], [206, 68, 20], dark, 7, "silk");
@@ -417,8 +419,8 @@ export function rack(paints: ReturnType<typeof hardwareMaterials>) {
     a.box([0, 84, 13], [68, 48, 3], "#987358", 1.5);
     a.box([0, 84, 13.7], [66, 46, 3], "#d6b798", 1.5);
     a.label([0, 84, 15.6], [58, 39], [182, 135], c => {
-      text(c, "PAST", 91, 47, 36);
-      text(c, "WORK", 91, 91, 36);
+      text(c, he ? "עבודות" : "PAST", 91, 47, 36);
+      text(c, he ? "קודמות" : "WORK", 91, 91, 36);
     });
     ["magisto", "wibbitz", "initial-rewards"].forEach((name, i) => {
       const y = 27 - 52 * i;
@@ -436,15 +438,17 @@ export function rack(paints: ReturnType<typeof hardwareMaterials>) {
 }
 
 export const cartridges = [
-  { slug: "fuzzbox", bay: 2, name: "FuzzBox", tag: "ANDROID PLAYER", color: "#52484d" },
-  { slug: "tapecut", bay: 1, name: "Tapecut", tag: "WEB SAMPLER", color: "#b56828" },
-  { slug: "workbook", bay: 3, name: "Workbook", tag: "LEARNING NETWORK", color: "#31733e" },
-  { slug: "goeddy", bay: 0, name: "GoEddy", tag: "AI TUTOR", color: "#754886" },
+  { slug: "fuzzbox", bay: 2, name: "FuzzBox", tag: "ANDROID PLAYER", tagHe: "נגן לאנדרואיד", color: "#52484d" },
+  { slug: "tapecut", bay: 1, name: "Tapecut", tag: "WEB SAMPLER", tagHe: "דגימת שמע בדפדפן", color: "#b56828" },
+  { slug: "workbook", bay: 3, name: "Workbook", tag: "LEARNING NETWORK", tagHe: "רשת למידה", color: "#31733e" },
+  { slug: "goeddy", bay: 0, name: "GoEddy", tag: "AI TUTOR", tagHe: "מורה מבוסס AI", color: "#754886" },
 ] as const;
 
-export function cartridge(paints: ReturnType<typeof hardwareMaterials>, index: number) {
+export function cartridge(paints: ReturnType<typeof hardwareMaterials>, index: number, he: boolean) {
   const a = new Assembly(paints);
-  const { color, slug, name, tag } = cartridges[index];
+  const { color, slug, name: brand, tag: english } = cartridges[index];
+  const name = he && slug === "workbook" ? "החוברת" : brand;
+  const tag = he ? cartridges[index].tagHe : english;
   const main = slug === "workbook";
   const height = main ? 91 : 68;
   const mid = main ? -4 : 4;

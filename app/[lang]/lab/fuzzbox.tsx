@@ -32,7 +32,7 @@ const screens = [
   {
     file: "07-retro-lcd",
     en: ["Retro LCD", "Switch skins while the music plays."],
-    he: ["Retro LCD", "מחליפים עיצוב בלי לעצור את המוזיקה."],
+    he: ["מסך LCD בסגנון רטרו", "מחליפים עיצוב בלי לעצור את המוזיקה."],
   },
   {
     file: "08-downloads",

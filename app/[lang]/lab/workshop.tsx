@@ -9,7 +9,7 @@ import { LampSwitch } from "./lamp-switch";
 import { archive, fountainPen, tools } from "./workshop-props";
 import { chair, cuttingMat, deskLamp, desktop, pothos, walnut } from "./workshop-room";
 
-function makeWorkshop() {
+function makeWorkshop(he: boolean) {
   const materials = workshopMaterials();
   const build = (model: (assembly: Assembly) => void) => {
     const assembly = new Assembly(materials);
@@ -19,7 +19,7 @@ function makeWorkshop() {
   const studio = new Group();
   studio.scale.setScalar(.001);
   const left = build(archive);
-  const right = build(tools);
+  const right = build(a => tools(a, he));
   const seat = build(chair);
   // Put the shade pivot inside the mirrored lamp assembly so its aim
   // stays independent of the side of the desk it is mounted on.
@@ -110,8 +110,8 @@ function makeWorkshop() {
   };
 }
 
-export function Workshop({ progress, away, shown, toggle, travel }: { travel: Travel; toggle: () => void; shown: boolean; progress: RefObject<number>; away: RefObject<number> }) {
-  const workshop = useMemo(() => makeWorkshop(), []);
+export function Workshop({ progress, away, shown, toggle, travel, he }: { he: boolean; travel: Travel; toggle: () => void; shown: boolean; progress: RefObject<number>; away: RefObject<number> }) {
+  const workshop = useMemo(() => makeWorkshop(he), [he]);
   useEffect(() => () => workshop.dispose(), [workshop]);
   useFrame(() => { if (shown) workshop.move(progress.current, away.current, travel.wide); });
   if (!shown) return null;

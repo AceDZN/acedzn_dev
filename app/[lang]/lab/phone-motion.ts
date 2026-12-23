@@ -42,7 +42,7 @@ function sheetPath(a: number, b: number, evening: boolean) {
 
 export function usePhoneMotion(
   root: RefObject<HTMLElement | null>, enabled: boolean, scene: number,
-  poster: string, evening: boolean, reduced: boolean,
+  imageBase: string, evening: boolean, reduced: boolean,
 ) {
   const last = useRef<Portrait | null>(null);
   useLayoutEffect(() => {
@@ -95,7 +95,7 @@ export function usePhoneMotion(
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     const url = from.scene !== scene && !saveData ? sheetPath(from.scene, scene, evening) : null;
     const motion = url && decode(url, "high");
-    const still = decode(`/lab/${evening ? "night/" : ""}${poster}.webp`);
+    const still = decode(`${imageBase}.webp`);
     if (!motion) {
       timer = window.setTimeout(finish, 650);
       const reveal = () => { if (!done) finish(); };
@@ -172,5 +172,5 @@ export function usePhoneMotion(
       if (!done && (!clip || Number(clip.currentTime) < duration / 2)) last.current = from;
       finish();
     };
-  }, [root, enabled, scene, poster, evening, reduced]);
+  }, [root, enabled, scene, imageBase, evening, reduced]);
 }

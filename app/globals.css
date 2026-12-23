@@ -154,3 +154,7 @@ html {
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--primary) / 0.5);
 }
+
+@media print {
+  html, body { background: white; }
+}

@@ -66,7 +66,7 @@
   font-size: .89em;
   border-radius: .5em;
 }
-.social > div { gap: .33em; border-left: 1px solid #291b1696; padding-left: .65em; }
+.social > div { gap: .33em; border-inline-start: 1px solid #291b1696; padding-inline-start: .65em; }
 .social > div a {
   opacity: 1 !important;
   width: 2.26em;
@@ -94,6 +94,7 @@
   background: #fff7ef44;
   font-size: .98em;
 }
+.form:dir(rtl) input[type="email"] { direction: ltr; text-align: right; padding-inline: .78em 2.65em; }
 .form textarea { height: 4.44em; resize: vertical; }
 .form button {
   height: 2.57em;
@@ -174,11 +175,12 @@
     border-radius: .38em;
     border-color: #37261e65;
   }
+  .form:dir(rtl) input[type="email"] { padding-inline: .74em; }
   .contact :is(input,textarea)::placeholder { color: #514942; }
   .contact textarea { height: 5em; padding-top: .55em; }
   .social { margin: .7em 0 .54em; font-size: 3.56cqw; gap: 2cqw; }
   .social button { height: max(44px, 2.75em); background: #1538eb; color: white; }
-  .social > div { gap: 1.38cqw; padding-left: 2cqw; }
+  .social > div { gap: 1.38cqw; padding-inline-start: 2cqw; }
   .social > div a { height: 10cqw; width: 10cqw; background: #fff6; border-color: #26140f36; }
   .social > div a:nth-child(2) { color: #0475af; }
   .social > div a:nth-child(4) { color: #e00; }

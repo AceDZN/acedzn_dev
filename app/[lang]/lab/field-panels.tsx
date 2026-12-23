@@ -42,14 +42,14 @@ export function Contact({ selection, onAction, he, email, copied, egg }: Props) 
       </h1>
       <p>{he ? "יש לכם רעיון, פרויקט או הצעה לשיתוף פעולה? אשמח לשמוע מכם."
         : "Got an idea, a project or a collaboration in mind? I’d love to hear from you."}</p>
-      <div className={styles.social} dir="ltr">
+      <div className={styles.social}>
         <button onClick={() => onAction(0)} aria-label={he ? "העתקת כתובת המייל" : "Copy email address"} title={he ? "העתקת כתובת המייל" : "Copy email address"}>
-          <Mail /><span>{email}</span>
+          <Mail /><span dir="ltr">{email}</span>
         </button>
         <SocialLinks />
         <span role="status" dir="auto">{copied}</span>
       </div>
-      <a className={styles.mail} href={`mailto:${email}`}><Mail />{email}</a>
+      <a className={styles.mail} href={`mailto:${email}`}><Mail /><bdi dir="ltr">{email}</bdi></a>
       <form className={styles.form} onSubmit={compose} onChange={() => setComposed(false)}>
         <label>
           <User /><input name="name" autoComplete="name" required maxLength={90} pattern=".*\S.*"
@@ -65,12 +65,12 @@ export function Contact({ selection, onAction, he, email, copied, egg }: Props) 
         </label>
         <button type="submit"><Send />{he ? "פתיחת טיוטה במייל" : "Open email draft"}</button>
         {composed && <p role="status">{he ? "השלימו את השליחה באפליקציית המייל, או כתבו ישירות אל "
-          : "Send the draft in your mail app, or write directly to "}<a href={`mailto:${email}`}>{email}</a>.</p>}
+          : "Send the draft in your mail app, or write directly to "}<a href={`mailto:${email}`}><bdi dir="ltr">{email}</bdi></a>.</p>}
       </form>
       <div className={styles.launch}>
         <button onClick={() => onAction(1)} aria-pressed={egg}>
           <i aria-hidden="true" />
-          <span>{egg ? he ? "עצירת התיקון" : "Stop repair" : he ? "הכפתור האדום בטוח ללחיצה. בא לכם לנסות?" : "The red button is safe to press. Want to try it?"}</span>
+          <span>{egg ? he ? "עצירת התיקון" : "Stop repair" : he ? "אפשר ללחוץ על הכפתור האדום בלי חשש. ננסה?" : "The red button is safe to press. Want to try it?"}</span>
         </button>
         <button disabled={egg} onClick={() => onAction(2)} aria-pressed={selection === 1} dir="ltr"
           aria-label={he ? "הפעלת ארבעה סוכנים" : "Use four agents"}>×{selection === 1 ? 4 : 1}</button>

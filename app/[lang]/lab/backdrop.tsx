@@ -124,7 +124,7 @@ function folio(a: Assembly) {
   a.box([78, 22, 0], [21, 47, 181], "#b57a41", 4, "silk");
 }
 
-function dress(portrait: boolean, standing: boolean) {
+function dress(portrait: boolean, standing: boolean, he: boolean) {
   const paints = workshopMaterials();
   const root = new Group();
   root.name = "wide-desk";
@@ -182,7 +182,7 @@ function dress(portrait: boolean, standing: boolean) {
   // the bench retracts, including during an interrupted camera move.
   const wall = new Group();
   const books = piece(shelf);
-  const pinboard = piece(wallFurniture);
+  const pinboard = piece(a => wallFurniture(a, he));
   wall.add(books, pinboard);
   const ivy = piece(a => a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true)));
   // Hang the contact vines from a common rail. The longer left runner
@@ -258,10 +258,11 @@ function dress(portrait: boolean, standing: boolean) {
   return { root, lamp, wall, move, dispose };
 }
 
-export function Backdrop({ travel, portraitMode, standing, toggle, progress }: {
+export function Backdrop({ travel, portraitMode, standing, toggle, progress, he }: {
+  he: boolean;
   toggle: () => void; travel: Travel; portraitMode: boolean; standing: boolean; progress: RefObject<number>;
 }) {
-  const model = useMemo(() => dress(portraitMode, standing), [portraitMode, standing]);
+  const model = useMemo(() => dress(portraitMode, standing, he), [portraitMode, standing, he]);
   useEffect(() => () => model.dispose(), [model]);
   useFrame(() => model.move(travel, progress.current));
   return <>

@@ -88,8 +88,8 @@ const programmes: Section[] = [
 ];
 
 function catalogue(sections: Section[]) {
-  return sections.flatMap(({ label, color, tapes }, stop) =>
-    tapes.map(tape => ({ ...tape, period: label, color, stop }))
+  return sections.flatMap(({ label, he, color, tapes }, stop) =>
+    tapes.map(tape => ({ ...tape, period: label, periodHe: he ?? label, color, stop }))
   );
 }
 

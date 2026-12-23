@@ -19,7 +19,7 @@ function Health({ partner, hp, he }: {partner?: Match["partner"]; hp: number; he
   const max = partner?.hp ?? bossHP;
   return <div className={s.health} data-enemy={!partner} dir="ltr">
     <div><b>{name}</b><Types he={he} id={partner?.id ?? "rayquaza"}/><small>{hp}/{max}</small></div>
-    <meter aria-label={name + " HP"} max={max} value={hp} />
+    <meter aria-label={he ? "נקודות החיים של " + name : name + " HP"} max={max} value={hp} />
     <div className={s.track}><i style={{ width: hp / max * 100 + "%" }} /></div>
   </div>;
 }
@@ -156,7 +156,7 @@ export function Dream({ he, mist, live, tossing, reduced, onWake, music }: Props
               onClick={() => choose(p)} style={{"--color":p.color} as CSSProperties}>
               <Sprite id={p.id}/>
               <span className={s.identity}><bdi>{p.name}</bdi><Types he={he} id={p.id}/></span>
-              <small dir="ltr">{p.hp} HP · {p.power} ATK</small>
+              <small>{he ? `${p.hp} חיים · ${p.power} התקפה` : `${p.hp} HP · ${p.power} ATK`}</small>
             </button>)}</div>
         </> : !over && attack && trainer && options ? <>
           <div className={s.status}>

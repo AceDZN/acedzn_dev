@@ -2,7 +2,7 @@ import { MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry, TorusGeomet
 import type { Assembly } from "./workshop-model";
 import { aerial, brass, espresso, front, graphite, screw } from "./signal-props";
 
-export function housing(a: Assembly, phone: boolean) {
+export function housing(a: Assembly, phone: boolean, he: boolean) {
   const shell = phone ? "#dec7ad" : "#846f62";
   a.shadow(0, 0, 702, 313, 1);
   for (const x of [-201, -100, 0, 100, 201]) {
@@ -24,14 +24,14 @@ export function housing(a: Assembly, phone: boolean) {
     for (const side of [-1, 1]) a.bar([180 * side, 274, 5], [207 * side, 274, 5], 19, brass, "metal");
     a.box([0, 167, 116], [436, 167, 12], espresso, 6, "silk", [-.127, 0, 0]);
     a.label([-85, 61, 132], [183, 42], [366, 84], c => {
-      c.fillStyle = graphite; c.font = "bold 38px Arial"; c.fillText("Alex Sindalovsky", 6, 44, 342);
-      c.font = "bold 18px Arial"; c.fillText("3D   ENGINEERING   LAB", 8, 76);
+      c.fillStyle = graphite; c.font = "bold 38px Arial"; c.fillText(he ? "אלכס סינדלובסקי" : "Alex Sindalovsky", 6, 44, 342);
+      c.font = "bold 18px Arial"; c.fillText(he ? "מעבדת פיתוח בתלת־ממד" : "3D   ENGINEERING   LAB", 8, 76);
     }, [-.127, 0, 0]);
   } else aerial(a, 169, 268, 0, false);
   for (let i = 0; i < 3; i++) a.box([24 + 10 * i, 61, 130], [4, 20, 4], "#190d09", 2, "silk");
 }
 
-export function display(a: Assembly, email: string, phone: boolean) {
+export function display(a: Assembly, email: string, phone: boolean, he: boolean) {
   a.box([0, 0, 0], [260, 141, 21], "#b1977f", 9, "metal");
   a.box([0, 0, 3], [255, 137, 18], "#1c1615", 8, "silk");
   a.box([0, 0, 8], [245, 124, 12], "#131910", 6, "silk");
@@ -49,21 +49,21 @@ export function display(a: Assembly, email: string, phone: boolean) {
     c.shadowBlur = 0; c.fillStyle = phone ? "#4136fe" : "#ffe1ba";
     c.beginPath(); c.roundRect(123, 231, 471, 93, 24); c.fill();
     c.font = "bold 55px Arial"; c.fillStyle = c.strokeStyle = phone ? "white" : "#18110f";
-    c.fillText("Copy", 392, 295);
+    c.fillText(he ? "העתקה" : "Copy", 392, 295);
     c.stroke(new Path2D("M246 279v-26h35M261 269h37v35h-37z"));
     c.fillStyle = "#0000001a";
     for (let y = 0; y < 360; y += 7) c.fillRect(0, y, 717, 2);
   }, undefined, true);
 }
 
-export function base(a: Assembly) {
+export function base(a: Assembly, he: boolean) {
   a.box([0, 0, 0], [143, 143, 21], "#33281e", 10, "silk");
   a.box([0, 0, 9], [137, 137, 12], "#cf9967", 6, "metal");
   a.box([0, 0, 14], [133, 133, 4], "#f2dabb", 2, "silk");
   for (const x of [-59, 59]) for (const y of [-59, 59]) screw(a, x, y, 17, 4);
   a.label([0, -42, 16.1], [101, 33], [303, 99], c => {
     c.textAlign = "center"; c.font = "900 46px Arial"; c.fillStyle = "#1c1510";
-    c.fillText("DO NOT PUSH", 151, 45, 299); c.fillText("(PROD)", 151, 89);
+    c.fillText(he ? "לא ללחוץ" : "DO NOT PUSH", 151, 45, 299); c.fillText("(PROD)", 151, 89);
   });
   a.cylinder([0, 20, 20], 46, 15, "#231e19", "silk", front);
   a.cylinder([0, 20, 28], 40, 3, espresso, "metal", front);
@@ -96,19 +96,19 @@ export function guard(a: Assembly) {
   for (const x of [-60, 60]) a.bar([x, -125, 55], [x, -125, 13], 1.7, "#f1dfce", "metal");
 }
 
-export function selector(a: Assembly) {
+export function selector(a: Assembly, he: boolean) {
   a.box([0, 0, 0], [157, 38, 11], "#302522", 5, "silk");
   a.cylinder([0, 0, 9], 17, 9, brass, "metal", front);
   a.cylinder([0, 0, 14], 13, 9, espresso, "metal", front);
   a.label([-35, 0, 6], [210, 21], [420, 42], c => {
-    c.fillStyle = "#fff2e1"; c.font = "bold 23px Arial"; c.fillText("AGENTS", 3, 30);
+    c.fillStyle = "#fff2e1"; c.font = "bold 23px Arial"; c.fillText(he ? "סוכנים" : "AGENTS", 3, 30);
     c.font = "32px Arial"; c.fillText("x1", 165, 33); c.fillText("x4", 355, 33);
   });
 }
 
-export function phoneSelector(a: Assembly) {
+export function phoneSelector(a: Assembly, he: boolean) {
   a.label([0, 32, 6], [114, 20], [228, 40], c => {
-    c.fillStyle = "#fff4dc"; c.font = "bold 25px Arial"; c.fillText("A G E N T S", 24, 30);
+    c.fillStyle = "#fff4dc"; c.font = "bold 25px Arial"; c.fillText(he ? "סוכנים" : "A G E N T S", 24, 30);
   });
   a.box([0, -7, 0], [156, 50, 14], "#ecd3b4", 6, "silk");
   // The actual selection lamp on the portrait is drawn by the touch control.
@@ -118,7 +118,7 @@ export function phoneSelector(a: Assembly) {
   });
 }
 
-export function pass(a: Assembly) {
+export function pass(a: Assembly, he: boolean) {
   let paintPortrait: ((image: HTMLImageElement) => void) | undefined;
   a.box([0, 0, 0], [203, 92, 8], "#bc987d", 4, "metal");
   a.box([0, 0, 3], [195, 85, 5], "#e4ccac", 2);
@@ -131,9 +131,12 @@ export function pass(a: Assembly) {
   a.label([0, 0, 6], [186, 76], [465, 190], c => {
     c.fillStyle = "#ffe9cc"; c.fillRect(0, 0, 465, 190);
     c.font = "bold 39px Arial"; c.fillStyle = graphite;
-    c.fillText("ALEX", 142, 50); c.fillText("SINDALOVSKY", 142, 95, 306);
+    const x = he ? 449 : 142;
+    if (he) { c.direction = "rtl"; c.textAlign = "right"; }
+    c.fillText(he ? "אלכס" : "ALEX", x, 50);
+    c.fillText(he ? "סינדלובסקי" : "SINDALOVSKY", x, 95, 306);
     c.fillStyle = "#b4977e"; c.fillRect(142, 115, 312, 2); c.fillStyle = graphite;
-    c.font = "bold 32px Arial"; c.fillText("AI LEAD", 142, 163);
+    c.font = "bold 32px Arial"; c.fillText(he ? "מוביל תחום AI" : "AI LEAD", x, 163, 306);
     // Capture this rectangle in the shared print atlas while the
     // assembly is being drawn. Only Contact loads the portrait.
     const panel = c.getTransform();

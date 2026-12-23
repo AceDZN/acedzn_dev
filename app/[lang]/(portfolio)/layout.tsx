@@ -16,7 +16,7 @@ export default async function PortfolioLayout({ params, children }: {
   const { lang } = await params;
   const locale = lang === "he" ? "he" : "en";
   const [dict, projects, cv, posts] = await Promise.all([
-    getDictionary(locale), getAllProjects(locale), getCv(), getAllPosts(),
+    getDictionary(locale), getAllProjects(locale), getCv(locale), getAllPosts(),
   ]);
   const t = createTranslator(dict);
   const pillars = ["webDev", "techLead", "edtech", "ai"].map((key) => ({

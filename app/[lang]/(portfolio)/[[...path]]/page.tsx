@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
   if (!Object.hasOwn(labels, section)) notFound();
   let [title, description] = labels[section];
-  let image = "/lab/" + section + "-wide.webp";
+  let image = (he && section !== "notes" ? "/lab/he/" : "/lab/") + section + "-wide.webp";
   if (section === "notes" && !slug && (await getAllPosts()).length) {
     description = he ? "רשימות של אלכס סינדלובסקי על פיתוח והובלת צוותים." : "Engineering and leadership notes by Alex Sindalovsky.";
   } else if (section === "projects" && slug) {
@@ -58,7 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title = he && post.titleHe ? post.titleHe : post.title;
     description = he && post.excerptHe ? post.excerptHe : post.excerpt;
   } else if (section === "resume" && slug) {
-    const cv = await getCv();
+    const cv = await getCv(lang);
     title += " · " + cv.experience[employers.indexOf(slug)]?.company;
   } else if (section === "archive" && slug) {
     title += he ? " · ביקורשת" : " · Bikoreshet";
@@ -84,7 +84,7 @@ export default async function PortfolioPage({ params }: Props) {
   }
   if (!(await paths()).includes(path.join("/"))) notFound();
   if (path[0] === "resume") {
-    return <div className="hidden print:block"><CvDocument cv={await getCv()} /></div>;
+    return <div className="hidden print:block"><CvDocument he={lang === "he"} cv={await getCv(lang)} /></div>;
   }
   return null;
 }

@@ -28,8 +28,8 @@ function summary(slug: string, he: boolean) {
     heading: he ? "דגמו אודיו או וידאו וצרו מיקס" : "Sample audio or video, then mix",
     stats: [
       [FileAudio, "16-bit", he ? "ייצוא WAV" : "WAV export"],
-      [AudioLines, "320", he ? "קצב MP3 מרבי" : "kbps MP3 max"],
-      [Folder, "Local", he ? "שמירה אוטומטית" : "auto-save"],
+      [AudioLines, "320", he ? "קצב סיביות (kbps)" : "kbps MP3 max"],
+      [Folder, he ? "במכשיר" : "Local", he ? "שמירה אוטומטית" : "auto-save"],
     ],
     stack: [0, 1, 3],
   } as const;
@@ -41,7 +41,7 @@ function summary(slug: string, he: boolean) {
     stack: [0, 1, 2],
   } as const;
   return {
-    heading: he ? "שיעורים בשיחה עם מורה AI" : "Interactive lessons with an AI tutor",
+    heading: he ? "שיעורים פרטיים עם מורה מבוסס AI" : "Interactive lessons with an AI tutor",
     stack: [0, 1, 3],
   } as const;
 }
@@ -68,7 +68,7 @@ export function ProjectPanel({ he, project, projects, onProject, eject, ejecting
           </div>
           <dl>
             {info.stats.map(([Icon, value, label]) => (
-              <div key={label}><dt><Icon /><span>{label}</span></dt><dd dir="ltr">{value}</dd></div>
+              <div key={label}><dt><Icon /><span>{label}</span></dt><dd dir="auto">{value}</dd></div>
             ))}
           </dl>
         </div>

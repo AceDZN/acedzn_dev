@@ -6,7 +6,7 @@ import { cartridges, employers, hasCartridge, href, portfolioPaths } from "./pat
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
-import { Component, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
 import { playSound, stations } from "./sound";
@@ -20,7 +20,7 @@ import { Workbook } from "./workbook";
 import type { Cv } from "@/lib/cv";
 import { projects as projectTapes, reels } from "./reels";
 import { Archive, Receiver } from "./archive";
-import { Resume, resumeItems } from "./history";
+import { Resume, companyName, resumeItems } from "./history";
 import { Contact } from "./field-panels";
 import { rooms, views, type Room } from "./rooms";
 import styles from "./lab.module.css";
@@ -111,7 +111,7 @@ type Props = {
 
 export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, children }: Props) {
   const he = locale === "he";
-  const displayName = he ? "אלכס סינדלובסקי" : "Alex Sindalovsky";
+  const displayName = cvData.name;
   const router = useRouter();
   const pathname = usePathname();
   const [mode, setMode] = useState<"mobile" | "poster" | "webgl" | null>(null);
@@ -170,7 +170,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const nav = useRef<HTMLElement>(null);
   const scene = views.indexOf(room ?? (book ? "projects" : "about"));
   const poster = room ?? (book ? cartridge : "about");
-  usePhoneMotion(stage, !plainCv && mode === "mobile" && !playing, scene, poster, evening, reduced);
+  // Notes has illustrations only. Reuse that render across languages.
+  const imageBase = `/lab/${he && poster !== "notes" ? "he/" : ""}${evening ? "night/" : ""}${poster}`;
+  usePhoneMotion(stage, !plainCv && mode === "mobile" && !playing, scene, imageBase, evening, reduced);
 
   const lastView = useRef<(typeof views)[number] | undefined>(undefined);
   const travelCue = useRef<((room: Room | undefined, phase: number) => void) | null>(null);
@@ -546,7 +548,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   const { roles, skills } = resumeItems(cvData);
   const slip = detail === undefined ? undefined
-    : roles[detail]?.company.split(" (החוברת)")[0] ?? skills[detail - roles.length]?.label;
+    : roles[detail] ? companyName(roles[detail].company, he) : skills[detail - roles.length]?.label;
   const language = locale.toUpperCase();
   const switchLanguage = he ? "מעבר לאנגלית" : "Switch to Hebrew";
   const controls = (
@@ -606,7 +608,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <Link className={styles.cv} href={href(he, "cv")} aria-current={plainCv ? "page" : undefined}
             onClick={() => { setMenu(false); cue("click"); }}>
             <span>{he ? "קו״ח להדפסה" : "Plain resume"}</span>
-            <span>CV <ArrowUpRight /></span>
+            <span>{he ? "קו״ח" : "CV"} <ArrowUpRight /></span>
           </Link>
           <button aria-label={he ? "תפריט" : "Menu"} aria-controls="lab-nav" ref={menuToggle}
             aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
@@ -617,7 +619,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
         daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
       <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} onPlayback={setRadioPlaying} />
-      {plainCv ? <div className={font}>{children}</div> : <div className={styles.stage} data-toss={tossing}>
+      {plainCv ? <div className={he ? undefined : font}>{children}</div> : <div className={styles.stage} data-toss={tossing}>
         {!room && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
             <p aria-live="polite">
@@ -626,7 +628,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                 <strong>{pillars[pillar].title}</strong><br />{pillars[pillar].description}
               </span>}
             </p>
-            <div><b>{displayName}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
+            <div><b>{displayName}</b> · <bdi>{he ? "סמנכ״ל פיתוח · הנדסת הקשר ל־AI" : "VP R&D · Context Engineer"}</bdi></div>
             <div className={styles.actions}>
               <Link scroll={false} className={styles.primary} href={href(he, "projects")} data-explore onClick={() => cue("click")}>
                 <FlaskConical />{he ? "למעבדה" : "Explore the lab"}<ArrowRight />
@@ -639,12 +641,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <button onClick={onFail}>{he ? "להמשיך ללא תלת־ממד" : "Use still version"}</button>
         </div>}
         <div className={styles.visual} dir="ltr" aria-hidden={live && (!!room || book)}
-          style={evening && mode && !(live && ready) && !playing ? {
-            backgroundImage: `url("/lab/night/${poster}${mode === "mobile" ? "" : "-wide"}.webp")`
-          } : undefined}>
+          style={{ "--wide": `url("${imageBase}-wide.webp")`, "--phone": `url("${imageBase}.webp")` } as CSSProperties}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -670,7 +670,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           {!room && mode === "mobile" && !playing && (book ? (
             <>
               {root && cartridge !== "projects" && <button className={styles.cartridge}
-                aria-label={he ? "שליפת מחסנית " + root.name : "Eject " + root.name + " cartridge"}
+                aria-label={he ? "הוצאת המחסנית של " + root.name : "Eject " + root.name + " cartridge"}
                 onClick={ejectProject} />}
               {cartridges.map((slug, i) => {
                 if (slug === cartridge) return null;
@@ -685,7 +685,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             </>
           ) : (
             <>
-              <button className={styles.console} aria-label={he ? "פתיחת Workbook" : "Load Workbook"}
+              <button className={styles.console} aria-label={he ? "פתיחת החוברת" : "Load Workbook"}
                 onClick={() => onProject("workbook")} />
               <div className={styles.levers}>
                 {pillars.map(({ title }, i) => (
@@ -772,7 +772,11 @@ function TouchTargets({ room, he, selection, onAction }: {
   return <>
     {room === "archive" && <span key={selection} className={styles.channel} data-broadcast={selection >= projectTapes.length} aria-hidden="true"
       style={{ backgroundImage: reels[selection].mark ? `url(/lab/reel-${reels[selection].mark}.webp)` : undefined }}>
-      {selection > 0 && !reels[selection].mark && <b>{selection >= projectTapes.length && <small>BIKORESHET · CH 02</small>}{reels[selection].title}<small>{reels[selection].period} · {reels[selection].time}</small></b>}
+      {selection > 0 && !reels[selection].mark && <b dir={he ? "rtl" : "ltr"}>
+        {selection >= projectTapes.length && <small>{he ? "ביקורשת · ערוץ 02" : "BIKORESHET · CH 02"}</small>}
+        {he ? reels[selection].he : reels[selection].title}
+        <small><bdi dir="auto">{he ? reels[selection].periodHe : reels[selection].period}</bdi> · {reels[selection].time}</small>
+      </b>}
     </span>}
     {room === "resume" && selection > 0 && <span key={selection} className={styles.feed} aria-hidden="true" />}
     {room === "contact" && <span className={styles.agents} data-team={selection === 1} aria-hidden="true" />}

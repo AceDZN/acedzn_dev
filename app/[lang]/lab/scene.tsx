@@ -28,6 +28,7 @@ import { Signal } from "./signal";
 import { rooms, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
+  he: boolean;
   outfit: Outfit;
   dream: "toss" | "battle" | null;
   mist: RefObject<HTMLDivElement | null>;
@@ -256,13 +257,13 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     reveal.current = MathUtils.lerp(previous.current.entry, 1, entry);
   }, -1);
   return <>
-    {!station && <Workshop travel={travel} toggle={props.onLamp} shown={shown} progress={props.progress} away={away} />}
+    {!station && <Workshop he={props.he} travel={travel} toggle={props.onLamp} shown={shown} progress={props.progress} away={away} />}
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} />}
       {(station === "contact" || station === "notes") &&
-        <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        <Signal he={props.he} away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
+        <TapeDeck he={props.he} knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }
@@ -281,7 +282,7 @@ function Stations(props: SetProps) {
     <Plaster travel={travel} dusk={props.dusk} />
     {/* Baking and merging meshes during a camera move stalls the main
         thread. Prepare once per canvas and attach only the visible sets. */}
-    <Backdrop toggle={props.onLamp} progress={props.progress} {...{travel, portraitMode, standing}} />
+    <Backdrop he={props.he} toggle={props.onLamp} progress={props.progress} {...{travel, portraitMode, standing}} />
     {[undefined, ...rooms].map(station =>
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}

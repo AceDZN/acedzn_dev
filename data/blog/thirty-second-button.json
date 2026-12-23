@@ -1,0 +1,204 @@
+{
+  "id": "thirty-second-button",
+  "slug": "thirty-second-button",
+  "published": true,
+  "date": "2026-12-23",
+  "readTime": 4,
+  "tags": [
+    "ai-adoption",
+    "leadership",
+    "engineering-management"
+  ],
+  "title": "What do you do when 20 years of experience becomes a 30-second button?",
+  "titleHe": "מה עושים כש־20 שנות ניסיון הופכות לכפתור של 30 שניות?",
+  "excerpt": "A senior developer tells you she doesn’t trust the agent with payment code. Before you argue with her, find out which of three things she means.",
+  "excerptHe": "מפתחת ותיקה אומרת לכם שהיא לא סומכת על הסוכן בקוד של תשלומים. לפני שמתווכחים איתה, כדאי לברר לאיזה משלושה דברים היא מתכוונת.",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "I’ve been building software for more than 20 years. Some of the things I was once paid well to know now take an agent about 30 seconds. On most days I enjoy that. On some days I look at the finished code and wonder what exactly I spent all those years on."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’m also the person bringing these tools into the company. So when an experienced developer pushes back, I’m supposed to be the one with the answer, and I know the feeling behind the question."
+    },
+    {
+      "type": "heading",
+      "content": "One sentence, three meanings"
+    },
+    {
+      "type": "paragraph",
+      "content": "Take a made-up developer who has looked after a company’s payment code for years. In a planning meeting I suggest giving the next task to an agent. She says, “I don’t trust it with payments.”"
+    },
+    {
+      "type": "paragraph",
+      "content": "I could show her a demo. Before that I’d ask her, just the two of us, what she would need to see to change her mind. I can think of three very different answers."
+    },
+    {
+      "type": "list",
+      "items": [
+        "“I’d need to know what it does when the payment provider times out.” She’s worried about quality, and she has just written the first test case.",
+        "“I haven’t even tried the tool from last month, and now there’s another one.” She’s overloaded. She needs one tool, a few free hours and permission to ignore the rest.",
+        "“And if it works, what do you need me for?” That one has nothing to do with payments, and no demo will help. A better demo will make it worse."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "People rarely say the third one out loud, especially in front of the team. It’s easier to talk about security. I try not to assume that’s what is going on, though. Sometimes a person who talks about security is worried about security."
+    },
+    {
+      "type": "heading",
+      "content": "The second click"
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d ask her to run the experiment herself, on a test environment with no real customers and no real money. The task is a refund button for the support team."
+    },
+    {
+      "type": "paragraph",
+      "content": "The agent finishes in 30 seconds. The code is tidy and the tests pass. She reads it and asks what happens if the support rep clicks twice because the page is slow. They try it. The customer gets the money back twice."
+    },
+    {
+      "type": "paragraph",
+      "content": "It would be easy for her to say “I told you so” and for me to say “fine, we’ll fix the prompt”. I’d rather ask her to write down what she checked and why. Her question becomes a test that runs on every change to the payment code, and her notes become the team’s guide to using an agent there. The person who trusted the tool least now decides how we use it."
+    },
+    {
+      "type": "heading",
+      "content": "What would you keep?"
+    },
+    {
+      "type": "paragraph",
+      "content": "After that I’d have a question for the whole team: if this task took a tenth of the time, which part would you keep for yourself and which would you hand to the machine?"
+    },
+    {
+      "type": "paragraph",
+      "content": "I like it because it asks people to choose. I’d expect our developer to happily give up the form, the button and the API call. I’d expect her to keep the decision about who can approve a refund, and the list of things that can go wrong with one."
+    },
+    {
+      "type": "paragraph",
+      "content": "Then it’s my turn to keep a promise. If she hands over the rest and I fill the time she saved with nine more tickets, she’ll be right not to answer next time I ask."
+    },
+    {
+      "type": "heading",
+      "content": "My side of the deal"
+    },
+    {
+      "type": "paragraph",
+      "content": "I still write production code every day, so I can share my screen and work with an agent in front of the team, including the part where it goes wrong and I have to throw the result away. For a manager who hasn’t written code in years, going back to it can feel like a demotion. I’d talk about that openly too. It’s hard to ask a senior developer to be a beginner again if I’m not willing to look like one."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d also stop asking people in one-on-ones what they did with AI this week. Ask that every week and you’ll get a button that changed colour with the help of three agents. I’d ask what used to take them a long time and no longer does. “Nothing yet” is an acceptable answer."
+    },
+    {
+      "type": "heading",
+      "content": "When patience runs out"
+    },
+    {
+      "type": "paragraph",
+      "content": "Suppose two months have gone by. She had the time, a safe place to experiment and a say in the rules. If she’s still finding problems in the agent’s code, she’s doing her job, and I’d want more people like her."
+    },
+    {
+      "type": "paragraph",
+      "content": "If she won’t open the tool at all and her teammates are quietly picking up her tasks, that’s a different conversation. I’d tell her plainly what I expect, by when, and what happens if it doesn’t change. Her teammates have been waiting for me to have that conversation longer than she has."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d open even that conversation with the refund button. The agent wrote it in 30 seconds. Knowing to ask about the second click took her 20 years."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "אני מפתח תוכנה כבר יותר מ־20 שנה. חלק מהדברים שפעם שילמו לי יפה כדי לדעת, סוכן עושה היום בערך ב־30 שניות. ברוב הימים אני נהנה מזה. יש ימים שאני מסתכל על הקוד המוכן ושואל את עצמי על מה בדיוק הלכו כל השנים האלה."
+    },
+    {
+      "type": "paragraph",
+      "content": "אני גם מי שמכניס את הכלים האלה לחברה. כשמפתח ותיק מתנגד, אני זה שאמור לבוא עם תשובה, ואני מכיר את התחושה שמאחורי השאלה."
+    },
+    {
+      "type": "heading",
+      "content": "משפט אחד, שלוש משמעויות"
+    },
+    {
+      "type": "paragraph",
+      "content": "ניקח מפתחת דמיונית שאחראית כבר שנים על קוד התשלומים בחברה. בישיבת תכנון אני מציע לתת את המשימה הבאה לסוכן. היא אומרת: ״אני לא סומכת עליו בתשלומים״."
+    },
+    {
+      "type": "paragraph",
+      "content": "אפשר להראות לה דמו. לפני זה הייתי שואל אותה, בארבע עיניים, מה היא הייתה צריכה לראות כדי לשנות את דעתה. אני יכול לחשוב על שלוש תשובות שונות מאוד."
+    },
+    {
+      "type": "list",
+      "items": [
+        "״אני צריכה לדעת מה הוא עושה כשחברת הסליקה לא עונה בזמן.״ היא דואגת לאיכות, והרגע ניסחה את מקרה הבדיקה הראשון.",
+        "״עוד לא הספקתי לנסות את הכלי מהחודש שעבר, וכבר יש חדש.״ היא מוצפת. היא צריכה כלי אחד, כמה שעות פנויות ורשות להתעלם מכל השאר.",
+        "״ואם זה יעבוד, בשביל מה תצטרכו אותי?״ זה כבר לא קשור לתשלומים, ושום דמו לא יעזור כאן. דמו מוצלח יותר רק יחמיר את המצב."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "את התשובה השלישית כמעט אף אחד לא אומר בקול, בטח לא מול הצוות. קל יותר לדבר על אבטחה. ובכל זאת אני משתדל לא להניח שזה הסיפור. לפעמים מי שמדבר על אבטחה פשוט מודאג מאבטחה."
+    },
+    {
+      "type": "heading",
+      "content": "הלחיצה השנייה"
+    },
+    {
+      "type": "paragraph",
+      "content": "הייתי מבקש ממנה להוביל את הניסוי בעצמה, בסביבת בדיקות בלי לקוחות אמיתיים ובלי כסף אמיתי. המשימה: כפתור החזר כספי לצוות התמיכה."
+    },
+    {
+      "type": "paragraph",
+      "content": "הסוכן מסיים תוך 30 שניות. הקוד מסודר והטסטים עוברים. היא קוראת אותו ושואלת מה קורה אם נציג התמיכה לוחץ פעמיים כי הדף איטי. מנסים. הלקוח מקבל את הכסף בחזרה פעמיים."
+    },
+    {
+      "type": "paragraph",
+      "content": "בנקודה הזאת קל לה להגיד ״אמרתי לכם״, וקל לי להגיד ״בסדר, נתקן את הפרומפט״. אני הייתי מבקש ממנה לכתוב מה היא בדקה ולמה. השאלה שלה הופכת לטסט שרץ על כל שינוי בקוד התשלומים, וההערות שלה הופכות למדריך של הצוות לעבודה עם סוכן באזור הזה. מי שסמכה על הכלי הכי פחות קובעת עכשיו איך משתמשים בו."
+    },
+    {
+      "type": "heading",
+      "content": "מה הייתם משאירים אצלכם?"
+    },
+    {
+      "type": "paragraph",
+      "content": "אחרי זה הייתי שואל את כל הצוות: אם המשימה הזאת הייתה לוקחת עשירית מהזמן, איזה חלק הייתם משאירים אצלכם ואיזה הייתם נותנים למכונה?"
+    },
+    {
+      "type": "paragraph",
+      "content": "אני אוהב את השאלה הזאת כי היא נותנת לאנשים לבחור. אני מניח שהמפתחת שלנו תוותר בשמחה על הטופס, על הכפתור ועל הקריאה ל־API. אני מניח שהיא תשאיר אצלה את ההחלטה מי רשאי לאשר החזר, ואת הרשימה של כל מה שיכול להשתבש בו."
+    },
+    {
+      "type": "paragraph",
+      "content": "ואז תורי לעמוד במילה שלי. אם היא תעביר לסוכן את כל השאר ואני אמלא לה את הזמן שהתפנה בעוד תשעה טיקטים, היא תצדק אם בפעם הבאה היא לא תענה לי."
+    },
+    {
+      "type": "heading",
+      "content": "החלק שלי בעסקה"
+    },
+    {
+      "type": "paragraph",
+      "content": "אני עדיין כותב קוד לפרודקשן כל יום, אז אני יכול לשתף מסך ולעבוד עם סוכן מול הצוות, כולל הקטע שבו הוא טועה ואני זורק הכול לפח. מנהל שלא כתב קוד כבר שנים עלול להרגיש שלחזור לזה זו ירידה בדרגה. גם על זה הייתי מדבר בגלוי. קשה לבקש ממפתחת ותיקה להיות שוב מתחילה אם אני לא מוכן להיראות ככה בעצמי."
+    },
+    {
+      "type": "paragraph",
+      "content": "הייתי גם מפסיק לשאול בשיחות אישיות ״מה עשית השבוע עם AI?״. מי ששואל את זה כל שבוע יקבל בסוף כפתור שהחליף צבע בעזרת שלושה סוכנים. הייתי שואל מה פעם לקח הרבה זמן והיום כבר לא. ״עוד כלום״ זו תשובה לגיטימית."
+    },
+    {
+      "type": "heading",
+      "content": "כשהסבלנות נגמרת"
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח שעברו חודשיים. היה לה זמן, היה לה מקום בטוח לנסות בו והייתה לה השפעה על הכללים. אם היא עדיין מוצאת בעיות בקוד של הסוכן, היא עושה את העבודה שלה, והייתי רוצה עוד אנשים כמוה."
+    },
+    {
+      "type": "paragraph",
+      "content": "אם היא לא מוכנה אפילו לפתוח את הכלי, והחברים לצוות לוקחים בשקט את המשימות שלה, זו כבר שיחה אחרת. הייתי אומר לה בצורה ברורה למה אני מצפה, עד מתי, ומה יקרה אם זה לא ישתנה. הצוות שלה מחכה לשיחה הזאת כבר הרבה זמן."
+    },
+    {
+      "type": "paragraph",
+      "content": "גם את השיחה הזאת הייתי פותח בכפתור ההחזר. הסוכן כתב אותו ב־30 שניות. כדי לדעת לשאול על הלחיצה השנייה היא הייתה צריכה 20 שנה."
+    }
+  ]
+}

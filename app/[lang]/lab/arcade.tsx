@@ -1,59 +1,55 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, X } from "lucide-react";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import type { Pick } from "./corner-cabinet";
+import { href } from "./paths";
+import { secretAlbum, stickers, type Sticker } from "./stickers";
 import { SignalLock } from "./tuner";
-import { endingAlbum, secretAlbum, stickers, type Sticker } from "./stickers";
-import type { Game } from "./outing";
+import lab from "./lab.module.css";
 import s from "./arcade.module.css";
 
-export type Cabinet = "album" | "signal";
 type Cue = (name: "click" | "pop" | "boing" | "lock" | "boot") => void;
+export const gameList: { id: Pick; icon: string; name: string; he: string; info: string; infoHe: string }[] = [
+  { id: "dare", icon: "🔴", name: "Do Not Push", he: "לא ללחוץ", info: "Cut 3 wires before the desk blows up", infoHe: "לחתוך 3 חוטים לפני שהשולחן מתפוצץ" },
+  { id: "battle", icon: "⚡", name: "Dream Battle", he: "קרב בחלום", info: "Beat or catch a legendary Pokémon", infoHe: "להביס או לתפוס פוקימון אגדי" },
+  { id: "prod", icon: "🖥️", name: "Don’t Touch Prod", he: "לא לגעת בפרודקשן", info: "One strange machine, 24 endings", infoHe: "מכונה מוזרה אחת, 24 סופים" },
+  { id: "squash", icon: "🔨", name: "Bug Squash", he: "מחץ באגים", info: "Defend the board with a brass mallet", infoHe: "להגן על הלוח עם פטיש פליז" },
+  { id: "signal", icon: "📡", name: "Signal Lock", he: "נעילת תדר", info: "Pull five hidden messages out of the static", infoHe: "לחלץ חמישה מסרים מתוך הרעש" },
+];
 
-export function Arcade({ he, reduced, start, found, cue, onClose, onAward, onDare, onBattle, onGame }: {
-  he: boolean; reduced: boolean; start: Cabinet; found: Sticker[]; cue: Cue;
-  onClose: () => void; onAward: (id: Sticker) => void; onDare: () => void; onBattle: () => void; onGame: (game: Game) => void;
+// The panel beside the cabinet. Every row is one of its shelves.
+export function Arcade({ he, reduced, signal, away, found, hot, cue, onHot, onPick, onAward }: {
+  he: boolean; reduced: boolean; signal: boolean; away: boolean; found: Sticker[]; hot?: Pick; cue: Cue;
+  onHot: (pick?: Pick) => void; onPick: (pick: Pick) => void; onAward: (id: Sticker) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [screen, setScreen] = useState<Cabinet>(start);
-  useLayoutEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
-  const games = [
-    { icon: "🔴", name: "Do Not Push", he: "לא ללחוץ", info: "Cut 3 wires before the desk blows up", infoHe: "לחתוך 3 חוטים לפני שהשולחן מתפוצץ", go: onDare },
-    { icon: "⚡", name: "Dream Battle", he: "קרב בחלום", info: "Beat or catch a legendary Pokémon", infoHe: "להביס או לתפוס פוקימון אגדי", go: onBattle },
-    { icon: "🖥️", name: "Don’t Touch Prod", he: "לא לגעת בפרודקשן", info: "One strange machine, 24 endings", infoHe: "מכונה מוזרה אחת, 24 סופים", go: () => onGame("prod") },
-    { icon: "🔨", name: "Bug Squash", he: "מחץ באגים", info: "Defend the board with a brass mallet", infoHe: "להגן על הלוח עם פטיש פליז", go: () => onGame("squash") },
-    { icon: "📡", name: "Signal Lock", he: "נעילת תדר", info: "Pull five hidden messages out of the static", infoHe: "לחלץ חמישה מסרים מתוך הרעש", go: () => setScreen("signal") },
-  ];
-  const title = screen === "signal" ? he ? "נעילת תדר" : "Signal Lock" : he ? "הארקייד של אלכס" : "Alex’s arcade";
-  return <dialog ref={dialog} className={s.arcade} data-screen={screen} aria-labelledby="arcade-title"
-    onCancel={event => { event.preventDefault(); if (screen === "album") onClose(); else setScreen("album"); }}
-    onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className={s.panel}>
-      <header>
-        {screen !== "album" && <button aria-label={he ? "חזרה לארקייד" : "Back to the arcade"} onClick={() => setScreen("album")}><ArrowLeft /></button>}
-        <h2 id="arcade-title">{title}</h2>
-        <button aria-label={he ? "סגירה" : "Close"} onClick={onClose}><X /></button>
-      </header>
-      {screen === "signal" ? <SignalLock {...{ he, reduced, cue }} onWin={() => onAward("signal")} />
-        : <>
-          <div className={s.games}>{games.map(game => <button key={game.name} onClick={() => { cue("click"); game.go(); }}>
-            <i aria-hidden="true">{game.icon}</i><b>{he ? game.he : game.name}</b><small>{he ? game.infoHe : game.info}</small>
-          </button>)}</div>
-          {([[he ? "מדבקות נסתרות" : "Hidden stickers", secretAlbum], [he ? "הסופים של לא לגעת בפרודקשן" : "Don’t Touch Prod endings", endingAlbum]] as [string, Sticker[]][]).map(([name, list]) => <section key={name}>
-            <h3>{name} <span dir="ltr">{list.filter(id => found.includes(id)).length}/{list.length}</span></h3>
-            <ul className={s.album}>{list.map((id, i) => {
-              const item = stickers[id], got = found.includes(id);
-              return <li key={id} data-found={got} style={{ "--tilt": (i * 37 % 9) - 4 + "deg" } as CSSProperties}>
-                <i aria-hidden="true">{got ? item.icon : "?"}</i>
-                <div><b>{got ? he ? item.he : item.name : he ? "עוד לא נמצאה" : "Not found yet"}</b><small>{he ? item.hintHe : item.hint}</small></div>
-              </li>;
-            })}</ul>
-          </section>)}
-        </>}
-    </div>
-  </dialog>;
+  const got = secretAlbum.filter(id => found.includes(id)).length;
+  return <article className={lab.book + " " + s.arcade} data-screen={signal ? "signal" : "games"} inert={away} aria-labelledby="room-heading">
+    <header className={s.top}>
+      {signal && <Link scroll={false} href={href(he, "arcade")} aria-label={he ? "חזרה לארקייד" : "Back to the arcade"} onClick={() => cue("click")}><ArrowLeft /></Link>}
+      <h1 id="room-heading" tabIndex={-1}>{signal ? he ? "נעילת תדר" : "Signal Lock" : he ? "ארקייד" : "Arcade"}</h1>
+      <Link scroll={false} href={href(he)} aria-label={he ? "סגירה" : "Close arcade"}><X /></Link>
+    </header>
+    {signal ? <SignalLock {...{ he, reduced, cue }} onWin={() => onAward("signal")} /> : <>
+      <ul className={s.games} onPointerLeave={() => onHot()}>{gameList.map(game => <li key={game.id}>
+        <button data-hot={hot === game.id} onClick={() => onPick(game.id)}
+          onPointerEnter={() => onHot(game.id)} onFocus={() => onHot(game.id)} onBlur={() => onHot()}>
+          <i aria-hidden="true">{game.icon}</i>
+          <span><b>{he ? game.he : game.name}</b><small>{he ? game.infoHe : game.info}</small></span>
+          <ChevronRight />
+        </button>
+      </li>)}</ul>
+      <section>
+        <h2>{he ? "מדבקות נסתרות" : "Hidden stickers"} <span dir="ltr">{got}/{secretAlbum.length}</span></h2>
+        <ul className={s.album}>{secretAlbum.map((id, i) => {
+          const item = stickers[id], has = found.includes(id);
+          return <li key={id} data-found={has} style={{ "--tilt": (i * 37 % 9) - 4 + "deg" } as CSSProperties}>
+            <i aria-hidden="true">{has ? item.icon : "?"}</i>
+            <div>{has && <b>{he ? item.he : item.name}</b>}<small>{he ? item.hintHe : item.hint}</small></div>
+          </li>;
+        })}</ul>
+      </section>
+    </>}
+  </article>;
 }

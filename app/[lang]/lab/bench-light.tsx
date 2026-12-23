@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Color, DataTexture, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, Vector3, type DirectionalLight, type HemisphereLight, type PointLight, type Scene } from "three";
-import { benchAt, benchYaw, type Outing } from "./outing";
+import { benchAt, onBenchAt, type Outing } from "./outing";
 
 // Broad softboxes and warm wood bounce for the metal and enamel highlights.
 export function studioMap() {
@@ -37,39 +37,43 @@ export function studioMap() {
 }
 
 
-// Only one place is ever in the frame, so the bench borrows the lights from
+// Only one place is ever in the frame, so the corner borrows the lights from
 // Alex's desk once the camera has turned away. No extra lights to shade for.
 export type Lamps = Record<"practical" | "key" | "glow", RefObject<PointLight | null>> & Record<"sun" | "rim" | "fill", RefObject<DirectionalLight | null>> & { sky: RefObject<HemisphereLight | null> };
-const at = new Vector3(), up = new Vector3(0, 1, 0), warm = new Color("#ffc78a"), white = new Color("#fff1de"), cool = new Color("#8fb8ff"), dust = new Color("#ffd9b0");
-const place = (x: number, y: number, z: number) => at.set(x, y, z).applyAxisAngle(up, benchYaw);
-export function lightBench(out: Outing, lamps: Lamps, scene: Scene) {
-  const on = out.light, { mood } = out;
+const warm = new Color("#ffc78a"), white = new Color("#fff1de"), cool = new Color("#8fb8ff"), dust = new Color("#ffd9b0"), neon = new Color("#ff6aa6");
+const middle = new Vector3(), from = new Vector3(), { lerp, smoothstep } = MathUtils;
+export function lightBench(out: Outing, lamps: Lamps, scene: Scene, evening: boolean) {
+  // From the cabinet by the window to the machine under the lamp.
+  const n = smoothstep(out.near, 0, 1), on = lerp(1, out.light, n), { mood } = out, day = evening ? 0 : 1;
+  const mix = (a: number, b: number) => lerp(a, b, n);
+  onBenchAt(mix(1.6, 0), 0, mix(.25, 0), middle);
   const shine = (ref: RefObject<DirectionalLight | null>, x: number, y: number, z: number, color: Color, intensity: number) => {
     const light = ref.current!;
-    light.position.copy(place(x, y, z)).add(benchAt);
-    light.target.position.copy(benchAt);
+    light.position.copy(onBenchAt(x, y, z, from)).sub(benchAt).add(middle);
+    light.target.position.copy(middle);
     light.target.updateMatrixWorld();
-    light.color.copy(color).multiply(mood);
+    light.color.copy(color).lerp(tint.copy(color).multiply(mood), n);
     light.intensity = intensity;
   };
-  shine(lamps.sun, -1.05, 2.1, 1.15, white, (out.evening ? 1.3 : 2.3) * on);
-  shine(lamps.rim, .9, 1.35, -1.3, cool, 1.5 * on);
-  shine(lamps.fill, 1.2, .7, 1.7, dust, .3 * on);
-  const lamp = lamps.practical.current!, key = lamps.key.current!, glow = lamps.glow.current!;
-  lamp.position.copy(place(-.42, .8, .12)).add(benchAt); lamp.color.copy(warm); lamp.intensity = .42 * on; lamp.distance = 1.3;
-  key.position.copy(place(.5, .74, .5)).add(benchAt); key.color.copy(cool).multiply(mood); key.intensity = .05 + .05 * on; key.distance = 1.4;
-  glow.position.copy(place(0, out.game === "squash" ? .42 : .62, out.game === "squash" ? 0 : .3)).add(benchAt); glow.color.copy(out.glow); glow.intensity = .035 * out.glowPower; glow.distance = 1;
-  lamps.sky.current!.color.copy(dust).multiply(mood);
-  lamps.sky.current!.intensity = MathUtils.lerp(.03, .3, on);
-  scene.environmentIntensity = MathUtils.lerp(.022, .2, on);
+  shine(lamps.sun, mix(-.75, -1.05), 2.1, mix(1.7, 1.15), white, mix(day ? 2.2 : .5, day ? 2.3 : 1.3) * on);
+  shine(lamps.rim, .9, 1.35, mix(-1, -1.3), cool, mix(day ? 1.9 : 1.1, 1.5) * on);
+  shine(lamps.fill, 1.2, .7, 1.7, dust, mix(day ? .45 : .16, .3) * on);
+  const lamp = lamps.practical.current!, key = lamps.key.current!, glow = lamps.glow.current!, low = out.game === "squash";
+  lamp.position.copy(onBenchAt(mix(1.35, -.42), mix(1.32, .8), mix(.85, .12), from)); lamp.color.copy(warm); lamp.intensity = mix(day ? .4 : .2, .42) * on; lamp.distance = mix(1.6, 1.3);
+  key.position.copy(onBenchAt(mix(1.9, .5), mix(1.02, .74), mix(1.35, .5), from)); key.color.copy(cool).lerp(tint.copy(cool).multiply(mood), n); key.intensity = mix(day ? .3 : .16, .05 + .05 * on); key.distance = 1.4;
+  glow.position.copy(onBenchAt(mix(1.5, 0), mix(.98, low ? .42 : .62), mix(.62, low ? 0 : .3), from)); glow.color.copy(neon).lerp(out.glow, n); glow.intensity = mix(day ? .06 : .11, .035 * out.glowPower); glow.distance = 1;
+  lamps.sky.current!.color.copy(dust).lerp(tint.copy(dust).multiply(mood), n);
+  lamps.sky.current!.intensity = lerp(.03, mix(day ? .4 : .13, .3), on);
+  scene.environmentIntensity = lerp(.022, mix(day ? .24 : .09, .2), on);
 }
+const tint = new Color();
 
-export function BenchLights({ out }: { out: Outing }) {
+export function BenchLights({ out, evening }: { out: Outing; evening: boolean }) {
   const practical = useRef<PointLight>(null), key = useRef<PointLight>(null), glow = useRef<PointLight>(null);
   const sun = useRef<DirectionalLight>(null), rim = useRef<DirectionalLight>(null), fill = useRef<DirectionalLight>(null), sky = useRef<HemisphereLight>(null);
   const map = useMemo(() => studioMap(), []);
   useEffect(() => () => map.dispose(), [map]);
-  useFrame(({ scene }) => lightBench(out, { practical, key, glow, sun, rim, fill, sky }, scene));
+  useFrame(({ scene }) => lightBench(out, { practical, key, glow, sun, rim, fill, sky }, scene, evening));
   return <>
     <primitive object={map} attach="environment" />
     <color attach="background" args={["#1a120e"]} />

@@ -1,5 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import styles from "./lab.module.css";
+import { views } from "./rooms";
 
 type Portrait = {
   scene: number;
@@ -93,12 +94,21 @@ export function usePhoneMotion(
     // Keep the previous frame while decoding. Neither a failed download
     // nor an interrupted gesture should lock the new scene's hit targets.
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    const url = from.scene !== scene && !saveData ? sheetPath(from.scene, scene, evening) : null;
+    // The arcade is in the other corner of the room, so it dissolves instead.
+    const corner = views.indexOf("arcade"), dissolve = from.scene === corner || scene === corner;
+    const url = from.scene !== scene && !saveData && !dissolve ? sheetPath(from.scene, scene, evening) : null;
     const motion = url && decode(url, "high");
     const still = decode(`${imageBase}.webp`);
     if (!motion) {
       timer = window.setTimeout(finish, 650);
-      const reveal = () => { if (!done) finish(); };
+      const reveal = () => {
+        if (done) return;
+        if (!dissolve || from.scene === scene) return finish();
+        window.clearTimeout(timer);
+        const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], { id: "lab-phone", duration: 380, easing: "ease-in-out", fill: "both" });
+        layout.push(fade);
+        fade.onfinish = finish;
+      };
       still.then(reveal, reveal);
     } else {
       const reverse = from.scene > scene;

@@ -140,7 +140,9 @@ async function tour(mobile) {
         await visit(from, false, true);
       }
     }
-    for (const path of ["/en/archive", "/en/notes", "/en/projects"]) await visit(path, true);
+    // The arcade has no motion sheets. It dissolves on phones.
+    for (const path of ["/en/arcade", "/en/projects", "/en/arcade", "/en"]) await visit(path);
+    for (const path of ["/en/archive", "/en/arcade", "/en/notes", "/en/projects"]) await visit(path, true);
     await visit("/en");
     if (mobile) {
       await page.evaluate(() => localStorage.setItem("lab-theme", "dark"));

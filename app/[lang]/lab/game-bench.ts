@@ -1,13 +1,13 @@
 import {
-  CanvasTexture, CatmullRomCurve3, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace,
-  Shape, ExtrudeGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type Material, type Texture,
+  CanvasTexture, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace,
+  TorusGeometry, Vector2, type Material, type Texture,
 } from "three";
 import { Assembly, brushedFinish, randomStream, surface, workshopMaterials, type Paint, type Point } from "./workshop-model";
 import { deskLamp, walnut } from "./workshop-room";
 
 // The corner of the workshop where Alex keeps the things nobody may touch.
 // Millimetres, with the wall behind the bench at z = -335.
-const brass = "#dea35a", light = "#ffdca1", bronze = "#7c4c2c", iron = "#2b2726", steel = "#b9ab9d";
+const light = "#ffdca1", bronze = "#7c4c2c", iron = "#2b2726", steel = "#b9ab9d";
 const front: Point = [Math.PI / 2, 0, 0];
 export const benchTop = .307;
 
@@ -52,21 +52,7 @@ function plasterWall() {
   return new MeshStandardMaterial({ map, bumpMap: map, bumpScale: .9, roughness: .95, envMapIntensity: .5 });
 }
 
-function wrench(a: Assembly, length: number, r: number) {
-  const s = new Shape();
-  s.moveTo(-r * .42, 0); s.lineTo(-r * .5, length * .72); s.quadraticCurveTo(-r * 1.3, length * .8, -r, length);
-  s.lineTo(-r * .45, length * .98); s.lineTo(-r * .45, length * .87); s.lineTo(r * .45, length * .87); s.lineTo(r * .45, length * .98); s.lineTo(r, length);
-  s.quadraticCurveTo(r * 1.3, length * .8, r * .5, length * .72); s.lineTo(r * .42, 0); s.quadraticCurveTo(0, -r, -r * .42, 0);
-  a.add(new ExtrudeGeometry(s, { depth: 5, bevelSize: 1.4, bevelThickness: 1.4, bevelSegments: 2 }), [0, 0, 0], steel, "metal");
-  a.add(new TorusGeometry(r * .75, r * .3, 8, 24), [0, -r * .7, 3], steel, "metal");
-}
-function driver(a: Assembly, color: string, length: number) {
-  const profile = [[0, 0], [9, 1], [11, 8], [10, 22], [12, 48], [11, 62], [7, 70], [5, 74]];
-  a.add(new LatheGeometry(profile.map(([x, y]) => new Vector2(x, y)), 18), [0, 0, 0], color, "silk");
-  a.cylinder([0, 74 + length / 2, 0], 3, length, steel, "metal");
-}
-
-export function gameBench(evening = true) {
+export function gameBench() {
   const paints = workshopMaterials();
   paints.metal.roughness = .24;
   brushedFinish(paints.silk);
@@ -88,10 +74,13 @@ export function gameBench(evening = true) {
   };
   plane(4, 2, [.7, .9, -.335], 0, wall);
   plane(4, 2, [2.35, .9, 1.2], -Math.PI / 2, wall);
+  // Closes the corner behind a game. The way back to the desk runs through it.
+  const screen = plane(4, 2, [-1.29, .9, 1.6], Math.PI / 2, wall);
+  screen.visible = false;
   const floor = plane(6, 5, [.6, -.42, 1.5], 0, dark);
   floor.rotation.set(-Math.PI / 2, 0, 0);
 
-  const view = texture(256, 256, c => {
+  const views = [false, true].map(evening => texture(256, 256, c => {
     const g = c.createLinearGradient(0, 0, 0, 256);
     for (const [at, color] of (evening ? [[0, "#35456b"], [.6, "#a5745f"], [1, "#5b3f45"]] : [[0, "#a9cfe6"], [.6, "#f3e2c8"], [1, "#e9cfae"]]) as [number, string][]) g.addColorStop(at, color);
     c.fillStyle = g; c.fillRect(0, 0, 256, 256);
@@ -99,8 +88,9 @@ export function gameBench(evening = true) {
     c.fillStyle = evening ? "#241c29" : "#a9a5a4";
     for (let x = 0; x < 256; x += 22) c.fillRect(x, 150 + random() * 60, 21, 120);
     for (let i = 0; i < 90; i++) { c.fillStyle = evening ? random() > .4 ? "#ffcf7c" : "#8fc7ff" : "#8f9298"; c.fillRect(random() * 256, 165 + random() * 90, 3, 4); }
-  });
-  plane(.9, .72, [2.34, .86, .35], -Math.PI / 2, keep(new MeshBasicMaterial({ map: view, toneMapped: false })));
+  }));
+  const outside = keep(new MeshBasicMaterial({ map: views[0], toneMapped: false }));
+  plane(.9, .72, [2.34, .86, .35], -Math.PI / 2, outside);
 
   build(a => {
     a.box([500, 282, 110], [3640, 50, 890], "white", 9, wood);
@@ -116,21 +106,6 @@ export function gameBench(evening = true) {
     a.box([980, 520, -312], [96, 120, 40], "#5e6361", 6, "silk");
     for (const x of [944, 1016]) for (const y of [472, 568]) { a.cylinder([x, y, -291], 4, 4, light, "metal", front); a.box([x, y, -288.6], [6, 1.2, 1], "#3b2415", 0, "metal", [0, 0, .5]); }
   });
-
-  // Pegboard with tools, right of the machine
-  build(a => a.at([1390, 640, -322], [0, 0, 0], () => {
-    a.box([0, 0, 0], [620, 440, 10], "#6e4a31", 3);
-    a.label([0, 0, 5.4], [612, 432], [612, 432], c => {
-      c.fillStyle = "#7b5438"; c.fillRect(0, 0, 612, 432);
-      const random = randomStream();
-      for (let i = 0; i < 5000; i++) { c.fillStyle = random() > .5 ? "#3a1f1022" : "#d9a77b1c"; c.fillRect(random() * 612, random() * 432, 6 + random() * 24, 1); }
-      c.fillStyle = "#1d100a"; for (let x = 18; x < 612; x += 24) for (let y = 18; y < 432; y += 24) { c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }
-    });
-    for (const [i, l] of [230, 200, 172, 146, 120].entries()) a.at([-250 + i * 46, 140 - l, 12], [0, 0, 0], () => wrench(a, l, 15 - i * 1.6));
-    for (const [i, color] of ["#a5261b", "#c98a1d", "#23495e", "#2d2a2b"].entries()) a.at([40 + i * 44, 150, 22], [Math.PI, 0, 0], () => driver(a, color, 96 - i * 9));
-    a.at([258, 40, 18], [0, 0, 0], () => { a.box([0, 60, 0], [22, 200, 16], "#a9713f", 7); a.box([0, 158, 2], [104, 34, 32], steel, 8, "metal"); });
-    a.at([-130, -150, 14], [0, 0, 1.45], () => { for (const s of [-1, 1]) a.at([0, 0, 0], [0, 0, s * .12], () => { a.box([s * 8, -70, 0], [15, 130, 13], "#8f2219", 6, "silk"); a.box([s * 6, 28, 0], [13, 62, 12], steel, 4, "metal"); }); });
-  }));
 
   // Parts drawers and manuals in the back corner
   build(a => {
@@ -151,25 +126,8 @@ export function gameBench(evening = true) {
     a.at([-720, 414, -205], [0, 0, 0], () => { a.add(new LatheGeometry([[34, 0], [36, 3], [36, 78], [30, 86], [30, 94]].map(([x, y]) => new Vector2(x, y)), 32), [0, 0, 0], "#90a29c", "silk"); a.cylinder([0, 98, 0], 33, 14, bronze, "metal"); });
   });
 
-  // Soldering station and a coil of wire
+  // A coil of wire
   build(a => {
-    a.at([1130, 307, -120], [0, -.32, 0], () => {
-      a.shadow(0, 0, 260, 230, 1);
-      a.box([0, 48, 0], [170, 92, 140], "#33383a", 9, "silk");
-      a.box([0, 50, 70], [154, 76, 4], "#16181a", 3);
-      a.label([-28, 64, 72.6], [78, 32], [156, 64], c => { c.fillStyle = "#120503"; c.fillRect(0, 0, 156, 64); c.fillStyle = "#ff4b26"; c.font = "bold 50px ui-monospace, Menlo, monospace"; c.textAlign = "center"; c.fillText("350", 78, 50); }, undefined, true);
-      a.cylinder([50, 58, 78], 16, 16, iron, "silk", front); a.cylinder([50, 58, 87], 13, 4, brass, "metal", front);
-      for (const x of [-50, -20, 10]) a.cylinder([x, 28, 75], 6, 8, x ? "#a8241a" : steel, "silk", front);
-    });
-    a.at([1330, 307, 60], [0, 0, 0], () => {
-      a.shadow(0, 0, 170, 170, 1);
-      a.cylinder([0, 6, 0], 60, 12, iron, "silk");
-      const spring = Array.from({ length: 120 }, (_, i) => { const t = i / 119, r = 15 + 9 * t; return new Vector3(Math.cos(t * 56) * r, 16 + t * 92, Math.sin(t * 56) * r); });
-      a.at([0, 0, 0], [0, 0, -.5], () => {
-        a.add(new TubeGeometry(new CatmullRomCurve3(spring), 420, 1.7, 6), [0, 0, 0], steel, "metal");
-        a.cylinder([0, 132, 0], 11, 96, "#1b2f56", "silk", undefined, 8); a.cylinder([0, 78, 0], 12, 6, brass, "metal"); a.cylinder([0, 40, 0], 4, 74, steel, "metal", undefined, 1.5);
-      });
-    });
     a.at([-1010, 307, 210], [0, 0, 0], () => { a.shadow(0, 0, 190, 190, 1); for (const y of [4, 60]) a.cylinder([0, y, 0], 62, 6, "#c39a62", "matte"); for (let i = 0; i < 9; i++) a.add(new TorusGeometry(44, 3.4, 8, 40), [0, 11 + i * 5.4, 0], i % 2 ? "#b95c2c" : "#c86a34", "metal", front); });
   });
 
@@ -177,11 +135,19 @@ export function gameBench(evening = true) {
   const lamp = build(a => { deskLamp(a, true); });
   lamp.position.set(-.86, .02, .02);
   lamp.rotation.y = .1;
+  // Its bulb goes out with the light. The painted glow would hang in the dark.
+  const glows = lamp.children.flatMap(part => {
+    const material = part instanceof Mesh && part.material;
+    return material instanceof MeshBasicMaterial && material !== paints.shade ? [{ material, full: material.color.clone() }] : [];
+  });
 
   return {
     root, paints,
+    shine(power: number) { for (const { material, full } of glows) material.color.copy(full).multiplyScalar(.03 + .97 * power); },
+    close(shut: boolean) { screen.visible = shut; },
+    night(evening: boolean) { outside.map = views[Number(evening)]; },
     dispose() {
-      const textures = new Set<Texture>(), finishes = new Set<Material>(own);
+      const textures = new Set<Texture>(views), finishes = new Set<Material>(own);
       root.traverse(part => {
         if (!(part instanceof Mesh)) return;
         part.geometry.dispose();

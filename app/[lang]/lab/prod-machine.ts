@@ -573,6 +573,9 @@ export function prodMachine(he: boolean) {
     c.strokeStyle = "#5dffb0"; c.shadowColor = "#2bff94"; c.shadowBlur = 20; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 9; c.lineJoin = "round";
     c.font = "italic 190px 'Bradley Hand', 'Segoe Print', cursive"; c.rotate(-.04); for (let i = 0; i < 2; i++) c.strokeText("1337", 325 + i * 3, 150);
   }), [-2.85, 2.6, -2.22], base, true);
+  // Light on the wall, not a card in front of it. Anything written to the
+  // depth buffer would pick up a contact shadow around its edges.
+  Object.assign(secret.material, { depthWrite: false, blending: AdditiveBlending });
 
   // Set pieces
   const liquidMat = own(new MeshPhysicalMaterial({ color: "#2b1206", roughness: .06, clearcoat: 1, transparent: true, opacity: .96, envMapIntensity: 1.2 }));

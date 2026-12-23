@@ -47,6 +47,7 @@ ${projectDirectory}
 - /en/resume: Career timeline
 - /en/notes: Engineering notes (coming soon)
 - /en/contact: Get in touch
+- /en/arcade: Browser games and hidden stickers
 - /en/cv: Alex Sindalovsky's CV
 - /en/projects and /he/projects: Project directory
 - /en/projects/{slug} and /he/projects/{slug}: Individual projects, networks, and subprojects

@@ -18,7 +18,7 @@ function checkExperience(html, job, path) {
 
 const sitemap = await readFile(output + "/sitemap.xml.body", "utf8");
 const paths = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => new URL(match[1]).pathname));
-const rooms = ["", "/projects", "/archive", "/resume", "/notes", "/contact"];
+const rooms = ["", "/projects", "/archive", "/resume", "/notes", "/contact", "/arcade"];
 let checked = 0;
 
 for (const lang of ["en", "he"]) {

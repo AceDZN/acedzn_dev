@@ -271,7 +271,7 @@ uniform sampler2D depth;
 uniform vec2 clip;
 uniform sampler2D shadows;
 uniform vec2 stepSize;
-uniform float library; uniform vec3 mood; uniform float seated;
+uniform float library; uniform vec3 mood; uniform float seated; uniform float crisp;
 void main() {
   float z = clip.x / (clip.y - texture2D(depth, vUv).x);
   vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
@@ -290,7 +290,7 @@ void main() {
   vec4 sceneColor = texture2D(image, vUv);
   vec3 color = sceneColor.rgb;
   // The two wide library shots need a deeper field for the CRT and drawings.
-  float farBlur = mix(3.56, 1.12, library) * smoothstep(1.4, 1.86, z);
+  float farBlur = mix(3.56, 1.12, library) * (1. - crisp) * smoothstep(1.4, 1.86, z);
   float blur = farBlur + 8.7 * (1. - smoothstep(.38, .689, z));
   if (blur > .01) {
     vec2 radius = stepSize * blur * .77;
@@ -364,18 +364,20 @@ function buffers() {
       limbs: { value: rig.points }, low: { value: rig.low }, high: { value: rig.high },
     },
   }));
-  const library = { value: 0 }, seated = { value: 1 };
+  const library = { value: 0 }, seated = { value: 1 }, crisp = { value: 0 };
   const mood = new Color(1, 1, 1);
   const finish = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: grade,
     uniforms: {
       depth: { value: frame.depthTexture }, clip: { value: clip },
-      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library, mood: { value: mood }, seated,
+      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library, mood: { value: mood }, seated, crisp,
     },
   }));
   return {
     frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig, mood,
     setSeated(value: number) { seated.value = value; },
+    // The arcade cabinet stands further back than anything on the desk.
+    setCrisp(value: number) { crisp.value = value; },
     setLibraryFocus(weight: number) {
       library.value = weight;
     },
@@ -427,6 +429,7 @@ export function Finish({ travel, control, quirks, reduced, outing }: { outing?: 
     target.mood.copy(alarmGrade(control, quirks, reduced));
     // The painted lamp light on his shirt only suits the seated pose.
     target.setSeated(outing?.onBench ? 1 : 1 - MathUtils.smoothstep(outing?.leave ?? 0, 0, .16));
+    target.setCrisp(outing ? outing.pan * (1 - outing.near) : 0);
     gl.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
     ao.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));

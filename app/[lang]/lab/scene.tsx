@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Color, type DirectionalLight, type HemisphereLight, MathUtils, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -19,7 +19,9 @@ import { Host } from "./host";
 import { Finish } from "./finish";
 import { Workshop } from "./workshop";
 import { lightBench, studioMap } from "./bench-light";
-import { GameStage } from "./game-stage";
+import { GameStage, OutingLens } from "./game-stage";
+import type { Pick as GamePick } from "./corner-cabinet";
+import type { Sticker } from "./stickers";
 import type { Game, Outing } from "./outing";
 import { prepareWalnut } from "./workshop-room";
 import { Hardware } from "./hardware";
@@ -54,7 +56,10 @@ type SceneProps = RoomState & DeskActions & {
   bubble: RefObject<HTMLDivElement | null>;
   onProp: (prop: Prop) => void;
   onSignal: () => void;
-  arcade: boolean;
+  corner: boolean;
+  found: Sticker[];
+  onPick: (pick: GamePick) => void;
+  onHot: (pick?: GamePick) => void;
   meltdown: MeltdownPhase;
   evening: boolean;
   onLamp: () => void;
@@ -88,7 +93,7 @@ const eveningLight = {
   sun: new Color("#7989ff"), fill: new Color("#5499ff"), sky: new Color("#7487ff"),
   key: new Color("#ffbe89"), rim: new Color("#82bfff"),
 };
-function Studio({ egg, pillar, progress, travel, dusk, outing }: Pick<SceneProps, "egg" | "pillar" | "outing"> & {
+function Studio({ egg, pillar, progress, travel, dusk, outing, evening }: Pick<SceneProps, "egg" | "pillar" | "outing" | "evening"> & {
   dusk: RefObject<number>;
   progress: RefObject<number>; travel: Travel;
 }) {
@@ -105,7 +110,7 @@ function Studio({ egg, pillar, progress, travel, dusk, outing }: Pick<SceneProps
     const w = travel.wide;
     const { lerp } = MathUtils;
     if (outing.onBench) {
-      lightBench(outing, { practical, key, glow: bounce, sun, rim, fill, sky }, scene);
+      lightBench(outing, { practical, key, glow: bounce, sun, rim, fill, sky }, scene, evening);
       return;
     }
     // Hand the lamps back after a game.
@@ -262,7 +267,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
       {(station === "contact" || station === "notes") &&
         <Signal he={props.he} away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck he={props.he} knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
+        <TapeDeck outing={props.outing} he={props.he} knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }
@@ -358,6 +363,21 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const gl = useThree(s => s.gl);
   const invalidate = useThree(s => s.invalidate);
   useEffect(() => { invalidate(); }, [invalidate, props.evening, props.playing, reduced]);
+  // Build the arcade corner while nobody is waiting for it.
+  const [direct] = useState(props.corner);
+  const [built, setBuilt] = useState(props.corner);
+  if ((props.corner || props.game) && !built) setBuilt(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setBuilt(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const size = useThree(s => s.size);
+  const { outing } = props;
+  useLayoutEffect(() => {
+    const frame = gl.domElement.closest<HTMLElement>("[data-canvas]");
+    outing.pose(portraitMode);
+    outing.setBar(frame ? -frame.offsetTop : 0);
+  }, [gl, outing, size, portraitMode]);
   const t = useRef(Number(book));
   const frames = useRef(0);
   const sample = useRef({ seconds: 0, count: 0 });
@@ -383,11 +403,11 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       }
     }
     const camera = state.camera as PerspectiveCamera;
-    // During an outing the canvas also covers the top bar. Compose the desk
-    // for the old frame and let the outing add the strip above it.
-    const tall = state.size.height - props.outing.inset(state.size.height);
+    // The canvas also runs underneath the top bar. Compose every view for the
+    // part below it and let the outing add the strip above.
+    const tall = state.size.height - props.outing.bar;
     const aspect = state.size.width / tall;
-    if (props.outing.bar) camera.aspect = aspect;
+    camera.aspect = aspect;
     if (travel.advance(camera, room, reduced, dt)) {
       zoom.current = 0;
       // On a quick return to the other side of the bench, carry the
@@ -416,10 +436,10 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
         const target = Number(props.playing);
         zoom.current = reduced ? target : MathUtils.clamp(
           zoom.current + Math.sign(target - zoom.current) * Math.min(dt, .06) / .738, 0, 1);
-        if (zoom.current) frameReceiver(camera, state.size.width, state.size.height, zoom.current);
+        if (zoom.current) frameReceiver(camera, state.size.width, tall, zoom.current);
       }
       camera.updateProjectionMatrix();
-      travel.frame(camera, state.size.width, state.size.height);
+      travel.frame(camera, state.size.width, tall);
       if (++frames.current === 3) onReady();
       // Leave the GPU to the video while the close-up is stationary.
       // Keep requesting frames until both camera and lighting have settled.
@@ -457,17 +477,19 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   return (
     <>
-      {!room && !book && !props.transitioning && !props.game &&
+      {!room && !book && !props.corner && !props.transitioning && !props.game &&
         <DeskLinks onSignal={props.onSignal} onRadio={() => props.onAction(4)} travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
-      <Studio outing={props.outing} dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
-      {!room && !book && !props.transitioning && !props.egg && !props.game && <DreamBall reduced={reduced} button={props.dreamButton} toss={toss} />}
+      <Studio evening={props.evening} outing={props.outing} dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
+      {!room && !book && !props.corner && !props.transitioning && !props.egg && !props.game && <DreamBall outing={props.outing} reduced={reduced} button={props.dreamButton} toss={toss} />}
       <Host toss={toss} switches={switches} travel={travel} swapPower={swapPowerRef} {...props} panic={props.meltdown !== "idle"} portraitMode={portraitMode} progress={progress} />
       <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
       <MeltdownStage control={props.control} phase={props.meltdown} reduced={reduced} />
-      <QuirksStage he={props.he} quirks={props.quirks} bubble={props.bubble} onProp={props.onProp} reduced={reduced}
-        shown={!room && !book && !props.transitioning && !props.egg && props.meltdown === "idle" && !props.game} />
-      <GameStage {...{ reduced }} he={props.he} out={props.outing} game={props.game} onEnd={props.onOuting} />
+      <QuirksStage outing={props.outing} he={props.he} quirks={props.quirks} bubble={props.bubble} onProp={props.onProp} reduced={reduced}
+        shown={!room && !book && !props.corner && !props.transitioning && !props.egg && props.meltdown === "idle" && !props.game} />
+      {built && <GameStage {...{ reduced, direct }} he={props.he} out={props.outing} game={props.game} corner={props.corner} evening={props.evening}
+        found={props.found} onEnd={props.onOuting} onPick={props.onPick} onHot={props.onHot} />}
+      <OutingLens out={props.outing} />
       <Finish outing={props.outing} quirks={props.quirks} travel={travel} control={props.control} reduced={reduced} />
     </>
   );
@@ -503,7 +525,7 @@ export default function Scene(props: SceneProps) {
   }, [onFail]);
   if (!asset) return null;
   return (
-    <Canvas frameloop={props.game ? "always" : props.reduced || props.playing || props.dream === "battle" || props.arcade ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
+    <Canvas data-canvas frameloop={props.game ? "always" : props.reduced || props.playing || props.dream === "battle" ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
       gl={{ antialias: false, alpha: false }}>
       <Workbench {...props} asset={asset} />
     </Canvas>

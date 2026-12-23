@@ -184,7 +184,8 @@ function forbiddenKey(he: boolean) {
   return { root, sway(t: number, since: number) { root.rotation.z = .045 * Math.sin(t * 1.7) + (since < 2 ? .4 * Math.sin(t * 9) * Math.exp(-2.4 * since) : 0); }, dispose() { model.children.forEach(part => (part as Mesh).geometry.dispose()); for (const paint of Object.values(paints)) if (typeof paint !== "function") { paint.map?.dispose(); paint.dispose(); } } };
 }
 
-export function QuirksStage({ quirks, bubble, shown, reduced, he, onProp }: {
+export function QuirksStage({ quirks, bubble, shown, reduced, he, onProp, outing }: {
+  outing: import("./outing").Outing;
   quirks: Quirks; bubble: RefObject<HTMLDivElement | null>; shown: boolean; reduced: boolean; he: boolean; onProp: (prop: Prop) => void;
 }) {
   const air = useMemo(() => atmosphere(), []);
@@ -239,7 +240,7 @@ export function QuirksStage({ quirks, bubble, shown, reduced, he, onProp }: {
     // Beside the brim, on the side with more room.
     const p = point.current.set(.22, .92, 0).applyMatrix4(mount.matrixWorld).project(camera);
     el.style.setProperty("left", Math.round(MathUtils.clamp((1 + p.x) * size.width / 2, 20, size.width - 270)) + "px");
-    el.style.setProperty("top", Math.round(MathUtils.clamp((1 - p.y) * size.height / 2, 78, size.height - 120)) + "px");
+    el.style.setProperty("top", Math.round(MathUtils.clamp((1 - p.y) * size.height / 2 - outing.bar, 78, size.height - outing.bar - 120)) + "px");
   }, .6);
 
   const target = (prop: Prop) => ({

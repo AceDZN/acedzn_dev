@@ -11,7 +11,7 @@ export const hasCartridge = (slug: string) => cartridges.includes(slug);
 // Keep prerendering, the sitemap and legacy bookmark validation in sync.
 export function portfolioPaths(slugs: string[], articles: string[] = []) {
   return [
-    "", ...rooms, "projects", "archive/bikoreshet",
+    "", ...rooms, "projects", "arcade", "arcade/signal", "archive/bikoreshet",
     ...employers.map(name => "resume/" + name),
     ...articles.map(name => "notes/" + name),
     ...slugs.map(slug => "projects/" + slug),

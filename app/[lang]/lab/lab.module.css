@@ -48,7 +48,7 @@
 }
 .bar nav > :is([aria-current],a:hover,button:hover,[data-preview=true])::after { transform: scaleX(1); }
 .tools { gap: 1.24vw; font-size: .9em; }
-.tools > a:first-of-type { padding: .4em 1.3vw; border-inline: 1px solid #27160848; font-weight: 600; }
+.tools > .language { padding: .4em 1.3vw; border-inline: 1px solid #27160848; font-weight: 600; }
 .tools button { font-size: 1.15em; }
 .tools > button:last-child, .tools .cv span:last-child, .bar nav > div { display: none; }
 .cv { border: 1px solid #1f191494; padding: .5em .75em; border-radius: .4em; }
@@ -91,10 +91,16 @@
   pointer-events: none;
 }
 .lab[data-meltdown=true] :is(.intro,.switches) { opacity: 0; }
-/* A game at the other bench. The top bar slides off and the scene takes the window. */
-.lab[data-game=live] .stage { z-index: 6; }
-.lab[data-game=live] .visual { position: fixed; z-index: 1; }
-.lab[data-game=live] :is(.intro,.switches) { opacity: 0; transition: opacity .28s; }
+/* The scene always reaches up behind the top bar, so a game can slide the
+   bar away without resizing or moving anything. */
+.lab[data-mode=webgl] .stage { overflow: visible; overflow-x: clip; }
+.lab[data-mode=webgl] .visual > [data-canvas] { position: absolute !important; inset: calc(-1 * var(--bar)) 0 0; height: auto !important; }
+.lab[data-mode=webgl] .bar { transition: transform .7s cubic-bezier(.5,0,.2,1), visibility 0s; }
+.lab[data-game=live] .bar { transform: translateY(-104%); visibility: hidden; transition: transform .7s cubic-bezier(.5,0,.2,1), visibility 0s .7s; }
+.lab[data-game] :is(.intro,.switches) { opacity: 0; transition: opacity .28s; }
+/* Hold the words back until the camera has left the arcade. */
+.lab[data-mode=webgl][data-from=arcade] .intro { animation: arrive .45s 1.45s ease-out backwards; }
+@keyframes arrive { from { opacity: 0; } }
 .intro[inert] {
   opacity: 0;
   transform: translateX(-10%);
@@ -326,7 +332,7 @@
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab { --bar: clamp(54px,11.1vw,76px); }
   .bar { padding: 0 3.2vw; font-size: clamp(14px,3.5vw,19px); }
-  .tools > button:not(:last-child), .tools > a:first-of-type, .tools .cv span:first-child, .bar nav { display: none; }
+  .tools > button:not(:last-child), .tools > .language, .tools .cv span:first-child, .bar nav { display: none; }
   .brand { font-size: min(1.42em,4.78vw); }
   .tools { gap: 4vw; font-size: 1em; }
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
@@ -389,6 +395,11 @@
   .key { left: 76.5%; top: 24.5%; width: 11.5%; height: 13.5%; }
   .beetle { left: 66%; top: 29.5%; width: 10.5%; height: 11%; }
   .visual .speech { top: 7%; left: 63%; max-width: 36%; font-size: 14px; }
+  .shelf { position: absolute; left: 18.5%; width: 19.5%; height: 19%; }
+  .shelf:is([data-shelf=battle],[data-shelf=squash]) { left: 38.5%; }
+  .shelf:is([data-shelf=dare],[data-shelf=battle]) { top: 28.5%; }
+  .shelf:is([data-shelf=prod],[data-shelf=squash]) { top: 48%; }
+  .shelf[data-shelf=signal] { top: 68.5%; width: 39.5%; height: 17.5%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }
   .badge { left: 83.8%; width: 10.5%; height: 7.3%; }
@@ -722,7 +733,7 @@
   .lab[data-evening=true] .visual::before { background: linear-gradient(var(--paper),var(--paper) calc(100% - 8vw),transparent); }
   .lab[data-evening=true] .intro { text-shadow: 0 .04em .19em #080d24; }
   .lab[data-evening=true] .book { background: var(--panel); border-color: var(--rim); box-shadow: var(--raised); }
-  .lab[data-evening=true] .book p { color: #d6dfee; }
+  .lab[data-evening=true] .book p:not([data-paper] p) { color: #d6dfee; }
   .lab[data-evening=true] :is(.stack,.picker,.actions > :not(.primary)) {
     background: var(--surface); border-color: var(--rim); box-shadow: var(--raised);
   }
@@ -824,7 +835,7 @@
     font-size: clamp(12px, 3.3vw, 17px);
   }
   .lab[data-mode=static] :is(.tools button,.tuner,.bar nav > div) { display: none; }
-  .lab[data-mode=static] .tools > a:first-of-type { display: flex; }
+  .lab[data-mode=static] .tools > .language { display: flex; }
 }
 
 /* Plain documents and stalled hydration still expose the route links. */

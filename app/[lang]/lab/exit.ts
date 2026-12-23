@@ -1,7 +1,11 @@
 import { MathUtils, Quaternion, Vector3, type Object3D } from "three";
-import type { Outing } from "./outing";
+import { bayCentre } from "./corner-cabinet";
+import { benchYaw, onBenchAt, type Outing } from "./outing";
 
 const { smoothstep, lerp } = MathUtils;
+
+// Where he waits while somebody browses the cabinet, turned towards it.
+const waits = { x: 1.86, z: .6 }, facing = -.2;
 
 // He pushes back from the desk, stands and walks out of the frame. This runs
 // on top of the seated pose, so it can stop or reverse at any point.
@@ -29,12 +33,14 @@ export function bindExit(model: Object3D) {
     spin(node, turn.setFromUnitVectors(to, from).slerp(still, 1 - weight));
   }
 
-  return (out: Outing, watch: Object3D | null) => {
-    const l = out.leave;
-    model.visible = l < 1;
-    if (watch) watch.visible = l < 1;
-    if (!l || l === 1) return;
-    const rise = smoothstep(l, 0, .34), face = smoothstep(l, .12, .42) * out.heading, go = Math.max(0, (l - .26) / .74), walk = smoothstep(l, .22, .4);
+  const spot = new Vector3(), shelf = new Vector3();
+  let pointing = 0;
+  return (out: Outing, watch: Object3D | null, dt: number) => {
+    const beside = out.beside, l = beside ? 1 : out.leave;
+    model.visible = beside || l < 1;
+    if (watch) watch.visible = model.visible;
+    if (!l || !model.visible) return;
+    const rise = smoothstep(l, 0, .34), face = beside ? (benchYaw + facing - .23) / 1.32 : smoothstep(l, .12, .42) * out.heading, go = beside ? 0 : Math.max(0, (l - .26) / .74), walk = beside ? 0 : smoothstep(l, .22, .4);
     const step = go * 9.4, swing = Math.sin(step) * walk;
     model.updateWorldMatrix(true, true);
     hips.getWorldPosition(pivot);
@@ -45,8 +51,13 @@ export function bindExit(model: Object3D) {
     model.position.x -= 1.25 * go * go * (1.6 - .6 * go);
     model.position.y += .145 * rise + .011 * Math.abs(Math.cos(step)) * walk;
     model.position.z += .05 * rise;
+    if (beside) {
+      onBenchAt(waits.x, 0, waits.z, spot);
+      model.position.x += spot.x - pivot.x;
+      model.position.z += spot.z - pivot.z;
+    }
     model.updateWorldMatrix(true, true);
-    const angle = lerp(.23, face * 1.55, walk);
+    const angle = beside ? benchYaw + facing : lerp(.23, face * 1.55, walk);
     forward.set(Math.sin(angle), 0, Math.cos(angle));
     // At the desk the upper body is enlarged for the camera. Standing, that
     // reads as a barrel, so ease it back and keep the head and arms as is.
@@ -70,6 +81,18 @@ export function bindExit(model: Object3D) {
       aim(forearm, hand, .24 + .5 * beat, .06 * s, loose);
       aim(thigh, shin, .08 - .5 * beat, .04 * s, rise);
       aim(shin, foot, -.12 - .4 * Math.max(0, beat), 0, rise);
+    }
+    // Show the shelf the visitor is looking at.
+    if (beside && out.hot) bayCentre(out.hot, shelf);
+    pointing = MathUtils.damp(pointing, Number(beside && !!out.hot), 7, dt);
+    if (pointing > .01) {
+      const { arm, forearm, hand } = limbs[1];
+      for (const [node, end] of [[arm, forearm], [forearm, hand]] as const) {
+        node.getWorldPosition(from);
+        spot.copy(onBenchAt(shelf.x, shelf.y, shelf.z, to)).sub(from).normalize();
+        end.getWorldPosition(to).sub(from).normalize();
+        spin(node, turn.setFromUnitVectors(to, spot).slerp(still, 1 - pointing));
+      }
     }
     if (watch) {
       wrist.getWorldPosition(watch.position);

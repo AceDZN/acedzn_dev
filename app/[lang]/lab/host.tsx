@@ -160,7 +160,7 @@ export function Host({ outfit, toss, quirks, outing, switches, asset, travel, pr
           }
           actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches, toss, panic ? 1 : 0);
           actor.current.move.after(room, !!portraitMode, watch.current);
-          actor.current.walk(outing, watch.current);
+          actor.current.walk(outing, watch.current, dt);
           actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel, Math.max(toss.sleep, quirks.sleep));
         }}
       />

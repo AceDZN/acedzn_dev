@@ -211,7 +211,7 @@ export function SignalLock({ he, reduced, cue, onWin }: { he: boolean; reduced: 
       <canvas ref={canvas} width={760} height={270} className={s.scope} aria-hidden="true"
         onPointerDown={event => { if (tuning) { event.currentTarget.setPointerCapture(event.pointerId); point(event); } }}
         onPointerMove={event => { if (tuning && event.currentTarget.hasPointerCapture(event.pointerId)) point(event); }} />
-      <div className={s.paper} dir={he ? "rtl" : "ltr"}>
+      <div className={s.paper} data-paper dir={he ? "rtl" : "ltr"}>
         <small>{phase === "heard" ? messages[station].sender[language] : tuning ? he ? `שידור ${station + 1}` : `Transmission ${station + 1}` : he ? "מקלט" : "Receiver"}</small>
         {tuning || phase === "heard" ? <p ref={words} aria-hidden={tuning} aria-live="polite" />
           : <p>{phase === "ready" ? he ? "מישהו משדר על הגלים האלה. חמישה שידורים, הרבה רעש." : "Somebody is out there. Five messages, a lot of static."

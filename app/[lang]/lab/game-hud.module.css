@@ -8,7 +8,6 @@
 .field { outline: none; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .field:active { cursor: grabbing; }
 .field[data-aim=true] { cursor: none; }
-.field:focus-visible { box-shadow: inset 0 0 0 3px #ffc46b; }
 .wait { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 650; }
 .tip { position: fixed; z-index: 1; translate: -50% calc(-100% - 16px); padding: 4px 10px; border-radius: 4px; white-space: nowrap; pointer-events: none; font-size: 14px; font-weight: 700; color: #21140b; background: #e2b673; box-shadow: 0 3px 12px #000a; }
 .tip[hidden] { display: none; }

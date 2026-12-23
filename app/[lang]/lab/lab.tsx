@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { cartridges, employers, hasCartridge, href, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Gamepad2, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { Component, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
@@ -14,11 +14,12 @@ import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
 import { MeltdownFilm } from "./meltdown-film";
 import { Meltdown, type MeltdownPhase } from "./meltdown";
-import { Arcade, type Cabinet } from "./arcade";
+import { Arcade, gameList } from "./arcade";
+import type { Pick as GamePick } from "./corner-cabinet";
 import { GameHud } from "./game-hud";
 import { Outing, type Game } from "./outing";
 import { lines, pokes, Quirks, sips, type Prop } from "./quirks";
-import { album, stickers, useStickers } from "./stickers";
+import { album, endingAlbum, secretAlbum, stickers, useStickers, type Secret } from "./stickers";
 import { MusicRadio } from "./music-radio";
 import { ProjectPanel } from "./projects";
 import { Catalogue, ProjectStory, projectRoot, type LabProject } from "./catalogue";
@@ -128,6 +129,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [section, slug] = path.split("/");
   const room = rooms.find(key => key === section);
   const book = section === "projects";
+  const arcade = section === "arcade";
+  const desk = !room && !book && !arcade;
   const plainCv = path === "cv";
   const employer = room === "resume" ? employers.indexOf(slug) : -1;
   const initialSelection = room === "archive" && slug === "bikoreshet" ? projectTapes.length
@@ -162,10 +165,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [repaired, setRepaired] = useState(false);
   const { found, fresh, award } = useStickers();
   const [quirks] = useState(() => new Quirks());
-  const [arcade, setArcade] = useState<Cabinet>();
+  const [hot, setHot] = useState<GamePick>();
   const [outing] = useState(() => new Outing());
   const [game, setGame] = useState<Game>();
   const [playingGame, setPlayingGame] = useState(false);
+  const [cameFrom, setCameFrom] = useState<string>();
+  const [leaving, setLeaving] = useState(false);
   const [speech, setSpeech] = useState<{ text: string; held?: boolean }>();
   const [masterBall, setMasterBall] = useState(false);
   const bubble = useRef<HTMLDivElement>(null);
@@ -189,8 +194,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
-  const scene = views.indexOf(room ?? (book ? "projects" : "about"));
-  const poster = room ?? (book ? cartridge : "about");
+  const scene = views.indexOf(room ?? (book ? "projects" : arcade ? "arcade" : "about"));
+  const poster = room ?? (book ? cartridge : arcade ? "arcade" : "about");
   // Notes has illustrations only. Reuse that render across languages.
   const imageBase = `/lab/${he && poster !== "notes" ? "he/" : ""}${evening ? "night/" : ""}${poster}`;
   usePhoneMotion(stage, !plainCv && mode === "mobile" && !playing, scene, imageBase, evening, reduced);
@@ -260,6 +265,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     outing.reset();
     setGame(undefined);
     setPlayingGame(false);
+    setLeaving(false);
     if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
     resumeRadio.current = null;
   }, [outing]);
@@ -269,8 +275,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       return setPlayingGame(true);
     }
     closeGame();
-    say(lines.home);
-  }, [closeGame, say]);
+    if (desk) say(lines.home);
+    else document.getElementById("room-heading")?.focus({ preventScroll: true });
+  }, [closeGame, say, desk]);
+  const showGame = useCallback((pick?: GamePick) => setHot(pick), []);
+  useEffect(() => { outing.aimAt(section === "arcade" && slug ? "signal" : hot); }, [outing, hot, section, slug]);
   const wake = useCallback(() => {
     battleMusic.current?.pause();
     setDream(null);
@@ -313,7 +322,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setCopied("");
     setRepaired(false);
     setEgg(false);
-    setArcade(undefined);
+    setCameFrom(previous === "arcade" ? "arcade" : undefined);
+    setHot(undefined);
     setSpeech(undefined);
   }
 
@@ -346,11 +356,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }
     if (!mode || !stage.current) return;
     const previous = lastView.current;
-    const next = room ?? (book ? "projects" : "about");
+    const next = room ?? (book ? "projects" : arcade ? "arcade" : "about");
     lastView.current = next;
     if (!previous || previous === next || reduced) return;
     // The 3D workbench already choreographs About ↔ Projects and ejection.
-    if (live && !room && (previous === "about" || previous === "projects")) return;
+    if (live && !room && (arcade || previous === "arcade" || previous === "about" || previous === "projects")) return;
     const direction = Math.sign(views.indexOf(next) - views.indexOf(previous));
     if (mode === "mobile") return;
     const view = enterView(stage.current, he ? -direction : direction, live, room);
@@ -373,7 +383,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       travelCue.current = null;
       view.cancel();
     };
-  }, [book, he, live, mode, plainCv, reduced, room]);
+  }, [arcade, book, he, live, mode, plainCv, reduced, room]);
 
   useEffect(() => {
     const mouse = window.matchMedia("(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)");
@@ -513,11 +523,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       if (panel) {
         panel.focus({ preventScroll: true });
         panel.closest("aside")?.scrollIntoView({ block: "nearest" });
-      } else if (room || plainCv) document.getElementById("room-heading")?.focus({ preventScroll: true });
+      } else if (room || arcade || plainCv) document.getElementById("room-heading")?.focus({ preventScroll: true });
       else if (book) document.getElementById(activeProject === "workbook" && !projectView ? "workbook-heading" : "project-heading")?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(focus);
-  }, [room, slug, detail, book, plainCv, transitioning, activeProject, projectView]);
+  }, [room, arcade, slug, detail, book, plainCv, transitioning, activeProject, projectView]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -535,12 +545,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         setSkill(undefined);
         if (slug) router.push(href(he, "resume"), { scroll: false });
       } else if (room === "notes" && slug) router.push(href(he, "notes"), { scroll: false });
-      else if (room || book || plainCv) router.push(href(he));
+      else if (arcade && slug) router.push(href(he, "arcade"), { scroll: false });
+      else if (room || book || arcade || plainCv) router.push(href(he));
       else { setRequested(null); setPillar(null); }
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, plainCv, room, slug, detail, egg, playing, radioOpen, router, he]);
+  }, [menu, book, arcade, plainCv, room, slug, detail, egg, playing, radioOpen, router, he]);
 
   function selectPillar(index: number) {
     const melody = tally.current.melody = (tally.current.melody + index).slice(-7);
@@ -563,24 +574,32 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function openGame(next: Game) {
     if (game || meltdown !== "idle") return;
-    setArcade(undefined);
-    if (path) {
-      navigate("");
-      window.setTimeout(() => begin(next), reduced ? 100 : 1700);
-    } else begin(next);
-  }
-  function begin(next: Game) {
     pauseRadio();
     cue("lock");
-    say(next === "prod" ? lines.key : lines.squash);
-    outing.reset(live && ready ? document.querySelector("header")?.offsetHeight : 0, evening);
+    if (desk) say(next === "prod" ? lines.key : lines.squash);
+    outing.reset();
     setPlayingGame(false);
+    setLeaving(false);
     setGame(next);
   }
   function leaveGame() {
     setPlayingGame(false);
-    if (live && ready && outing.clock) outing.finish();
-    else closeGame();
+    if (!live || !ready || !outing.away) return closeGame();
+    setLeaving(true);
+    outing.finish();
+  }
+  // One shelf of the cabinet. Two of the games are played at his desk, so
+  // walk back there first.
+  function onPick(pick: GamePick) {
+    if (pick === "prod" || pick === "squash") return openGame(pick);
+    cue("click");
+    if (pick === "signal") return navigate("arcade/signal");
+    navigate("");
+    window.setTimeout(() => {
+      if (location.pathname.replace(/\/$/, "") !== href(he)) return;
+      if (pick === "dare") surprise();
+      else fallAsleep();
+    }, reduced ? 150 : live && ready ? 2300 : 1000);
   }
 
   function surprise() {
@@ -623,7 +642,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [fresh, complete, say]);
 
   // Left alone at the desk for a while, he nods off.
-  const idle = !path && !dream && !arcade && !game && !wardrobeOpen && meltdown === "idle" && mode !== null;
+  const idle = !path && !dream && !game && !wardrobeOpen && meltdown === "idle" && mode !== null;
   useEffect(() => {
     if (!idle) return;
     let timer = 0;
@@ -716,7 +735,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     cue("click");
     setMenu(false);
     setRadioOpen(false);
-    setArcade("signal");
+    navigate("arcade/signal");
   }
 
   function openRadio() {
@@ -784,12 +803,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     : roles[detail] ? companyName(roles[detail].company, he) : skills[detail - roles.length]?.label;
   const language = locale.toUpperCase();
   const switchLanguage = he ? "מעבר לאנגלית" : "Switch to Hebrew";
-  const balloon = <div ref={bubble} dir={he ? "rtl" : "ltr"} className={styles.speech} role="status" data-shown={!!speech && !room && !book}>{!room && !book && speech?.text}</div>;
-  const arcadeLabel = he ? "הארקייד" : "Arcade";
+  const balloon = <div ref={bubble} dir={he ? "rtl" : "ltr"} className={styles.speech} role="status" data-shown={!!speech && desk}>{desk && speech?.text}</div>;
+  const arcadeLabel = he ? "ארקייד" : "Arcade";
+  const shelf = fresh && (secretAlbum.includes(fresh as Secret) ? secretAlbum : endingAlbum);
   const controls = (
     <>
-      <button aria-label={arcadeLabel} title={arcadeLabel} aria-haspopup="dialog"
-        onClick={() => { cue("click"); setMenu(false); setRadioOpen(false); setArcade("album"); }}><Gamepad2 /></button>
       <button className={styles.lighting} aria-label={he ? "מצב כהה" : "Dark mode"}
         title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
@@ -797,7 +815,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       <button aria-label={effectsLabel} title={effectsLabel} aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 /> : <VolumeX />}
       </button>
-      <a href={href(!he, path)} dir="ltr" hrefLang={he ? "en" : "he"}
+      <a className={styles.language} href={href(!he, path)} dir="ltr" hrefLang={he ? "en" : "he"}
         onClick={() => { document.cookie = `NEXT_LOCALE=${he ? "en" : "he"}; path=/; max-age=31536000; SameSite=Lax`; }}
         title={switchLanguage} aria-label={`${language} · ${switchLanguage}`}>{language}</a>
     </>
@@ -806,7 +824,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
       data-cv={plainCv || undefined}
-      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"} data-game={game && live && ready ? "live" : undefined}
+      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room ?? (arcade ? "arcade" : undefined)} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"} data-game={game && live && ready ? leaving ? "leaving" : "live" : undefined} data-from={cameFrom}
       onPointerDown={(e) => {
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
@@ -824,6 +842,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               {roomNames[i]}
             </Link>
           ))}
+          <Link scroll={false} href={href(he, "arcade")} aria-current={arcade ? "page" : undefined}
+            onClick={() => { setMenu(false); if (!arcade) cue("click"); }}>{arcadeLabel}</Link>
           <div>{controls}</div>
         </nav>
         <div className={styles.tools}>
@@ -853,25 +873,17 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       </header>
       <audio ref={battleMusic} src="/lab/ash/qzwfu2574587.mp3" preload="none" loop />
       {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} master={masterBall} onResult={onBattleResult} onWake={wake} music={battleMusic.current!}/>}
-      {arcade && <Arcade {...{ he, reduced, found, cue }} start={arcade} onAward={award} onClose={() => setArcade(undefined)}
-        onGame={openGame} onBattle={() => { setArcade(undefined); fallAsleep(); }}
-        onDare={() => {
-          setArcade(undefined);
-          if (!path) return surprise();
-          navigate("");
-          window.setTimeout(() => say(lines.dare), 1600);
-        }} />}
       <div ref={toast} popover="manual" role="status" className={styles.toast}>{fresh && <>
         <i aria-hidden="true">{stickers[fresh].icon}</i>
-        <span><small>{he ? "מדבקה חדשה" : "New sticker"} · <bdi dir="ltr">{found.length}/{album.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
+        <span><small>{he ? "מדבקה חדשה" : "New sticker"} · <bdi dir="ltr">{shelf!.filter(id => found.includes(id)).length}/{shelf!.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
       </>}</div>
-      {game && <GameHud key={game} {...{ game, he, reduced, cue, found }} out={outing} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
+      {game && <GameHud key={game} {...{ game, he, reduced, cue, found, evening }} out={outing} home={arcade ? he ? "חזרה לארקייד" : "Back to the arcade" : he ? "חזרה לשולחן" : "Back to the desk"} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
       {meltdown !== "idle" && <MeltdownFilm {...{ he, reduced, control }} live={live && ready} phase={meltdown} setPhase={onMeltdown} onClose={standDown} />}
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
         daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
       <MusicRadio open={radioOpen} onMinimize={minimizeRadio} onSignal={openSignal} he={he} title={radioLabel} tuning={tuning} tune={tune} onPlayback={setRadioPlaying} />
       {plainCv ? <div className={he ? undefined : font}>{children}</div> : <div className={styles.stage} data-toss={tossing}>
-        {!room && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
+        {!room && !arcade && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
             <h1>{title}</h1>
             <p aria-live="polite">
               <span className={pillar !== null ? styles.mobileBio : undefined}>{bio}</span>
@@ -891,11 +903,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <span role="status">{he ? "טוענים את המעבדה בתלת־ממד" : "Loading 3D lab"}</span>
           <button onClick={onFail}>{he ? "להמשיך ללא תלת־ממד" : "Use still version"}</button>
         </div>}
-        <div className={styles.visual} dir="ltr" aria-hidden={live && (!!room || book)}
+        <div className={styles.visual} dir="ltr" aria-hidden={live && !desk}
           style={{ "--wide": `url("${imageBase}-wide.webp")`, "--phone": `url("${imageBase}.webp")` } as CSSProperties}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene {...{ quirks, bubble, onProp }} onSignal={openSignal} arcade={!!arcade} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene {...{ quirks, bubble, onProp }} onSignal={openSignal} corner={arcade} found={found} onPick={onPick} onHot={showGame} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -905,20 +917,22 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                 onLoad={() => onProject("workbook")} onEgg={surprise} />
             </Fallback>
           )}
-          {!room && !book && !transitioning && !egg && !game && meltdown === "idle" &&
+          {desk && !transitioning && !egg && !game && meltdown === "idle" &&
             <button ref={dreamButton} onClick={fallAsleep} aria-haspopup="dialog"
               className={dreamStyle.trigger} data-model={live && ready} data-phone={mode === "mobile"}
               aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
               <span />
             </button>}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous}><span /></span>}
-          {!live && !book && (!room || room === "notes") && (
+          {!live && (desk || room === "notes") && (
             <button className={styles.radio} aria-label={radioLabel} aria-haspopup="dialog" onClick={openRadio} />
           )}
           {room && room !== "notes" && mode === "mobile" && !playing && (
             <TouchTargets {...{room, he, onAction}} selection={selection} />
           )}
-          {!room && mode === "mobile" && !playing && (book ? (
+          {arcade && mode === "mobile" && gameList.map(({ id, he: hebrew, name }) => <button key={id} data-shelf={id} className={styles.shelf}
+            aria-label={he ? hebrew : name} onClick={() => onPick(id)} />)}
+          {(desk || book) && mode === "mobile" && !playing && (book ? (
             <>
               {root && cartridge !== "projects" && <button className={styles.cartridge}
                 aria-label={he ? "הוצאת המחסנית של " + root.name : "Eject " + root.name + " cartridge"}
@@ -982,7 +996,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           : project.slug === "workbook" ? <Workbook {...{he, network, projects, onProject, ejecting}} eject={ejectProject} />
           : <ProjectPanel key={activeProject} {...{he, project, projects, onProject, ejecting}} eject={ejectProject} />
         )}
-        {!room && !book && (
+        {arcade && <Arcade {...{ he, reduced, found, hot, cue, onPick }} signal={!!slug} away={!!game && !leaving} onHot={showGame} onAward={award} />}
+        {desk && (
           <div className={styles.switches} data-live={mode === null || live}>
             <h2>{he ? "מה אני עושה" : "What I do"}</h2>
             {pillars.map((item, i) => (

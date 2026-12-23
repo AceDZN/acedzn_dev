@@ -12,6 +12,7 @@ import { cvSlip, reel, roller, tube } from "./tape-art";
 
 type Props = {
   he: boolean;
+  outing: import("./outing").Outing;
   knobs: RefObject<HTMLDivElement | null>;
   dialTurns: number[];
   shown: boolean;
@@ -397,7 +398,7 @@ function build(room: Props["room"], mobile: boolean, he: boolean) {
   return { root, machine, moving, dispose, animate, dials, top, bottom };
 }
 
-export function TapeDeck({he, room, knobs, dialTurns, playing, slip, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
+export function TapeDeck({he, room, knobs, dialTurns, playing, slip, selection, portraitMode, reduced, shown, reveal, onAction, outing}: Props) {
   const model = useMemo(() => build(room, portraitMode, he), [room, portraitMode, he]);
   const last = useRef({ selection, slip, playing });
   const elapsed = useRef(1);
@@ -442,7 +443,7 @@ export function TapeDeck({he, room, knobs, dialTurns, playing, slip, selection, 
       dials[1].getWorldPosition(bottom).project(camera);
       const style = knobs.current.style;
       style.setProperty("left", Math.round((1 + top.x) * size.width / 2) + "px");
-      style.setProperty("top", Math.round((1 - top.y) * size.height / 2) + "px");
+      style.setProperty("top", Math.round((1 - top.y) * size.height / 2 - outing.bar) + "px");
       style.setProperty("width", Math.round((top.y - bottom.y) * size.height / 2) + "px");
       style.setProperty("visibility", entry === 1 ? "visible" : "hidden");
     }

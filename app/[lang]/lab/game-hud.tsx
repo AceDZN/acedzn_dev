@@ -11,11 +11,11 @@ import s from "./game-hud.module.css";
 
 const GameCanvas = dynamic(() => import("./game-stage"), { ssr: false });
 type Cue = (name: "click" | "pop" | "boing" | "lock" | "boot" | "thud" | "crunch" | "clank" | "alarm" | "eject") => void;
-type Shared = { he: boolean; reduced: boolean; out: Outing; cue: Cue; found: Sticker[]; onAward: (id: Sticker) => void; onLeave: () => void };
+type Shared = { he: boolean; reduced: boolean; out: Outing; cue: Cue; found: Sticker[]; onAward: (id: Sticker) => void; onLeave: () => void; home: string };
 
 // Everything here floats over the real scene. The page below is inert while
 // the dialog is open, and the dialog itself has no background.
-export function GameHud({ game, live, playing, onArrive, ...shared }: Shared & { game: Game; live: boolean; playing: boolean; onArrive: (end: "there" | "home") => void }) {
+export function GameHud({ game, live, playing, evening, onArrive, ...shared }: Shared & { game: Game; live: boolean; playing: boolean; evening: boolean; onArrive: (end: "there" | "home") => void }) {
   const { he, out, reduced, onLeave } = shared;
   const dialog = useRef<HTMLDialogElement>(null);
   const [flat, setFlat] = useState(false);
@@ -35,15 +35,15 @@ export function GameHud({ game, live, playing, onArrive, ...shared }: Shared & {
   }, [own, onFail]);
   return <dialog ref={dialog} className={s.hud} data-game={game} data-own={own} data-playing={playing} data-flat={flat} aria-label={game === "prod" ? he ? "לא לגעת בפרודקשן" : "Don’t Touch Prod" : he ? "מחץ באגים" : "Bug Squash"}
     onCancel={event => { event.preventDefault(); onLeave(); }}>
-    {own && !flat && <div className={s.canvas}><GameCanvas {...{ game, he, out, reduced, onFail }} onEnd={onArrive} /></div>}
+    {own && !flat && <div className={s.canvas}><GameCanvas {...{ game, he, out, reduced, evening, onFail }} onEnd={onArrive} /></div>}
     {playing && (game === "prod" ? <Prod {...shared} flat={flat} /> : <Squash {...shared} flat={flat} />)}
     {own && !playing && <p className={s.wait} role="status">{he ? "מדליקים את המנורה..." : "Switching on the lamp..."}</p>}
   </dialog>;
 }
 
-function Bar({ he, title, onLeave, children }: { he: boolean; title: string; onLeave: () => void; children?: ReactNode }) {
+function Bar({ home, title, onLeave, children }: { home: string; title: string; onLeave: () => void; children?: ReactNode }) {
   return <header className={s.bar}>
-    <button onClick={onLeave}><LogOut />{he ? "חזרה לשולחן" : "Back to the desk"}</button>
+    <button onClick={onLeave}><LogOut />{home}</button>
     <h2>{title}</h2>
     <div>{children}</div>
   </header>;
@@ -51,7 +51,7 @@ function Bar({ he, title, onLeave, children }: { he: boolean; title: string; onL
 
 // Let the ending play before the card covers the machine.
 const reveal: Partial<Record<Ending, number>> = { plug: 1.9, lost: 1.8, coffee: 3.6, moth: 2.6, dns: 3.6, sudo: 3.8 };
-function Prod({ he, reduced, out, cue, found, onAward, onLeave, flat }: Shared & { flat: boolean }) {
+function Prod({ he, reduced, out, cue, found, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
   const host = useRef<HTMLDivElement>(null), tip = useRef<HTMLSpanElement>(null), again = useRef<HTMLButtonElement>(null);
   const [rig, setRig] = useState<Rig>(freshRig);
   const [ending, setEnding] = useState<Ending>();
@@ -147,9 +147,10 @@ function Prod({ he, reduced, out, cue, found, onAward, onLeave, flat }: Shared &
       onPointerCancel={() => { drag.current = null; }}
       onPointerLeave={() => { tip.current!.hidden = true; }} />
     <span ref={tip} className={s.tip} hidden aria-hidden="true" />
-    <Bar he={he} title={he ? "לא לגעת בפרודקשן" : "Don’t Touch Prod"} onLeave={onLeave}>
+    <Bar home={home} title={he ? "לא לגעת בפרודקשן" : "Don’t Touch Prod"} onLeave={onLeave}>
       <button aria-expanded={shelf} onClick={() => setShelf(!shelf)}><StickerIcon />{he ? "סופים" : "Endings"} <b dir="ltr">{got.length}/{endings.length}</b></button>
     </Bar>
+    {flat && !card && <p className={s.wait}>{he ? "אין כאן תלת־ממד, אבל אפשר לשחק עם הכפתורים למטה." : "This browser has 3D switched off. You can still play with the buttons below."}</p>}
     {!card && !flat && <div className={s.turn} dir="ltr">
       <button aria-label={he ? "להסתכל משמאל" : "Look from the left"} onClick={() => turn(-1)}><ChevronLeft /></button>
       <button aria-label={he ? "להסתכל מימין" : "Look from the right"} onClick={() => turn(1)}><ChevronRight /></button>
@@ -187,7 +188,7 @@ const calls: Partial<Record<SquashEvent, [string, string]>> = {
   hotfix: ["HOTFIX!", "הוטפיקס!"], blink: ["Heisenbug! It moved when you looked", "הייזנבאג! הוא זז כשהסתכלתם"], oops: ["That was a feature", "זה היה פיצ'ר"],
   spare: ["A feature shipped. +1 core", "פיצ'ר עלה לאוויר. +1 לליבה"], bite: ["They got to the core", "הם הגיעו לליבה"],
 };
-function Squash({ he, out, cue, onAward, onLeave, flat }: Shared & { flat: boolean }) {
+function Squash({ he, out, cue, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
   const { squash } = out;
   const host = useRef<HTMLDivElement>(null), main = useRef<HTMLButtonElement>(null), keys = useRef(new Set<string>());
   const snap = useCallback(() => ({ phase: squash.phase, wave: squash.wave, score: squash.score, combo: squash.combo, health: squash.health, charge: squash.charge, squashed: squash.squashed, best: squash.best }), [squash]);
@@ -248,7 +249,7 @@ function Squash({ he, out, cue, onAward, onLeave, flat }: Shared & { flat: boole
       onKeyDown={press} onKeyUp={event => keys.current.delete(event.key)}
       onPointerMove={event => out.point(event.clientX, event.clientY)}
       onPointerDown={event => { out.point(event.clientX, event.clientY); if (running) out.board?.swing(); }} />
-    <Bar he={he} title={he ? "מחץ באגים" : "Bug Squash"} onLeave={onLeave}>
+    <Bar home={home} title={he ? "מחץ באגים" : "Bug Squash"} onLeave={onLeave}>
       {running && <dl className={s.stats}>
         <div><dt>{he ? "גל" : "Wave"}</dt><dd dir="ltr">{state.wave}/{waves}</dd></div>
         <div><dt>{he ? "ניקוד" : "Score"}</dt><dd>{state.score}</dd></div>
@@ -274,7 +275,7 @@ function Squash({ he, out, cue, onAward, onLeave, flat }: Shared & { flat: boole
       </>}
       <div>
         {!flat && <button ref={main} data-main onClick={start}><Hammer />{over ? he ? "עוד סיבוב" : "Play again" : he ? "מתחילים" : "Start"}</button>}
-        {(over || flat) && <button onClick={onLeave}>{he ? <ArrowRight /> : <ArrowLeft />}{he ? "חזרה לשולחן" : "Back to the desk"}</button>}
+        {(over || flat) && <button onClick={onLeave}>{he ? <ArrowRight /> : <ArrowLeft />}{home}</button>}
       </div>
     </section>}
   </>;

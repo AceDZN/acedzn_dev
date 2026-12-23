@@ -187,7 +187,7 @@ export function Tapecut({ he }: { he: boolean }) {
     return <div className={s.editor}>
       <div className={s.header}>
         <Image src="/lab/marks/tapecut.png" width={36} height={36} alt="" unoptimized />
-        <b>tapecut</b><span>Sampler</span>
+        <b>tapecut</b><span>{he ? "דגימת שמע" : "Sampler"}</span>
         {large && <small>Keys.wav</small>}
         <button aria-label={resize} title={resize} aria-haspopup={large ? undefined : "dialog"}
           onClick={() => large ? dialog.current?.close() : dialog.current?.showModal()}>

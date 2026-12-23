@@ -18,7 +18,8 @@ function glint() {
   });
 }
 
-export function DreamBall({ toss, button, reduced }: {
+export function DreamBall({ toss, button, reduced, outing }: {
+  outing: import("./outing").Outing;
   toss: DreamToss; button: RefObject<HTMLButtonElement | null>; reduced: boolean;
 }) {
   const body = useRef<Group>(null);
@@ -66,7 +67,7 @@ export function DreamBall({ toss, button, reduced }: {
     if (!el || toss.elapsed) return;
     const p = projected.current.copy(toss.ball).project(camera);
     const x = Math.round((1 + p.x) * size.width / 2);
-    const y = Math.round((1 - p.y) * size.height / 2);
+    const y = Math.round((1 - p.y) * size.height / 2 - outing.bar);
     const width = Math.max(44, Math.ceil(size.height * camera.projectionMatrix.elements[5] * .037 / 1.02));
     if (el.style.left !== x + "px") el.style.setProperty("left", x + "px");
     if (el.style.top !== y + "px") el.style.setProperty("top", y + "px");

@@ -119,8 +119,10 @@ export function ProjectStory({ project, he, projects, ejecting, onProject }: Pro
       <h2>{he ? "תכונות" : "Features"}</h2>
       <ul>{project.features.map(text => <li key={text}>{text}</li>)}</ul>
     </>}
-    <h2>{he ? "טכנולוגיות" : "Tech stack"}</h2>
-    <div className={s.tech} dir="ltr">{project.technologies.map(tech => <span key={tech}>{tech}</span>)}</div>
+    {!!project.technologies.length && <>
+      <h2>{he ? "טכנולוגיות" : "Tech stack"}</h2>
+      <div className={s.tech}>{project.technologies.map(tech => <span dir="ltr" key={tech}>{tech}</span>)}</div>
+    </>}
     {!!(related.length || siblings.length) && <>
       <h2>{he ? "יישומים נוספים" : "Related apps"}</h2>
       <div className={s.children}>{[...related, ...siblings].map(p =>

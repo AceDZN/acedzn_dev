@@ -26,12 +26,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const he = lang === "he";
   const route = path.join("/");
   const labels: Record<string, [string, string]> = he ? {
+    arcade: ["ארקייד", "חמישה משחקים ו־13 מדבקות נסתרות במעבדה של אלכס סינדלובסקי."],
     projects: ["פרויקטים", "יישומי למידה, כלי אודיו וניסויים בבינה מלאכותית של אלכס סינדלובסקי."],
     archive: ["קפסולת זמן", slug ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "יותר מ־20 שנות פיתוח לרשת."],
     resume: ["קורות חיים", "הניסיון המקצועי והכישורים של אלכס סינדלובסקי."],
     notes: ["רשימות", "בקרוב יעלו כאן רשימות של אלכס סינדלובסקי על הובלת צוותי פיתוח ועבודה עם AI."],
     contact: ["צרו קשר", "יצירת קשר עם אלכס סינדלובסקי לגבי פרויקטים ושיתופי פעולה."],
   } : {
+    arcade: ["Arcade", "Five small games and 13 hidden stickers in Alex Sindalovsky’s lab."],
     projects: ["Projects", "Learning apps, audio tools and AI experiments by Alex Sindalovsky."],
     archive: ["Time Capsule", slug ? "Tech news, tutorials and Fortnite events." : "20+ years of building for the web."],
     resume: ["Resume", "Alex Sindalovsky’s career timeline, engineering experience and skills."],
@@ -40,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
   if (!Object.hasOwn(labels, section)) notFound();
   let [title, description] = labels[section];
-  let image = "/lab/" + section + "-wide.webp";
+  let image = (he && section !== "notes" ? "/lab/he/" : "/lab/") + section + "-wide.webp";
   if (section === "notes" && !slug && (await getAllPosts()).length) {
     description = he ? "רשימות של אלכס סינדלובסקי על פיתוח והובלת צוותים." : "Engineering and leadership notes by Alex Sindalovsky.";
   } else if (section === "projects" && slug) {
@@ -58,8 +60,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title = he && post.titleHe ? post.titleHe : post.title;
     description = he && post.excerptHe ? post.excerptHe : post.excerpt;
   } else if (section === "resume" && slug) {
-    const cv = await getCv();
+    const cv = await getCv(lang);
     title += " · " + cv.experience[employers.indexOf(slug)]?.company;
+  } else if (section === "arcade" && slug) {
+    title += he ? " · נעילת תדר" : " · Signal Lock";
   } else if (section === "archive" && slug) {
     title += he ? " · ביקורשת" : " · Bikoreshet";
   }
@@ -84,7 +88,7 @@ export default async function PortfolioPage({ params }: Props) {
   }
   if (!(await paths()).includes(path.join("/"))) notFound();
   if (path[0] === "resume") {
-    return <div className="hidden print:block"><CvDocument cv={await getCv()} /></div>;
+    return <div className="hidden print:block"><CvDocument he={lang === "he"} cv={await getCv(lang)} /></div>;
   }
   return null;
 }

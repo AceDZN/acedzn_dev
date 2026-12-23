@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, AudioLines, ChevronRight, Disc3, Minus, Play, Radio, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, AudioLines, ChevronRight, Disc3, Minus, Play, Radio, RadioTower, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { AshPlayer } from "./ash-player";
 import { stations } from "./sound";
@@ -18,6 +18,7 @@ const tracks = [
 type Props = {
   open: boolean;
   onMinimize: () => void;
+  onSignal: () => void;
   he: boolean;
   title: string;
   tuning: number;
@@ -25,7 +26,7 @@ type Props = {
   tune: (value: number) => void;
 };
 
-export function MusicRadio({ open, onMinimize, he, title, tuning, tune, onPlayback }: Props) {
+export function MusicRadio({ open, onMinimize, onSignal, he, title, tuning, tune, onPlayback }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     if (open) heading.current?.focus({ preventScroll: true });
@@ -51,8 +52,6 @@ export function MusicRadio({ open, onMinimize, he, title, tuning, tune, onPlayba
             : <button onClick={onMinimize} aria-label={he ? "סגירת הרדיו" : "Close radio"}><X /></button>}
         </header>
         {!tuning ? <>
-          <p>{he ? "בחרו תחנה. המוזיקה תמשיך להתנגן גם כשתעברו בין החדרים."
-            : "Pick a station. The music stays on as you explore the lab."}</p>
           <button className={s.station} onClick={() => select(1)}>
             <Disc3 /><span><strong>{stations[0].label}</strong>
               {he ? "אמן ה־AI שלי שר בעיקר על פוקימון" : "My AI artist sings mostly about Pokémon"}</span>
@@ -62,6 +61,11 @@ export function MusicRadio({ open, onMinimize, he, title, tuning, tune, onPlayba
             <AudioLines /><span><strong>{stations[1].label}</strong>
               {he ? "דאבסטפ ודראם אנד בייס" : "Dubstep and drum & bass"}</span>
             <b>Suno</b><ChevronRight className={s.chevron} />
+          </button>
+          <button className={s.station} onClick={onSignal}>
+            <RadioTower /><span><strong>{he ? "אות לא מזוהה" : "Unknown signal"}</strong>
+              {he ? "מישהו מסתתר בתוך הרעש. נסו לקלוט אותו" : "Somebody is hiding in the static. Tune them in"}</span>
+            <b>{he ? "משחק" : "Game"}</b><ChevronRight className={s.chevron} />
           </button>
         </> : <>
           <label className={s.selector}>

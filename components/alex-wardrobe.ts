@@ -244,9 +244,9 @@ const outfitPrint = /* glsl */ `
   float waist = smoothstep(339.,361.,p.y);
   float trouser = step(x,123.) * (1.-waist) * max(khaki,step(85.,p.y)) * step(47.,p.y);
   if(p.y>335.) trouser = step(x,112.) * khaki * (1.-smoothstep(354.,364.,p.y));
+  vec3 printColor = teeColor;
   if (topStyle>0 && p.y>338. && x<167.) {
     float cotton = (1.-smoothstep(.04,.16,warm)) * (1.-smoothstep(.17,.49,src.r));
-    vec3 printColor = teeColor;
     vec2 front = vec2(p.x,p.y-468.)/126.+.5;
     if (allOver) {
       // Continue the dot print over the shoulders, sleeves and back.
@@ -308,6 +308,7 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
   // Meshopt stores the scale and translation of skinned positions in the
   // inverse bind matrices. Recover it before playing the first animation.
   const rest = new Matrix4().multiplyMatrices(bones[0].matrixWorld, boneInverses[0]);
+  body.userData.fabricRest = rest;
   const textures = { bucket: fabricTexture(), shirt: fabricTexture(), trousers: fabricTexture() };
   const uniforms = {
     bucketPrint: { value: textures.bucket }, teePrint: { value: textures.shirt }, legPrint: { value: textures.trousers },

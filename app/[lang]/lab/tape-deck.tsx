@@ -11,6 +11,8 @@ import { tv } from "./receiver-camera";
 import { cvSlip, reel, roller, tube } from "./tape-art";
 
 type Props = {
+  he: boolean;
+  outing: import("./outing").Outing;
   knobs: RefObject<HTMLDivElement | null>;
   dialTurns: number[];
   shown: boolean;
@@ -137,7 +139,7 @@ function tracking(finish: ReturnType<typeof workshopMaterials>) {
   return phase;
 }
 
-function transport(machine: Group, finish: ReturnType<typeof workshopMaterials>) {
+function transport(machine: Group, finish: ReturnType<typeof workshopMaterials>, he: boolean) {
   const phase = tracking(finish);
   const door = new Assembly(finish);
   door.box([0, -15.5, 0], [209, 31, 5], "#38302c", 1.5, "silk");
@@ -164,9 +166,9 @@ function transport(machine: Group, finish: ReturnType<typeof workshopMaterials>)
     c.fillStyle = reels[selection].color;
     c.fillRect(478, 0, 29, 64);
     c.fillStyle = ink; c.font = "italic bold 42px Arial";
-    c.fillText(reels[selection].title, 16, 48, 291);
+    c.fillText(he ? reels[selection].he : reels[selection].title, 16, 48, 291);
     c.font = "bold 30px Arial";
-    c.fillText(reels[selection].period, 319, 45, 150);
+    c.fillText(he ? reels[selection].periodHe : reels[selection].period, 319, 45, 150);
     spine.needsUpdate = true;
   }
 
@@ -204,15 +206,17 @@ function printer(a: Assembly) {
   for (let i = 0; i < 4; i++) a.box([142, 73 + 10 * i, -62], [2, 5, 85], "#85685a", 1);
 }
 
-function clipboard(a: Assembly, list: boolean) {
+function clipboard(a: Assembly, list: boolean, he: boolean) {
   a.box([0, 0, 0], [357, 534, 24], "#815030", 11);
   a.box([0, -18, 10], [347, 562, 8], "#af7444", 4);
   a.box([0, -302, 6], [356, 22, 40], "#6a4222", 4);
   a.label([0, 6, 15], [307, 441], [524, 724], c => {
     c.fillStyle = "#ffeedc"; c.fillRect(0, 0, 524, 724);
     if (list) {
-      c.fillStyle = ink; c.font = "bold 59px Arial"; c.fillText("CV", 52, 128);
-      ["Experience", "Leadership", "Projects", "Skills", "Education"].forEach((line, i) => {
+      c.fillStyle = ink; c.font = "bold 59px Arial"; c.fillText(he ? "קורות חיים" : "CV", 52, 128);
+      const labels = he ? ["ניסיון", "ניהול", "פרויקטים", "מיומנויות", "השכלה"]
+        : ["Experience", "Leadership", "Projects", "Skills", "Education"];
+      labels.forEach((line, i) => {
         const y = 194 + 99 * i;
         c.strokeStyle = "#ac8772"; c.lineWidth = 2;
         c.strokeRect(37, y, 447, 1); c.strokeRect(52, y + 25, 44, 44);
@@ -253,7 +257,7 @@ function clipboard(a: Assembly, list: boolean) {
   a.cylinder([0, 255, 55], 13, 177, "#e2b36a", "metal", [0, 0, Math.PI / 2]);
 }
 
-function build(room: Props["room"], mobile: boolean) {
+function build(room: Props["room"], mobile: boolean, he: boolean) {
   const finish = workshopMaterials();
   const surface = new Assembly(finish);
   const equipment = new Assembly(finish);
@@ -274,7 +278,7 @@ function build(room: Props["room"], mobile: boolean) {
     surface.at(mobile ? [139, 57, 314] : [104, 57, 296], [0,-.099,0], () => cassette(surface, `AceDesigns   ${periods[0].label}`, periods[0].color));
     surface.shadow(mobile ? 134 : 103, 310, 467, 258, .9);
     moving.position.set(0, 311, 34);
-    const image = texture(640, 500, c => reel(c, 0));
+    const image = texture(640, 500, c => reel(c, 0, he));
     const glass = tube();
     const face = finish.lit;
     face.map = image;
@@ -285,7 +289,7 @@ function build(room: Props["room"], mobile: boolean) {
       if (channel === index) return;
       const context = image.image.getContext("2d")!;
       context.save();
-      reel(context, index);
+      reel(context, index, he);
       context.restore();
       channel = index;
       image.needsUpdate = true;
@@ -293,7 +297,7 @@ function build(room: Props["room"], mobile: boolean) {
   } else {
     printer(equipment);
     const stand = new Assembly(finish);
-    stand.at([0, 306, 0], [0,0,0], () => clipboard(stand, mobile));
+    stand.at([0, 306, 0], [0,0,0], () => clipboard(stand, mobile, he));
     const board = stand.build();
     board.scale.setScalar(1);
     clip.add(board);
@@ -307,13 +311,13 @@ function build(room: Props["room"], mobile: boolean) {
     const paper = new Assembly(finish);
     // The sheet has its own texture so a new inscription never requires
     // rebuilding the machine or uploading the entire workshop atlas.
-    const sheet = texture(387, 600, cvSlip);
+    const sheet = texture(387, 600, c => cvSlip(c, he));
     const context = sheet.image.getContext("2d")!;
     let printed: string | undefined;
     print = title => {
       if (printed === title) return;
       context.save();
-      cvSlip(context, title);
+      cvSlip(context, he, title);
       context.restore();
       sheet.needsUpdate = true;
       printed = title;
@@ -344,7 +348,7 @@ function build(room: Props["room"], mobile: boolean) {
     return dial;
   }) : [];
   const top = new Vector3(), bottom = new Vector3();
-  const loadTape = archive && !mobile ? transport(machine, finish) : undefined;
+  const loadTape = archive && !mobile ? transport(machine, finish, he) : undefined;
   machine.position.set(...(archive
     ? mobile ? [-40, 0, 43] : [tv.x * 1000, 0, tv.z * 1000]
     : mobile ? [104, 0, 127] : [618, 0, 42]) as Point);
@@ -394,8 +398,8 @@ function build(room: Props["room"], mobile: boolean) {
   return { root, machine, moving, dispose, animate, dials, top, bottom };
 }
 
-export function TapeDeck({room, knobs, dialTurns, playing, slip, selection, portraitMode, reduced, shown, reveal, onAction}: Props) {
-  const model = useMemo(() => build(room, portraitMode), [room, portraitMode]);
+export function TapeDeck({he, room, knobs, dialTurns, playing, slip, selection, portraitMode, reduced, shown, reveal, onAction, outing}: Props) {
+  const model = useMemo(() => build(room, portraitMode, he), [room, portraitMode, he]);
   const last = useRef({ selection, slip, playing });
   const elapsed = useRef(1);
   const archive = room === "archive";
@@ -439,7 +443,7 @@ export function TapeDeck({room, knobs, dialTurns, playing, slip, selection, port
       dials[1].getWorldPosition(bottom).project(camera);
       const style = knobs.current.style;
       style.setProperty("left", Math.round((1 + top.x) * size.width / 2) + "px");
-      style.setProperty("top", Math.round((1 - top.y) * size.height / 2) + "px");
+      style.setProperty("top", Math.round((1 - top.y) * size.height / 2 - outing.bar) + "px");
       style.setProperty("width", Math.round((top.y - bottom.y) * size.height / 2) + "px");
       style.setProperty("visibility", entry === 1 ? "visible" : "hidden");
     }

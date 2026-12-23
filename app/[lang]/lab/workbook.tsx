@@ -154,7 +154,7 @@ export function Workbook({ he, projects, network, onProject, eject, ejecting }: 
     return (
       <article key="network" inert={ejecting} className={styles.book + " " + s.network} aria-labelledby="project-heading">
         <div className={styles.crumbs}>
-          <Link scroll={false} href={href(he, "projects/workbook")}><ArrowLeft /><bdi>Workbook</bdi></Link>
+          <Link scroll={false} href={href(he, "projects/workbook")}><ArrowLeft /><bdi>{he ? "החוברת" : "Workbook"}</bdi></Link>
           <Link scroll={false} className={styles.picker} href={href(he, "projects")}><LayoutGrid />{he ? "כל הפרויקטים" : "All projects"}</Link>
         </div>
         <h1 id="project-heading" tabIndex={-1}><Mark />{he ? "יישומי החוברת" : "Workbook apps"}</h1>
@@ -179,15 +179,15 @@ export function Workbook({ he, projects, network, onProject, eject, ejecting }: 
     <article inert={ejecting} className={styles.book} aria-labelledby="workbook-heading">
       <ProjectNav {...{he, projects, onProject}} slug="workbook" />
       <div className={s.title}>
-        <h1 id="workbook-heading" tabIndex={-1}><Mark /><bdi>Workbook</bdi></h1>
+        <h1 id="workbook-heading" tabIndex={-1}><Mark /><bdi>{he ? "החוברת" : "Workbook"}</bdi></h1>
         {apps.length > 0 && (
           <Link scroll={false} className={s.open} href={href(he, "projects/workbook/network")}>
             <LayoutGrid />{he ? `לכל ${apps.length} היישומים` : `All ${apps.length} apps`}<ArrowRight />
           </Link>
         )}
       </div>
-      <h2>{he ? "רשת למידה דרך משחק" : "A playful learning network"}</h2>
-      <p>{he ? "בניתי את החוברת כדי לחבר בין שיעורים בעברית, משחקים ותרגול בעזרת בינה מלאכותית." :
+      <h2>{he ? "לומדים דרך משחק" : "A playful learning network"}</h2>
+      <p>{he ? "בניתי את החוברת לתלמידי חטיבת הביניים. היא משלבת שיעורים בעברית, משחקים ותרגול מותאם בעזרת בינה מלאכותית." :
         "I built Workbook for Israeli middle schoolers to learn through interactive lessons, games and AI-generated practice."}</p>
       <div className={styles.showcase}>
         <Lesson he={he} />

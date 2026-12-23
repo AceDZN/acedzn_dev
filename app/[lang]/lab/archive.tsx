@@ -87,7 +87,7 @@ export function Archive({ he, selection, play, playing, seek, knobs, posterTurns
       <p>{second
         ? he ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "Tech news, tutorials and Fortnite events."
         : he ? "יותר מ־20 שנה של יצירה ברשת." : "20+ years of building for the web."}</p>
-      <div className={a.dial} dir={second && he ? "rtl" : "ltr"} role="group"
+      <div className={a.dial} role="group"
         aria-label={second ? he ? "נושאים" : "Programmes" : he ? "תקופות הפרויקטים" : "Project timeline"}>
         {sections.map(({ label, he: local, color, tapes: group }, i) => {
           const index = tapes.findIndex(reel => reel.stop === i);
@@ -98,7 +98,7 @@ export function Archive({ he, selection, play, playing, seek, knobs, posterTurns
             <button key={label} style={{ "--stripe": color } as CSSProperties}
               title={name} aria-label={name} aria-pressed={active === i}
               onClick={() => { pending.current = null; scrollToTape(index); seek(offset + index); }}>
-              <i aria-hidden="true" />{title.replace("–20", "–")}
+              <i aria-hidden="true" /><bdi dir={second ? "auto" : "ltr"}>{title.replace("–20", "–")}</bdi>
             </button>
           );
         })}
@@ -195,7 +195,7 @@ export function Receiver({ he, selection, play, stop, live }: Deck & { stop: () 
         <button aria-label={he ? "הקלטת הקודמת" : "Previous tape"} onClick={() => play(stepTape(selection, -1))}><SkipBack /></button>
         <a href={watch} target="_blank" rel="noreferrer"
           aria-label={(he ? "פתיחה ביוטיוב · " : "Open on YouTube · ") + label}>
-          <small>{period}</small><bdi aria-live="polite">{label}</bdi><ExternalLink />
+          <small><bdi dir="auto">{he ? reels[selection].periodHe : period}</bdi></small><bdi aria-live="polite">{label}</bdi><ExternalLink />
         </a>
         <button aria-label={he ? "הקלטת הבאה" : "Next tape"} onClick={() => play(stepTape(selection, 1))}><SkipForward /></button>
         <button aria-label={he ? "סגירה" : "Eject tape"} onClick={stop}><X /></button>

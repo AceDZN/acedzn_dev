@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+  MathUtils,
+  Color,
   Box3, DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
   type Matrix4, type Object3D, type SkinnedMesh,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import type { Outing } from "./outing";
 import type { Travel } from "./travel";
+import type { Meltdown } from "./meltdown";
+import { partyFor, type Quirks } from "./quirks";
 
 // Under a bent knee or resting hand the occluder is often hidden from
 // the camera. Track those volumes with tapered capsules on the rig.
@@ -266,7 +271,7 @@ uniform sampler2D depth;
 uniform vec2 clip;
 uniform sampler2D shadows;
 uniform vec2 stepSize;
-uniform float library;
+uniform float library; uniform vec3 mood; uniform float seated; uniform float crisp;
 void main() {
   float z = clip.x / (clip.y - texture2D(depth, vUv).x);
   vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
@@ -285,7 +290,7 @@ void main() {
   vec4 sceneColor = texture2D(image, vUv);
   vec3 color = sceneColor.rgb;
   // The two wide library shots need a deeper field for the CRT and drawings.
-  float farBlur = mix(3.56, 1.12, library) * smoothstep(1.4, 1.86, z);
+  float farBlur = mix(3.56, 1.12, library) * (1. - crisp) * smoothstep(1.4, 1.86, z);
   float blur = farBlur + 8.7 * (1. - smoothstep(.38, .689, z));
   if (blur > .01) {
     vec2 radius = stepSize * blur * .77;
@@ -315,12 +320,13 @@ void main() {
   // Only the elbow uses receiver values below .14. The grazing light
   // from the depth buffer would draw a bright ring around its crease.
   float edge = smoothstep(0., .14, sceneColor.a) * light.g * (1. - .74 * smoothstep(.11, .86, color.r));
-  color += hero * edge * max(0., 1. - light.b) * vec3(1.26, .77, .42);
+  color += seated * hero * edge * max(0., 1. - light.b) * vec3(1.26, .77, .42);
   sceneColor.a = max(.14, sceneColor.a);
   float density = sceneColor.a * light.r * mix(.53, 1., hero);
   // Ease off where the depth spiral already picked up a crease.
   density += .211 * light.b * mix(.6, 1., sceneColor.a) / (1. + 5. * density);
   color *= exp(-vec3(7.29, 8.14, 8.98) * density);
+  color *= mood;
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.089);
   float peak = max(max(color.r, color.g), color.b);
@@ -358,16 +364,20 @@ function buffers() {
       limbs: { value: rig.points }, low: { value: rig.low }, high: { value: rig.high },
     },
   }));
-  const library = { value: 0 };
+  const library = { value: 0 }, seated = { value: 1 }, crisp = { value: 0 };
+  const mood = new Color(1, 1, 1);
   const finish = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: grade,
     uniforms: {
       depth: { value: frame.depthTexture }, clip: { value: clip },
-      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library,
+      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library, mood: { value: mood }, seated, crisp,
     },
   }));
   return {
-    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig,
+    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig, mood,
+    setSeated(value: number) { seated.value = value; },
+    // The arcade cabinet stands further back than anything on the desk.
+    setCrisp(value: number) { crisp.value = value; },
     setLibraryFocus(weight: number) {
       library.value = weight;
     },
@@ -381,7 +391,31 @@ function buffers() {
   };
 }
 
-export function Finish({ travel }: { travel: Travel }) {
+// The alarm grades the whole frame, including the unlit wall. One slow
+// swell a second, well under the rate that can trigger a seizure.
+const mood = new Color(), white = new Color(1, 1, 1);
+function alarmGrade(control: Meltdown, quirks: Quirks, reduced: boolean) {
+  const party = quirks.since("party");
+  if (party < partyFor && !reduced) {
+    const level = Math.min(1, party * 3, (partyFor - party) * 2);
+    return mood.setHSL(party * .27 % 1, .95, .62).lerp(white, 1 - .72 * level);
+  }
+  const { phase, t } = control;
+  const swell = reduced ? .5 : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.1);
+  if (phase === "armed" || phase === "defuse") {
+    const enter = phase === "armed" && !reduced ? Math.min(1, t * 5) : 1;
+    mood.setRGB(1 - .06 * enter, 1 - (.72 - .2 * swell) * enter, 1 - (.76 - .18 * swell) * enter);
+  } else if (phase === "boom") {
+    const glow = reduced ? 0 : Math.exp(-1.6 * t);
+    mood.setRGB(.72 + 1.5 * glow, .62 + .8 * glow, .58 + .25 * glow);
+  } else if (phase === "saved") {
+    const glow = reduced || t < 1.55 ? 0 : Math.exp(-1.1 * (t - 1.55));
+    mood.setRGB(.98 + .5 * glow, .85 + .22 * glow, .7);
+  } else mood.setRGB(1, 1, 1);
+  return mood;
+}
+
+export function Finish({ travel, control, quirks, reduced, outing }: { outing?: Outing; quirks: Quirks; travel: Travel; control: Meltdown; reduced: boolean }) {
   const target = useMemo(() => buffers(), []);
   const first = useRef(true);
   useEffect(() => () => target.dispose(), [target]);
@@ -392,6 +426,10 @@ export function Finish({ travel }: { travel: Travel }) {
     }
     const { size, step, lens, clip, shift, lamp, frame, ao, shade, finish } = target;
     target.setLibraryFocus(travel.weights.archive + travel.weights.resume);
+    target.mood.copy(alarmGrade(control, quirks, reduced));
+    // The painted lamp light on his shirt only suits the seated pose.
+    target.setSeated(outing?.onBench ? 1 : 1 - MathUtils.smoothstep(outing?.leave ?? 0, 0, .16));
+    target.setCrisp(outing ? outing.pan * (1 - outing.near) : 0);
     gl.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
     ao.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));

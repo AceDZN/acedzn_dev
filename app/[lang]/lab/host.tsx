@@ -14,6 +14,7 @@ import { bindHost } from "./host-rig";
 import { portrait } from "./portrait";
 import { Watch } from "./watch";
 import { ponytail } from "./ponytail";
+import { bindExit } from "./exit";
 
 function screenPrint(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d")!;
@@ -29,6 +30,8 @@ function screenPrint(canvas: HTMLCanvasElement) {
 type HostProps = {
   outfit: Outfit;
   toss: import("./dream-toss").DreamToss;
+  quirks: import("./quirks").Quirks;
+  outing: import("./outing").Outing;
   switches: import("./switch-motion").SwitchMotion;
   asset: GLTF;
   travel: Travel;
@@ -36,6 +39,7 @@ type HostProps = {
   swapPower: RefObject<number>;
   pillar: number;
   egg: boolean;
+  panic: boolean;
   reduced: boolean;
   room?: Room;
   portraitMode?: boolean;
@@ -101,14 +105,18 @@ function expression(model: Object3D) {
     const open = features[brow.Smile] * (.046 + .017 * p - .039 * glance);
     features[brow.JawOpen] = open;
     lips[lipShape.JawOpen] = open;
+    // His cheeks push the lids up when he smiles. A wide-open stare
+    // never reads as him, so keep a trace of the squint between blinks.
+    const squint = startled ? 0 : .13 * Math.min(1, smile);
+    for (const lid of [brow.BlinkLeft, brow.BlinkRight]) features[lid] = Math.max(squint, features[lid]);
     const eyesOpen = 1 - Math.max(features[brow.BlinkLeft], features[brow.BlinkRight]);
     features[brow.BrowLeft] = (.245 + .29 * glance) * smile * eyesOpen;
     features[brow.BrowRight] = (.26 + .09 * glance) * smile * eyesOpen;
   };
 }
 
-export function Host({ outfit, toss, switches, asset, travel, progress, swapPower, pillar, egg, reduced, room, portraitMode, selection }: HostProps) {
-  const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
+export function Host({ outfit, toss, quirks, outing, switches, asset, travel, progress, swapPower, pillar, egg, panic, reduced, room, portraitMode, selection }: HostProps) {
+  const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; walk: ReturnType<typeof bindExit>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
   useFrame(() => actor.current?.move.before(watch.current), -1);
   const pointer = useThree(state => state.pointer);
@@ -120,7 +128,7 @@ export function Host({ outfit, toss, switches, asset, travel, progress, swapPowe
     <>
       <AlexRig
         asset={asset}
-        eyelids={() => toss.sleep}
+        eyelids={() => Math.max(toss.sleep, quirks.sleep)}
         outfit={outfit}
         shirtArt={screenPrint}
         pose="Sitting"
@@ -139,6 +147,7 @@ export function Host({ outfit, toss, switches, asset, travel, progress, swapPowe
             actor.current = {
               ...bound,
               move,
+              walk: bindExit(model),
               animate: expression(model),
               dispose() {
                 hair.removeFromParent();
@@ -149,9 +158,10 @@ export function Host({ outfit, toss, switches, asset, travel, progress, swapPowe
               },
             };
           }
-          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches, toss);
+          actor.current.update(progress.current, room ? selection ?? 0 : pillar, pointer, egg, reduced, dt, watch.current, room, portraitMode, selection, swapPower.current, travel.phase, switches, toss, panic ? 1 : 0);
           actor.current.move.after(room, !!portraitMode, watch.current);
-          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel, toss.sleep);
+          actor.current.walk(outing, watch.current, dt);
+          actor.current.animate(progress.current, reduced, egg, actor.current.attention.interest, room, travel, Math.max(toss.sleep, quirks.sleep));
         }}
       />
       <group ref={watch}>

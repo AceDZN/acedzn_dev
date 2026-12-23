@@ -1,6 +1,7 @@
 .drawer {
   position: fixed;
-  inset: calc(var(--bar) + 10px) 2vw auto auto;
+  inset: calc(var(--bar) + 10px) auto auto;
+  inset-inline-end: 2vw;
   margin: 0;
   padding: 0;
   border: 0;

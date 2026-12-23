@@ -12,6 +12,7 @@
   letter-spacing: normal;
 }
 
+.sheet:dir(rtl) :is(h1,h2) { letter-spacing: normal; }
 .document h1 { font-size: clamp(2rem, 9.5vw, 3.75rem); line-height: 1.04; }
 
 .actions {
@@ -76,7 +77,7 @@
   .sheet h2 { margin-bottom: 3pt; font-size: 10pt; letter-spacing: .08em; }
   .sheet dl > div { display: block; margin-bottom: 3pt; }
   .sheet :is(dd,dt) { display: inline; }
-  .sheet dt { margin-right: .6em; }
+  .sheet dt { margin-inline-end: .6em; }
   .sheet h3 { font-size: 11pt; line-height: 1.2; }
   .sheet .job { margin-bottom: 8pt; }
   .job > p { margin-top: 3pt; font-size: 9pt; }
@@ -86,5 +87,5 @@
   .sheet li { margin-bottom: 1.25pt; }
   .sheet > div { display: block; padding-top: 7pt; }
   .sheet > div section + section { margin-top: 6pt; }
-  .sheet > div section:last-child li { display: inline; margin-right: 1em; }
+  .sheet > div section:last-child li { display: inline; margin-inline-end: 1em; }
 }

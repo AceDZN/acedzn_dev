@@ -38,16 +38,20 @@
 .detail a { color: #123ab4; padding: .65em 0; border-top: var(--edge); font-weight: 610; }
 .resume { top: 5.2%; left: max(43.6%, 50vw - 11svh); width: min(32.1vw, 56svh); font-size: calc(1.11 * var(--unit)); }
 .resume h1 { font-size: 4.27em; line-height: .88; }
+.resume:dir(rtl) > p { text-wrap: balance; }
 .resume > p { font-size: 1.23em; margin: .32em 0 .58em; }
 .stats { display: flex; border: var(--edge); border-radius: .72em; padding: .55em .3em; background: var(--face); box-shadow: inset 0 1px white; }
 .stats span { display: grid; grid-template-columns: auto 1fr; column-gap: .8em; align-items: center; padding-inline: 3%; font-size: .9em; width: 50%; }
 .stats span + span { border-inline-start: var(--edge); }
 .stats b { font-size: 1.36em; font-weight: 770; line-height: 1; }
 .stats span svg { grid-row: 1 / 3; width: 2.2em; height: 2.2em; stroke-width: 1.5; }
-.timeline { display: grid; grid-template-columns: minmax(0,1fr); gap: .31em; margin: .25em 2% .7em 3%; position: relative; min-height: 14.49em; }
-.timeline::before { content:""; position:absolute; left: -1.05em; top: 8%; bottom: 8%; border-left: 1px solid #806452; }
-.timeline a { min-width: 0; overflow-wrap: anywhere; position: relative; text-align: left; padding: .26em .78em; min-height: 2.65em; gap: 1.2em; line-height: 1.04; }
-.timeline a::before { content:""; position: absolute; left: -1.05em; transform: translateX(-65%); width: .72em; height: .72em; border: 1px solid #765644; background: #fffbf6; border-radius: 50%; }
+.timeline { display: grid; grid-template-columns: minmax(0,1fr); gap: .31em; margin-block: .25em .7em; margin-inline: 3% 2%; position: relative; min-height: 14.49em; }
+.timeline::before { content:""; position:absolute; inset-inline-start: -1.05em; top: 8%; bottom: 8%; border-inline-start: 1px solid #806452; }
+.timeline a { min-width: 0; overflow-wrap: anywhere; position: relative; text-align: start; padding: .26em .78em; min-height: 2.65em; gap: 1.2em; line-height: 1.04; }
+.timeline a::before { content:""; position: absolute; inset-inline-start: -1.05em; transform: translateX(-65%); width: .72em; height: .72em; border: 1px solid #765644; background: #fffbf6; border-radius: 50%; }
+.timeline:dir(rtl) a::before { transform: translateX(65%); }
+.detail:dir(rtl) a svg { transform: scaleX(-1); }
+.timeline:dir(rtl) a { line-height: 1.16; }
 .timeline a:first-child::before { background: #5621af; border-color: #6f3cc4; width: .82em; height: .82em; }
 .timeline i, .range i, .detail i {
   display: block;
@@ -74,7 +78,7 @@
 .timeline a[aria-expanded=true] { background: #f5eaff; border-color: #6330b8; }
 .timeline span { min-width: 0; font-size: .87em; }
 .timeline b { font-size: 1.21em; display: block; font-weight: 795; }
-.timeline small { font-size: .86em; padding: .28em 0 .28em 1.4em; border-left: var(--edge); margin-left: auto; white-space: nowrap; }
+.timeline small { font-size: .86em; padding-block: .28em; padding-inline-start: 1.4em; border-inline-start: var(--edge); margin-inline-start: auto; white-space: nowrap; }
 .skills, .actions { display: flex; align-items: center; gap: .5em; }
 .skills b { font-size: 1.42em; padding-inline-end: .4em; border-inline-end: var(--edge); }
 .skills button { font-size: .88em; justify-content: center; padding: .48em .32em; font-weight: 630; flex: 1; background-color: #ffc975; }
@@ -85,12 +89,12 @@
 .detail { display: flex; flex-direction: column; position: absolute; bottom: 16%; max-height: 84%; width: 100%; padding: .65em 1em .35em; background: var(--paper); border: var(--edge); border-radius: 1em; box-shadow: 0 1em 3em #492e1d4d; font-size: max(15px,1em); }
 
 .detail header { display: flex; gap: .55em; align-items: center; padding-bottom: .45em; border-bottom: var(--edge); }
-.detail header button { margin-left: auto; flex: none; }
+.detail header button { margin-inline-start: auto; flex: none; }
 .detail h2 { font-size: 1.16em; font-weight: 760; letter-spacing: -.025em; }
 .content {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: .7em .55em .7em 0;
+  padding-block: .7em; padding-inline-end: .55em;
   line-height: 1.45;
   /* Cover the scroll shadow once the last line is in view. */
   background:
@@ -101,7 +105,7 @@
 .content h3 { font-weight: 720; }
 .content section:not(:first-child) { margin-top: .95em; }
 .content section > p, .tech { font-size: .9em; }
-.content ul { list-style: disc; padding-left: 1.2em; }
+.content ul { list-style: disc; padding-inline-start: 1.2em; }
 .content li { margin-top: .5em; text-wrap: pretty; }
 .tech { border-top: var(--edge); margin-top: 1em; padding-top: .8em; }
 .detail i[data-brand="modlin"] { width: 4.85em; aspect-ratio: 2.5; background-size: cover; background-position: center 43.6%; }
@@ -126,6 +130,7 @@
   .archive[data-channel="2"] p { font-size: .95em; }
   .archive .blue { width: 100%; font-size: 1.04em; padding-inline: .3em; min-height: 44px; }
   .resume { font-size: max(14px,3.72cqw); padding: 4cqw 5cqw max(3cqw, env(safe-area-inset-bottom)); }
+  .resume:dir(rtl) .ribbon { letter-spacing: normal; }
   .resume .ribbon { margin-bottom: .28em; }
   .stats span { font-size: .807em; column-gap: .55em; text-wrap: balance; }
   .stats span:first-child svg { color: #4c10bd; }
@@ -133,9 +138,9 @@
   .skills b { display: none; }
   .skills button { font-size: max(12px,3.3cqw); min-height: 42px; }
   .resume h1 { margin: 0; font-size: 9.3cqw; }
-  .resume > p { text-align: left; font-weight: 690; font-size: 1.02em; }
+  .resume > p { text-align: start; font-weight: 690; font-size: 1.02em; }
   .stats { margin: .36em 0 0; padding-block: .32em; }
-  .timeline { margin: 0 0 .7em 1.2em; gap: .2em; min-height: 13.06em; }
+  .timeline { margin: 0 0 .7em; margin-inline-start: 1.2em; gap: .2em; min-height: 13.06em; }
   .timeline a { min-height: max(44px,3em); padding: .16em .68em; gap: .6em; }
   .timeline i { width: 1.85em; }
   .detail { inset-inline: 4%; bottom: 21%; max-height: min(78%, 85svh); width: auto; }
@@ -143,7 +148,7 @@
   .rangeRow .ribbon { flex: 1; margin: 0; white-space: nowrap; }
   .rangeRow .range { min-height: 44px; margin: 0; font-size: .94em; }
   .resume { --edge: 1px solid #59382636; --relief: inset 0 1px #fffc, 0 .08em .12em #45281616; }
-  .timeline small { padding-left: .65em; }
+  .timeline small { padding-inline-start: .65em; }
   .timeline span { font-size: .93em; }
   .timeline b { font-size: 1.13em; }
   .actions { justify-content: stretch; margin: .5em 0 0; font-size: 1.07em; }

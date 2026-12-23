@@ -1,7 +1,9 @@
 {
   "id": "software-factory",
   "slug": "software-factory",
-  "published": false,
+  "published": true,
+  "date": "2026-12-22",
+  "readTime": 3,
   "tags": [
     "software-factory",
     "ai-sdlc",
@@ -11,103 +13,155 @@
   "title": "How many coding agents can one engineering team keep up with?",
   "titleHe": "עם כמה סוכני קוד צוות פיתוח אחד יכול לעבוד?",
   "excerpt": "Before paying for another coding agent, count how many changes your team can review, release and support in a week.",
-  "excerptHe": "לפני שמשלמים על עוד סוכן קוד, כדאי לספור כמה שינויים הצוות מסוגל לבדוק, להעלות לייצור ולתחזק בשבוע.",
+  "excerptHe": "לפני שמשלמים על עוד סוכן קוד, כדאי לספור כמה שינויים הצוות מסוגל לבדוק, להעלות לפרודקשן ולתחזק בשבוע.",
   "content": [
+    {
+      "type": "paragraph",
+      "content": "Starting another coding agent takes one command. I work with coding agents every day, and on a good day it feels like having a much bigger team. The trouble is that everything an agent produces ends up as a pull request, and somebody has to read it."
+    },
+    {
+      "type": "paragraph",
+      "content": "So when I’m asked how many agents a team should run, I start from the other end. How many changes can the team review, release and support in a week?"
+    },
     {
       "type": "heading",
       "content": "Start at the end of the queue"
     },
     {
       "type": "paragraph",
-      "content": "Open the last few changes your team shipped with an agent. For each one, mark when the task was ready, the agent opened the pull request, a human first reviewed it and the change reached production. Which interval would actually shrink if you ran twice as many agents?"
+      "content": "Open the last few changes your team shipped with an agent’s help. For each one, write down four times: when the task was ready to start, when the agent opened the pull request, when a person first reviewed it and when the change reached production."
+    },
+    {
+      "type": "paragraph",
+      "content": "In most teams I’d expect the first gap to be minutes or hours, and the second to be the long one. If that’s what you find, another agent will shorten the gap that was already short."
     },
     {
       "type": "heading",
-      "content": "Put a number on the bottleneck"
+      "content": "Simple arithmetic"
     },
     {
       "type": "paragraph",
-      "content": "Suppose two senior engineers can each protect 90 minutes a day for review. At 30 minutes of human attention per change, including second passes, that leaves room for six changes a day. If agents submit ten, four carry over. After a five-day week, twenty are still waiting. This is an example budget. Replace it with the team’s actual numbers."
+      "content": "Say two senior engineers can each protect 90 minutes a day for code review. That’s three hours between them. If a change needs 30 minutes of human attention, including the second pass after fixes, the team can get through six changes a day. The agents submit ten. Four carry over to tomorrow. By Friday evening twenty are waiting, and the oldest has gone stale: the main branch has moved on, it needs a rebase and the reviewer has to work out again what it was about."
     },
     {
       "type": "paragraph",
-      "content": "What would you do on Tuesday morning? You could pause new runs, take a reviewer off feature work or invest in a test that would let reviewers skip a repetitive check. Each option costs a different person time."
+      "content": "These numbers are an example and yours will be different. What you’ll probably recognize is a queue that grows by the same amount every day and never levels off."
+    },
+    {
+      "type": "paragraph",
+      "content": "On Tuesday morning there are three options. Stop new runs until the queue empties. Take a third engineer off feature work to help with review. Or spend a day writing the test that saves reviewers from making the same manual check in every pull request. Each option costs a different person’s time, and only the third one raises the number six."
     },
     {
       "type": "heading",
-      "content": "Show how one ticket moves through a software factory"
+      "content": "One task through the factory"
     },
     {
       "type": "paragraph",
-      "content": "Draw the AI-assisted software development life cycle (SDLC) for one change. Who writes the acceptance criteria? Which decisions can the agent make? Which checks run independently of the agent that wrote the code? Who watches the release?"
+      "content": "People now call this way of working a software factory. Before making it bigger, I’d want written answers to four questions about a single task."
+    },
+    {
+      "type": "list",
+      "items": [
+        "Who writes the acceptance criteria? If the agent writes them for itself, it will also meet them.",
+        "What does the agent decide alone? Variable names, sure. For a new dependency or a schema change, I’d want to be asked.",
+        "Which checks run separately from the agent that wrote the code? Tests the same agent wrote in the same run tend to agree with the code. Whether the code is right is another question.",
+        "Who watches the release? An agent’s pull request that breaks production at two in the morning still belongs to a person."
+      ]
     },
     {
       "type": "paragraph",
-      "content": "Try a rule for starting new work. When the oldest ready change has waited a full working day, have the next agent reproduce a reported failure or prepare a missing test for an open change. Give a person the call on whether the extra work would help."
+      "content": "Here is a rule I like for a team that’s starting to fall behind. When the oldest change waiting for review has waited a full working day, the next agent doesn’t start a new task. It reproduces a reported bug, or writes a test that’s missing from a pull request that is already open. The reviewer decides whether that helps, because extra commits on a pull request under review aren’t always welcome."
     },
     {
       "type": "heading",
-      "content": "What would justify another agent?"
+      "content": "When to add another agent"
     },
     {
       "type": "paragraph",
-      "content": "Compare similar changes over two periods. Track time from ready to deployed, review minutes, spend per shipped change and how often someone had to fix it afterward. Include abandoned runs in the cost. If more changes ship because the tech lead spends evenings reviewing them, put those hours in the calculation."
+      "content": "Compare similar changes across two periods. Look at the time from task ready to production, the review minutes per change, and the cost per shipped change including the runs that were abandoned, since you paid for those too. Then count how often someone had to go back and fix a change afterwards."
+    },
+    {
+      "type": "paragraph",
+      "content": "There’s one more thing to count. If more changes are shipping because the tech lead reviews pull requests after dinner, those hours go into the calculation. Leave them out and the numbers will say the factory is scaling, when the only thing that grew is one person’s evenings."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d add an agent when review time per change is going down and the queue is empty at the end of the week. Until then the money is better spent on whatever shortens review."
     }
   ],
   "contentHe": [
     {
-      "type": "heading",
-      "content": "התחל בשינויים שכבר הגיעו לייצור"
+      "type": "paragraph",
+      "content": "להפעיל עוד סוכן קוד זו פקודה אחת. אני עובד עם סוכני קוד כל יום, וביום טוב זה מרגיש כמו צוות גדול בהרבה. הבעיה היא שכל מה שסוכן מייצר מגיע בסוף כ־PR, ומישהו צריך לקרוא אותו."
     },
     {
       "type": "paragraph",
-      "content": "בחר כמה משימות שהצוות השלים בעזרת סוכן. מתי כל משימה הייתה מוכנה לפיתוח? מתי הסוכן פתח PR? מתי מפתח התפנה לעבור עליו ומתי השינוי עלה לאוויר? איזה פרק זמן היה מתקצר אילו הפעלת פי שניים סוכנים?"
-    },
-    {
-      "type": "heading",
-      "content": "כמה זמן יש לצוות לבדיקת קוד?"
-    },
-    {
-      "type": "paragraph",
-      "content": "נניח ששני מפתחים בכירים יכולים לפנות כל אחד שעה וחצי ביום לבדיקות קוד. אם כל שינוי דורש חצי שעה של תשומת לב, כולל סבב תיקונים, אפשר לבדוק שישה שינויים ביום. אם הסוכנים מגישים עשרה, ארבעה עוברים למחר. בסוף חמישה ימי עבודה מחכים בתור עשרים שינויים. בחישוב שלך כדאי להשתמש בנתונים מהצוות."
-    },
-    {
-      "type": "paragraph",
-      "content": "מה היית עושה כבר ביום השני? עוצר משימות חדשות, מוציא עוד מפתח מפיתוח פיצ׳ר כדי לעזור בבדיקות, או משקיע בכתיבת בדיקה אוטומטית שתחסוך לכולם עבודה חוזרת? מי משלם בזמן על כל אפשרות?"
+      "content": "לכן כששואלים אותי כמה סוכנים צוות צריך להריץ, אני מתחיל מהסוף. כמה שינויים הצוות מסוגל לבדוק, להעלות ולתחזק בשבוע?"
     },
     {
       "type": "heading",
-      "content": "איך נראית משימה אחת במפעל תוכנה?"
+      "content": "מתחילים מסוף התור"
     },
     {
       "type": "paragraph",
-      "content": "שרטט את מחזור פיתוח התוכנה בעזרת AI, מהגדרת המשימה ועד למעקב אחרי הגרסה. מי מגדיר מה ייחשב להצלחה? מה הסוכן מחליט לבד? אילו בדיקות פועלות בנפרד מהסוכן שכתב את הקוד? מי עוקב אחרי השינוי כשהוא מגיע למשתמשים?"
+      "content": "פתחו את השינויים האחרונים שהצוות העלה בעזרת סוכן. לכל אחד רשמו ארבעה זמנים: מתי המשימה הייתה מוכנה לעבודה, מתי הסוכן פתח PR, מתי מישהו עבר עליו בפעם הראשונה ומתי השינוי הגיע לפרודקשן."
     },
     {
       "type": "paragraph",
-      "content": "כלל שאפשר לנסות בצוות שהתחיל לצבור פערים. אם בקשה מוכנה לבדיקה מחכה יום עבודה שלם, לפני שפותחים עוד משימה בודקים אם סוכן יכול לשחזר תקלה או להשלים בדיקה שחסרה בשינוי פתוח. מי שעובר על הקוד יחליט אם זה יעזור לו."
+      "content": "ברוב הצוותים הייתי מצפה שהפער הראשון יהיה דקות או שעות, ושהשני יהיה הארוך. אם זה מה שמצאתם, סוכן נוסף יקצר את הפער שכבר היה קצר."
     },
     {
       "type": "heading",
-      "content": "מתי כדאי להוסיף עוד סוכן?"
+      "content": "חשבון פשוט"
     },
     {
       "type": "paragraph",
-      "content": "השווה שינויים דומים בשתי תקופות. בדוק זמן מהגדרת המשימה ועד לייצור, דקות שהוקדשו לבדיקת קוד, עלות לשינוי שעלה לאוויר ותיקונים שנדרשו אחר כך. כלול בעלות גם הרצות שנזנחו. אם הצוות מספיק יותר כי ראש הצוות יושב בערב על בדיקות קוד, גם השעות האלה צריכות להיכנס לחישוב."
-    }
-  ],
-  "sources": [
-    {
-      "title": "Stripe Engineering · coding agents and CI limits",
-      "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+      "content": "נניח ששני מפתחים בכירים מצליחים לפנות כל אחד שעה וחצי ביום לקוד ריוויו. ביחד שלוש שעות. אם שינוי דורש חצי שעה של תשומת לב אנושית, כולל הסבב השני אחרי התיקונים, הצוות מספיק לעבור על שישה שינויים ביום. הסוכנים מגישים עשרה. ארבעה עוברים למחר. ביום חמישי בערב מחכים עשרים, והוותיק שבהם כבר התיישן: הענף הראשי התקדם, צריך rebase, ומי שעושה את הריוויו צריך להבין מחדש במה מדובר."
     },
     {
-      "title": "StrongDM · software factory and scenarios",
-      "url": "https://factory.strongdm.ai/"
+      "type": "paragraph",
+      "content": "המספרים הם דוגמה, ואצלכם הם יהיו אחרים. מה שכנראה תזהו הוא תור שגדל כל יום באותה כמות ואף פעם לא מתייצב."
     },
     {
-      "title": "METR · measuring developer productivity",
-      "url": "https://metr.org/blog/2026-02-24-uplift-update/"
+      "type": "paragraph",
+      "content": "ביום שני בבוקר יש שלוש אפשרויות. לעצור הרצות חדשות עד שהתור מתרוקן. להוציא מפתח שלישי מפיתוח פיצ׳רים כדי שיעזור בריוויו. או להשקיע יום בכתיבת הטסט שיחסוך את אותה בדיקה ידנית בכל PR. כל אפשרות עולה זמן של מישהו אחר, ורק השלישית מעלה את המספר שש."
+    },
+    {
+      "type": "heading",
+      "content": "משימה אחת עוברת במפעל"
+    },
+    {
+      "type": "paragraph",
+      "content": "לדרך העבודה הזאת קוראים היום מפעל תוכנה. לפני שמגדילים אותו, הייתי רוצה תשובות בכתב לארבע שאלות על משימה אחת."
+    },
+    {
+      "type": "list",
+      "items": [
+        "מי כותב את תנאי הקבלה? אם הסוכן כותב אותם לעצמו, הוא גם יעמוד בהם.",
+        "מה הסוכן מחליט לבד? שמות של משתנים, בטח. על תלות חדשה או שינוי בסכמה הייתי רוצה שישאלו אותי.",
+        "אילו בדיקות רצות בנפרד מהסוכן שכתב את הקוד? טסטים שאותו סוכן כתב באותה הרצה נוטים להסכים עם הקוד. אם הקוד נכון, זו כבר שאלה אחרת.",
+        "מי עוקב אחרי העלייה לאוויר? PR של סוכן ששובר את הפרודקשן בשתיים בלילה עדיין שייך לבן אדם."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "כלל שאני אוהב לצוות שמתחיל לפגר: כשהשינוי הוותיק ביותר שמחכה לריוויו חיכה יום עבודה שלם, הסוכן הבא לא מתחיל משימה חדשה. הוא משחזר באג שדווח, או כותב טסט שחסר ב־PR שכבר פתוח. מי שעושה את הריוויו מחליט אם זה עוזר לו, כי קומיטים נוספים על PR שנמצא בבדיקה לא תמיד מתקבלים בברכה."
+    },
+    {
+      "type": "heading",
+      "content": "מתי מוסיפים עוד סוכן"
+    },
+    {
+      "type": "paragraph",
+      "content": "משווים שינויים דומים בשתי תקופות. בודקים את הזמן מהרגע שהמשימה מוכנה ועד שהיא בפרודקשן, את דקות הריוויו לשינוי ואת העלות לשינוי שעלה, כולל ההרצות שנזנחו, כי גם עליהן שילמתם. אחר כך סופרים כמה פעמים מישהו נאלץ לחזור ולתקן שינוי שכבר עלה."
+    },
+    {
+      "type": "paragraph",
+      "content": "ויש עוד דבר שצריך לספור. אם עולים יותר שינויים כי ראש הצוות עושה ריוויו אחרי ארוחת הערב, השעות האלה נכנסות לחשבון. בלעדיהן המספרים יראו שהמפעל גדל, כשהדבר היחיד שגדל הוא הערבים של בן אדם אחד."
+    },
+    {
+      "type": "paragraph",
+      "content": "הייתי מוסיף סוכן כשזמן הריוויו לשינוי יורד והתור ריק בסוף השבוע. עד אז עדיף להשקיע את הכסף במה שמקצר את הריוויו."
     }
   ]
 }

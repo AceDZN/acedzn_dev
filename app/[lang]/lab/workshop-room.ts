@@ -171,7 +171,7 @@ export function cuttingMat(a: Assembly) {
   a.add(new PlaneGeometry(562, 224), [0, 298.55, 236], "#fff", new MeshStandardMaterial({ map: cutting }), [-Math.PI / 2, 0, 0]);
 }
 
-function mount(a: Assembly) {
+function mount(a: Assembly, he: boolean) {
   const random = randomStream();
   const cork = surface(512, 384, c => {
     c.fillStyle = "#b67943";
@@ -238,12 +238,13 @@ function mount(a: Assembly) {
       for (let y = 30; y < 335; y += 15) c.fillRect(21, y, 411, 1);
       c.fillStyle = "#201817";
       c.font = "bold 64px Arial";
-      c.fillText("Alex", 47, 111);
-      c.fillText("Sindalovsky", 47, 174, 354);
-      c.fillRect(51, 199, 60, 5);
-      c.font = "35px Courier";
-      c.fillText("3D Engineering", 49, 251);
-      c.fillText("Lab", 49, 291);
+      if (he) c.textAlign = "right";
+      c.fillText(he ? "אלכס" : "Alex", he ? 406 : 47, 111);
+      c.fillText(he ? "סינדלובסקי" : "Sindalovsky", he ? 406 : 47, 174, 354);
+      c.fillRect(he ? 343 : 51, 199, 60, 5);
+      c.font = he ? "35px Arial" : "35px Courier";
+      c.fillText(he ? "מעבדת פיתוח" : "3D Engineering", he ? 404 : 49, 251);
+      c.fillText(he ? "בתלת־ממד" : "Lab", he ? 404 : 49, 291);
     });
     for (const x of [-105, 105]) for (const y of [-78, 78]) pin(x, y, 3);
   });
@@ -401,7 +402,7 @@ function portrait(c: CanvasRenderingContext2D) {
   fill(paper, "M14 39Q47 24 87 38Q48 29 14 39Z M22 21L30 14L27 23L32 21L22 32L25 23Z M41 13L54 14L44 23Z M64 15L74 19L73 23L63 20Z M54 24H61V29H54Z");
 }
 
-function badge(a: Assembly) {
+function badge(a: Assembly, he: boolean) {
   // Folded woven ribbon, keeper and brass swivel.
   a.box([5, 94, -3], [17, 124, 4], "#12204f", 1, "silk", [0, 0, -.09]);
   a.box([-2, 94, 1], [19, 124, 4], "#223b89", 2, "silk", [0, 0, .044]);
@@ -429,8 +430,8 @@ function badge(a: Assembly) {
     c.restore();
     c.textAlign = "left";
     c.font = "bold 24px Arial";
-    c.fillText("Alex", 20, 211);
-    c.fillText("Sindalovsky", 20, 238, 146);
+    c.fillText(he ? "אלכס" : "Alex", 20, 211);
+    c.fillText(he ? "סינדלובסקי" : "Sindalovsky", 20, 238, 146);
     for (let i = 30; i < 149; i += 4) c.fillRect(i, 263, i % 3 ? 2 : 3, 27);
   });
 }
@@ -607,7 +608,7 @@ function lampHead(a: Assembly, bronze: boolean) {
   }));
 }
 
-export function wallFurniture(a: Assembly, center = 402) {
+export function wallFurniture(a: Assembly, he: boolean, center = 402) {
   const falloff = surface(512, 512, c => {
     c.shadowColor = "#531f09e0";
     c.shadowOffsetY = 10;
@@ -617,8 +618,8 @@ export function wallFurniture(a: Assembly, center = 402) {
   a.add(new PlaneGeometry(710, 645), [center, 570, -377], "#fff", new MeshBasicMaterial({
     transparent: true, depthWrite: false, map: falloff, color: "#8e5a40", opacity: .7,
   }), [0, 0, .04]);
-  a.at([center, 570, -349], [0, -.04, .041], () => mount(a));
-  a.at([center + 294, 678, -223], [0, -.28, .038], () => badge(a));
+  a.at([center, 570, -349], [0, -.04, .041], () => mount(a, he));
+  a.at([center + 294, 678, -223], [0, -.28, .038], () => badge(a, he));
 }
 
 export function shelf(a: Assembly) {

@@ -1,7 +1,9 @@
 {
   "id": "who-builds-the-agents",
   "slug": "who-builds-the-agents",
-  "published": false,
+  "published": true,
+  "date": "2026-12-22",
+  "readTime": 3,
   "tags": [
     "ai-adoption",
     "workflows",
@@ -10,108 +12,130 @@
   ],
   "title": "Should every department build its own AI agents?",
   "titleHe": "האם כל מחלקה צריכה לבנות לעצמה סוכני AI?",
-  "excerpt": "Sales knows what belongs in a proposal. Engineering knows who can read the CRM. When a discount rule changes on Friday, who should be able to fix the agent before Monday?",
-  "excerptHe": "במכירות יודעים מה צריך להופיע בהצעת מחיר. בפיתוח יודעים למי מותר לקרוא נתונים מה־CRM. כשמדיניות ההנחות משתנה, מי אמור לעדכן את הסוכן?",
+  "excerpt": "Sales knows what belongs in a proposal. Engineering knows who is allowed to read the CRM. That’s the line I’d use to divide ownership of an agent.",
+  "excerptHe": "במכירות יודעים מה צריך להופיע בהצעת מחיר. בפיתוח יודעים למי מותר לקרוא נתונים מה־CRM. לפי הקו הזה הייתי מחלק את האחריות על סוכן.",
   "content": [
     {
+      "type": "paragraph",
+      "content": "At TinyTap I’ve built AI skills, connectors and plugins for about 50 people: designers, sales and marketing people, developers and project managers. The first tool for any team is the easy one. You sit with them, learn the work and build something that fits."
+    },
+    {
+      "type": "paragraph",
+      "content": "It gets harder with the second team. They’ve seen what their neighbours got and they ask for “the same thing, but for us”. The quickest response is to hand it over as it is. But a tool built with one team carries that team’s habits: what they call things, which fields matter to them, what they’re allowed to see. All of that comes along with the tool, and nobody notices until the output is slightly off."
+    },
+    {
+      "type": "paragraph",
+      "content": "So should every department build its own? Partly. I split each agent into parts and give every part to whoever would be first to notice when it goes wrong."
+    },
+    {
       "type": "heading",
-      "content": "Start with the second department"
+      "content": "A proposal assistant, as an example"
     },
     {
       "type": "paragraph",
-      "content": "Think of a skill, connector or plugin you built for colleagues at TinyTap. If another team wanted something similar, what could they reuse safely? Which assumptions about the first team would quietly come along with it?"
-    },
-    {
-      "type": "heading",
-      "content": "Draw the workflow on one page"
+      "content": "Take a hypothetical proposal assistant. A sales rep picks an account. The assistant reads the deal from the CRM, pulls the current price list and writes a draft. The rep reads it before it goes out."
     },
     {
       "type": "paragraph",
-      "content": "Use a proposal assistant as a worked example. A sales rep picks an account. The assistant reads the deal, pulls the current price list and drafts a proposal. The rep checks it before it leaves the company. Now give the same connector to Marketing for a campaign brief. Which fields should disappear?"
-    },
-    {
-      "type": "paragraph",
-      "content": "Try dividing ownership by who can tell when something is wrong."
+      "content": "That one tool holds three kinds of knowledge."
     },
     {
       "type": "list",
       "items": [
-        "Sales maintains the proposal template and examples of acceptable wording. A new paragraph should take minutes to test.",
-        "Finance owns the discount policy. The application checks the approved price against that policy, even if the prompt still mentions the old one.",
-        "Engineering maintains authentication, access to records and a way to restore the previous version. Marketing only gets the fields its task requires."
+        "The wording. What a good proposal sounds like, which paragraph customers skip, what the company never promises in writing. Only Sales knows this. The template and the examples should be theirs, and they should be able to try a new paragraph in minutes without asking anyone.",
+        "The discount policy. It belongs to Finance, and the prompt is the wrong place for it. A prompt is a request, and the model follows it most of the time. The price gets checked in code against the current policy, so a prompt nobody updated produces a rejected draft and the customer never sees a wrong offer.",
+        "Access. Engineering owns sign-in, the question of which records the assistant can read, and the way back to the previous version when a change goes badly."
       ]
     },
     {
-      "type": "heading",
-      "content": "How to tell whether the handoff worked"
-    },
-    {
       "type": "paragraph",
-      "content": "Have a colleague who missed the training run a real task and then change one business rule. Note every step that still requires the original builder. Compare how long the next proposal takes to reach the customer, including corrections and approvals. If the team can change the wording but every policy update needs a ticket, is that the split you intended?"
+      "content": "Now Marketing asks for the same CRM connector so they can write campaign briefs. It’s tempting to say yes, since the connector already exists. But the sales version reads deal sizes, discounts and contact details. A campaign brief needs the customer’s industry and what they were interested in. Marketing should get a narrower version that returns only those fields. That’s an engineering decision, and it’s why I wouldn’t let every department connect its own systems, even a department that writes excellent prompts."
     },
     {
       "type": "heading",
-      "content": "The story only you can add"
+      "content": "Checking that the handoff worked"
     },
     {
       "type": "paragraph",
-      "content": "Pick one decision you kept in R&D and one you were comfortable handing over. Describe what the other team knew that you didn’t. Use the proposal example only if you need a hypothetical illustration."
+      "content": "The test I like is to find someone on the team who missed the training, ask them to do a real task with the tool and then ask them to change one business rule. Write down every moment they need the person who built it."
+    },
+    {
+      "type": "paragraph",
+      "content": "If they manage the task and get stuck on the rule, the team is using the tool but it isn’t theirs yet. Sometimes that’s fine. A change to discount policy probably should go through Finance and a code change. It should be something you chose, though. Say a price change announced on Friday needs an engineering ticket before the assistant knows about it on Monday. You can accept that, or you can move the policy somewhere Finance can edit it themselves, such as a table the code reads from."
+    },
+    {
+      "type": "heading",
+      "content": "What I keep and what I hand over"
+    },
+    {
+      "type": "paragraph",
+      "content": "My rule of thumb after doing this with five departments: I hand over anything the team understands better than I do, and that covers nearly everything about the content. Salespeople know their customers and designers know what a good brief looks like. I’d only be guessing. I keep whatever can expose data or cost money when it goes wrong, because the team can’t see those failures from where they sit and I can."
+    },
+    {
+      "type": "paragraph",
+      "content": "That usually leaves engineering with a smaller part than people expect, and it’s a part nobody sees. Most of what makes an agent useful belongs to the people who do the job."
     }
   ],
   "contentHe": [
     {
+      "type": "paragraph",
+      "content": "ב־TinyTap בניתי סקילים, חיבורים למערכות ופלאגינים לכחמישים אנשים: מעצבים, אנשי מכירות ושיווק, מפתחים ומנהלי פרויקטים. הכלי הראשון לכל צוות הוא החלק הקל. יושבים איתם, לומדים את העבודה שלהם ובונים משהו שמתאים להם."
+    },
+    {
+      "type": "paragraph",
+      "content": "עם הצוות השני זה נהיה קשה יותר. הם ראו מה השכנים קיבלו ומבקשים ״אותו דבר, רק בשבילנו״. הכי מהיר זה להעביר להם את הכלי כמו שהוא. אבל כלי שנבנה עם צוות אחד מכיל את ההרגלים של אותו צוות: איך הם קוראים לדברים, אילו שדות חשובים להם, מה מותר להם לראות. כל זה עובר יחד עם הכלי, ואף אחד לא שם לב עד שהתוצאה יוצאת קצת לא נכונה."
+    },
+    {
+      "type": "paragraph",
+      "content": "אז האם כל מחלקה צריכה לבנות לעצמה? חלקית. אני מפרק כל סוכן לחלקים, ונותן כל חלק למי שישים לב ראשון כשמשהו בו משתבש."
+    },
+    {
       "type": "heading",
-      "content": "מה קורה כשהמחלקה השנייה מצטרפת?"
+      "content": "עוזר להצעות מחיר, לדוגמה"
     },
     {
       "type": "paragraph",
-      "content": "בחר כלי או חיבור למערכת שבנית לעובדים ב־TinyTap. אם עוד מחלקה הייתה מבקשת משהו דומה, באיזה חלק הייתה יכולה להשתמש מיד? אילו הנחות על שיטת העבודה של המחלקה הראשונה היו עוברות איתו בלי ששמת לב?"
-    },
-    {
-      "type": "heading",
-      "content": "שרטט תהליך אחד"
+      "content": "ניקח עוזר דמיוני להצעות מחיר. נציג מכירות בוחר לקוח. העוזר קורא את פרטי העסקה מה־CRM, שולף את המחירון העדכני וכותב טיוטה. הנציג קורא אותה לפני שהיא נשלחת."
     },
     {
       "type": "paragraph",
-      "content": "נניח שנציג בוחר לקוח, הסוכן קורא את פרטי העסקה, שולף מחירון עדכני ומכין הצעה. הנציג עובר עליה לפני השליחה. עכשיו גם צוות השיווק רוצה להשתמש באותו חיבור כדי להכין בריף לקמפיין. אילו שדות הוא בכלל לא אמור לראות?"
-    },
-    {
-      "type": "paragraph",
-      "content": "נסה לחלק את האחריות לפי מי שיזהה טעות בכל שלב."
+      "content": "בכלי האחד הזה יש שלושה סוגים של ידע."
     },
     {
       "type": "list",
       "items": [
-        "אנשי המכירות מתחזקים את התבנית ודוגמאות לניסוחים מקובלים. הם יכולים לנסות פסקה חדשה בעצמם.",
-        "מחלקת הכספים קובעת את מדיניות ההנחות. המערכת בודקת את המחיר לפי המדיניות העדכנית גם אם בפרומפט מופיע הכלל הישן.",
-        "הפיתוח אחראי לזהות המשתמש, להרשאות וליכולת לחזור לגרסה קודמת. השיווק מקבל רק את הנתונים שדרושים לו לקמפיין."
+        "הניסוח. איך נשמעת הצעה טובה, על איזו פסקה לקוחות מדלגים, מה החברה לעולם לא מבטיחה בכתב. את זה יודעים רק במכירות. התבנית והדוגמאות צריכות להיות שלהם, והם צריכים להיות מסוגלים לנסות פסקה חדשה תוך דקות בלי לבקש מאף אחד.",
+        "מדיניות ההנחות. היא שייכת לכספים, והפרומפט הוא לא המקום בשבילה. פרומפט הוא בקשה, והמודל מקיים אותה ברוב המקרים. את המחיר בודקים בקוד מול המדיניות העדכנית. כך פרומפט שאף אחד לא עדכן יפיק טיוטה שנדחית, והלקוח לא יקבל הצעה שגויה.",
+        "הגישה. הפיתוח אחראי להזדהות, לשאלה אילו רשומות העוזר יכול לקרוא, ולדרך חזרה לגרסה הקודמת כששינוי לא מצליח."
       ]
     },
     {
-      "type": "heading",
-      "content": "איך יודעים שהצוות עצמאי?"
-    },
-    {
       "type": "paragraph",
-      "content": "תן למישהו שפספס את ההדרכה להכין הצעה ואחר כך לשנות כלל אחד. באיזה שלב הוא זקוק למי שבנה את הכלי? מדוד כמה זמן עבר עד שההצעה הבאה הגיעה ללקוח, כולל תיקונים ואישורים. אם שינוי נוסח לוקח רגע אבל כל עדכון מדיניות מצריך טיקט לפיתוח, האם זאת החלוקה שרצית?"
+      "content": "עכשיו השיווק מבקש את אותו חיבור ל־CRM כדי לכתוב בריפים לקמפיינים. מפתה להגיד כן, הרי החיבור כבר קיים. אבל הגרסה של המכירות קוראת גודל עסקאות, הנחות ופרטי אנשי קשר. בריף לקמפיין צריך את הענף של הלקוח ובמה הוא התעניין. השיווק צריך לקבל גרסה מצומצמת שמחזירה רק את השדות האלה. זו החלטה של פיתוח, ובגללה לא הייתי נותן לכל מחלקה לחבר לבד את המערכות שלה, גם אם היא כותבת פרומפטים מצוינים."
     },
     {
       "type": "heading",
-      "content": "מה להוסיף מהניסיון שלך"
+      "content": "איך בודקים שההעברה הצליחה"
     },
     {
       "type": "paragraph",
-      "content": "בחר החלטה אחת שהשארת בפיתוח ואחת שהעברת למחלקה אחרת. מה האנשים שם ידעו שאתה לא ידעת? תרחיש הצעת המחיר הוא דוגמה אפשרית בלבד."
-    }
-  ],
-  "sources": [
-    {
-      "title": "TinyTap · VP of R&D responsibilities",
-      "url": "/en/resume/tinytap"
+      "content": "המבחן שאני אוהב: למצוא מישהו בצוות שפספס את ההדרכה, לבקש ממנו לבצע משימה אמיתית עם הכלי, ואחר כך לבקש ממנו לשנות כלל עסקי אחד. רושמים כל רגע שבו הוא צריך את מי שבנה את הכלי."
     },
     {
-      "title": "OpenAI · context and permissions for an internal data agent",
-      "url": "https://openai.com/index/inside-our-in-house-data-agent/"
+      "type": "paragraph",
+      "content": "אם הוא מסתדר עם המשימה ונתקע בשינוי הכלל, הצוות משתמש בכלי אבל הכלי עדיין לא שלו. לפעמים זה בסדר. שינוי במדיניות ההנחות כנראה באמת צריך לעבור דרך הכספים ודרך שינוי בקוד. רק כדאי שזו תהיה החלטה שקיבלתם. נניח ששינוי מחיר שהוכרז ביום חמישי צריך טיקט לפיתוח כדי שהעוזר יכיר אותו ביום ראשון. אפשר לקבל את זה, ואפשר להעביר את המדיניות למקום שאנשי הכספים עורכים בעצמם, למשל טבלה שהקוד קורא ממנה."
+    },
+    {
+      "type": "heading",
+      "content": "מה נשאר אצלי ומה אני מעביר"
+    },
+    {
+      "type": "paragraph",
+      "content": "כלל האצבע שלי אחרי שעשיתי את זה עם חמש מחלקות: אני מעביר כל דבר שהצוות מבין בו יותר ממני, וזה כמעט כל מה שקשור לתוכן. אנשי מכירות מכירים את הלקוחות שלהם ומעצבים יודעים איך נראה בריף טוב. אני רק הייתי מנחש. אצלי נשאר כל מה שעלול לחשוף מידע או לעלות כסף כשהוא משתבש, כי את התקלות האלה הצוות לא רואה מהמקום שלו ואני כן."
+    },
+    {
+      "type": "paragraph",
+      "content": "בדרך כלל זה משאיר לפיתוח חלק קטן ממה שמצפים, וזה חלק שאף אחד לא רואה. רוב מה שהופך סוכן לשימושי שייך לאנשים שעושים את העבודה."
     }
   ]
 }

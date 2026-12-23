@@ -12,6 +12,7 @@ import type { Travel } from "./travel";
 import { stations } from "./sound";
 
 type Props = {
+  he: boolean;
   travel: Travel;
   tuning: number;
   shown: boolean;
@@ -61,7 +62,7 @@ function receiver(unit: Group) {
   };
 }
 
-function assemble(notes: boolean, phone: boolean, email: string) {
+function assemble(notes: boolean, phone: boolean, email: string, he: boolean) {
   const paints = workshopMaterials();
   const root = new Group();
   root.scale.setScalar(.001);
@@ -158,18 +159,18 @@ function assemble(notes: boolean, phone: boolean, email: string) {
     } else {
       part(engineeringPrint, [-741, 684, -349], wall).rotation.y = .16;
     }
-    const unit = part(a => housing(a, phone), phone ? [43, 307, 230] : [-27, 307, 21]);
+    const unit = part(a => housing(a, phone, he), phone ? [43, 307, 230] : [-27, 307, 21]);
     terminal = unit;
     unit.rotation.y = phone ? -.515 : -.225;
     if (phone) unit.scale.set(1.042, .938, 1.042);
-    const screen = part(a => display(a, email, phone), phone ? [0, 406, 31] : [-78, 174, 116], unit, 0);
+    const screen = part(a => display(a, email, phone, he), phone ? [0, 406, 31] : [-78, 174, 116], unit, 0);
     screen.rotation.x = -.127;
     if (phone) screen.scale.set(1.33, 1.85, 1);
-    const key = part(base, [126, 119, 121], unit, 1);
+    const key = part(a => base(a, he), [126, 119, 121], unit, 1);
     key.rotation.x = -.127;
     button = part(keycap, [0, 20, 36], key);
     cover = part(guard, [0, 84, 14], key);
-    const lever = part(phone ? phoneSelector : selector, phone ? [-90, 154, 132] : [-65, 72, 128], unit, 2);
+    const lever = part(a => phone ? phoneSelector(a, he) : selector(a, he), phone ? [-90, 154, 132] : [-65, 72, 128], unit, 2);
     lever.rotation.x = -.127;
     stick = part(a => {
       a.bar([0, 0, 0], [0, 0, 27], 7, brass, "metal");
@@ -183,7 +184,7 @@ function assemble(notes: boolean, phone: boolean, email: string) {
       a.shadow(0, 0, 275, 146, 1);
       a.shadow(0, 26, 242, 54, 1.3);
     }, [0, 0, 0], tag);
-    badge = part(a => { paintPortrait = pass(a); }, [0, 0, 0], tag, 3);
+    badge = part(a => { paintPortrait = pass(a, he); }, [0, 0, 0], tag, 3);
     placeBadge();
   }
 
@@ -343,11 +344,11 @@ function action(event: ThreeEvent<MouseEvent>) {
   return null;
 }
 
-export function Signal({ travel, room, tuning, selection, portraitMode, reduced, shown, reveal, away, onAction, egg, email }: Props) {
+export function Signal({ he, travel, room, tuning, selection, portraitMode, reduced, shown, reveal, away, onAction, egg, email }: Props) {
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<number | null>(null);
-  const model = useMemo(() => assemble(room === "notes", portraitMode, email),
-    [room, portraitMode, email]);
+  const model = useMemo(() => assemble(room === "notes", portraitMode, email, he),
+    [room, portraitMode, email, he]);
   const invalidate = useThree(s => s.invalidate);
   const drag = useRef<(() => void) | null>(null);
   useEffect(() => () => drag.current?.(), [model, reduced, shown]);

@@ -14,8 +14,8 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  const cv = await getCv();
-  const title = `${cv.name} CV`;
+  const cv = await getCv(lang);
+  const title = lang === "he" ? `${cv.name} · קורות חיים` : `${cv.name} CV`;
 
   return {
     title,
@@ -43,7 +43,7 @@ export default async function CvPage({
   const { lang } = await params;
   const dict = await getDictionary(lang as "en" | "he");
   const t = createTranslator(dict);
-  const cv = await getCv();
+  const cv = await getCv(lang);
   const showPdf = hasCvPdf(cv);
 
   const jsonLd = {
@@ -78,13 +78,7 @@ export default async function CvPage({
         }}
       />
 
-      {lang !== "en" && (
-        <p className="mb-5 text-sm text-ink-soft font-sans print:hidden">
-          {t("cv.englishOnly")}
-        </p>
-      )}
-
-      <CvDocument cv={cv}>
+      <CvDocument cv={cv} he={lang === "he"}>
         <div className={styles.actions}>
           {showPdf && (
             <a href={cv.pdf} lang={lang} dir="auto" download>
@@ -94,7 +88,7 @@ export default async function CvPage({
           )}
           <a href={`mailto:${cv.email}`}>
             <Mail />
-            {cv.email}
+            <bdi>{cv.email}</bdi>
           </a>
           <Link
             href={cv.linkedin}

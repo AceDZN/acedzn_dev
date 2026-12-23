@@ -91,7 +91,7 @@ function rewards(c: CanvasRenderingContext2D) {
   }
 }
 
-export function reel(c: CanvasRenderingContext2D, index: number) {
+export function reel(c: CanvasRenderingContext2D, index: number, he: boolean) {
   const { mark, title, period, stop, time } = reels[index];
   const { second, sections } = channelFor(index);
   const [sky, horizon, floor] = [
@@ -137,13 +137,13 @@ export function reel(c: CanvasRenderingContext2D, index: number) {
   c.lineTo(304, 174); c.lineTo(170, 500); c.lineTo(0, 500); c.fill();
   c.fillStyle = "white";
   c.font = "bold italic 34px Arial";
-  c.fillText(second ? "Bikoreshet" : "AceDesigns", 66, 94);
+  c.fillText(second ? he ? "ביקורשת" : "Bikoreshet" : "AceDesigns", 66, 94);
   c.font = "bold italic 58px Arial";
-  const lines = index === 0 ? ["Web", "Promotion", "Reel"] : title.replace(" · ", " ").split(" ");
+  const lines = he ? reels[index].he.split(" ") : index === 0 ? ["Web", "Promotion", "Reel"] : title.replace(" · ", " ").split(" ");
   if (lines.length > 3) lines.push(lines.splice(2).join(" "));
   lines.forEach((line, i) => c.fillText(line, 47, 210 + i * 57, second ? 314 : 398));
   c.font = "bold 32px Arial";
-  c.fillText(period, 49, 389);
+  c.fillText(he ? reels[index].periodHe : period, 49, 389);
   c.font = "bold 26px monospace";
   c.fillText(time, 455, 431);
   for (let i = 0; i < sections.length; i++) {
@@ -179,7 +179,7 @@ export function roller(geometry: BufferGeometry) {
   };
 }
 
-export function cvSlip(c: CanvasRenderingContext2D, title?: string) {
+export function cvSlip(c: CanvasRenderingContext2D, he: boolean, title?: string) {
   const paper = c.createLinearGradient(0, 0, 0, 600);
   paper.addColorStop(0, "#634331");
   paper.addColorStop(.2, "#fff7ed");
@@ -189,8 +189,17 @@ export function cvSlip(c: CanvasRenderingContext2D, title?: string) {
   c.fillRect(0, 0, 387, 600);
   c.fillStyle = "#211824";
   c.font = "italic bold 49px monospace";
-  c.fillText("ALEX", 40, 197);
-  c.fillText("SINDALOVSKY", 40, 252, 311);
+  if (he) {
+    c.save();
+    c.font = "bold 54px Arial";
+    c.textAlign = "right";
+    c.fillText("אלכס", 347, 197);
+    c.fillText("סינדלובסקי", 347, 252, 311);
+    c.restore();
+  } else {
+    c.fillText("ALEX", 40, 197);
+    c.fillText("SINDALOVSKY", 40, 252, 311);
+  }
   if (title) {
     c.save();
     c.textAlign = "center";
@@ -207,5 +216,5 @@ export function cvSlip(c: CanvasRenderingContext2D, title?: string) {
   for (let x = 38; x < 345; x += 10) for (const y of [286, 410]) c.fillRect(x, y, 5, 4);
   c.fillStyle = "#26821a";
   c.beginPath(); c.roundRect(43, 440, 302, 80, 14); c.fill();
-  c.fillStyle = "white"; c.font = "bold 51px monospace"; c.fillText("✓ READY", 80, 498);
+  c.fillStyle = "white"; c.font = "bold 51px monospace"; c.fillText(he ? "מוכן ✓" : "✓ READY", he ? 122 : 80, 498);
 }

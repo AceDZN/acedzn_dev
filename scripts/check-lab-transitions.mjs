@@ -1,8 +1,11 @@
 // Run against a local production server with hardware WebGL 2 available.
+import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 
 const baseURL = process.argv[2] ?? "http://localhost:3000";
+const blog = new URL("../data/blog/", import.meta.url);
+const posts = readdirSync(blog).filter(name => name.endsWith(".json")).map(name => JSON.parse(readFileSync(new URL(name, blog), "utf8")));
 const paths = ["/en", "/en/projects", "/en/archive", "/en/resume", "/en/notes", "/en/contact"];
 
 for (const lang of ["en", "he"]) {
@@ -35,7 +38,7 @@ async function tour(mobile) {
     async function visit(path, interrupt = false, expectMotion = false) {
       const from = paths.indexOf(new URL(page.url()).pathname);
       if (mobile) await page.locator('[aria-controls="lab-nav"]').tap();
-      const link = page.locator('#lab-nav a[href="' + path + '"]');
+      const link = page.locator((mobile ? '#lab-nav' : 'header') + ' a[href="' + path + '"]').last();
       if (mobile) await link.tap();
       else await link.click();
       await page.waitForURL(path);
@@ -115,10 +118,17 @@ async function tour(mobile) {
     }
 
     await visit("/en/notes");
-    const soon = lab.locator('[data-notes="soon"]');
-    await soon.getByRole("heading", { name: "Coming soon" }).waitFor();
-    assert.equal(await lab.locator('a[href^="/en/notes/"], button[aria-pressed][class*=touchTarget]').count(), 0);
-    assert.equal(await soon.getByRole("link").getAttribute("href"), "/en/projects");
+    const count = posts.filter(post => post.published).length;
+    if (count) {
+      await lab.locator('article a[href^="/en/notes/"], section a[href^="/en/notes/"]').first().waitFor();
+      const links = await lab.locator('a[href^="/en/notes/"]').evaluateAll(list => list.map(a => a.getAttribute("href")));
+      assert.equal(new Set(links).size, count);
+    } else {
+      const soon = lab.locator('[data-notes="soon"]');
+      await soon.getByRole("heading", { name: "Coming soon" }).waitFor();
+      assert.equal(await lab.locator('a[href^="/en/notes/"], button[aria-pressed][class*=touchTarget]').count(), 0);
+      assert.equal(await soon.getByRole("link").getAttribute("href"), "/en/projects");
+    }
     if (canvas) assert(await canvas.evaluate(node => node === document.querySelector("canvas")));
     await visit("/en");
 
@@ -130,7 +140,9 @@ async function tour(mobile) {
         await visit(from, false, true);
       }
     }
-    for (const path of ["/en/archive", "/en/notes", "/en/projects"]) await visit(path, true);
+    // The arcade has no motion sheets. It dissolves on phones.
+    for (const path of ["/en/arcade", "/en/projects", "/en/arcade", "/en"]) await visit(path);
+    for (const path of ["/en/archive", "/en/arcade", "/en/notes", "/en/projects"]) await visit(path, true);
     await visit("/en");
     if (mobile) {
       await page.evaluate(() => localStorage.setItem("lab-theme", "dark"));

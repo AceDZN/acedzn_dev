@@ -62,6 +62,9 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
   const shin = foot.parent!;
   const thigh = shin.parent!;
   const alignment = new Quaternion();
+  const palmWorld = new Quaternion();
+  // Upper arm by the ribs, forearm carried forward at waist height.
+  const hanging = new Vector3(.28, -.92, .1).normalize(), reaching = new Vector3(.62, -.22, .7).normalize();
   const shoes = ["Right", "Left"].map(side => {
     const shoe = model.getObjectByName("mixamorig" + side + "Foot")!;
     return {
@@ -488,6 +491,22 @@ export function bindPoseTravel(model: Object3D, travel: Travel) {
         const arm = forearm.parent!;
         axis.set(0, .05, 1).normalize().applyQuaternion(arm.parent!.getWorldQuaternion(parent).invert());
         arm.rotateOnWorldAxis(axis, .13 * unload - 2.21 * balance - .37 * brace + .10 * load);
+      }
+      // The shortest turn between the console and the knee sweeps the hand
+      // across his face. Let the arm hang by the ribs on the way instead.
+      const kneeStart = startWeight - startReading, kneeEnd = Number(seated) - targetReading;
+      const under = swingArc * Math.max(0, leavingBench * kneeEnd + kneeStart * Number(!room));
+      if (under) {
+        const arm = forearm.parent!, amount = MathUtils.smoothstep(under, 0, .8);
+        wrist.getWorldQuaternion(palmWorld);
+        for (const [bone, aim] of [[arm, hanging], [forearm, reaching]] as const) {
+          bone.getWorldQuaternion(rotation);
+          alignment.setFromUnitVectors(axis.set(0, 1, 0).applyQuaternion(rotation), aim);
+          rotation.premultiply(parent.identity().slerp(alignment, amount));
+          bone.quaternion.copy(bone.parent!.getWorldQuaternion(parent).invert()).multiply(rotation);
+        }
+        // Let the wrist trail the forearm halfway, palm down.
+        wrist.quaternion.slerp(forearm.getWorldQuaternion(parent).invert().multiply(palmWorld), .5 * amount);
       }
       swing(wrist, sweep * wave - .16 * clear + 2.05 * balance + .19 * brace - .18 * load, .86 + .14 * balance, around);
       if (watch) {

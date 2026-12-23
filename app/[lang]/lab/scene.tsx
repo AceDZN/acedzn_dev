@@ -1,8 +1,8 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Color, DataTexture, type DirectionalLight, type HemisphereLight, EquirectangularReflectionMapping, FloatType, MathUtils, RGBAFormat, type Group, type PerspectiveCamera, type PointLight } from "three";
+import { Color, type DirectionalLight, type HemisphereLight, MathUtils, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { installBody } from "./wave";
@@ -18,6 +18,9 @@ import { FootShadow, Seat } from "./seat";
 import { Host } from "./host";
 import { Finish } from "./finish";
 import { Workshop } from "./workshop";
+import { lightBench, studioMap } from "./bench-light";
+import { GameStage, OutingLens } from "./game-stage";
+import type { Game, Outing } from "./outing";
 import { prepareWalnut } from "./workshop-room";
 import { Hardware } from "./hardware";
 
@@ -25,9 +28,14 @@ import { TapeDeck } from "./tape-deck";
 import { Backdrop, Plaster } from "./backdrop";
 import { Incident } from "./incident";
 import { Signal } from "./signal";
+import { QuirksStage } from "./quirks-stage";
+import type { Prop, Quirks } from "./quirks";
+import { MeltdownStage } from "./meltdown-stage";
+import type { Meltdown, MeltdownPhase } from "./meltdown";
 import { rooms, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
+  he: boolean;
   outfit: Outfit;
   dream: "toss" | "battle" | null;
   mist: RefObject<HTMLDivElement | null>;
@@ -38,6 +46,16 @@ type SceneProps = RoomState & DeskActions & {
   book: boolean;
   playing: boolean;
   tuning: number;
+  control: Meltdown;
+  quirks: Quirks;
+  outing: Outing;
+  game?: Game;
+  onOuting: (end: "there" | "home") => void;
+  bubble: RefObject<HTMLDivElement | null>;
+  onProp: (prop: Prop) => void;
+  onSignal: () => void;
+  corner: boolean;
+  meltdown: MeltdownPhase;
   evening: boolean;
   onLamp: () => void;
   slip?: string;
@@ -59,37 +77,6 @@ type SceneProps = RoomState & DeskActions & {
   onEgg: () => void;
 };
 
-// Broad softboxes and warm wood bounce for the metal and enamel highlights.
-function studioMap() {
-  const w = 512, h = 256;
-  const pixels = new Float32Array(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const u = x / w, v = y / h;
-      // Lat-long panorama. Keep gaps between the window panes so small
-      // curved details reflect distinct edges, even on brushed brass.
-      const left = u > .83 && u < .971 && v > .435 && v < .84;
-      const sash = Math.abs(u - .9) < .005 || Math.abs(v - .675) < .009;
-      const strip = u > .525 && u < .564 && v > .41 && v < .8;
-      const skylight = v > .8 && v < .92 && u < .45;
-      const practical = Math.abs(u - .274) < .046 && Math.abs(v - .61) < .142;
-      const floor = Math.max(0, 1 - v * 2);
-      const room = .067 + floor * .53;
-      const daylight = left && !sash ? 13 : strip ? 21 : skylight ? 5.4 : 0;
-      const amber = practical ? 22 : 0;
-      const i = (y * w + x) * 4;
-      pixels[i] = daylight * .95 + room + amber;
-      pixels[i + 1] = daylight + room * .59 + amber * .69;
-      pixels[i + 2] = daylight * 1.09 + room * .29 + amber * .47;
-      pixels[i + 3] = 1;
-    }
-  }
-  const map = new DataTexture(pixels, w, h, RGBAFormat, FloatType);
-  map.mapping = EquirectangularReflectionMapping;
-  map.needsUpdate = true;
-  return map;
-}
-
 const daylight = {
   fill: [new Color("#f3f9ff"), new Color("#fff0df")],
   sky: [new Color("#d8e7ff"), new Color("#ffe7be")],
@@ -101,7 +88,7 @@ const eveningLight = {
   sun: new Color("#7989ff"), fill: new Color("#5499ff"), sky: new Color("#7487ff"),
   key: new Color("#ffbe89"), rim: new Color("#82bfff"),
 };
-function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" | "pillar"> & {
+function Studio({ egg, pillar, progress, travel, dusk, outing, evening }: Pick<SceneProps, "egg" | "pillar" | "outing" | "evening"> & {
   dusk: RefObject<number>;
   progress: RefObject<number>; travel: Travel;
 }) {
@@ -117,6 +104,19 @@ function Studio({ egg, pillar, progress, travel, dusk }: Pick<SceneProps, "egg" 
     const p = progress.current;
     const w = travel.wide;
     const { lerp } = MathUtils;
+    if (outing.onBench) {
+      lightBench(outing, { practical, key, glow: bounce, sun, rim, fill, sky }, scene, evening);
+      return;
+    }
+    // Hand the lamps back after a game.
+    for (const [light, x, y, z] of [[sun, -1.32, 2.28, .81], [rim, -.39, .045, -1.91], [fill, .65, .54, 1.6]] as const) {
+      light.current!.position.set(x, y, z);
+      light.current!.target.position.set(0, 0, 0);
+      light.current!.target.updateMatrixWorld();
+    }
+    practical.current!.color.set("#ffcd94"); practical.current!.distance = .64;
+    key.current!.distance = 1.04;
+    bounce.current!.color.set("#ffbf8a"); bounce.current!.distance = .66; bounce.current!.position.set(-.43, .69, .22);
     const lift = Math.sin(Math.PI * p);
     const wave = travel.weights.contact;
     practical.current!.position.set(
@@ -256,13 +256,13 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
     reveal.current = MathUtils.lerp(previous.current.entry, 1, entry);
   }, -1);
   return <>
-    {!station && <Workshop travel={travel} toggle={props.onLamp} shown={shown} progress={props.progress} away={away} />}
+    {!station && <Workshop he={props.he} travel={travel} toggle={props.onLamp} shown={shown} progress={props.progress} away={away} />}
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} />}
       {(station === "contact" || station === "notes") &&
-        <Signal away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
+        <Signal he={props.he} away={away} travel={travel} tuning={props.tuning} room={station} {...{selection, portraitMode, reduced, shown, reveal}} egg={props.egg} email={props.email} onAction={props.onAction} />}
       {(station === "archive" || station === "resume") &&
-        <TapeDeck knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
+        <TapeDeck outing={props.outing} he={props.he} knobs={props.knobs} dialTurns={props.dialTurns} playing={active && props.playing} slip={props.slip} room={station} {...{selection, portraitMode, reduced, shown, reveal}} onAction={props.onAction} />}
     </group>
   </>;
 }
@@ -281,7 +281,7 @@ function Stations(props: SetProps) {
     <Plaster travel={travel} dusk={props.dusk} />
     {/* Baking and merging meshes during a camera move stalls the main
         thread. Prepare once per canvas and attach only the visible sets. */}
-    <Backdrop toggle={props.onLamp} progress={props.progress} {...{travel, portraitMode, standing}} />
+    <Backdrop he={props.he} toggle={props.onLamp} progress={props.progress} {...{travel, portraitMode, standing}} />
     {[undefined, ...rooms].map(station =>
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}
@@ -358,6 +358,21 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const gl = useThree(s => s.gl);
   const invalidate = useThree(s => s.invalidate);
   useEffect(() => { invalidate(); }, [invalidate, props.evening, props.playing, reduced]);
+  // Build the arcade corner while nobody is waiting for it.
+  const [direct] = useState(props.corner);
+  const [built, setBuilt] = useState(props.corner);
+  if ((props.corner || props.game) && !built) setBuilt(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setBuilt(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const size = useThree(s => s.size);
+  const { outing } = props;
+  useLayoutEffect(() => {
+    const frame = gl.domElement.closest<HTMLElement>("[data-canvas]");
+    outing.pose(portraitMode);
+    outing.setBar(frame ? -frame.offsetTop : 0);
+  }, [gl, outing, size, portraitMode]);
   const t = useRef(Number(book));
   const frames = useRef(0);
   const sample = useRef({ seconds: 0, count: 0 });
@@ -383,7 +398,11 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       }
     }
     const camera = state.camera as PerspectiveCamera;
-    const aspect = state.size.width / state.size.height;
+    // The canvas also runs underneath the top bar. Compose every view for the
+    // part below it and let the outing add the strip above.
+    const tall = state.size.height - props.outing.bar;
+    const aspect = state.size.width / tall;
+    camera.aspect = aspect;
     if (travel.advance(camera, room, reduced, dt)) {
       zoom.current = 0;
       // On a quick return to the other side of the bench, carry the
@@ -412,10 +431,10 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
         const target = Number(props.playing);
         zoom.current = reduced ? target : MathUtils.clamp(
           zoom.current + Math.sign(target - zoom.current) * Math.min(dt, .06) / .738, 0, 1);
-        if (zoom.current) frameReceiver(camera, state.size.width, state.size.height, zoom.current);
+        if (zoom.current) frameReceiver(camera, state.size.width, tall, zoom.current);
       }
       camera.updateProjectionMatrix();
-      travel.frame(camera, state.size.width, state.size.height);
+      travel.frame(camera, state.size.width, tall);
       if (++frames.current === 3) onReady();
       // Leave the GPU to the video while the close-up is stationary.
       // Keep requesting frames until both camera and lighting have settled.
@@ -445,7 +464,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     // Frame the full depth of the employer plaques just outside the
     // reader panel. A lens shift preserves the angle of the toggle.
     camera.fov = fov;
-    const { width: w, height: h } = state.size;
+    const w = state.size.width, h = tall;
     camera.setViewOffset(w, h, w * .015 * p, 0, w, h);
     travel.frame(camera, w, h);
     if (++frames.current === 3) onReady();
@@ -453,14 +472,20 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   }, -2);
   return (
     <>
-      {!room && !book && !props.transitioning &&
-        <DeskLinks onRadio={() => props.onAction(4)} travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
-      <Studio dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
-      {!room && !book && !props.transitioning && !props.egg && <DreamBall reduced={reduced} button={props.dreamButton} toss={toss} />}
-      <Host toss={toss} switches={switches} travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
+      {!room && !book && !props.corner && !props.transitioning && !props.game &&
+        <DeskLinks onSignal={props.onSignal} onRadio={() => props.onAction(4)} travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
+      <Studio evening={props.evening} outing={props.outing} dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
+      {!room && !book && !props.corner && !props.transitioning && !props.egg && !props.game && <DreamBall outing={props.outing} reduced={reduced} button={props.dreamButton} toss={toss} />}
+      <Host toss={toss} switches={switches} travel={travel} swapPower={swapPowerRef} {...props} panic={props.meltdown !== "idle"} portraitMode={portraitMode} progress={progress} />
       <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
-      <Finish travel={travel} />
+      <MeltdownStage control={props.control} phase={props.meltdown} reduced={reduced} />
+      <QuirksStage outing={props.outing} he={props.he} quirks={props.quirks} bubble={props.bubble} onProp={props.onProp} reduced={reduced}
+        shown={!room && !book && !props.corner && !props.transitioning && !props.egg && props.meltdown === "idle" && !props.game} />
+      {built && <GameStage {...{ reduced, direct }} he={props.he} out={props.outing} game={props.game} corner={props.corner} evening={props.evening}
+        onEnd={props.onOuting} />}
+      <OutingLens out={props.outing} />
+      <Finish outing={props.outing} quirks={props.quirks} travel={travel} control={props.control} reduced={reduced} />
     </>
   );
 }
@@ -495,7 +520,7 @@ export default function Scene(props: SceneProps) {
   }, [onFail]);
   if (!asset) return null;
   return (
-    <Canvas frameloop={props.reduced || props.playing || props.dream === "battle" ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
+    <Canvas data-canvas frameloop={props.game ? "always" : props.reduced || props.playing || props.dream === "battle" ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
       gl={{ antialias: false, alpha: false }}>
       <Workbench {...props} asset={asset} />
     </Canvas>

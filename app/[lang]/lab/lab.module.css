@@ -48,8 +48,15 @@
 }
 .bar nav > :is([aria-current],a:hover,button:hover,[data-preview=true])::after { transform: scaleX(1); }
 .tools { gap: 1.24vw; font-size: .9em; }
-.tools > a:first-of-type { padding: .4em 1.3vw; border-inline: 1px solid #27160848; font-weight: 600; }
-.tools button { font-size: 1.15em; }
+.tools > .language { padding: .4em 1.3vw; border-inline: 1px solid #27160848; font-weight: 600; }
+.tools button, .pad { font-size: 1.15em; }
+.pad { position: relative; padding: .3em 0; }
+.pad::after { content: ""; position: absolute; inset: auto 0 -.1em; height: .16em; background: #05797a; transform: scaleX(0); transition: transform .18s; }
+.pad:is(:hover,[aria-current])::after { transform: scaleX(1); }
+.shelves { position: absolute; inset: 0; pointer-events: none; }
+.shelves button { position: absolute; pointer-events: auto; border-radius: 4px; }
+.shelves button:focus-visible { outline: 3px solid #ffd98c; outline-offset: -3px; }
+.visual > .shelves[hidden] { display: none; }
 .tools > button:last-child, .tools .cv span:last-child, .bar nav > div { display: none; }
 .cv { border: 1px solid #1f191494; padding: .5em .75em; border-radius: .4em; }
 .cv:hover, .stack:hover { background: #fff9; }
@@ -70,13 +77,13 @@
 .visual {
   position: absolute;
   inset: 0;
-  background: url("/lab/about-wide.webp") center/cover;
+  background: var(--wide) center/cover;
   z-index: -1;
 }
-.lab[data-book=true]:where([data-ready=false]) .visual { background-image: var(--project-wide, url("/lab/workbook-wide.webp")); }
-.visual > div:not(.levers) { opacity: 0; transition: opacity .35s; }
+.lab[data-book=true]:where([data-ready=false]) .visual { background-image: var(--wide); }
+.visual > div:not(.levers, .speech) { opacity: 0; transition: opacity .35s; }
 .lab[data-ready=true] .visual > div { opacity: 1; }
-.console, .levers, .alarm, .cartridge, .mobileBio { display: none; }
+.console, .levers, .alarm, .cartridge, .mobileBio, .hat, .face, .mug, .key, .beetle { display: none; }
 @media (min-width: 960px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 5/3) and (hover: hover) and (pointer: fine) {
   .visual { background-color: #f2e6d9; background-size: 100% auto; background-position: center bottom; background-repeat: no-repeat; }
   .visual::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(100% - 46vw); background: linear-gradient(#f2e6d9, #f2e6d9 calc(100% - 8vw), transparent); }
@@ -90,6 +97,17 @@
   transition: opacity .28s, transform .36s;
   pointer-events: none;
 }
+.lab[data-meltdown=true] :is(.intro,.switches) { opacity: 0; }
+/* The scene always reaches up behind the top bar, so a game can slide the
+   bar away without resizing or moving anything. */
+.lab[data-mode=webgl] .stage { overflow: visible; overflow-x: clip; }
+.lab[data-mode=webgl] .visual > [data-canvas] { position: absolute !important; inset: calc(-1 * var(--bar)) 0 0; height: auto !important; }
+.lab[data-mode=webgl] .bar { transition: transform .7s cubic-bezier(.5,0,.2,1), visibility 0s; }
+.lab[data-game=live] .bar { transform: translateY(-104%); visibility: hidden; transition: transform .7s cubic-bezier(.5,0,.2,1), visibility 0s .7s; }
+.lab[data-game] :is(.intro,.switches) { opacity: 0; transition: opacity .28s; }
+/* Hold the words back until the camera has left the arcade. */
+.lab[data-mode=webgl][data-from=arcade] .intro { animation: arrive .45s 1.45s ease-out backwards; }
+@keyframes arrive { from { opacity: 0; } }
 .intro[inert] {
   opacity: 0;
   transform: translateX(-10%);
@@ -105,6 +123,7 @@
   line-height: .912;
   letter-spacing: -.006em;
 }
+.intro:dir(rtl) h1 { text-wrap: balance; line-height: 1.04; }
 .intro p {
   margin: .54em 0;
   max-width: 21em;
@@ -148,18 +167,6 @@
 }
 .switches button[aria-pressed=true] { color: white; background: var(--blue); }
 .switches button:last-child { color: #aa1c10; }
-.incident {
-  position: absolute;
-  bottom: 10%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 90%;
-  background: #271712;
-  color: white;
-  padding: .8em 1em;
-  border-radius: .55em;
-}
 .book {
   position: absolute;
   right: 0;
@@ -332,7 +339,7 @@
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab { --bar: clamp(54px,11.1vw,76px); }
   .bar { padding: 0 3.2vw; font-size: clamp(14px,3.5vw,19px); }
-  .tools > button:not(:last-child), .tools > a:first-of-type, .tools .cv span:first-child, .bar nav { display: none; }
+  .tools > button:not(:last-child), .tools > :is(.language,.pad), .tools .cv span:first-child, .bar nav { display: none; }
   .brand { font-size: min(1.42em,4.78vw); }
   .tools { gap: 4vw; font-size: 1em; }
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
@@ -374,10 +381,10 @@
     width: 100%;
     background-size: cover;
     aspect-ratio: 1.1;
-    background-image: url("/lab/about.webp");
+    background-image: var(--phone);
     mask-image: linear-gradient(transparent,#000 2.4%);
   }
-  .lab[data-book=true] .visual { aspect-ratio: 1340/960; background-position: center 10%; background-image: var(--project-phone, url("/lab/workbook.webp")); mask: none; }
+  .lab[data-book=true] .visual { aspect-ratio: 1340/960; background-position: center 10%; background-image: var(--phone); mask: none; }
   /* Percentage bounds follow the portrait WebPs, including on RTL pages.
      Keep the levers centered on their row of indicator lamps. */
   .console, .levers, .alarm, .cartridge { display: block; position: absolute; }
@@ -388,6 +395,18 @@
   .deskLink[data-desk="resume"] { left: 70%; top: 46%; width: 14%; height: 16%; }
   .deskLink[data-desk="notes"] { left: 65%; top: 65%; width: 19%; height: 26%; }
   .deskLink[data-desk="contact"] { left: 93%; top: 40%; width: 7%; height: 20%; }
+  .hat, .face, .mug, .key, .beetle { display: block; position: absolute; }
+  .hat { left: 40%; top: 6%; width: 29%; height: 18%; }
+  .face { left: 45%; top: 24.5%; width: 20%; height: 21%; }
+  .mug { left: 85.5%; top: 74.2%; width: 13.6%; height: 12.6%; }
+  .key { left: 76.5%; top: 24.5%; width: 11.5%; height: 13.5%; }
+  .beetle { left: 66%; top: 29.5%; width: 10.5%; height: 11%; }
+  .visual .speech { top: 7%; left: 63%; max-width: 36%; font-size: 14px; }
+  .shelf { position: absolute; left: 18.5%; width: 19.5%; height: 19%; }
+  .shelf:is([data-shelf=battle],[data-shelf=squash]) { left: 38.5%; }
+  .shelf:is([data-shelf=dare],[data-shelf=battle]) { top: 28.5%; }
+  .shelf:is([data-shelf=prod],[data-shelf=squash]) { top: 48%; }
+  .shelf[data-shelf=signal] { top: 68.5%; width: 39.5%; height: 17.5%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }
   .badge { left: 83.8%; width: 10.5%; height: 7.3%; }
@@ -425,7 +444,6 @@
   .lab[data-egg=true] .alarm {
     background: radial-gradient(ellipse, #ffddaa8c, #ff321680 37%, transparent 72%);
   }
-  .incident { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); pointer-events: none; }
   .switches[data-live=true]:not(:focus-within) { clip-path: none; pointer-events: auto; }
   .switches { font-size: max(14px,3.6cqw); position: static; transform: none; flex-wrap: wrap; justify-content: center; padding: 4cqw; }
   .switches h2 { display: flex; gap: 1em; align-items: center; text-transform: uppercase; letter-spacing: .13em; font-size: 2.6cqw; font-weight: 800; width: 100%; }
@@ -522,6 +540,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .lab *, .lab *::after { animation: none !important; transition: none !important; }
+  /* Without its exit the panel would stay on top of the next scene. */
+  .book[inert] { visibility: hidden; }
 }
 /* The shared social links have their own delayed inline motion. Keep them
    aligned with the email control while the panel moves as a group. */
@@ -529,20 +549,13 @@
   .lab[data-room=contact] .stage a[target="_blank"] { transform: none !important; }
 }
 
-.lab[data-project=projects] { --project-wide: url("/lab/projects-wide.webp"); --project-phone: url("/lab/projects.webp"); }
-.lab[data-project=goeddy] { --project-wide: url("/lab/goeddy-wide.webp"); --project-phone: url("/lab/goeddy.webp"); }
-.lab[data-project=tapecut] { --project-wide: url("/lab/tapecut-wide.webp"); --project-phone: url("/lab/tapecut.webp"); }
-.lab[data-project=fuzzbox] { --project-wide: url("/lab/fuzzbox-wide.webp"); --project-phone: url("/lab/fuzzbox.webp"); }
-.lab[data-room] .visual { background: var(--room-wide) center / cover no-repeat; }
-.lab[data-room=archive] { --room-wide: url("/lab/archive-wide.webp"); --room-phone: url("/lab/archive.webp"); }
-.lab[data-room=resume] { --room-wide: url("/lab/resume-wide.webp"); --room-phone: url("/lab/resume.webp"); }
-.lab[data-room=notes] { --room-wide: url("/lab/notes-wide.webp"); --room-phone: url("/lab/notes.webp"); }
-.lab[data-room=contact] { --room-wide: url("/lab/contact-wide.webp"); --room-phone: url("/lab/contact.webp"); }
+.lab[data-room] .visual { background: var(--wide) center / cover no-repeat; }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   /* Match the full portrait and its touch map across the five inner views. */
-  .lab[data-room] .visual { aspect-ratio: 1340/960; mask: none; background-image: var(--room-phone); }
+  .lab[data-room] .visual { aspect-ratio: 1340/960; mask: none; background-image: var(--phone); }
 }
 @media print {
+  .lab:is([data-room=resume], [data-cv]) { background: white; }
   .lab[data-room=resume] .stage { height: auto; max-width: none; overflow: visible; background: white; }
   .lab[data-room=resume] :is(.bar,.visual), .lab[data-cv] .bar { display: none; }
 }
@@ -722,8 +735,8 @@
     --accent: #64e4cb;
   }
   .lab[data-evening=true] .bar { background: linear-gradient(115deg,#121729,#222d44); border-color: var(--rim); }
-  .lab[data-evening=true] .bar nav > :is(a,button)::after { background: var(--accent); }
-  .lab[data-evening=true] :is(.tools > a,.cv,.stack b) { border-color: var(--rim); }
+  .lab[data-evening=true] :is(.bar nav > :is(a,button),.pad)::after { background: var(--accent); }
+  .lab[data-evening=true] :is(.tools > a:not(.pad),.cv,.stack b) { border-color: var(--rim); }
   .lab[data-evening=true] .lighting { color: #ffd47d; }
   .lab[data-evening=true] .stage, .lab[data-evening=true] .visual { background-color: var(--paper); }
   .lab[data-evening=true] .visual::before { background: linear-gradient(var(--paper),var(--paper) calc(100% - 8vw),transparent); }
@@ -831,7 +844,7 @@
     font-size: clamp(12px, 3.3vw, 17px);
   }
   .lab[data-mode=static] :is(.tools button,.tuner,.bar nav > div) { display: none; }
-  .lab[data-mode=static] .tools > a:first-of-type { display: flex; }
+  .lab[data-mode=static] .tools > .language { display: flex; }
 }
 
 /* Plain documents and stalled hydration still expose the route links. */
@@ -844,3 +857,51 @@
 
 .tools .wardrobe { color: var(--accent, #00675b); }
 .tools .wardrobe:hover { transform: rotate(-8deg); }
+
+.speech {
+  position: absolute;
+  z-index: 3;
+  top: 5rem;
+  left: 50%;
+  width: max-content;
+  max-width: 250px;
+  padding: .55em .95em;
+  border-radius: 1em 1em 1em .2em;
+  color: #2a1a10;
+  background: #fffdf6;
+  box-shadow: 0 0 0 2px #2a1a10, 3px 5px 0 #2a1a1038;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+  transform-origin: 0 100%;
+}
+.speech[data-shown=false] { visibility: hidden; }
+.toast {
+  position: fixed;
+  z-index: 60;
+  bottom: max(1.4rem, env(safe-area-inset-bottom));
+  inset-inline-start: 1.6rem;
+  inset-inline-end: auto;
+  top: auto;
+  margin: 0;
+  border: 0;
+  align-items: center;
+  gap: .8em;
+  padding: .6em 1.3em .6em .7em;
+  border-radius: 1em;
+  color: #2a1a10;
+  background: #fff8e4;
+  box-shadow: 0 0 0 2px #e2a62f, 0 12px 34px #1b0d0266;
+  pointer-events: none;
+}
+.toast:popover-open { display: flex; }
+.toast i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-style: normal; font-size: 30px; background: #fff; box-shadow: 0 2px 7px #2b180a59; rotate: -6deg; }
+.toast small { display: block; font-size: 13px; font-weight: 600; color: #7c4d08; }
+.toast b { font-size: 17px; font-weight: 800; }
+@media (prefers-reduced-motion: no-preference) {
+  .speech[data-shown=true] { animation: speak .28s cubic-bezier(.3,1.7,.5,1); }
+  .toast:popover-open { animation: peel .5s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes speak { from { opacity: 0; transform: scale(.5); } }
+  @keyframes peel { from { opacity: 0; transform: translateY(120%) rotate(-7deg); } }
+}

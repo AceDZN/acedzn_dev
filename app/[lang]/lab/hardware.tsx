@@ -11,6 +11,7 @@ import { hardwareMaterials } from "./hardware-finish";
 import { surface } from "./workshop-model";
 
 type Props = {
+  he: boolean;
   shown: boolean;
   progress: RefObject<number>;
   swapPower: RefObject<number>;
@@ -31,13 +32,13 @@ const employers = [3, 2, 4]; // Magisto, Wibbitz, Initial Rewards
 const fullHeight = 91 * 1.02;
 const rackHeight = 68 * .88;
 
-function hardware() {
+function hardware(he: boolean) {
   const finishes = hardwareMaterials();
-  const board = switchBar(finishes);
+  const board = switchBar(finishes, he);
   const button = alarm(finishes);
-  const console = player(finishes);
-  const shelf = rack(finishes);
-  const carts = cartridges.map((_, i) => cartridge(finishes, i));
+  const console = player(finishes, he);
+  const shelf = rack(finishes, he);
+  const carts = cartridges.map((_, i) => cartridge(finishes, i, he));
   const glow = surface(64, 64, c => {
     const grad = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     grad.addColorStop(0, "#ffffff");
@@ -410,10 +411,10 @@ function hardware() {
 }
 
 export function Hardware({
-  shown, progress, swapPower: swapPowerRef, switches, egg, reduced = false, activeProject,
+  he, shown, progress, swapPower: swapPowerRef, switches, egg, reduced = false, activeProject,
   onProject, onEmployer, onLoad, onEject, onPillar, onEgg,
 }: Props) {
-  const model = useMemo(() => hardware(), []);
+  const model = useMemo(() => hardware(he), [he]);
   const canvas = useThree(s => s.gl.domElement);
   const hover = useRef<Hit>(null);
   const cancelDrag = useRef<(() => void) | null>(null);

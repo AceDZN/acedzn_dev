@@ -167,7 +167,7 @@ export function archive(a: Assembly) {
   a.at([-650, 295, 46], [0, 0, 0], () => pothos(a, false));
 }
 
-function printer(a: Assembly) {
+function printer(a: Assembly, he: boolean) {
   casing(a, [0, 34, 0], [144, 68, 112], "#40362e", 8);
   casing(a, [0, 62, -7], [142, 35, 99], "#63594c", 9);
   for (const x of [-62, 62]) {
@@ -207,7 +207,9 @@ function printer(a: Assembly) {
     c.fillRect(0, 0, 246, 360);
     c.fillStyle = ebony;
     c.font = "italic bold 22px Courier";
-    ["Lab Receipt", "-------------", "Build  ... OK", "Test   ... OK", "Learn  ... OK", "Play   ... OK"].forEach((s, i) => c.fillText(s, 26, 165 + 29 * i));
+    const lines = he ? ["יומן המעבדה", "-------------", "פיתוח ✓", "בדיקות ✓", "למידה ✓", "משחק ✓"]
+      : ["Lab Receipt", "-------------", "Build  ... OK", "Test   ... OK", "Learn  ... OK", "Play   ... OK"];
+    lines.forEach((s, i) => c.fillText(s, 26, 165 + 29 * i));
   }, undefined, false, sheet);
 }
 
@@ -286,7 +288,7 @@ function radio(a: Assembly) {
 
 const darkMetal = "#504339";
 
-function clipboard(a: Assembly) {
+function clipboard(a: Assembly, he: boolean) {
   a.box([0, 3, 0], [169, 6, 257], "#794322", 2, "silk");
   a.box([0, 6, 0], [166, 1.3, 254], "#945d37", .5);
   for (const x of [-77, 77]) {
@@ -302,9 +304,14 @@ function clipboard(a: Assembly) {
     c.strokeStyle = ebony;
     c.lineWidth = 3;
     c.font = "bold italic 29px Arial";
-    ["Build", "Lead", "Educate", "Tinker"].forEach((word, i) => {
+    if (he) { c.translate(280, 0); c.scale(-1, 1); }
+    const verbs = he ? ["לפתח", "להוביל", "ללמד", "לנסות"] : ["Build", "Lead", "Educate", "Tinker"];
+    verbs.forEach((word, i) => {
       const y = 72 + i * 74;
-      c.fillText(word, 77, y);
+      c.save();
+      if (he) { c.scale(-1, 1); c.textAlign = "right"; }
+      c.fillText(word, he ? -77 : 77, y);
+      c.restore();
       c.strokeRect(34, y - 17, 20, 20);
       if (i !== 3) c.stroke(new Path2D(`M37 ${y - 12}l9 11 19 -25`));
     });
@@ -334,7 +341,7 @@ export function fountainPen(a: Assembly) {
   for (let i = -2; i <= 2; i++) a.shadow(i * 27, 0, 80, 22, 299);
 }
 
-export function tools(a: Assembly) {
+export function tools(a: Assembly, he: boolean) {
   a.shadow(363, 114, 246, 175);
   a.shadow(362, 122, 228, 136);
   a.shadow(506, 34, 310, 234);
@@ -348,11 +355,11 @@ export function tools(a: Assembly) {
   a.shadow(498, 80, 225, 72);
   a.shadow(215, 354, 276, 328, 299);
   a.shadow(192, 394, 246, 315, 296);
-  a.at([371, 295, 103], [0, -.57, 0], () => printer(a));
+  a.at([371, 295, 103], [0, -.57, 0], () => printer(a, he));
   a.at([530, 295, 20], [0, -.61, 0], () => radio(a));
   a.at([193, 299, 164], [0, -.18, 0], () => stoneware(a, 39));
   a.at([218, 299, 358], [0, -.256, 0], () => {
     for (const x of [-53, 0, 53]) a.shadow(x, 97, 118, 141, -3.5);
-    clipboard(a);
+    clipboard(a, he);
   });
 }

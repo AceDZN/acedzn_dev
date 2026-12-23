@@ -1,0 +1,87 @@
+[
+  {
+    "at": {
+      "pitch": 0.22,
+      "gain": 0.72
+    },
+    "drift": 0,
+    "voice": "Dennis",
+    "style": "[say like an exhausted ship captain sending a distress call]",
+    "sender": [
+      "Lab kitchen",
+      "המטבח במעבדה"
+    ],
+    "text": [
+      "Mayday. We are out of coffee. I repeat: out of coffee.",
+      "מצב חירום. נגמר הקפה. אני חוזר: נגמר הקפה."
+    ]
+  },
+  {
+    "at": {
+      "pitch": 0.71,
+      "gain": 0.38
+    },
+    "drift": 0,
+    "voice": "Ashley",
+    "style": "[say in a bright, cheerful weather presenter voice]",
+    "sender": [
+      "Weather service",
+      "השירות המטאורולוגי"
+    ],
+    "text": [
+      "Production will be cloudy, with a chance of rollbacks.",
+      "הפרודקשן יהיה מעונן, עם סיכוי לרולבקים."
+    ]
+  },
+  {
+    "at": {
+      "pitch": 0.4,
+      "gain": 0.86
+    },
+    "drift": 0.035,
+    "voice": "Hana",
+    "style": "[say very sadly, close to tears]",
+    "sender": [
+      "Lost and found",
+      "אבדות ומציאות"
+    ],
+    "text": [
+      "Lost: one semicolon. Last seen on line 42. We miss you.",
+      "אבדה נקודה פסיק. נראתה לאחרונה בשורה 42. חסרה לנו."
+    ]
+  },
+  {
+    "at": {
+      "pitch": 0.88,
+      "gain": 0.6
+    },
+    "drift": 0.05,
+    "voice": "Alex",
+    "style": "[say in a fast, paranoid, conspiratorial whisper]",
+    "sender": [
+      "The duck",
+      "הברווז"
+    ],
+    "text": [
+      "He never listens to the duck. Poke it. It knows things.",
+      "הוא אף פעם לא מקשיב לברווז. תציקו לו. הוא יודע דברים."
+    ]
+  },
+  {
+    "at": {
+      "pitch": 0.12,
+      "gain": 0.3
+    },
+    "drift": 0.065,
+    "voice": "Hades",
+    "style": "[say slowly in a cold, flat, mysterious voice]",
+    "sender": [
+      "Unknown",
+      "לא ידוע"
+    ],
+    "text": [
+      "Up, up, down, down, left, right, left, right, B, A. Over.",
+      "למעלה, למעלה, למטה, למטה, שמאלה, ימינה, שמאלה, ימינה, B, A. סוף."
+    ]
+  }
+]

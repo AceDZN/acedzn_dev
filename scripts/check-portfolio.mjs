@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const output = ".next/server/app";
-const cv = JSON.parse(await readFile("data/cv.json", "utf8"));
+const source = JSON.parse(await readFile("data/cv.json", "utf8"));
+const hebrew = JSON.parse(await readFile("data/cv.he.json", "utf8"));
 const escapeText = text => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;")
   .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
@@ -17,10 +18,17 @@ function checkExperience(html, job, path) {
 
 const sitemap = await readFile(output + "/sitemap.xml.body", "utf8");
 const paths = new Set(Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => new URL(match[1]).pathname));
-const rooms = ["", "/projects", "/archive", "/resume", "/notes", "/contact"];
+const rooms = ["", "/projects", "/archive", "/resume", "/notes", "/contact", "/arcade"];
 let checked = 0;
 
 for (const lang of ["en", "he"]) {
+  const he = lang === "he";
+  const cv = he ? { ...hebrew, experience: source.experience.map(job => {
+    const local = hebrew.experience[job.company];
+    assert.equal(local.roles.length, job.roles.length);
+    job.roles.forEach((role, i) => assert.equal(local.roles[i].highlights.length, role.highlights.length));
+    return { company: job.company, ...local };
+  }) } : source;
   assert(paths.has(`/${lang}/cv`), "Missing CV for " + lang);
   for (const room of rooms) assert(paths.has("/" + lang + room), "Missing room " + lang + room);
   const prefix = "/" + lang;
@@ -29,14 +37,17 @@ for (const lang of ["en", "he"]) {
     if (!path.startsWith(prefix)) continue;
     const html = (await readFile(output + path + ".html", "utf8")).replace(/<script\b[^>]*>[^]*?<\/script>/g, "");
     assert(html.includes(`<html lang="${lang}" dir="${lang === "he" ? "rtl" : "ltr"}"`), path);
+    assert(html.includes(escapeText(cv.name)), "Missing localized name at " + path);
+    assert(!html.includes("קורות החיים זמינים באנגלית"), path);
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
     assert.equal(new URL(canonical).pathname, path);
     assert.match(html, /<h1\b[^>]*>[^]+?<\/h1>/, path);
     const section = path.split("/")[2];
     if (section === "cv") {
       assert(html.includes('data-cv="true"'), path);
-      assert(html.includes('<article dir="ltr" lang="en"'), path);
-      assert(html.includes("Professional Experience"), path);
+      assert(html.includes(`<article dir="${he ? "rtl" : "ltr"}" lang="${lang}"`), path);
+      assert(html.includes(he ? "ניסיון מקצועי" : "Professional Experience"), path);
+      assert(html.includes(`href="${cv.pdf}"`), path);
       assert(!html.includes("data-explore"), path);
       for (const job of cv.experience) checkExperience(html, job, path);
     } else if (section === "resume" && path.startsWith(prefix + "/resume/")) {

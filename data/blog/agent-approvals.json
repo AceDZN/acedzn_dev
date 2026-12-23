@@ -1,7 +1,9 @@
 {
   "id": "agent-approvals",
   "slug": "agent-approvals",
-  "published": false,
+  "published": true,
+  "date": "2026-12-22",
+  "readTime": 3,
   "tags": [
     "adlc",
     "agents",
@@ -10,102 +12,142 @@
   ],
   "title": "When can an AI agent act without approval?",
   "titleHe": "מתי אפשר לתת לסוכן AI לפעול בלי אישור?",
-  "excerpt": "A support agent can tag a ticket, assign it to a queue, reply to a customer and close the case. Those are four separate release decisions.",
-  "excerptHe": "סוכן תמיכה יכול לתייג פנייה, להעביר אותה לצוות אחר, לענות ללקוח ולסגור את הפנייה. על כל אחת מארבע הפעולות האלה אפשר להחליט בנפרד.",
+  "excerpt": "A support agent can tag a ticket, move it to another queue, reply to the customer and close the case. Those are four separate permissions, and I’d grant them one at a time.",
+  "excerptHe": "סוכן תמיכה יכול לתייג פנייה, להעביר אותה לצוות אחר, לענות ללקוח ולסגור אותה. אלה ארבע הרשאות נפרדות, והייתי נותן אותן אחת אחת.",
   "content": [
     {
-      "type": "heading",
-      "content": "The decision to make in a release meeting"
+      "type": "paragraph",
+      "content": "“Can we let the agent run on its own yet?” is a question I break up before I answer it. An agent almost never does just one thing. A support agent can tag a ticket, move it to another queue, reply to the customer and close the case. A wrong tag costs someone ten seconds. A wrong close makes a customer’s problem vanish. Each action gets its own decision, and they can be approved months apart."
     },
     {
       "type": "paragraph",
-      "content": "Use a hypothetical support inbox to explain the agent development life cycle (ADLC). The team wants to switch on automatic routing. The agent usually picks the right queue. One kind of ticket makes the decision harder."
-    },
-    {
-      "type": "paragraph",
-      "content": "A customer writes, “I can’t get into my account and there’s a charge I don’t recognize.” A person might send this to Billing or Account Access. The important test is whether the disputed charge gets attention before the ticket can be closed. What should the system do even when the teams disagree on the correct label?"
+      "content": "This process has a name by now, the agent development life cycle, or ADLC. The easiest way I know to explain it is with a single ticket."
     },
     {
       "type": "heading",
-      "content": "Build the release plan around that ticket"
+      "content": "The ticket"
+    },
+    {
+      "type": "paragraph",
+      "content": "Picture a support inbox where the team wants to switch on automatic routing. On past tickets the agent picks the right queue nearly every time. Then this one arrives:"
+    },
+    {
+      "type": "quote",
+      "content": "I can’t get into my account and there’s a charge I don’t recognize."
+    },
+    {
+      "type": "paragraph",
+      "content": "Two experienced support people would route it differently. One sends it to Billing, the other to Account Access, and each has a good reason. So “did the agent pick the right queue?” has no answer here. A more useful question is whether somebody looked at the charge before the ticket was closed, wherever it went. Suppose the agent sends it to Account Access, where someone resets the password and closes the ticket. No label was wrong, and the customer still has a charge they don’t recognize."
+    },
+    {
+      "type": "heading",
+      "content": "Four steps before it runs alone"
     },
     {
       "type": "list",
+      "ordered": true,
       "items": [
-        "Replay past cases with separate examples for mixed requests. Ask support leads to agree on what must happen next. Keep disputed cases in the test set.",
-        "Run the agent alongside the team without changing the queue. Inspect disagreements and check how often a second issue disappears.",
-        "Allow automatic routing for a narrow group of cases. Keep mixed requests with a person. Give the agent only the permissions required for routing.",
-        "After release, track time to the first useful response, transfers and missed issues. A missed dispute should trigger a specific response. Decide who can disable routing and who will recover affected tickets."
+        "Replay old tickets, with a separate set for the ones that contain more than one problem. Ask the support leads to agree on what has to happen for each, even where they can’t agree on the label. Keep the tickets they argue about. Those are the best test cases you’ll get.",
+        "Run the agent next to the team without letting it touch the queue. It suggests, and people route as usual. Read the cases where the two disagreed, and count how often the second problem dropped out of the agent’s summary.",
+        "Turn on automatic routing for a narrow group: single-issue tickets in the categories where step 2 produced no surprises. Mixed tickets stay with a person. The agent gets permission to move tickets and nothing more. It can’t reply and it can’t close.",
+        "After launch, track the time to a first useful reply, tickets that were transferred a second time and problems that were missed. Decide in advance who can switch routing off and who goes back through the tickets it already moved. Without a name, everyone in the first incident assumes somebody else will switch it off."
       ]
     },
     {
       "type": "heading",
-      "content": "The hard part of the next release"
+      "content": "When the model changes"
     },
     {
       "type": "paragraph",
-      "content": "A cheaper model passes the same routing tests. It also sends twice as many tickets to people for review. Would you ship it? Price the extra review time, look at which cases changed and work out how much human capacity is available. Treat the numbers as a thought experiment."
+      "content": "People talk less about what comes next. Six months later a cheaper model passes every routing test. It also sends twice as many tickets to a person for review. Do you switch?"
+    },
+    {
+      "type": "paragraph",
+      "content": "According to the tests, yes. I’d check three more things first. What the extra review hours cost compared with the saving on the model. Which tickets moved into review: if they’re the mixed ones, the new model may simply be more careful than the old one, and that’s a point in its favour. And whether the support team has the hours. An agent that carefully escalates into a queue nobody has time for has only moved the backlog somewhere else."
+    },
+    {
+      "type": "paragraph",
+      "content": "The numbers here are invented, but the situation comes up a lot. A model swap is a new release, and it goes through the same four steps, usually faster."
     },
     {
       "type": "heading",
-      "content": "What to bring from work"
+      "content": "How this looks in my own work"
     },
     {
       "type": "paragraph",
-      "content": "Pick an action you have actually trusted an agent to take, or one you chose to keep manual. What would you have needed to see to make the opposite decision? A redacted example of one failure could carry the whole piece."
+      "content": "My work sits at both ends of this. GoEddy is a tutor that talks with learners in real time. Nobody can approve a sentence before it’s spoken, so everything important is decided ahead of time: what the tutor may talk about, and what it does when a conversation heads somewhere it shouldn’t. On Workbook, my independent project, practice sheets go through a multi-agent workflow that plans, generates and then checks each one. A practice sheet can wait a minute. A reply in a conversation can’t."
+    },
+    {
+      "type": "paragraph",
+      "content": "For any action, I ask what it costs to undo. A wrong tag gets fixed in seconds. A wrong reply has already been read. I let an agent take the first kind of action early, and it has to earn the second."
     }
   ],
   "contentHe": [
     {
-      "type": "heading",
-      "content": "ההחלטה שצריך לקבל לפני העלייה לאוויר"
+      "type": "paragraph",
+      "content": "את השאלה ״אפשר כבר לתת לסוכן לרוץ לבד?״ אני מפרק לפני שאני עונה עליה. סוכן כמעט אף פעם לא עושה רק דבר אחד. סוכן תמיכה יכול לתייג פנייה, להעביר אותה לצוות אחר, לענות ללקוח ולסגור אותה. תיוג שגוי עולה למישהו עשר שניות. סגירה שגויה מעלימה בעיה של לקוח. על כל פעולה מחליטים בנפרד, ואפשר לאשר אותן בהפרש של חודשים."
     },
     {
       "type": "paragraph",
-      "content": "דרך תיבת תמיכה דמיונית אפשר להסביר את מחזור החיים של סוכן AI, או ADLC. הצוות רוצה להפעיל ניתוב אוטומטי. ברוב המקרים הסוכן בוחר בצוות הנכון. ואז מגיעה הפנייה הבאה."
-    },
-    {
-      "type": "paragraph",
-      "content": "״אני לא מצליח להיכנס לחשבון ויש לי חיוב שאני לא מזהה.״ נציג אחד יעביר את הפנייה למחלקת חיובים ואחר לצוות שמטפל בגישה לחשבון. איך מוודאים שמישהו יבדוק את החיוב לפני שהפנייה תיסגר, גם אם אין הסכמה לאיזה צוות היא שייכת?"
+      "content": "לתהליך הזה יש כבר שם, מחזור החיים של פיתוח סוכנים, או ADLC. הכי קל לי להסביר אותו דרך פנייה אחת."
     },
     {
       "type": "heading",
-      "content": "איך מתקדמים עם הסוכן הזה"
+      "content": "הפנייה"
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח תיבת תמיכה שבה הצוות רוצה להפעיל ניתוב אוטומטי. על פניות מהעבר הסוכן בוחר בצוות הנכון כמעט תמיד. ואז מגיעה הפנייה הזאת:"
+    },
+    {
+      "type": "quote",
+      "content": "אני לא מצליח להיכנס לחשבון ויש לי חיוב שאני לא מזהה."
+    },
+    {
+      "type": "paragraph",
+      "content": "שני נציגים מנוסים ינתבו אותה אחרת. אחד יעביר לחיובים, השני לצוות שמטפל בגישה לחשבון, ולכל אחד יש נימוק טוב. לכן לשאלה ״האם הסוכן בחר בצוות הנכון?״ אין כאן תשובה. שאלה מועילה יותר היא אם מישהו בדק את החיוב לפני שהפנייה נסגרה, לא משנה לאן היא הגיעה. נניח שהסוכן העביר אותה לצוות הגישה, ושם איפסו סיסמה וסגרו. אף תווית לא הייתה שגויה, והלקוח נשאר עם חיוב שהוא לא מזהה."
+    },
+    {
+      "type": "heading",
+      "content": "ארבעה שלבים לפני שהוא רץ לבד"
     },
     {
       "type": "list",
+      "ordered": true,
       "items": [
-        "מריצים את הסוכן על פניות מהעבר, כולל פניות עם שתי בעיות. מבקשים מאחראי התמיכה להסכים מה חייב לקרות בכל מקרה. משאירים בבדיקה גם את המקרים השנויים במחלוקת.",
-        "נותנים לסוכן להציע ניתוב בלי לשנות את התור בפועל. בודקים איפה הוא והנציגים בחרו אחרת ובכמה מהמקרים הבעיה השנייה נשכחה.",
-        "מאפשרים ניתוב אוטומטי לקבוצה מצומצמת של פניות. פניות מורכבות נשארות אצל נציג. הסוכן מקבל הרשאה לניתוב בלבד.",
-        "עוקבים אחרי הזמן עד למענה מועיל, העברות בין צוותים ובעיות שלא טופלו. אם חיוב חשוד נפל בין הכיסאות, מי יכול לעצור את הניתוב ומי יחזור לפניות שכבר הועברו?"
+        "מריצים את הסוכן על פניות ישנות, עם קבוצה נפרדת של פניות שיש בהן יותר מבעיה אחת. מבקשים מאחראי התמיכה להסכים מה חייב לקרות בכל אחת, גם כשאין הסכמה על התווית. את הפניות שמתווכחים עליהן שומרים. אלה מקרי הבדיקה הכי טובים שתקבלו.",
+        "מפעילים את הסוכן לצד הצוות בלי שייגע בתור. הוא מציע, והנציגים מנתבים כרגיל. קוראים את המקרים שבהם הוא והנציג בחרו אחרת, וסופרים בכמה פניות הבעיה השנייה נשמטה מהסיכום שלו.",
+        "מפעילים ניתוב אוטומטי לקבוצה צרה: פניות עם בעיה אחת, בקטגוריות שבהן שלב 2 עבר בלי הפתעות. פניות מעורבות נשארות אצל נציג. הסוכן מקבל הרשאה להעביר פניות ותו לא. הוא לא יכול לענות ולא יכול לסגור.",
+        "אחרי ההפעלה עוקבים אחרי הזמן עד לתשובה מועילה ראשונה, אחרי פניות שהועברו פעם שנייה ואחרי בעיות שהתפספסו. קובעים מראש מי יכול לכבות את הניתוב ומי חוזר לפניות שכבר הועברו. כשאין שם, בתקלה הראשונה כל אחד מניח שמישהו אחר יכבה."
       ]
     },
     {
       "type": "heading",
-      "content": "ומה עושים בעדכון הבא?"
+      "content": "מה קורה כשמחליפים מודל"
     },
     {
       "type": "paragraph",
-      "content": "נניח שמודל זול יותר עובר את אותן בדיקות ניתוב אבל מעביר לבדיקה אנושית פי שניים פניות. היית מחליף מודל? חשב כמה עולות שעות הבדיקה הנוספות, אילו פניות עברו לנציגים והאם יש מי שיטפל בהן. זאת דוגמה לדיון."
+      "content": "על מה שקורה אחר כך מדברים פחות. חצי שנה אחרי ההפעלה, מודל זול יותר עובר את כל בדיקות הניתוב. הוא גם מעביר לבדיקה של נציג פי שניים פניות. מחליפים?"
+    },
+    {
+      "type": "paragraph",
+      "content": "לפי הבדיקות, כן. אני הייתי בודק קודם עוד שלושה דברים. כמה עולות שעות הבדיקה הנוספות מול החיסכון במודל. אילו פניות עברו לבדיקה: אם אלה הפניות המעורבות, ייתכן שהמודל החדש פשוט זהיר יותר מהקודם, וזו נקודה לטובתו. והאם לצוות התמיכה יש את השעות. סוכן שמעביר בזהירות לתור שלאף אחד אין זמן בשבילו רק הזיז את העומס למקום אחר."
+    },
+    {
+      "type": "paragraph",
+      "content": "המספרים כאן מומצאים, אבל המצב הזה חוזר הרבה. החלפת מודל היא גרסה חדשה, והיא עוברת את אותם ארבעה שלבים, בדרך כלל מהר יותר."
     },
     {
       "type": "heading",
-      "content": "מה כדאי להביא מהעבודה"
+      "content": "איך זה נראה בעבודה שלי"
     },
     {
       "type": "paragraph",
-      "content": "בחר פעולה שאישרת לסוכן לבצע לבד או פעולה שהחלטת להשאיר בידי אדם. מה היה גורם לך לקבל את ההחלטה ההפוכה? אפשר לבנות את כל הרשימה סביב מקרה אחד, אחרי הסרת פרטים מזהים."
-    }
-  ],
-  "sources": [
-    {
-      "title": "Anthropic · evaluating agent outcomes",
-      "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+      "content": "העבודה שלי נמצאת בשני הקצוות. GoEddy הוא מורה שמדבר עם לומדים בזמן אמת. אי אפשר לאשר משפט לפני שהוא נאמר, ולכן כל מה שחשוב נקבע מראש: על מה מותר למורה לדבר, ומה הוא עושה כששיחה מתחילה ללכת לכיוון שהיא לא אמורה ללכת אליו. בחוברת, הפרויקט העצמאי שלי, דפי תרגול עוברים תהליך של כמה סוכנים שמתכנן, מייצר ואז בודק כל דף. דף תרגול יכול לחכות דקה. תשובה בשיחה לא יכולה."
     },
     {
-      "title": "Anthropic · governing agent interactions",
-      "url": "https://www.anthropic.com/research/multi-agent-governance"
+      "type": "paragraph",
+      "content": "על כל פעולה אני שואל כמה עולה לבטל אותה. תיוג שגוי מתקנים בשניות. תשובה שגויה הלקוח כבר קרא. פעולות מהסוג הראשון אני נותן לסוכן לעשות מוקדם, ואת האמון לסוג השני הוא צריך להרוויח."
     }
   ]
 }

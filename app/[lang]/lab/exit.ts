@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector2, Vector3, type Object3D } from "three";
+import { MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector2, Vector3, type Object3D } from "three";
 import { bayCentre } from "./corner-cabinet";
 import { benchYaw, onBenchAt, type Outing } from "./outing";
 
@@ -19,6 +19,21 @@ export function bindExit(model: Object3D) {
   const from = new Vector3(), to = new Vector3(), pivot = new Vector3(), up = new Vector3(0, 1, 0), forward = new Vector3(), side = new Vector3();
   const turn = new Quaternion(), still = new Quaternion(), parent = new Quaternion(), world = new Quaternion();
 
+  // How each arm bone sits on its parent in the pose the skin was made in.
+  // The seated arms are rolled around their own length to reach the desk, and
+  // left like that the skin wrings itself at the elbow once they hang.
+  const rest = new Map<Object3D, Quaternion>();
+  function learn() {
+    const bind = new Map<string, Matrix4>();
+    model.traverse(node => {
+      if (node instanceof SkinnedMesh) node.skeleton.bones.forEach((joint, i) => bind.set(joint.name, node.skeleton.boneInverses[i]));
+    });
+    const own = (node: Object3D) => bind.get(node.name) ?? node.children.map(child => bind.get(child.name)).find((_, i) => node.children[i].name.endsWith("Skin"));
+    for (const { arm, forearm, hand } of limbs) for (const node of [arm, forearm, hand]) {
+      const child = own(node), above = own(node.parent!);
+      if (child && above) rest.set(node, new Quaternion().setFromRotationMatrix(above.clone().multiply(child.clone().invert())));
+    }
+  }
   function spin(node: Object3D, amount: Quaternion) {
     node.getWorldQuaternion(world);
     node.parent!.getWorldQuaternion(parent).invert();
@@ -75,8 +90,20 @@ export function bindExit(model: Object3D) {
     spin(head, turn.setFromUnitVectors(side, up).slerp(still, 1 - .7 * walk));
     side.crossVectors(up, forward);
     const loose = smoothstep(l, .03, .3);
+    if (!rest.size) learn();
+    // At the desk each arm is stretched to its target. Even them out.
+    for (const joint of ["forearm", "hand"] as const) {
+      const size = (limbs[0][joint].position.y + limbs[1][joint].position.y) / 2;
+      for (const limb of limbs) {
+        const node = limb[joint], length = lerp(node.position.y, size, loose);
+        for (const skin of node.parent!.children) if (skin.name.endsWith("ArmSkin")) skin.scale.y *= length / node.position.y;
+        node.position.y = length;
+      }
+    }
     for (const { s, arm, forearm, hand, thigh, shin, foot } of limbs) {
       const beat = swing * s;
+      for (const node of [arm, forearm, hand]) node.quaternion.slerp(rest.get(node) ?? node.quaternion, loose);
+      arm.updateWorldMatrix(false, true);
       aim(arm, forearm, -.06 + .42 * beat, .2 * s, loose);
       aim(forearm, hand, .24 + .5 * beat, .06 * s, loose);
       aim(thigh, shin, .08 - .5 * beat, .04 * s, rise);

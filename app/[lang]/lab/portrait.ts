@@ -390,6 +390,8 @@ export function portrait(model: Object3D, gaze: Vector2, travel: Travel, phone: 
         // Warm lamp streaks are baked into the chest of the scan. Nothing
         // on the front panel is skin, so dye them back to the shirt.
         float panelFront = (1. - smoothstep(112.,134.,x)) * smoothstep(368.,384.,p.y) * (1. - smoothstep(596.,606.,p.y)) * smoothstep(-12.,2.,p.z) * (1. - yokeDye);
+        // The bare inner arm hangs beside that panel, below the hem.
+        panelFront *= 1. - smoothstep(0.,5.,rollHem) * smoothstep(-42.,-32.,across);
         diffuseColor.rgb = mix(diffuseColor.rgb, printColor, panelFront * smoothstep(.004,.03,warm));
         warm *= 1. - panelFront;
         float shirt = smoothstep(371.,401.,p.y) * (1. - smoothstep(.035,.115,warm));

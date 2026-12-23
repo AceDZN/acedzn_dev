@@ -106,6 +106,9 @@
   margin-top: .34em;
 }
 .form p { font-size: .8em; }
+.form p:empty { display: none; }
+.form button[aria-disabled=true] { opacity: .7; cursor: progress; }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .form a { text-decoration: underline; }
 .launch {
   font-size: .908em;

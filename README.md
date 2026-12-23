@@ -18,6 +18,12 @@ English (`en`) and Hebrew (`he`).
 PostHog and optional public deployment URLs are configured through the
 gitignored `.env.local` file.
 
+The contact form posts to `app/api/contact`, which emails each message through
+[Resend](https://resend.com) and stores nothing. It needs `RESEND_API_KEY`, and
+the sender's domain must be verified in Resend. `CONTACT_FROM` (default
+`contact@acedzn.dev`) and `CONTACT_TO` (default `web@acedzn.com`) are optional.
+Without a key the form offers visitors an email draft instead.
+
 ## Interactive workbench
 
 Open [About](http://localhost:3000/en) or [אודות](http://localhost:3000/he).

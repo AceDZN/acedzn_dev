@@ -379,10 +379,9 @@
   .deskLink[data-desk="notes"] { left: 65%; top: 65%; width: 19%; height: 26%; }
   .deskLink[data-desk="contact"] { left: 93%; top: 40%; width: 7%; height: 20%; }
   .hat, .face, .mug { display: block; position: absolute; }
-  .hat { left: 41%; top: 6%; width: 28%; height: 15%; }
-  .face { left: 45%; top: 21.5%; width: 19%; height: 23%; }
-  .mug { left: 87%; top: 78%; width: 12.6%; height: 11.6%; background: url(/lab/mug.webp) center / contain no-repeat; }
-  .lab[data-evening=true] .mug { filter: brightness(.7) saturate(1.1); }
+  .hat { left: 40%; top: 6%; width: 29%; height: 18%; }
+  .face { left: 45%; top: 24.5%; width: 20%; height: 21%; }
+  .mug { left: 85.5%; top: 74.2%; width: 13.6%; height: 12.6%; }
   .visual .speech { top: 7%; left: 63%; max-width: 36%; font-size: 14px; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }

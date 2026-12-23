@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
-  AdditiveBlending, BoxGeometry, Color, ExtrudeGeometry, Group, InstancedMesh, MathUtils, Mesh,
+  AdditiveBlending, BoxGeometry, Color, ExtrudeGeometry, Group, InstancedMesh, MathUtils, Mesh, NormalBlending,
   MeshStandardMaterial, Object3D, type PerspectiveCamera, Shape, Sprite, SpriteMaterial, Vector3,
 } from "three";
 import { rewindFor, type Meltdown, type MeltdownPhase } from "./meltdown";
@@ -70,7 +70,7 @@ function pyrotechnics() {
     const hot = i < 16;
     const sprite = new Sprite(new SpriteMaterial({
       map: hot ? fire : smoke, transparent: true, depthWrite: false, toneMapped: false,
-      blending: hot ? AdditiveBlending : undefined,
+      blending: hot ? AdditiveBlending : NormalBlending,
     }));
     sprite.raycast = () => {};
     root.add(sprite);

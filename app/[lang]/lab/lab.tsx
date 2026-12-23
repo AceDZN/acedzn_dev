@@ -111,6 +111,7 @@ type Props = {
 
 export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, projects, children }: Props) {
   const he = locale === "he";
+  const displayName = he ? "אלכס סינדלובסקי" : "Alex Sindalovsky";
   const router = useRouter();
   const pathname = usePathname();
   const [mode, setMode] = useState<"mobile" | "poster" | "webgl" | null>(null);
@@ -572,8 +573,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
       <header className={styles.bar} data-tuned={!!tuning} data-expanded={radioOpen}>
-        <Link scroll={false} className={styles.brand} dir="ltr" href={href(he)} onClick={() => setMenu(false)}>
-          <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" /><span>Alex Sindalovsky</span>
+        <Link scroll={false} className={styles.brand} href={href(he)} onClick={() => setMenu(false)}>
+          <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" /><span>{displayName}</span>
         </Link>
         <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
           <Link scroll={false} href={href(he)} aria-current={!path ? "page" : undefined} onClick={() => { setMenu(false); cue("eject"); }}>{he ? "אודות" : "About"}</Link>
@@ -625,7 +626,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                 <strong>{pillars[pillar].title}</strong><br />{pillars[pillar].description}
               </span>}
             </p>
-            <div><b>{he ? "אלכס סינדלובסקי" : "Alex Sindalovsky"}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
+            <div><b>{displayName}</b> · <bdi>VP R&amp;D · Context Engineer</bdi></div>
             <div className={styles.actions}>
               <Link scroll={false} className={styles.primary} href={href(he, "projects")} data-explore onClick={() => cue("click")}>
                 <FlaskConical />{he ? "למעבדה" : "Explore the lab"}<ArrowRight />

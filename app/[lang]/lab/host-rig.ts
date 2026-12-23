@@ -1,5 +1,5 @@
 import type { Room } from "./rooms";
-import { Euler, MathUtils, Quaternion, Vector3, type Object3D, Vector2 } from "three";
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3, type Object3D, Vector2 } from "three";
 
 const { damp, smoothstep, lerp } = MathUtils;
 const torsoScale = 1.62;
@@ -44,10 +44,17 @@ const kneeCurl = [
   [.466, .793, .34, -.128],
 ];
 
-// Palm on the side of the brim, fingers over the crown.
-const grab = [-1.3, 0, -1.3];
+// Holding on to his hat, in the space of the head: the hand beside the
+// brim, in line with the forearm, with the fingers wrapped over the crown.
+const clutchAt = {
+  wrist: new Vector3(-.25, .73, .16), fingers: new Vector3(.45, .9, -.12).normalize(), palm: new Vector3(.75, -.1, -.65),
+  bend: new Vector3(-1, -.6, 0), curl: [.2, .38, .22],
+};
+
+type Clutch = { amount: number; wrist: Vector3; palm: Quaternion };
 
 type ArmMotion = {
+  clutch?: Clutch;
   toss?: import("./dream-toss").DreamToss;
   wave?: number;
   standing?: boolean;
@@ -103,7 +110,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
   const orientLower = align(forearm);
 
   return (target: Vector3, pitch: number, yaw: number, roll: number, point: number, curl: number, turn: number,
-    room?: Room, { wave = 0, standing = false, portrait = false, flex = 0, leadElbow = 0, toss }: ArmMotion = {}) => {
+    room?: Room, { wave = 0, standing = false, portrait = false, flex = 0, leadElbow = 0, toss, clutch }: ArmMotion = {}) => {
     const waving = room === "contact" && !right;
     const onKnee = !right && room === "archive" && !standing;
     const seated = room && !standing;
@@ -254,6 +261,18 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
       thumbMiddle.quaternion.slerp(parent.setFromEuler(rotation.set(.16, -.26, -.37 - .23 * grip)), reach);
       thumbEnd.quaternion.slerp(parent.setFromEuler(rotation.set(.13, 0, -.16 * grip)), reach);
     }
+    if (clutch?.amount) {
+      const { amount } = clutch;
+      wrist.lerp(clutch.wrist, amount);
+      palm.slerp(clutch.palm, amount);
+      for (let i = 0; i < fingers.length; i++) {
+        const [base, middle, end] = fingers[i], [knuckle, joint, last] = clutchAt.curl;
+        base.rotation.x = lerp(base.rotation.x, .1 * (i - 1.2), amount);
+        base.rotation.z = lerp(base.rotation.z, -knuckle - i * .03, amount);
+        middle.rotation.z = lerp(middle.rotation.z, -joint - i * .04, amount);
+        end.rotation.z = lerp(end.rotation.z, -last, amount);
+      }
+    }
     const width = room ? size * (standing ? 1.294 : right ? 1.48 : 1.49) : lerp(1.33,1.39,turn);
     arm.scale.setScalar(width / trunk.scale.y);
     // Give the resting forearm volume all the way to the wrist. Keep
@@ -314,6 +333,7 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
         bend.y -= 1.22 * toss.reach + .83 * toss.roll;
         bend.x -= 2.3 * toss.roll;
       }
+      if (clutch?.amount) bend.lerp(clutchAt.bend, clutch.amount);
       bend.addScaledVector(aim, -aim.dot(bend)).normalize();
       elbow.copy(aim).multiplyScalar(along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
       if (!right && leadElbow > 0) {
@@ -343,10 +363,10 @@ function bindArm(model: Object3D, side: "Right" | "Left") {
     hand.quaternion.copy(forearm.getWorldQuaternion(parent)).invert().multiply(palm);
     // Pronation belongs along the radius. Transfer axial twist to the
     // forearm without moving the fingers off their contact target.
-    if (!right || toss?.reach) {
+    if (!right || toss?.reach || clutch?.amount) {
       const q = hand.quaternion;
       const twist = 2 * Math.atan2(q.y * Math.sign(q.w), Math.abs(q.w));
-      const transfer = twist * .78 * (toss?.reach ?? 1);
+      const transfer = twist * .78 * (right ? Math.max(toss?.reach ?? 0, clutch?.amount ?? 0) : 1);
       forearm.rotateY(transfer);
       q.premultiply(parent.setFromAxisAngle(up, -transfer));
     }
@@ -489,6 +509,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
   const attention = bindAttention();
   let greeting = 0, waving = false;
   let alarm = 0;
+  const clutch: Clutch = { amount: 0, wrist: new Vector3(), palm: new Quaternion() };
+  const along = new Vector3(), across = new Vector3(), facing = new Vector3(), basis = new Matrix4();
   let selection = initialPillar, surprise = 0, lift = 0, elapsed = 0;
   return {
     model,
@@ -730,18 +752,22 @@ export function bindHost(model: Object3D, initialPillar: number) {
       );
       const turn = smoothstep(t, 0, .72);
       // The red button film. He lets go of the switches and grabs his hat.
-      if (alarm > .001) {
-        const shake = reduced ? 0 : .004 * Math.sin(elapsed * 31) * alarm;
-        const over = .1 * Math.sin(Math.PI * alarm);
-        face.localToWorld(cheek.set(-.2, .93, .1));
-        tip.lerp(cheek, alarm);
-        tip.x += shake - over * .6;
-        tip.z += over;
+      // The hand rides on the head, so it stays put while he looks around.
+      clutch.amount = alarm > .001 ? alarm : 0;
+      if (clutch.amount) {
+        face.localToWorld(clutch.wrist.copy(clutchAt.wrist));
+        clutch.wrist.y += reduced ? 0 : .003 * Math.sin(elapsed * 31) * alarm;
+        // Swing out in front of his face on the way up.
+        clutch.wrist.z += .1 * Math.sin(Math.PI * alarm);
+        along.copy(clutchAt.fingers);
+        across.crossVectors(clutchAt.palm, along).normalize();
+        clutch.palm.setFromRotationMatrix(basis.makeBasis(facing.crossVectors(along, across), along, across))
+          .premultiply(face.getWorldQuaternion(parent));
       }
       right(
-        tip, lerp(lerp(.049, -.537, point), grab[0], alarm), lerp(lerp(-.443 + pivot * (1 - pull), 1.316, sweep), grab[1], alarm),
-        lerp(lerp(.361, 1.083, turn), grab[2], alarm), lerp(1.244 * (1 - pull) + 1.27 * reach, .3, alarm), lerp(lerp(.6, .916, support), .34, alarm), turn,
-        undefined, { toss, flex: Math.max(toss?.reach ?? 0, alarm) },
+        tip, lerp(.049, -.537, point), lerp(-.443 + pivot * (1 - pull), 1.316, sweep),
+        lerp(.361, 1.083, turn), 1.244 * (1 - pull) + 1.27 * reach, lerp(.6, .916, support), turn,
+        undefined, { toss, clutch, flex: Math.max(toss?.reach ?? 0, alarm) },
       );
 
       // Lift clear before the player crosses the mat, then drape the

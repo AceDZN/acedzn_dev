@@ -308,6 +308,7 @@ export function bindWardrobe(model: Object3D, shirtArt?: (canvas: HTMLCanvasElem
   // Meshopt stores the scale and translation of skinned positions in the
   // inverse bind matrices. Recover it before playing the first animation.
   const rest = new Matrix4().multiplyMatrices(bones[0].matrixWorld, boneInverses[0]);
+  body.userData.fabricRest = rest;
   const textures = { bucket: fabricTexture(), shirt: fabricTexture(), trousers: fabricTexture() };
   const uniforms = {
     bucketPrint: { value: textures.bucket }, teePrint: { value: textures.shirt }, legPrint: { value: textures.trousers },

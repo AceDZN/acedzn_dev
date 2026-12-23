@@ -523,7 +523,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
         spine.quaternion.copy(restSpine);
         spine.scale.setScalar(scale);
         neck.scale.setScalar(headSize / scale);
-        head.position.y = standing ? .099 : .091;
+        head.position.y = standing ? .092 : .073;
         supportShoulder.position.copy(shoulderRest);
         model.rotation.set(.06, standing ? .179 : notes ? .59 : contact ? .894 : .74, standing ? -.194 : notes ? -.254 : contact ? -.349 : -.173, "ZXY");
         model.rotateY(turn * .64 - (reading ? .077 : 0));
@@ -556,8 +556,8 @@ export function bindHost(model: Object3D, initialPillar: number) {
           supportShoulder.parent!.getWorldQuaternion(parent).invert();
           supportShoulder.position.add(correction.set(-.012,.007,.03).applyQuaternion(parent).divideScalar(scale));
         }
-        head.quaternion.setFromEuler(tilt.set((standing ? .054 : -.071) + pitch + .13 * inspect * follow,
-          (standing ? .398 : .52) + yaw + turn, (standing ? -.222 : -.295) + lean + surprise * .24 + .087 * follow, "YXZ",
+        head.quaternion.setFromEuler(tilt.set((standing ? .054 : .035) + pitch + .13 * inspect * follow,
+          (standing ? .398 : .42) + yaw + turn, (standing ? -.222 : -.2) + lean + surprise * .24 + .087 * follow, "YXZ",
         )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
         if (standing) {
           // The résumé uses a shallower crop. Step the crossed feet back
@@ -649,7 +649,7 @@ export function bindHost(model: Object3D, initialPillar: number) {
       spine.quaternion.copy(restSpine);
       spine.scale.setScalar(torsoScale);
       neck.scale.setScalar(lerp(.735, .694, move) / torsoScale);
-      head.position.y = lerp(.078, .091, move);
+      head.position.y = lerp(.062, .076, move);
       model.rotation.set(lerp(.085, .042, move), lerp(.23, 1.58, move), lerp(-.076, -.45, move), "ZXY");
       model.position.set(0, 0, 0);
       head.getWorldPosition(tip);
@@ -693,9 +693,9 @@ export function bindHost(model: Object3D, initialPillar: number) {
         gaze.y = lerp(gaze.y, .034 * (toss.ball.y - .612), focus);
       }
       head.quaternion.setFromEuler(tilt.set(
-        lerp(-.094, -.1, move) + pitch + glance * .23 + focus * (.6 - (toss?.ball.y ?? 0)),
+        lerp(.02, -.02, move) + pitch + glance * .23 + focus * (.6 - (toss?.ball.y ?? 0)),
         lerp(.169, .918, move) + yaw + .24 * glance + focus * ((toss?.ball.x ?? 0) - .18),
-        lerp(-.219, -.315, move) + lean + surprise * .22 + focus * .15 - (toss?.sleep ?? 0) * .22, "YXZ",
+        lerp(-.16, -.25, move) + lean + surprise * .22 + focus * .15 - (toss?.sleep ?? 0) * .22, "YXZ",
       )).multiply(mount).premultiply(head.parent!.getWorldQuaternion(parent).invert());
 
       // The 64 mm pitch of the angled switch bank has both X and Z components.

@@ -1,7 +1,9 @@
 {
   "id": "ai-lead-mandate",
   "slug": "ai-lead-mandate",
-  "published": false,
+  "published": true,
+  "date": "2026-12-22",
+  "readTime": 3,
   "tags": [
     "ai-lead",
     "strategy",
@@ -9,96 +11,146 @@
   ],
   "title": "What authority does an AI Lead actually need?",
   "titleHe": "איזו סמכות צריך מי שמוביל את ה־AI בחברה?",
-  "excerpt": "An interview question for the CEO. If the best use of AI this quarter takes two engineers off the product roadmap, who can make that call?",
-  "excerptHe": "שאלה למנכ״ל בראיון עבודה. אם כדי לממש את פרויקט ה־AI הכי משתלם ברבעון צריך להוציא שני מפתחים מצוות המוצר, מי מוסמך להחליט על זה?",
+  "excerpt": "I led AI adoption at TinyTap while already running R&D. That gave me something most AI Leads have to negotiate for: the right to decide how engineers spend their time.",
+  "excerptHe": "הובלתי את הטמעת ה־AI ב־TinyTap כשכבר ניהלתי את הפיתוח. בזכות זה לא הייתי צריך לבקש רשות על הדבר שרוב מובילי ה־AI נאבקים עליו: הזמן של המפתחים.",
   "content": [
     {
-      "type": "heading",
-      "content": "The advantage of having both jobs"
+      "type": "paragraph",
+      "content": "When I started bringing AI tools into TinyTap’s departments, I was already running R&D. I didn’t think of that as an advantage at the time. If a project needed an engineer for a week, I rearranged my own team’s week. Nobody had to approve it, because the person asking for the engineer and the person giving one up were both me."
     },
     {
       "type": "paragraph",
-      "content": "At TinyTap you led R&D and introduced AI tools across departments. Think of a decision you could make because you already ran engineering. Now imagine joining the same company as its first AI Lead, with the same expectations and no direct reports. How would you get that decision made?"
+      "content": "A lot of companies now hire an AI Lead as a separate role, usually with no team. The expectations look like the ones I had: get AI into every department and show results. What’s missing is any say over people’s time."
     },
     {
       "type": "heading",
-      "content": "Give the CEO a real choice"
+      "content": "Three jobs under one title"
     },
     {
       "type": "paragraph",
-      "content": "Suppose Sales wants an agent to draft proposals. Engineering wants to automate part of release testing. Both need the same engineer for the next month. Sales can show a backlog of proposals. Engineering can show how long a release waits for review. What evidence would make you pick one over the other?"
+      "content": "The title covers three different jobs. The first is technical: design the agent, pick the model, connect it to the systems the company already runs. The second is adoption: sit with a team, learn how they really work and get them to work differently. The third is allocation: decide which project gets people and which one waits."
     },
     {
       "type": "paragraph",
-      "content": "Use the choice to separate three jobs that turn up under the same title. A technical lead can design both systems. An adoption lead can get the teams to change how they work. Someone still has to decide which project gets staffed and what slips. Which part would you personally take on?"
+      "content": "You can do the first two without formal authority if you know the technology and have patience. The third needs authority, and it’s the one job descriptions leave out."
     },
     {
       "type": "heading",
-      "content": "Put the terms of the job on one page"
+      "content": "A choice that lands on the CEO’s desk"
+    },
+    {
+      "type": "paragraph",
+      "content": "A made-up example. Sales wants an agent that drafts proposals, and they have numbers: proposals that waited days for someone to write them. Engineering wants to automate part of release testing, and they have numbers too: how long a finished release sits before someone signs it off. Both projects need the same engineer for the next month."
+    },
+    {
+      "type": "paragraph",
+      "content": "Both requests are reasonable, so somebody has to choose. I’d ask each department the same question: what happens the day after it works? If a proposal gets drafted in an hour and then waits three days for a manager to approve the price, the customer sees no difference. If testing gets faster and the release still goes out every Tuesday, same result. The engineer goes to the project that removes the wait that is actually holding things up, and I’d want both department heads to agree on that test before anyone looks at the numbers."
+    },
+    {
+      "type": "paragraph",
+      "content": "Then one department loses. Someone has to tell them, and the decision has to hold after their manager takes it to the CEO. An AI Lead who can’t make that call is an advisor. That can be a useful job, but it should be named that way and measured that way."
+    },
+    {
+      "type": "heading",
+      "content": "What I’d settle before taking the job"
+    },
+    {
+      "type": "paragraph",
+      "content": "If I were interviewing for this role at a new company, I’d ask the CEO for three answers, preferably in writing and on one page."
     },
     {
       "type": "list",
       "items": [
-        "What result will the CEO ask about in 90 days? Who in the department shares responsibility for it?",
-        "Whose time and budget can you commit? How does a disagreement with the VP of Engineering get resolved?",
-        "Who can stop a pilot that people love if it saves no time or creates extra work for another team?"
+        "What result will you ask me about in 90 days, and which department head owns it with me? If it’s mine alone, the department can simply wait me out.",
+        "Whose time and budget can I commit without asking? When the VP of Engineering and I disagree about an engineer’s month, who decides, and how quickly?",
+        "Who can shut down a pilot that everybody likes? Some pilots are popular because they move work onto another team. Somebody needs the standing to end those."
       ]
     },
     {
+      "type": "paragraph",
+      "content": "None of these questions is about models or tools. A CEO who answers them quickly has already thought about the role. A CEO who says “we’ll work it out as we go” is describing the advisor job."
+    },
+    {
       "type": "heading",
-      "content": "One detail to get from your own experience"
+      "content": "The resource that actually runs short"
     },
     {
       "type": "paragraph",
-      "content": "Describe the point at which you had to spend something scarce to move an AI project forward. An afternoon with a senior engineer, access to a system or time from a department head would each tell a different story. Keep the interview scenario hypothetical."
+      "content": "In my experience budget is almost never the problem. A model subscription costs very little next to an afternoon of a senior engineer, or the hour a department head spends explaining how her team works in practice, as opposed to what the process document says. You can’t build a tool people will use without those hours, and nobody has them to spare."
+    },
+    {
+      "type": "paragraph",
+      "content": "That’s why I’d put authority ahead of technical knowledge in the job description. You can learn the tools in a quarter. The right to spend someone else’s afternoon has to be given to you, and it’s much easier to ask for before you start."
     }
   ],
   "contentHe": [
     {
-      "type": "heading",
-      "content": "היתרון של סמנכ״ל פיתוח שמוביל גם את הטמעת ה־AI"
+      "type": "paragraph",
+      "content": "כשהתחלתי להכניס כלי AI למחלקות ב־TinyTap, כבר ניהלתי את הפיתוח. באותו זמן לא חשבתי על זה כיתרון. אם פרויקט היה צריך מפתח לשבוע, סידרתי מחדש את השבוע של הצוות שלי. לא נדרש אישור מאף אחד, כי מי שביקש את המפתח ומי שוויתר עליו היו אותו בן אדם."
     },
     {
       "type": "paragraph",
-      "content": "ב־TinyTap ניהלת את הפיתוח ובנית כלי AI למחלקות שונות. נסה להיזכר בהחלטה שיכולת לקבל בזכות התפקיד שכבר היה לך. עכשיו דמיין שהגעת לאותה חברה בתור AI Lead, עם אותן ציפיות ובלי שאף מפתח כפוף לך. איך היית מקדם את אותה החלטה?"
+      "content": "היום הרבה חברות מגייסות AI Lead כתפקיד נפרד, ולרוב בלי צוות. הציפיות דומות למה שציפו ממני: להכניס AI לכל מחלקה ולהראות תוצאות. מה שחסר זו היכולת להחליט על הזמן של אנשים."
     },
     {
       "type": "heading",
-      "content": "תן למנכ״ל לבחור"
+      "content": "שלושה תפקידים תחת כותרת אחת"
     },
     {
       "type": "paragraph",
-      "content": "נניח שבמכירות רוצים סוכן שיכין הצעות מחיר ובפיתוח רוצים להפוך חלק מבדיקות הגרסה לאוטומטיות. בשתי המחלקות צריכים את אותו מפתח בחודש הקרוב. במכירות יכולים להראות כמה הצעות מחכות בתור. בפיתוח יודעים כמה זמן גרסה מחכה לאישור. מה ישכנע אותך לתת עדיפות לכל אחד מהם?"
+      "content": "מאחורי הכותרת AI Lead מסתתרים שלושה תפקידים שונים. הראשון טכני: לתכנן את הסוכן, לבחור מודל ולחבר אותו למערכות שהחברה כבר עובדת איתן. השני הוא הטמעה: לשבת עם צוות, להבין איך הוא עובד באמת ולשכנע אותו לעבוד אחרת. השלישי הוא הקצאה: להחליט איזה פרויקט מקבל אנשים ואיזה מחכה."
     },
     {
       "type": "paragraph",
-      "content": "תחת הכותרת AI Lead יכולים לחפש מישהו שיתכנן את שתי המערכות, מישהו שיצליח לשנות הרגלי עבודה בשתי המחלקות, או מנהל שיכריע מי יקבל את המפתח ומה יידחה. על אילו מההחלטות האלה היית לוקח אחריות?"
+      "content": "את שני הראשונים אפשר לעשות גם בלי סמכות רשמית, עם ידע וסבלנות. השלישי דורש סמכות, ודווקא הוא לא מופיע בתיאורי המשרה."
     },
     {
       "type": "heading",
-      "content": "מה כדאי לסגור לפני שמקבלים את התפקיד"
+      "content": "החלטה שמגיעה לשולחן של המנכ״ל"
+    },
+    {
+      "type": "paragraph",
+      "content": "דוגמה מומצאת. במכירות רוצים סוכן שיכין הצעות מחיר, ויש להם נתונים: הצעות שחיכו ימים עד שמישהו התפנה לכתוב אותן. בפיתוח רוצים להפוך חלק מבדיקות הגרסה לאוטומטיות, וגם להם יש נתונים: כמה זמן גרסה מוכנה מחכה לאישור. שני הפרויקטים צריכים את אותו מפתח בחודש הקרוב."
+    },
+    {
+      "type": "paragraph",
+      "content": "שתי הבקשות מוצדקות, ולכן מישהו צריך להכריע. הייתי שואל את שתי המחלקות אותה שאלה: מה קורה ביום שאחרי שזה עובד? אם הצעת מחיר נכתבת בשעה ואז מחכה שלושה ימים שמנהל יאשר את המחיר, הלקוח לא ירגיש הבדל. אם הבדיקות מתקצרות והגרסה ממשיכה לעלות רק בימי שלישי, אותו דבר. המפתח הולך לפרויקט שמסיר את העיכוב האמיתי, וכדאי ששני המנהלים יסכימו על המבחן הזה לפני שמסתכלים על המספרים."
+    },
+    {
+      "type": "paragraph",
+      "content": "ואז מחלקה אחת מפסידה. מישהו צריך להודיע לה, וההחלטה צריכה להחזיק מעמד גם אחרי שהמנהל שלה הולך למנכ״ל. מי שלא יכול לקבל החלטה כזאת הוא יועץ. זה תפקיד שיכול להועיל, אבל צריך לקרוא לו בשמו ולמדוד אותו בהתאם."
+    },
+    {
+      "type": "heading",
+      "content": "מה הייתי סוגר לפני שאני מקבל תפקיד כזה"
+    },
+    {
+      "type": "paragraph",
+      "content": "אילו התראיינתי לתפקיד כזה בחברה חדשה, הייתי מבקש מהמנכ״ל שלוש תשובות, רצוי בכתב ובעמוד אחד."
     },
     {
       "type": "list",
       "items": [
-        "על איזו תוצאה ישאל המנכ״ל בעוד שלושה חודשים? מי במחלקה אחראי לה יחד איתך?",
-        "איזה תקציב ואילו אנשים עומדים לרשותך? מי מכריע אם סמנכ״ל הפיתוח מתנגד?",
-        "מי יכול לסגור פיילוט שכולם אוהבים אם מתברר שהוא רק העביר את העומס למחלקה אחרת?"
+        "על איזו תוצאה תשאל אותי בעוד שלושה חודשים, ואיזה מנהל מחלקה אחראי לה יחד איתי? אם היא רק שלי, המחלקה יכולה פשוט לחכות שאתייאש.",
+        "על הזמן והתקציב של מי אני יכול להחליט בלי לבקש רשות? כשסמנכ״ל הפיתוח ואני לא מסכימים על החודש של מפתח, מי מכריע ותוך כמה זמן?",
+        "מי יכול לסגור פיילוט שכולם אוהבים? יש פיילוטים שאוהבים אותם כי הם מעבירים עבודה למחלקה אחרת. מישהו צריך סמכות לעצור אותם."
       ]
     },
     {
+      "type": "paragraph",
+      "content": "אף אחת מהשאלות לא נוגעת למודלים או לכלים. מנכ״ל שעונה עליהן מהר כבר חשב על התפקיד. מנכ״ל שעונה ״נסתדר תוך כדי תנועה״ מתאר תפקיד של יועץ."
+    },
+    {
       "type": "heading",
-      "content": "הפרט שכדאי להביא מהניסיון שלך"
+      "content": "המשאב שבאמת חסר"
     },
     {
       "type": "paragraph",
-      "content": "באיזה שלב נאלצת לוותר על משהו כדי לקדם פרויקט AI? חצי יום של מפתח בכיר, גישה למערכת או זמן של מנהלת מחלקה יובילו כל אחד לסיפור אחר. את תרחיש הראיון השאר כדוגמה."
-    }
-  ],
-  "sources": [
+      "content": "מהניסיון שלי, תקציב הוא כמעט אף פעם לא הבעיה. מנוי למודל עולה מעט מאוד ביחס לאחר צהריים של מפתח בכיר, או לשעה שבה מנהלת מחלקה מסבירה איך הצוות שלה עובד בפועל, ולא איך שכתוב בנוהל. בלי השעות האלה אי אפשר לבנות כלי שמישהו ישתמש בו, ולאף אחד אין אותן בשפע."
+    },
     {
-      "title": "TinyTap · VP of R&D responsibilities",
-      "url": "/en/resume/tinytap"
+      "type": "paragraph",
+      "content": "לכן בתיאור המשרה הייתי שם את הסמכות לפני הידע הטכני. את הכלים לומדים תוך רבעון. את הזכות להשתמש באחר צהריים של מישהו אחר צריך לקבל, והרבה יותר קל לבקש אותה לפני שמתחילים."
     }
   ]
 }

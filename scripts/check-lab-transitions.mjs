@@ -1,8 +1,11 @@
 // Run against a local production server with hardware WebGL 2 available.
+import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 
 const baseURL = process.argv[2] ?? "http://localhost:3000";
+const blog = new URL("../data/blog/", import.meta.url);
+const posts = readdirSync(blog).filter(name => name.endsWith(".json")).map(name => JSON.parse(readFileSync(new URL(name, blog), "utf8")));
 const paths = ["/en", "/en/projects", "/en/archive", "/en/resume", "/en/notes", "/en/contact"];
 
 for (const lang of ["en", "he"]) {
@@ -115,10 +118,17 @@ async function tour(mobile) {
     }
 
     await visit("/en/notes");
-    const soon = lab.locator('[data-notes="soon"]');
-    await soon.getByRole("heading", { name: "Coming soon" }).waitFor();
-    assert.equal(await lab.locator('a[href^="/en/notes/"], button[aria-pressed][class*=touchTarget]').count(), 0);
-    assert.equal(await soon.getByRole("link").getAttribute("href"), "/en/projects");
+    const count = posts.filter(post => post.published).length;
+    if (count) {
+      await lab.locator('article a[href^="/en/notes/"], section a[href^="/en/notes/"]').first().waitFor();
+      const links = await lab.locator('a[href^="/en/notes/"]').evaluateAll(list => list.map(a => a.getAttribute("href")));
+      assert.equal(new Set(links).size, count);
+    } else {
+      const soon = lab.locator('[data-notes="soon"]');
+      await soon.getByRole("heading", { name: "Coming soon" }).waitFor();
+      assert.equal(await lab.locator('a[href^="/en/notes/"], button[aria-pressed][class*=touchTarget]').count(), 0);
+      assert.equal(await soon.getByRole("link").getAttribute("href"), "/en/projects");
+    }
     if (canvas) assert(await canvas.evaluate(node => node === document.querySelector("canvas")));
     await visit("/en");
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Mail, MessageSquare, Send, User } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Check, CircleAlert, LoaderCircle, Mail, MessageSquare, Send, User } from "lucide-react";
 import { SocialLinks } from "@/components/social-links";
 import styles from "./field.module.css";
 
@@ -15,9 +15,29 @@ type Props = {
 };
 
 export function Contact({ selection, onAction, he, email, copied, egg }: Props) {
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed" | "limited">("idle");
   const [draft, setDraft] = useState("");
+  const [sender, setSender] = useState({ name: "", email: "" });
+  const receipt = useRef<HTMLDivElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const again = useRef(false);
   const sending = status === "sending";
+  const failed = status === "failed" || status === "limited";
+
+  // Bring the outcome to the visitor: it may be below the fold on a phone.
+  useEffect(() => {
+    if (status === "sent") {
+      receipt.current?.focus({ preventScroll: true });
+      receipt.current?.scrollIntoView({ block: "nearest" });
+    }
+    if (failed) alert.current?.scrollIntoView({ block: "nearest" });
+    if (status === "idle" && again.current) {
+      again.current = false;
+      nameField.current?.focus();
+    }
+  }, [status, failed]);
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending) return;
@@ -44,8 +64,9 @@ export function Contact({ selection, onAction, he, email, copied, egg }: Props) 
         body: JSON.stringify({ name, email: reply, message, website: data.get("website") }),
         signal: AbortSignal.timeout(15_000),
       });
+      if (response.status === 429) return setStatus("limited");
       if (!response.ok) throw new Error();
-      form.reset();
+      setSender({ name, email: reply });
       setStatus("sent");
     } catch {
       setStatus("failed");
@@ -68,9 +89,17 @@ export function Contact({ selection, onAction, he, email, copied, egg }: Props) 
         <span role="status" dir="auto">{copied}</span>
       </div>
       <a className={styles.mail} href={`mailto:${email}`}><Mail /><bdi dir="ltr">{email}</bdi></a>
-      <form className={styles.form} onSubmit={send} onChange={() => setStatus(current => current === "sending" ? current : "idle")}>
+      {status === "sent" ? <div className={styles.sent} ref={receipt} tabIndex={-1} role="group" aria-labelledby="sent-title" aria-describedby="sent-note">
+        <i aria-hidden="true"><Check /></i>
+        <h2 id="sent-title">{he ? "ההודעה נשלחה!" : "Message sent!"}</h2>
+        <p id="sent-note">
+          {he ? "תודה, " : "Thanks, "}<bdi>{sender.name}</bdi>{he ? "! אחזור אליכם במייל לכתובת " : "! I’ll reply to "}
+          <b><bdi dir="ltr">{sender.email}</bdi></b>{he ? "" : " by email"}.
+        </p>
+        <button type="button" onClick={() => { again.current = true; setStatus("idle"); }}>{he ? "שליחת הודעה נוספת" : "Send another message"}</button>
+      </div> : <form className={styles.form} onSubmit={send} onChange={() => setStatus(current => current === "sending" ? current : "idle")}>
         <label>
-          <User /><input name="name" readOnly={sending} autoComplete="name" required maxLength={90} pattern=".*\S.*"
+          <User /><input ref={nameField} name="name" readOnly={sending} autoComplete="name" required maxLength={90} pattern=".*\S.*"
             aria-label={he ? "שם" : "Name"} placeholder={he ? "שם" : "Name"} />
         </label>
         <label>
@@ -84,14 +113,23 @@ export function Contact({ selection, onAction, he, email, copied, egg }: Props) 
         <div className={styles.trap} aria-hidden="true">
           <input name="website" tabIndex={-1} autoComplete="off" />
         </div>
-        <button type="submit" aria-disabled={sending}><Send />{sending ? he ? "שולח…" : "Sending…" : he ? "שליחת הודעה" : "Send message"}</button>
-        <p role="status">
-          {status === "sent" && (he ? "ההודעה נשלחה, תודה! אחזור אליכם במייל." : "Message sent, thank you! I’ll reply by email.")}
-          {status === "failed" && <>{he ? "ההודעה לא נשלחה. " : "Your message didn’t send. "}
-            <a href={draft}>{he ? "פתחו אותה כטיוטה במייל" : "Open it as an email draft"}</a>
-            {he ? " או כתבו אל " : " or write to "}<a href={`mailto:${email}`}><bdi dir="ltr">{email}</bdi></a>.</>}
-        </p>
-      </form>
+        <div role="alert" ref={alert}>
+          {failed && <div className={styles.failed}>
+            <CircleAlert aria-hidden="true" />
+            <div>
+              <strong>{he ? "ההודעה לא נשלחה" : "Your message wasn’t sent"}</strong>
+              <p>{status === "limited"
+                ? he ? "נשלחו יותר מדי הודעות ברצף. נסו שוב בעוד כמה דקות, או שלחו אותה מהמייל שלכם." : "Too many messages in a row. Try again in a few minutes, or send it from your own email."
+                : he ? "הטקסט שלכם עדיין כאן. נסו שוב, או שלחו אותו מהמייל שלכם." : "Your text is still here. Try again, or send it from your own email."}</p>
+              <a href={draft}><Mail aria-hidden="true" />{he ? "פתיחה כטיוטה במייל" : "Open as an email draft"}</a>
+            </div>
+          </div>}
+        </div>
+        <button type="submit" aria-disabled={sending}>
+          {sending ? <LoaderCircle className={styles.spinner} /> : <Send />}
+          {sending ? he ? "שולח…" : "Sending…" : failed ? he ? "ניסיון נוסף" : "Try again" : he ? "שליחת הודעה" : "Send message"}
+        </button>
+      </form>}
       <div className={styles.launch}>
         <button onClick={() => onAction(1)} aria-pressed={egg}>
           <i aria-hidden="true" />

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+  Color,
   Box3, DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
   type Matrix4, type Object3D, type SkinnedMesh,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import type { Travel } from "./travel";
+import type { Meltdown } from "./meltdown";
+import { partyFor, type Quirks } from "./quirks";
 
 // Under a bent knee or resting hand the occluder is often hidden from
 // the camera. Track those volumes with tapered capsules on the rig.
@@ -266,7 +269,7 @@ uniform sampler2D depth;
 uniform vec2 clip;
 uniform sampler2D shadows;
 uniform vec2 stepSize;
-uniform float library;
+uniform float library; uniform vec3 mood;
 void main() {
   float z = clip.x / (clip.y - texture2D(depth, vUv).x);
   vec2 uv = (floor(vUv / stepSize) + .5) * stepSize;
@@ -321,6 +324,7 @@ void main() {
   // Ease off where the depth spiral already picked up a crease.
   density += .211 * light.b * mix(.6, 1., sceneColor.a) / (1. + 5. * density);
   color *= exp(-vec3(7.29, 8.14, 8.98) * density);
+  color *= mood;
   // Roll off hot metal highlights and bring out detail in the darker finishes.
   color = mix(color, vec3(dot(color, vec3(.2126, .7152, .0722))), -.089);
   float peak = max(max(color.r, color.g), color.b);
@@ -359,15 +363,16 @@ function buffers() {
     },
   }));
   const library = { value: 0 };
+  const mood = new Color(1, 1, 1);
   const finish = new FullScreenQuad(new ShaderMaterial({
     vertexShader, fragmentShader: grade,
     uniforms: {
       depth: { value: frame.depthTexture }, clip: { value: clip },
-      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library,
+      image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library, mood: { value: mood },
     },
   }));
   return {
-    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig,
+    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig, mood,
     setLibraryFocus(weight: number) {
       library.value = weight;
     },
@@ -381,7 +386,31 @@ function buffers() {
   };
 }
 
-export function Finish({ travel }: { travel: Travel }) {
+// The alarm grades the whole frame, including the unlit wall. One slow
+// swell a second, well under the rate that can trigger a seizure.
+const mood = new Color(), white = new Color(1, 1, 1);
+function alarmGrade(control: Meltdown, quirks: Quirks, reduced: boolean) {
+  const party = quirks.since("party");
+  if (party < partyFor && !reduced) {
+    const level = Math.min(1, party * 3, (partyFor - party) * 2);
+    return mood.setHSL(party * .27 % 1, .95, .62).lerp(white, 1 - .72 * level);
+  }
+  const { phase, t } = control;
+  const swell = reduced ? .5 : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.1);
+  if (phase === "armed" || phase === "defuse") {
+    const enter = phase === "armed" && !reduced ? Math.min(1, t * 5) : 1;
+    mood.setRGB(1 - .06 * enter, 1 - (.72 - .2 * swell) * enter, 1 - (.76 - .18 * swell) * enter);
+  } else if (phase === "boom") {
+    const glow = reduced ? 0 : Math.exp(-1.6 * t);
+    mood.setRGB(.72 + 1.5 * glow, .62 + .8 * glow, .58 + .25 * glow);
+  } else if (phase === "saved") {
+    const glow = reduced || t < 1.55 ? 0 : Math.exp(-1.1 * (t - 1.55));
+    mood.setRGB(.98 + .5 * glow, .85 + .22 * glow, .7);
+  } else mood.setRGB(1, 1, 1);
+  return mood;
+}
+
+export function Finish({ travel, control, quirks, reduced }: { quirks: Quirks; travel: Travel; control: Meltdown; reduced: boolean }) {
   const target = useMemo(() => buffers(), []);
   const first = useRef(true);
   useEffect(() => () => target.dispose(), [target]);
@@ -392,6 +421,7 @@ export function Finish({ travel }: { travel: Travel }) {
     }
     const { size, step, lens, clip, shift, lamp, frame, ao, shade, finish } = target;
     target.setLibraryFocus(travel.weights.archive + travel.weights.resume);
+    target.mood.copy(alarmGrade(control, quirks, reduced));
     gl.getDrawingBufferSize(size);
     frame.setSize(size.x, size.y);
     ao.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));

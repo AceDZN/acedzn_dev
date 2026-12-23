@@ -5,13 +5,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { cartridges, employers, hasCartridge, href, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Gamepad2, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { Component, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
 import { playSound, stations } from "./sound";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
+import { MeltdownFilm } from "./meltdown-film";
+import { Meltdown, type MeltdownPhase } from "./meltdown";
+import { Arcade, type Cabinet } from "./arcade";
+import { lines, pokes, Quirks, sips, type Prop } from "./quirks";
+import { album, stickers, useStickers } from "./stickers";
 import { MusicRadio } from "./music-radio";
 import { ProjectPanel } from "./projects";
 import { Catalogue, ProjectStory, projectRoot, type LabProject } from "./catalogue";
@@ -153,6 +158,17 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [pillar, setPillar] = useState<number | null>(null);
   const [egg, setEgg] = useState(false);
   const [repaired, setRepaired] = useState(false);
+  const { found, fresh, award } = useStickers();
+  const [quirks] = useState(() => new Quirks());
+  const [arcade, setArcade] = useState<Cabinet>();
+  const [speech, setSpeech] = useState<{ text: string; held?: boolean }>();
+  const [masterBall, setMasterBall] = useState(false);
+  const bubble = useRef<HTMLDivElement>(null);
+  const tally = useRef({ poke: 0, sip: 0, lamp: [] as number[], melody: "" });
+  const say = useCallback((line: readonly [string, string], held = false) => setSpeech({ text: line[he ? 1 : 0], held }), [he]);
+  const [control] = useState(() => new Meltdown());
+  const [meltdown, setMeltdown] = useState<MeltdownPhase>("idle");
+  const panicking = meltdown === "armed" || meltdown === "defuse" || meltdown === "boom";
   const audio = useRef<AudioContext | null>(null);
   const [dream, setDream] = useState<"toss" | "battle" | null>(null);
   const dreamButton = useRef<HTMLButtonElement>(null);
@@ -205,20 +221,36 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     return () => window.clearTimeout(timer);
   }, [tossing, live, ready, reduced, onBattle]);
 
-  function fallAsleep() {
-    if (dream) return;
+  function pauseRadio() {
     const radio = document.querySelector<HTMLAudioElement>("#lab-radio audio");
     resumeRadio.current = radio && !radio.paused ? radio : null;
     radio?.pause();
     if (tuning > 1) tune(0);
     setRadioOpen(false);
     setMenu(false);
+  }
+
+  function fallAsleep() {
+    if (dream) return;
+    pauseRadio();
     const track = battleMusic.current!;
     track.currentTime = 0;
     track.volume = .55;
     void track.play().catch(() => {});
     setDream(reduced ? "battle" : "toss");
   }
+  const standDown = useCallback(() => {
+    control.go("idle");
+    setMeltdown("idle");
+    if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
+    resumeRadio.current = null;
+  }, [control]);
+  const onBattleResult = useCallback((result: "won" | "caught") => award(result === "won" ? "champion" : "caught"), [award]);
+  const onMeltdown = useCallback((phase: MeltdownPhase) => {
+    setMeltdown(phase);
+    if (phase === "boom") award("boom");
+    if (phase === "saved") award("hero");
+  }, [award]);
   const wake = useCallback(() => {
     battleMusic.current?.pause();
     setDream(null);
@@ -261,6 +293,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setCopied("");
     setRepaired(false);
     setEgg(false);
+    setArcade(undefined);
+    setSpeech(undefined);
   }
 
   useEffect(() => {
@@ -275,12 +309,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const visitedResume = visited.current.split("/")[0] === "resume";
     visited.current = path;
     if (dream) queueMicrotask(wake);
+    if (control.phase !== "idle") queueMicrotask(standDown);
     if (room === "resume" && visitedResume) return;
     const article = mode === "mobile" && room === "notes" && slug
       ? stage.current?.querySelector("article[data-note]") : null;
     if (article) article.scrollIntoView({ block: "start", behavior: "instant" });
     else window.scrollTo({ top: 0, behavior: "instant" });
-  }, [path, dream, wake, mode, room, slug]);
+  }, [path, dream, wake, mode, room, slug, control, standDown]);
 
   useLayoutEffect(() => {
     // The document has no stage to animate into or out of.
@@ -362,7 +397,37 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (sound && audio.current) playSound(audio.current, name);
   }
 
+  function onProp(prop: Prop) {
+    const count = tally.current;
+    if (prop === "bug") {
+      cue("pop");
+      return setArcade("bugs");
+    }
+    if (prop === "hat") {
+      cue("boing");
+      quirks.mark("hat");
+      say(lines.hat);
+      award("hat");
+    } else if (prop === "mug") {
+      cue("sip");
+      quirks.mark("sip");
+      say(sips[Math.min(sips.length - 1, count.sip++)]);
+      if (count.sip >= 3) award("coffee");
+    } else {
+      cue("pop");
+      quirks.mark("poke");
+      say(pokes[count.poke++ % pokes.length]);
+      if (count.poke >= pokes.length) award("poke");
+    }
+  }
+
   function toggleLamp() {
+    const now = performance.now();
+    const flicks = tally.current.lamp = [...tally.current.lamp.filter(at => now - at < 4000), now];
+    if (flicks.length >= 5) {
+      tally.current.lamp = [];
+      say(lines.lamp);
+    }
     cue("click");
     setEvening(!evening);
     try { localStorage.setItem("lab-theme", evening ? "light" : "dark"); } catch { /* Session only */ }
@@ -459,6 +524,16 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [menu, book, plainCv, room, slug, detail, egg, playing, radioOpen, router, he]);
 
   function selectPillar(index: number) {
+    const melody = tally.current.melody = (tally.current.melody + index).slice(-7);
+    if (melody === "0123210") {
+      quirks.mark("party");
+      cue("disco");
+      // Phones show a still image, so the party lights are a filter there.
+      if (mode === "mobile" && !reduced) stage.current?.querySelector("." + styles.visual)?.animate(
+        [0, 90, 200, 300, 360].map(hue => ({ filter: `hue-rotate(${hue}deg) saturate(1.5)` })), { duration: 1800, iterations: 4 });
+      say(lines.disco);
+      award("disco");
+    }
     const next = index === requested ? null : index;
     setRequested(next);
     if (!live || reduced || !ready || (next ?? 0) === (pillar ?? 0)) {
@@ -471,9 +546,119 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (book) return;
     if (egg) return setEgg(false);
     setRepaired(false);
+    // The console on Contact keeps its repair crew. The one on the desk
+    // is a different kind of button.
+    if (!room) {
+      if (meltdown !== "idle") return;
+      pauseRadio();
+      control.go("armed");
+      setMeltdown("armed");
+      return;
+    }
     cue("alarm");
     setEgg(true);
   }
+
+  useEffect(() => {
+    if (!speech || speech.held) return;
+    const timer = window.setTimeout(() => setSpeech(undefined), 3200);
+    return () => window.clearTimeout(timer);
+  }, [speech]);
+
+  // Above any open game: a popover joins the top layer after the dialog.
+  const toast = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = toast.current;
+    if (!fresh || !el?.showPopover) return;
+    el.showPopover();
+    return () => { if (el.isConnected) el.hidePopover(); };
+  }, [fresh]);
+
+  const complete = found.length === album.length;
+  useEffect(() => {
+    if (!fresh || !complete) return;
+    const timer = window.setTimeout(() => say(lines.album), 3400);
+    return () => window.clearTimeout(timer);
+  }, [fresh, complete, say]);
+
+  // Left alone at the desk for a while, he nods off.
+  const idle = !path && !dream && !arcade && !wardrobeOpen && meltdown === "idle" && mode !== null;
+  useEffect(() => {
+    if (!idle) return;
+    let timer = 0;
+    const doze = () => {
+      quirks.nap(true);
+      say(lines.nap, true);
+      award("nap");
+    };
+    const stir = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(doze, 40_000);
+      if (!quirks.napping) return;
+      quirks.nap(false);
+      say(lines.wake);
+    };
+    stir();
+    const events = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
+    events.forEach(event => window.addEventListener(event, stir, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach(event => window.removeEventListener(event, stir));
+      if (quirks.napping) {
+        quirks.nap(false);
+        setSpeech(undefined);
+      }
+    };
+  }, [idle, quirks, say, award]);
+
+  useEffect(() => {
+    const code = "ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a".split(" ");
+    let typed: string[] = [];
+    const press = (pressed: string) => {
+      typed = [...typed, pressed].slice(-code.length);
+      // The two letters sit on the same physical keys on a Hebrew layout.
+      const heard = typed.map(key => key === "נ" ? "b" : key === "ש" ? "a" : key);
+      if (heard.join() !== code.join()) return;
+      setMasterBall(true);
+      say(lines.konami);
+      award("konami");
+    };
+    const listen = (event: KeyboardEvent) => press(event.key.length === 1 ? event.key.toLowerCase() : event.key);
+    // On a phone: eight swipes, then two taps.
+    let from = { x: 0, y: 0 };
+    const down = ({ changedTouches: [touch] }: TouchEvent) => { from = { x: touch.clientX, y: touch.clientY }; };
+    const up = ({ changedTouches: [touch] }: TouchEvent) => {
+      const x = touch.clientX - from.x, y = touch.clientY - from.y;
+      if (Math.max(Math.abs(x), Math.abs(y)) < 24) press(typed.at(-1) === "b" ? "a" : "b");
+      else if (Math.abs(x) > Math.abs(y)) press(x > 0 ? "ArrowRight" : "ArrowLeft");
+      else press(y > 0 ? "ArrowDown" : "ArrowUp");
+    };
+    window.addEventListener("keydown", listen);
+    window.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchend", up, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", listen);
+      window.removeEventListener("touchstart", down);
+      window.removeEventListener("touchend", up);
+    };
+  }, [say, award]);
+
+  useEffect(() => {
+    let title = "";
+    const away = () => {
+      if (document.hidden) {
+        title = document.title;
+        document.title = he ? "אלכס מחכה לך ☕" : "Alex kept your seat warm ☕";
+      } else if (title) document.title = title;
+    };
+    document.addEventListener("visibilitychange", away);
+    return () => document.removeEventListener("visibilitychange", away);
+  }, [he]);
+
+  useEffect(() => {
+    console.log("%cYou opened the back of the machine.%c\nIt runs on Next.js, three.js and too much coffee.\nTwelve stickers are hidden around the lab. If you like finding out how things work, say hi: " + location.origin + href(he, "contact"),
+      "font: 800 18px system-ui; color: #f23b32", "font: 14px system-ui");
+  }, [he]);
 
   useEffect(() => {
     if (!copied) return;
@@ -551,8 +736,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     : roles[detail] ? companyName(roles[detail].company, he) : skills[detail - roles.length]?.label;
   const language = locale.toUpperCase();
   const switchLanguage = he ? "מעבר לאנגלית" : "Switch to Hebrew";
+  const balloon = <div ref={bubble} dir={he ? "rtl" : "ltr"} className={styles.speech} role="status" data-shown={!!speech && !room && !book}>{!room && !book && speech?.text}</div>;
+  const arcadeLabel = he ? "הארקייד" : "Arcade";
   const controls = (
     <>
+      <button aria-label={arcadeLabel} title={arcadeLabel} aria-haspopup="dialog"
+        onClick={() => { cue("click"); setMenu(false); setRadioOpen(false); setArcade("album"); }}><Gamepad2 /></button>
       <button className={styles.lighting} aria-label={he ? "מצב כהה" : "Dark mode"}
         title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
@@ -569,7 +758,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   return (
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
       data-cv={plainCv || undefined}
-      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg}
+      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"}
       onPointerDown={(e) => {
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
@@ -615,7 +804,20 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </div>
       </header>
       <audio ref={battleMusic} src="/lab/ash/qzwfu2574587.mp3" preload="none" loop />
-      {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} onWake={wake} music={battleMusic.current!}/>}
+      {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} master={masterBall} onResult={onBattleResult} onWake={wake} music={battleMusic.current!}/>}
+      {arcade && <Arcade {...{ he, reduced, found, cue }} start={arcade} onAward={award} onClose={() => setArcade(undefined)}
+        onBattle={() => { setArcade(undefined); fallAsleep(); }}
+        onDare={() => {
+          setArcade(undefined);
+          if (!path) return surprise();
+          navigate("");
+          window.setTimeout(() => say(lines.dare), 1600);
+        }} />}
+      <div ref={toast} popover="manual" role="status" className={styles.toast}>{fresh && <>
+        <i aria-hidden="true">{stickers[fresh].icon}</i>
+        <span><small>{he ? "מדבקה חדשה" : "New sticker"} · <bdi dir="ltr">{found.length}/{album.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
+      </>}</div>
+      {meltdown !== "idle" && <MeltdownFilm {...{ he, reduced, control }} live={live && ready} phase={meltdown} setPhase={onMeltdown} onClose={standDown} />}
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
         daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
       <MusicRadio open={radioOpen} onMinimize={minimizeRadio} he={he} title={radioLabel} tuning={tuning} tune={tune} onPlayback={setRadioPlaying} />
@@ -644,7 +846,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           style={{ "--wide": `url("${imageBase}-wide.webp")`, "--phone": `url("${imageBase}.webp")` } as CSSProperties}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, egg, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene {...{ quirks, bubble, onProp }} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -654,7 +856,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                 onLoad={() => onProject("workbook")} onEgg={surprise} />
             </Fallback>
           )}
-          {!room && !book && !transitioning && !egg &&
+          {!room && !book && !transitioning && !egg && meltdown === "idle" &&
             <button ref={dreamButton} onClick={fallAsleep} aria-haspopup="dialog"
               className={dreamStyle.trigger} data-model={live && ready} data-phone={mode === "mobile"}
               aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
@@ -695,6 +897,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               </div>
               {rooms.map((to, i) => <Link prefetch={false} scroll={false} key={to} data-desk={to} href={href(he, to)} aria-label={roomNames[i]}
                 onClick={() => cue("click")} className={styles.deskLink} />)}
+              <button className={styles.hat} aria-label={he ? "הכובע של אלכס" : "Alex’s hat"} onClick={() => onProp("hat")} />
+              <button className={styles.face} aria-label={he ? "אלכס" : "Alex"} onClick={() => onProp("head")} />
+              <button className={styles.mug} aria-label={he ? "ספל הקפה" : "Coffee mug"} onClick={() => onProp("mug")} />
+              {balloon}
               <button className={styles.alarm} aria-label={he ? "הכפתור האדום" : "Red button"}
                 onClick={surprise} />
             </>
@@ -717,6 +923,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         }} />}
         {room === "resume" && <Resume detail={detail} setDetail={inspectResume} cv={cvData} {...{he, selection, onAction}} />}
         {room === "contact" && <Contact {...{selection, onAction, he, copied, egg}} email={contact} />}
+        {mode !== "mobile" && balloon}
         {children}
         {((book && !transitioning) || ejecting) && (
           !project ? <Catalogue {...{he, projects, ejecting}} />
@@ -744,9 +951,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             {egg && <i aria-hidden="true" style={{ animationDuration: duration(selection === 1) + "ms" }} />}
           </div>
         )}
-        {egg && !room && <div role="status" className={styles.incident}>
-          {he ? "אופס. שחזרתי את הגרסה הקודמת." : "Oops. Rolled back to the last good build."}
-        </div>}
       </div>}
     </div>
   );

@@ -25,6 +25,10 @@ import { TapeDeck } from "./tape-deck";
 import { Backdrop, Plaster } from "./backdrop";
 import { Incident } from "./incident";
 import { Signal } from "./signal";
+import { QuirksStage } from "./quirks-stage";
+import type { Prop, Quirks } from "./quirks";
+import { MeltdownStage } from "./meltdown-stage";
+import type { Meltdown, MeltdownPhase } from "./meltdown";
 import { rooms, type Room, type RoomState } from "./rooms";
 
 type SceneProps = RoomState & DeskActions & {
@@ -39,6 +43,11 @@ type SceneProps = RoomState & DeskActions & {
   book: boolean;
   playing: boolean;
   tuning: number;
+  control: Meltdown;
+  quirks: Quirks;
+  bubble: RefObject<HTMLDivElement | null>;
+  onProp: (prop: Prop) => void;
+  meltdown: MeltdownPhase;
   evening: boolean;
   onLamp: () => void;
   slip?: string;
@@ -461,7 +470,10 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       <Host toss={toss} switches={switches} travel={travel} swapPower={swapPowerRef} {...props} portraitMode={portraitMode} progress={progress} />
       <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
-      <Finish travel={travel} />
+      <MeltdownStage control={props.control} phase={props.meltdown} reduced={reduced} />
+      <QuirksStage quirks={props.quirks} bubble={props.bubble} onProp={props.onProp} reduced={reduced}
+        shown={!room && !book && !props.transitioning && !props.egg && props.meltdown === "idle"} />
+      <Finish quirks={props.quirks} travel={travel} control={props.control} reduced={reduced} />
     </>
   );
 }

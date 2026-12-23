@@ -342,9 +342,11 @@ body:has(.dream[open]) { overflow: hidden; }
 .capture { position:absolute; left:var(--bx); top:var(--by); width:clamp(30px,8cqh,64px); translate:-50% 0; aspect-ratio:1; margin-top:14cqh }
 .capture i { display:block; width:100%; height:100%; border-radius:50%; border:3px solid #1c0c27;
   background:radial-gradient(circle at 50% 51%,#fff 13%,#1c0c27 14% 21%,transparent 22%),linear-gradient(90deg,transparent 20%,#ffd23c 21% 32%,transparent 33% 67%,#ffd23c 68% 79%,transparent 80%) 0 0/100% 46% no-repeat,linear-gradient(#34313e 46%,#1c0c27 46% 56%,#f7f4ea 57%) }
+.capture[data-ball=master] i { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23f7f4ea' d='M0 0h100v100H0z'/%3E%3Cpath fill='%236b2fa8' d='M0 0h100v50H0z'/%3E%3Cpath fill='%238d4fd0' d='M0 0h100v12Q50 2 12 34L0 50z'/%3E%3Ccircle cx='14' cy='27' r='15' fill='%23f0479f'/%3E%3Ccircle cx='86' cy='27' r='15' fill='%23f0479f'/%3E%3Ccircle cx='11' cy='22' r='6' fill='%23ff9acb'/%3E%3Ccircle cx='83' cy='22' r='6' fill='%23ff9acb'/%3E%3Cpath d='M39 29V11l11 12 11-12v18' fill='none' stroke='%23fff' stroke-width='6.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath fill='%231c0c27' d='M0 46h100v10H0z'/%3E%3Ccircle cx='50' cy='51' r='17' fill='%231c0c27'/%3E%3Ccircle cx='50' cy='51' r='10' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% }
 .capture[data-kind=throw] { animation:lob .52s cubic-bezier(.3,.2,.7,1) both, settle .4s .56s ease-in both }
 .capture[data-kind=shake] i { animation:wobble .62s ease-in-out }
-.capture[data-kind=caught] i { animation:locked .4s both; box-shadow:0 0 28px 8px #ffe278 }
+.capture[data-kind=caught] i { animation:locked .4s both; box-shadow:0 0 28px 8px var(--glow,#ffe278) }
+.capture[data-ball=master] { --glow:#d98cff }
 @keyframes lob { from { left:calc(var(--edge-x) + 14%); top:62%; rotate:-600deg } 60% { top:14% } to { top:32%; rotate:0deg } }
 @keyframes settle { from { top:32% } 70% { top:var(--by) } 85% { top:calc(var(--by) - 3cqh) } to { top:var(--by) } }
 @keyframes wobble { 25% { rotate:-24deg; translate:-14% } 65% { rotate:24deg; translate:14% } }

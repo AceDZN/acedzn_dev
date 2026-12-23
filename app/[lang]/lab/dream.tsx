@@ -313,7 +313,7 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
         <div className={s.alex} />
         <div className={s.foe} data-fighter="foe" data-meet={meeting && !reduced} data-out={!!view && !view.foe.hp && effect?.kind !== "hit"} data-held={!!holding}><Sprite id="rayquaza" /></div>
         {ally && entered && <div className={s.friend} data-fighter="ally" data-out={!ally.hp && effect?.kind !== "hit"} key={ally.id}><Sprite id={ally.id} /></div>}
-        {holding && <div key={"ball" + serial} className={s.capture} data-kind={effect?.kind ?? "caught"} aria-hidden="true"><i /></div>}
+        {holding && <div key={"ball" + serial} className={s.capture} data-kind={effect?.kind ?? "caught"} data-ball={view?.thrown} aria-hidden="true"><i /></div>}
         {view && target && !over && <>
           <Health mon={target} foe he={he} still={reduced} />
           {ally && entered && <Health key={ally.id} mon={ally} he={he} still={reduced} party={view.party} />}

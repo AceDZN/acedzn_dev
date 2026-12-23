@@ -67,6 +67,8 @@ export type Item = "potion" | "heal" | "revive" | "ball" | "master";
 export type Battle = {
   party: Mon[]; active: number; foe: Mon; bag: Record<Item, number>; turn: number;
   phase: "choose" | "replace" | "won" | "caught" | "lost" | "fled";
+  /** The last ball thrown, so the scene can draw the right one. */
+  thrown?: "ball" | "master";
 };
 export type Action = { type: "move"; index: number } | { type: "switch"; index: number }
   | { type: "item"; item: Item; index: number } | { type: "run" };
@@ -281,6 +283,7 @@ export function play(battle: Battle, action: Action, random: () => number = Math
       }
       b.bag[item]--;
       if (item === "ball" || item === "master") {
+        b.thrown = item;
         say({ key: item === "master" ? "threwMaster" : "threw" }, { kind: "throw", side: "foe" });
         const chance = item === "master" ? 1 : catchChance(b.foe);
         let shakes = 0;

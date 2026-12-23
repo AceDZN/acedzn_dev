@@ -1,0 +1,222 @@
+{
+  "id": "everyone-has-ai",
+  "slug": "everyone-has-ai",
+  "published": true,
+  "date": "2026-12-23",
+  "readTime": 4,
+  "tags": [
+    "ai-adoption",
+    "workflows",
+    "teams"
+  ],
+  "title": "Everyone has AI now. Why does a feature still take three weeks?",
+  "titleHe": "לכולם כבר יש AI. למה פיצ׳ר עדיין לוקח שלושה שבועות?",
+  "excerpt": "You can double the speed of everyone on the team and the feature will still take more than two weeks. Most of that time it’s waiting for somebody.",
+  "excerptHe": "אפשר להכפיל את המהירות של כל אחד בצוות, והפיצ׳ר עדיין ייקח יותר משבועיים. רוב הזמן הזה הוא פשוט מחכה למישהו.",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "The internet is full of videos of people showing what they built with Claude in one afternoon. Some of them are really impressive. But when you bring AI into a whole company, I’m interested in a different question: does the customer get the feature any sooner?"
+    },
+    {
+      "type": "paragraph",
+      "content": "Not always. You can give every employee an excellent tool and find that features ship at almost the same pace. The best explanation I know comes from factories of more than a hundred years ago."
+    },
+    {
+      "type": "heading",
+      "content": "They replaced the engine and kept the factory"
+    },
+    {
+      "type": "paragraph",
+      "content": "A steam-powered factory had one big engine. Shafts and belts carried its power to all the machines, so the machines were placed by their distance from the engine and not by the order of the work."
+    },
+    {
+      "type": "paragraph",
+      "content": "When electricity arrived, many factories replaced the steam engine with an electric motor and left everything else as it was. Output barely improved. The big improvement came only decades later, when each machine got its own small motor and the factory was rearranged around the path the product takes."
+    },
+    {
+      "type": "paragraph",
+      "content": "Today we’re giving every employee a small motor of their own. Most of us haven’t rearranged the factory yet."
+    },
+    {
+      "type": "heading",
+      "content": "Fifteen days, and work on only seven of them"
+    },
+    {
+      "type": "paragraph",
+      "content": "Take a made-up example from a learning app. We want to send parents a link that shows what their child practised this week. The product manager writes the spec in one day, and the spec waits three days for a designer. The designer works for two days, and the design waits three days for a developer. The developer works for three days, and the feature waits two days for an analyst. She spends one day adding the tracking that will show whether parents open the link."
+    },
+    {
+      "type": "paragraph",
+      "content": "That adds up to 15 working days: seven when somebody was working on the feature, and eight when it was waiting for somebody."
+    },
+    {
+      "type": "paragraph",
+      "content": "Now suppose each of the four gets an AI tool and works twice as fast. The seven days of work shrink to three and a half. The eight days of waiting stay, because the tool never touched them. The feature ships after 11 and a half days instead of 15. Everyone doubled their own speed, and the whole process got shorter by less than a quarter."
+    },
+    {
+      "type": "heading",
+      "content": "The same work, a broader role, a different process"
+    },
+    {
+      "type": "paragraph",
+      "content": "At a meetup with speakers from monday.com and Wix I heard a split into three stages that makes sense of this, and I agree with it."
+    },
+    {
+      "type": "list",
+      "items": [
+        "In the first stage you do the same work faster. The developer still waits for the spec and the design, and just writes the code in less time.",
+        "In the second stage roles get broader. The product manager pulls the data herself without waiting for the analyst.",
+        "In the third stage an agent carries out a whole process. For example, it answers everyone who leaves their details on the website and books a meeting with those who are a good fit."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "In our example everyone stayed in the first stage. The waiting only starts to shrink in the second, when people can move forward without waiting for the next person in line."
+    },
+    {
+      "type": "heading",
+      "content": "A new title doesn’t move any machines"
+    },
+    {
+      "type": "paragraph",
+      "content": "From here it’s easy to conclude that the roles need redefining: product, design and data people build a first version themselves, and developers turn it into something you can rely on in production. I agree with the direction. The trouble starts when the titles change and the organisation around them stays as it was."
+    },
+    {
+      "type": "paragraph",
+      "content": "Say the product manager builds the parents’ screen on her own and opens a pull request. Her manager is pleased, because she didn’t wait for anyone. The designer first sees the screen when it’s already finished, and his manager wants to know why it didn’t go through them. Both did exactly what’s expected of them. The problem is that different things are expected of them."
+    },
+    {
+      "type": "paragraph",
+      "content": "And there’s a question nobody has asked yet: do parents want this screen at all? When building is easy, it’s also easy to celebrate a pull request that changed nothing for users. So anyone who gets the tools to build also needs to know the users, know what they’re trying to test, and decide in advance which result would make them drop the idea."
+    },
+    {
+      "type": "heading",
+      "content": "Start with one feature"
+    },
+    {
+      "type": "paragraph",
+      "content": "I wouldn’t start by reorganising the whole company. I’d take these four people and one feature, and ask them how they’d work if they were inventing the process today. Before they start, I’d agree on three things with their managers."
+    },
+    {
+      "type": "list",
+      "items": [
+        "The four of them share one goal: parents open the link, and come back to it the following week. A merged pull request is not a goal.",
+        "Anyone can build a first version, and shows it to the others the same day. The designer influences the screen while it’s still easy to change, and the developer decides what is ready for production.",
+        "Until the feature ships, it comes before their other tasks. A manager who can’t commit to that should say so before we start."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "At the end I’d check two numbers: how many days people worked on the feature, and how many days it waited. If only the work got shorter, we replaced an engine. If the waiting got shorter too, we’ve started rearranging the factory, and we can pick the next feature."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "הרשת מלאה בסרטונים של אנשים שמראים מה הם בנו עם קלוד באחר צהריים אחד. חלק מהם באמת מרשימים. אבל כשמכניסים AI לחברה שלמה, השאלה שמעניינת אותי היא אחרת: האם הלקוח מקבל את הפיצ׳ר מוקדם יותר?"
+    },
+    {
+      "type": "paragraph",
+      "content": "לא תמיד. אפשר לתת לכל עובד כלי מצוין ולגלות שהפיצ׳רים יוצאים כמעט באותו קצב. ההסבר הכי טוב שאני מכיר לזה מגיע ממפעלים של לפני יותר ממאה שנה."
+    },
+    {
+      "type": "heading",
+      "content": "החליפו את המנוע והשאירו את המפעל"
+    },
+    {
+      "type": "paragraph",
+      "content": "במפעל שעבד על קיטור היה מנוע אחד גדול. צירים ורצועות העבירו ממנו כוח לכל המכונות, ולכן מיקמו את המכונות לפי המרחק מהמנוע ולא לפי סדר העבודה."
+    },
+    {
+      "type": "paragraph",
+      "content": "כשהגיע החשמל, מפעלים רבים החליפו את מנוע הקיטור במנוע חשמלי והשאירו את כל השאר כמו שהיה. התפוקה כמעט לא השתפרה. השיפור הגדול הגיע רק עשרות שנים אחר כך, כשנתנו לכל מכונה מנוע קטן משלה וסידרו מחדש את המפעל לפי הדרך שהמוצר עובר."
+    },
+    {
+      "type": "paragraph",
+      "content": "היום אנחנו נותנים לכל עובד מנוע קטן משלו. את המפעל רובנו עוד לא סידרנו מחדש."
+    },
+    {
+      "type": "heading",
+      "content": "15 ימים, ורק בשבעה מהם עובדים"
+    },
+    {
+      "type": "paragraph",
+      "content": "ניקח דוגמה דמיונית מאפליקציית לימוד. רוצים לשלוח להורים קישור שמראה מה הילד תרגל השבוע. מנהלת המוצר כותבת אפיון ביום אחד, והאפיון מחכה שלושה ימים למעצב. המעצב עובד יומיים, והעיצוב מחכה שלושה ימים למפתח. המפתח עובד שלושה ימים, והפיצ׳ר מחכה יומיים לאנליסטית. היא מוסיפה ביום אחד את המדידה שתראה אם הורים פותחים את הקישור."
+    },
+    {
+      "type": "paragraph",
+      "content": "ביחד אלה 15 ימי עבודה: שבעה ימים שבהם מישהו עבד על הפיצ׳ר, ושמונה שבהם הוא חיכה למישהו."
+    },
+    {
+      "type": "paragraph",
+      "content": "עכשיו נניח שכל אחד מהארבעה מקבל כלי AI ועובד פי שניים יותר מהר. שבעת ימי העבודה מתקצרים לשלושה וחצי. שמונת ימי ההמתנה נשארים, כי הכלי לא נגע בהם. הפיצ׳ר יוצא אחרי 11 וחצי ימים במקום 15. כל אחד הכפיל את המהירות שלו, והתהליך כולו התקצר בפחות מרבע."
+    },
+    {
+      "type": "heading",
+      "content": "אותה עבודה, תפקיד רחב יותר, תהליך אחר"
+    },
+    {
+      "type": "paragraph",
+      "content": "במיטאפ שבו דיברו אנשים מ־monday.com ומ־Wix שמעתי חלוקה לשלושה שלבים שעושה בזה סדר, ואני מסכים איתה."
+    },
+    {
+      "type": "list",
+      "items": [
+        "בשלב הראשון עושים את אותה עבודה מהר יותר. המפתח עדיין מחכה לאפיון ולעיצוב, ורק כותב את הקוד בפחות זמן.",
+        "בשלב השני התפקידים מתרחבים. מנהלת המוצר שולפת נתונים בעצמה, בלי לחכות לאנליסטית.",
+        "בשלב השלישי סוכן מבצע תהליך שלם. למשל, הוא עונה לכל מי שהשאיר פרטים באתר, וקובע פגישה עם מי שמתאים."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "בדוגמה שלנו כולם נשארו בשלב הראשון. ההמתנה מתחילה להתקצר רק בשלב השני, כשאנשים יכולים להתקדם בלי לחכות לבא בתור."
+    },
+    {
+      "type": "heading",
+      "content": "טייטל חדש לא מזיז אף מכונה"
+    },
+    {
+      "type": "paragraph",
+      "content": "מכאן קל להגיע למסקנה שצריך להגדיר מחדש את התפקידים: אנשי מוצר, עיצוב ודאטה בונים גרסה ראשונה בעצמם, והמפתחים הופכים אותה למשהו שאפשר לסמוך עליו בפרודקשן. אני מסכים עם הכיוון. הבעיה מתחילה כשמשנים את הטייטלים ומשאירים את המבנה הארגוני כמו שהיה."
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח שמנהלת המוצר בונה לבד את המסך של ההורים ופותחת PR. המנהל שלה מרוצה, כי היא לא חיכתה לאף אחד. המעצב רואה את המסך בפעם הראשונה כשהוא כבר גמור, והמנהלת שלו רוצה לדעת למה הוא לא עבר דרכם. שניהם עשו בדיוק את מה שמצפים מהם. הבעיה היא שמצפים מהם לדברים שונים."
+    },
+    {
+      "type": "paragraph",
+      "content": "ויש שאלה שאף אחד עוד לא שאל: האם הורים בכלל רוצים את המסך הזה? כשקל לבנות, קל גם לחגוג PR שלא שינה כלום למשתמשים. לכן מי שמקבל כלים לבנות צריך גם להכיר את המשתמשים, לדעת מה הוא מנסה לבדוק ולהחליט מראש איזו תוצאה תגרום לו לוותר על הרעיון."
+    },
+    {
+      "type": "heading",
+      "content": "מתחילים מפיצ׳ר אחד"
+    },
+    {
+      "type": "paragraph",
+      "content": "לא הייתי מתחיל משינוי ארגוני בכל החברה. הייתי לוקח את ארבעת האנשים האלה ופיצ׳ר אחד, ושואל אותם איך היו עובדים אם היו ממציאים את התהליך היום. לפני שהם מתחילים, הייתי מסכם שלושה דברים עם המנהלים שלהם."
+    },
+    {
+      "type": "list",
+      "items": [
+        "לארבעתם יש יעד משותף אחד: שהורים יפתחו את הקישור, ויחזרו אליו גם בשבוע הבא. PR שמוזג הוא לא יעד.",
+        "כל אחד יכול לבנות גרסה ראשונה, ומראה אותה לאחרים באותו יום. המעצב משפיע על המסך כשעוד קל לשנות אותו, והמפתח מחליט מה מוכן לפרודקשן.",
+        "עד שהפיצ׳ר יוצא, הוא קודם למשימות האחרות שלהם. מנהל שלא יכול להתחייב לזה צריך להגיד את זה לפני שמתחילים."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": "בסוף הייתי בודק שני מספרים: כמה ימים עבדו על הפיצ׳ר, וכמה ימים הוא חיכה. אם רק ימי העבודה התקצרו, החלפנו מנוע. אם גם ימי ההמתנה התקצרו, התחלנו לסדר מחדש את המפעל, ואפשר לבחור את הפיצ׳ר הבא."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Paul A. David, The Dynamo and the Computer (1990)",
+      "url": "https://gwern.net/doc/economics/automation/1990-david.pdf"
+    },
+    {
+      "title": "History News Network on factory electrification",
+      "url": "https://www.historynewsnetwork.org/article/39689"
+    }
+  ]
+}

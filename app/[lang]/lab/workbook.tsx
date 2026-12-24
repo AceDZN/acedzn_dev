@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useSound } from "./studio";
 import { href } from "./paths";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, CodeXml, Earth, ExternalLink, FileText, FlaskConical,
@@ -30,6 +31,7 @@ const opposites = [
 const icons = [MessageCircle, Sun, Moon];
 
 function Lesson({ he }: { he: boolean }) {
+  const { studio: { cue } } = useSound();
   const dialog = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [index, setIndex] = useState(0);
@@ -49,6 +51,7 @@ function Lesson({ he }: { he: boolean }) {
     return () => reader.removeEventListener("keydown", keepEscape);
   }, [expanded]);
   function chooseLesson(target: number) {
+    cue("paper");
     setIndex(target);
     setGuess("");
     setShowHint(false);
@@ -98,7 +101,7 @@ function Lesson({ he }: { he: boolean }) {
           <div lang={he ? "he" : "en"} className={styles.answers}>
             {choices.map((choice) => (
               <button key={choice} lang={he ? "he" : "en"} aria-pressed={guess === choice} data-correct={choice === answer}
-                onClick={() => setGuess(choice)}>{choice}</button>
+                onClick={() => { cue(choice === answer ? "sparkle" : "boing"); setGuess(choice); }}>{choice}</button>
             ))}
           </div>
         </div>

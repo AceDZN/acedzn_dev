@@ -82,8 +82,7 @@ export function AshPlayer({ he, open, onPlayback }: { he: boolean; open: boolean
 
   return <>
     <audio ref={audio} preload="none" onEnded={() => { onPlayback(false); skip(1); }}
-      onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); onPlayback(false); }}
-      onPlaying={() => onPlayback(true)} onWaiting={() => onPlayback(false)} onEmptied={() => onPlayback(false)}
+      onPlay={() => { setPlaying(true); onPlayback(true); }} onPause={() => { setPlaying(false); onPlayback(false); }}
       onTimeUpdate={e => setElapsed(Math.floor(e.currentTarget.currentTime))}
       onLoadStart={() => { setFailed(false); setElapsed(0); }}
       onError={() => { onPlayback(false); setPlaying(false); setFailed(true); }}

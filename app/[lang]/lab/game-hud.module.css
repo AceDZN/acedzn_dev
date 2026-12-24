@@ -48,9 +48,9 @@
 .charge i b { display: block; height: 100%; background: #e8b265; transition: width .15s; }
 .charge[data-full=true] { color: #211207; background: #ffb454; }
 .charge strong { font-size: 22px; line-height: 1; }
-/* Signal Lock: the message on the card, the knobs without 3D. */
 .dash { display: flex; align-items: center; gap: 10px; }
-.hud .dash > button { width: 44px; padding: 0; }
+.hud .dash > [data-sound] { flex: 0 0 44px; width: 44px; padding: 0; }
+/* Signal Lock: the message on the card, the knobs without 3D. */
 .card[data-low=true] { bottom: 22px; padding: 18px 26px; }
 .card .words { font: 700 19px/1.35 ui-monospace, Menlo, Consolas, monospace; }
 .quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
@@ -71,6 +71,13 @@
   .charge { font-size: 13.5px; }
   .foot { padding: 0 60px; }
   .turn { inset: auto 0 20px; translate: none; padding: 0 12px; }
+}
+@media (max-width: 540px) {
+  .bar { gap: 6px; }
+  .bar > button { width: 44px; padding: 0; }
+  .bar > button span { display: none; }
+  .stats { gap: 8px; padding: 5px 7px; }
+  .dash { gap: 6px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hud[data-playing=true] > :is(.bar, .foot, .turn, .card, .charge) { animation: rise .45s cubic-bezier(.2,.8,.3,1) backwards; }

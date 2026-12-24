@@ -5,11 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { cartridges, employers, hasCartridge, href, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Download, FlaskConical, Gamepad2, Menu, Moon, Radio, Shirt, Square, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, FlaskConical, Gamepad2, Menu, Moon, Radio, Shirt, Square, Sun, X } from "lucide-react";
 import { Component, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
-import { playSound, stations } from "./sound";
+import { stations } from "./sound";
+import { SoundButton, SoundContext, useStudio } from "./studio";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
 import { MeltdownFilm } from "./meltdown-film";
@@ -158,7 +159,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [menu, setMenu] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
-  const [sound, setSound] = useState(false);
   const [requested, setRequested] = useState<number | null>(null);
   const [pillar, setPillar] = useState<number | null>(null);
   const [egg, setEgg] = useState(false);
@@ -178,11 +178,15 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [control] = useState(() => new Meltdown());
   const [meltdown, setMeltdown] = useState<MeltdownPhase>("idle");
   const panicking = meltdown === "armed" || meltdown === "defuse" || meltdown === "boom";
-  const audio = useRef<AudioContext | null>(null);
   const [dream, setDream] = useState<"toss" | "battle" | null>(null);
+  // External embeds own their audio while selected. Leave Signal Lock's voices
+  // and the defuse countdown unobstructed, and soften the loop at the bench.
+  const quiet = playing || radioPlaying || tuning === 2 || game === "signal" || meltdown !== "idle";
+  const audio = useStudio(dream ? "battle" : quiet ? "quiet" : game ? "game" : "desk", he);
+  const { studio } = audio;
+  const { cue } = studio;
   const dreamButton = useRef<HTMLButtonElement>(null);
   const mist = useRef<HTMLDivElement>(null);
-  const battleMusic = useRef<HTMLAudioElement>(null);
   const resumeRadio = useRef<HTMLAudioElement | null>(null);
   const onBattle = useCallback(() => setDream(value => value ? "battle" : null), []);
   const [radioOpen, setRadioOpen] = useState(false);
@@ -190,7 +194,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const tunerLabel = tuning ? radioLabel + " · " + stations[tuning - 1].label : radioLabel;
   const radioToggle = useRef<HTMLButtonElement>(null);
   const stopLabel = he ? "עצירת הרדיו" : "Stop radio";
-  const effectsLabel = he ? "אפקטים קוליים" : "Sound effects";
   const menuToggle = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
   const scene = views.indexOf(room ?? (book ? "projects" : arcade ? "arcade" : "about"));
@@ -242,10 +245,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   function fallAsleep() {
     if (dream) return;
     pauseRadio();
-    const track = battleMusic.current!;
-    track.currentTime = 0;
-    track.volume = .55;
-    void track.play().catch(() => {});
+    cue("sweep", .7, 1.2);
     setDream(reduced ? "battle" : "toss");
   }
   const standDown = useCallback(() => {
@@ -279,7 +279,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [closeGame, say, desk]);
   const hangShelves = useCallback((element: HTMLDivElement | null) => outing.hang(element ?? undefined), [outing]);
   const wake = useCallback(() => {
-    battleMusic.current?.pause();
     setDream(null);
     if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
     resumeRadio.current = null;
@@ -369,8 +368,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       view.advance(phase);
       if (room && beat < beats.length && phase >= beats[beat]) {
         beat++;
-        const ctx = audio.current;
-        if (ctx?.state === "running") playSound(ctx, room === "archive" ? "tape" : room === "resume" ? "print" : "click");
+        cue(room === "archive" ? "tape" : room === "resume" ? "print" : "click");
       }
       if (phase === 1) travelCue.current = null;
     };
@@ -380,7 +378,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       travelCue.current = null;
       view.cancel();
     };
-  }, [arcade, book, he, live, mode, plainCv, reduced, room]);
+  }, [arcade, book, cue, he, live, mode, plainCv, reduced, room]);
 
   useEffect(() => {
     const mouse = window.matchMedia("(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)");
@@ -419,12 +417,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     };
   }, [plainCv]);
 
-  useEffect(() => () => { void audio.current?.close(); }, []);
-
-  function cue(name: Parameters<typeof playSound>[1]) {
-    if (sound && audio.current) playSound(audio.current, name);
-  }
-
   function onProp(prop: Prop) {
     const count = tally.current;
     if (prop === "bug") return openGame("squash");
@@ -454,20 +446,9 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       tally.current.lamp = [];
       say(lines.lamp);
     }
-    cue("click");
+    cue("switch", 1, evening ? 1.08 : .88);
     setEvening(!evening);
     try { localStorage.setItem("lab-theme", evening ? "light" : "dark"); } catch { /* Session only */ }
-  }
-
-  function toggleSound() {
-    if (!sound) {
-      const ctx = audio.current ??= new AudioContext();
-      void ctx.resume();
-      playSound(ctx, "click");
-    } else {
-      void audio.current?.suspend();
-    }
-    setSound(!sound);
   }
 
   function navigate(path: string) {
@@ -476,7 +457,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   function onProject(slug: string) {
     if (book && slug === activeProject && !projectView) return;
-    cue("click");
+    cue("tape");
     navigate("projects/" + slug);
   }
 
@@ -486,7 +467,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function onEmployer(index: number) {
-    cue("click");
+    cue("paper");
     navigate("resume/" + employers[index]);
   }
 
@@ -502,10 +483,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     const timer = window.setTimeout(() => {
       if (egg) setEgg(false);
       if (repair) setRepaired(true);
-      if ((!egg || repair) && audio.current?.state === "running") playSound(audio.current, "boot");
+      if (!egg || repair) cue("boot");
     }, delay);
     return () => clearTimeout(timer);
-  }, [egg, book, transitioning, room, selection]);
+  }, [cue, egg, book, transitioning, room, selection]);
 
   useEffect(() => {
     if (!repaired) return;
@@ -525,6 +506,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }, 0);
     return () => clearTimeout(focus);
   }, [room, arcade, slug, detail, book, plainCv, transitioning, activeProject, projectView]);
+
+  const ejectTape = useCallback(() => {
+    cue("eject");
+    setPlaying(false);
+    document.querySelector<HTMLAnchorElement>("[data-selected=true]")?.focus({preventScroll: true});
+  }, [cue]);
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -547,13 +534,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, arcade, plainCv, room, slug, detail, egg, playing, radioOpen, router, he]);
+  }, [menu, book, arcade, plainCv, room, slug, detail, egg, playing, radioOpen, router, he, ejectTape]);
 
   function selectPillar(index: number) {
     const melody = tally.current.melody = (tally.current.melody + index).slice(-7);
     if (melody === "0123210") {
       quirks.mark("party");
-      cue("disco");
+      cue("sparkle");
       // Phones show a still image, so the party lights are a filter there.
       if (mode === "mobile" && !reduced) stage.current?.querySelector("." + styles.visual)?.animate(
         [0, 90, 200, 300, 360].map(hue => ({ filter: `hue-rotate(${hue}deg) saturate(1.5)` })), { duration: 1800, iterations: 4 });
@@ -579,6 +566,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setGame(next);
   }
   function leaveGame() {
+    cue("eject");
     setPlayingGame(false);
     if (!live || !ready || !outing.away) return closeGame();
     setLeaving(true);
@@ -624,10 +612,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const toast = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = toast.current;
+    if (fresh) cue("bell", .65);
     if (!fresh || !el?.showPopover) return;
     el.showPopover();
     return () => { if (el.isConnected) el.hidePopover(); };
-  }, [fresh]);
+  }, [fresh, cue]);
 
   const complete = found.length === album.length;
   useEffect(() => {
@@ -721,11 +710,6 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     return () => window.clearTimeout(timer);
   }, [copied]);
 
-  function ejectTape() {
-    setPlaying(false);
-    document.querySelector<HTMLAnchorElement>("[data-selected=true]")?.focus({preventScroll: true});
-  }
-
   function openSignal() {
     cue("click");
     setMenu(false);
@@ -750,6 +734,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function tune(station: number) {
+    cue(station ? "static" : "switch", .65, 1.6);
     if (station) setPlaying(false);
     setRadioPlaying(false);
     setTuning(station);
@@ -757,8 +742,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
 
   async function onAction(index: number) {
     if (room === "archive") {
-      cue("tape");
       if (index < 0) return ejectTape();
+      cue("tape");
       setRadioOpen(false);
       tune(0);
       setSelection(index);
@@ -814,19 +799,28 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
       </button>
-      <button aria-label={effectsLabel} title={effectsLabel} aria-pressed={sound} onClick={toggleSound}>
-        {sound ? <Volume2 /> : <VolumeX />}
-      </button>
       <a className={styles.language} href={href(!he, path)} dir="ltr" hrefLang={he ? "en" : "he"}
         onClick={() => { document.cookie = `NEXT_LOCALE=${he ? "en" : "he"}; path=/; max-age=31536000; SameSite=Lax`; }}
         title={switchLanguage} aria-label={`${language} · ${switchLanguage}`}>{language}</a>
     </>
   );
 
+  function unlock(event: React.SyntheticEvent) {
+    if (!(event.target as Element).closest("[data-sound]")) studio.unlock();
+  }
+
   return (
+    <SoundContext value={audio}>
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
       data-cv={plainCv || undefined}
       data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room ?? (arcade ? "arcade" : undefined)} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"} data-game={game && live && ready ? leaving ? "leaving" : "live" : undefined} data-from={cameFrom}
+      onPointerDownCapture={e => { if (e.pointerType === "mouse" && e.button === 0) unlock(e); }}
+      onKeyDownCapture={e => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "Escape") unlock(e); }}
+      onClickCapture={unlock}
+      onClick={e => {
+        const target = e.target as Element;
+        if (target.closest("button, a[href], summary") && !target.closest("[data-sound]")) studio.tap();
+      }}
       onPointerDown={(e) => {
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
@@ -857,10 +851,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
               onClick={radioOpen ? minimizeRadio : openRadio}>
               <Radio aria-hidden="true" />
             </button>
-            {radioPlaying && <button title={stopLabel} aria-label={stopLabel} onClick={() => { tune(0); minimizeRadio(); }}>
+            {(radioPlaying || tuning === 2) && <button title={stopLabel} aria-label={stopLabel} onClick={() => { tune(0); minimizeRadio(); }}>
               <Square fill="currentColor" />
             </button>}
           </div>
+          <SoundButton />
           {controls}
           <Link className={styles.cv} href={href(he, "cv")} aria-current={plainCv ? "page" : undefined}
             onClick={() => { setMenu(false); cue("click"); }}>
@@ -871,13 +866,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
         </div>
       </header>
-      <audio ref={battleMusic} src="/lab/ash/qzwfu2574587.mp3" preload="none" loop />
-      {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} master={masterBall} onResult={onBattleResult} onWake={wake} music={battleMusic.current!}/>}
+      {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} master={masterBall} onResult={onBattleResult} onWake={wake}/>}
       <div ref={toast} popover="manual" role="status" className={styles.toast}>{fresh && <>
         <i aria-hidden="true">{stickers[fresh].icon}</i>
         <span><small>{he ? "מדבקה חדשה" : "New sticker"} · <bdi dir="ltr">{shelf!.filter(id => found.includes(id)).length}/{shelf!.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
       </>}</div>
-      {game && <GameHud key={game} {...{ game, he, reduced, cue, found, evening }} out={outing} home={arcade ? he ? "חזרה לארקייד" : "Back to the arcade" : he ? "חזרה לשולחן" : "Back to the desk"} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
+      {game && <GameHud key={game} {...{ game, he, reduced, found, evening }} out={outing} home={arcade ? he ? "חזרה לארקייד" : "Back to the arcade" : he ? "חזרה לשולחן" : "Back to the desk"} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
       {meltdown !== "idle" && <MeltdownFilm {...{ he, reduced, control }} live={live && ready} phase={meltdown} setPhase={onMeltdown} onClose={standDown} />}
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
         daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
@@ -1023,6 +1017,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         )}
       </div>}
     </div>
+    </SoundContext>
   );
 }
 

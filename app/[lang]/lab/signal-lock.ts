@@ -23,7 +23,6 @@ export class SignalLock {
   off = 1;
   held = 0;
   time = 0;
-  muted = false;
   he = false;
   private radio?: ReturnType<typeof receiver>;
   private heard: () => void = () => {};
@@ -31,7 +30,6 @@ export class SignalLock {
   speak(he: boolean) { this.he = he; }
 
   begin() {
-    if (!this.radio) try { this.radio = receiver(); this.radio.mute(this.muted); } catch { /* No audio device. */ }
     Object.assign(this, { time: 0, held: 0, station: 0, mine: { pitch: .5, gain: .5 } });
     this.enter("tune");
   }
@@ -45,7 +43,15 @@ export class SignalLock {
   set({ pitch = this.mine.pitch, gain = this.mine.gain }: Partial<Wave>) {
     if (this.phase === "tune") this.mine = { pitch: clamp(pitch), gain: clamp(gain) };
   }
-  mute(muted: boolean) { this.muted = muted; this.radio?.mute(muted); }
+  connect(context: AudioContext, he: boolean) {
+    this.speak(he);
+    this.radio = receiver(context);
+    this.transmit();
+  }
+  disconnect() {
+    this.radio?.close();
+    this.radio = undefined;
+  }
   step(dt: number, t: number, still: boolean) {
     const { at, drift } = messages[this.station], live = this.phase === "tune";
     if (live) this.time += dt;
@@ -69,15 +75,18 @@ export class SignalLock {
   private enter(phase: SignalPhase) {
     this.phase = phase;
     this.held = 0;
+    this.transmit();
+    this.heard();
+  }
+  private transmit() {
+    const phase = this.phase;
     const own = clips[this.he ? "he" : "en"], { radio, station } = this;
     if (phase !== "tune") radio?.quiet();
     void radio?.speak(phase === "done" ? undefined : own[station], phase === "tune");
     if (own[station + 1]) void radio?.load(own[station + 1]);
-    this.heard();
   }
   clearUp() {
-    this.radio?.close();
-    this.radio = undefined;
+    this.disconnect();
     Object.assign(this, { phase: "ready", station: 0, held: 0, time: 0, clear: 0, mine: { pitch: .5, gain: .5 } });
   }
 }
@@ -112,8 +121,8 @@ export function paintScope(c: CanvasRenderingContext2D, w: number, h: number, ga
   if (held > 0) { c.fillStyle = "#6dffa8"; c.fillRect(0, h - 12, w * held / hold, 12); }
 }
 
-function receiver() {
-  const context = new AudioContext(), master = context.createGain();
+function receiver(context: AudioContext) {
+  const master = context.createGain();
   master.gain.value = .5;
   master.connect(context.destination);
   const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate), data = buffer.getChannelData(0);
@@ -166,7 +175,6 @@ function receiver() {
       mouth.frequency.setTargetAtTime(620 + 480 * Math.sin(time * 9.3), at, .03);
     },
     quiet() { for (const gain of [noise, tone, squeal]) gain.gain.setTargetAtTime(0, context.currentTime, .06); },
-    mute(on: boolean) { master.gain.setTargetAtTime(on ? 0 : .5, context.currentTime, .02); },
-    close() { wanted = ""; silence(); void context.close(); },
+    close() { wanted = ""; silence(); hiss.stop(); voice.stop(); whistle.stop(); master.disconnect(); },
   };
 }

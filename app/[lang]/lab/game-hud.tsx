@@ -5,14 +5,15 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Hammer, Heart, LogOut
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { Game, Outing } from "./outing";
 import { copy, endings, freshRig, glyphNames, labels, notes, patience, reachable, touch, type Ending, type Part, type Rig } from "./prod";
+import type { Cue } from "./sound";
+import { SoundButton, useSound } from "./studio";
 import { Signal } from "./signal-hud";
 import { fullCore, hotfixAt, multiplier, waves, type SquashEvent } from "./squash";
 import { endingSticker, type Sticker } from "./stickers";
 import s from "./game-hud.module.css";
 
 const GameCanvas = dynamic(() => import("./game-stage"), { ssr: false });
-type Cue = (name: "click" | "pop" | "boing" | "lock" | "boot" | "thud" | "crunch" | "clank" | "alarm" | "eject") => void;
-export type Shared = { he: boolean; reduced: boolean; out: Outing; cue: Cue; found: Sticker[]; onAward: (id: Sticker) => void; onLeave: () => void; home: string };
+export type Shared = { he: boolean; reduced: boolean; out: Outing; found: Sticker[]; onAward: (id: Sticker) => void; onLeave: () => void; home: string };
 
 const titles: Record<Game, [string, string]> = { prod: ["Don’t Touch Prod", "לא לגעת בפרודקשן"], squash: ["Bug Squash", "מחץ באגים"], signal: ["Signal Lock", "נעילת תדר"] };
 
@@ -46,15 +47,28 @@ export function GameHud({ game, live, playing, evening, onArrive, ...shared }: S
 
 export function Bar({ home, title, onLeave, children }: { home: string; title: string; onLeave: () => void; children?: ReactNode }) {
   return <header className={s.bar}>
-    <button onClick={onLeave}><LogOut />{home}</button>
+    <button onClick={onLeave} aria-label={home}><LogOut /><span>{home}</span></button>
     <h2>{title}</h2>
-    <div>{children}</div>
+    <div className={s.dash}>{children}<SoundButton /></div>
   </header>;
 }
 
 // Let the ending play before the card covers the machine.
 const reveal: Partial<Record<Ending, number>> = { plug: 1.9, lost: 1.8, coffee: 3.6, moth: 2.6, dns: 3.6, sudo: 3.8 };
-function Prod({ he, reduced, out, cue, found, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
+const finale: Record<Ending, Cue> = {
+  friday: "alarm", nothing: "sparkle", plug: "drop", coffee: "sip", duck: "boing", flaky: "rattle",
+  deadline: "alarm", rollback: "sweep", shipped: "boot", force: "impact", y2k: "static", moth: "motor",
+  leet: "data", lost: "drop", teapot: "rise", semicolon: "error", alive: "growl", dns: "static",
+  cache: "data", dark: "boom", sudo: "blast", memory: "sparkle", legacy: "boot", back: "bell",
+};
+const partsAudio: Partial<Record<Part, Cue>> = {
+  deploy: "thud", lever: "tape", duck: "duck", plug: "eject", tests: "switch", light: "switch",
+  note: "paper", sheet: "paper", calendar: "paper", drawer: "clank", fuse: "switch", cache: "switch",
+  coffeeUp: "tick", coffeeDown: "tick", play: "boot", bug: "pop",
+};
+
+function Prod({ he, reduced, out, found, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
+  const { studio: { cue } } = useSound();
   const host = useRef<HTMLDivElement>(null), tip = useRef<HTMLSpanElement>(null), again = useRef<HTMLButtonElement>(null);
   const [rig, setRig] = useState<Rig>(freshRig);
   const [ending, setEnding] = useState<Ending>();
@@ -73,7 +87,7 @@ function Prod({ he, reduced, out, cue, found, onAward, onLeave, home, flat }: Sh
   function finish(id: Ending) {
     setEnding(id);
     setShelf(false);
-    cue(id === "friday" || id === "dns" ? "alarm" : id === "shipped" || id === "nothing" || id === "back" ? "boot" : "boing");
+    cue(finale[id]);
     onAward(endingSticker(id));
     if (new Set([...got, id]).size >= 12) onAward("bugs");
   }
@@ -86,13 +100,18 @@ function Prod({ he, reduced, out, cue, found, onAward, onLeave, home, flat }: Sh
     setTouched(true);
     const next = touch(rig, part, got.length);
     const opened = next.rig.drawer !== rig.drawer || next.rig.hatch !== rig.hatch;
-    cue(opened ? "lock" : part === "duck" ? "boing" : part === "deploy" || part === "lever" ? "thud" : part.startsWith("screw") ? "pop" : part === "drawer" && !rig.drawer ? "clank" : "click");
+    if (opened) cue("lock");
+    else if (next.rig.note === "wrong" || next.rig.note === "forget") cue("error");
+    else if (part.startsWith("glyph")) cue("clank", .8, .8 + Number(part.at(-1)) * .16);
+    else if (part.startsWith("screw")) cue("snip");
+    else cue(partsAudio[part] ?? "click");
     setRig(next.rig);
     if (next.ending) finish(next.ending);
   }
   const latest = useRef({ finish });
   useEffect(() => { latest.current = { finish }; });
   function reset() {
+    cue("motor");
     setRig(last => freshRig(last));
     setEnding(undefined);
     setCard(false);
@@ -120,6 +139,7 @@ function Prod({ he, reduced, out, cue, found, onAward, onLeave, home, flat }: Sh
 
   const drag = useRef<{ x: number; y: number; far: boolean; yaw: number; pitch: number } | null>(null);
   function turn(by: number) {
+    cue("rattle", .55, 1.55);
     const stops = [-1.15, 0, 1.15], now = out.turn.yaw;
     out.face({ ...out.turn, yaw: by > 0 ? stops.find(v => v > now + .1) ?? 1.15 : [...stops].reverse().find(v => v < now - .1) ?? -1.15 });
   }
@@ -186,13 +206,18 @@ function Prod({ he, reduced, out, cue, found, onAward, onLeave, home, flat }: Sh
   </>;
 }
 
+const squashSounds: Record<SquashEvent, Cue> = {
+  slam: "thud", squash: "crunch", clank: "clank", bite: "error", oops: "boing", spare: "sparkle",
+  hotfix: "blast", won: "bell", lost: "drop", blink: "pop", wave: "boot",
+};
 const record = "lab-squash-best";
 const calls: Partial<Record<SquashEvent, [string, string]>> = {
   hotfix: ["HOTFIX!", "הוטפיקס!"], blink: ["Heisenbug! It moved when you looked", "הייזנבאג! הוא זז כשהסתכלתם"], oops: ["That was a feature", "זה היה פיצ'ר"],
   spare: ["A feature shipped. +1 core", "פיצ'ר עלה לאוויר. +1 לליבה"], bite: ["They got to the core", "הם הגיעו לליבה"],
 };
-function Squash({ he, out, cue, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
+function Squash({ he, out, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
   const { squash } = out;
+  const { studio: { cue } } = useSound();
   const host = useRef<HTMLDivElement>(null), main = useRef<HTMLButtonElement>(null), keys = useRef(new Set<string>());
   const snap = useCallback(() => ({ phase: squash.phase, wave: squash.wave, score: squash.score, combo: squash.combo, health: squash.health, charge: squash.charge, squashed: squash.squashed, best: squash.best }), [squash]);
   const [state, setState] = useState(snap);
@@ -204,8 +229,8 @@ function Squash({ he, out, cue, onAward, onLeave, home, flat }: Shared & { flat:
     let id = 0;
     out.listen(event => {
       const { cue, onAward } = latest.current;
-      const sounds: Partial<Record<SquashEvent, Parameters<Cue>[0]>> = { slam: "thud", squash: "crunch", clank: "clank", bite: "alarm", oops: "boing", spare: "lock", hotfix: "boot", won: "boot", lost: "alarm", blink: "pop", wave: "lock" };
-      cue(sounds[event]!);
+      // The mallet stays heavy while successful chains get snappier.
+      cue(squashSounds[event], event === "slam" ? .7 : 1, event === "squash" ? 1 + Math.min(squash.combo, 10) * .055 : 1);
       if (event === "won") onAward("exterminator");
       if (event === "won" || event === "lost") setBest(old => { const top = Math.max(old, squash.score); try { localStorage.setItem(record, String(top)); } catch { /* Session only. */ } return top; });
       const text = event === "wave" ? he ? `גל ${squash.wave} מתוך ${waves}` : `Wave ${squash.wave} of ${waves}` : calls[event]?.[he ? 1 : 0];

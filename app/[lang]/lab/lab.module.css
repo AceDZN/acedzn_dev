@@ -339,7 +339,7 @@
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .lab { --bar: clamp(54px,11.1vw,76px); }
   .bar { padding: 0 3.2vw; font-size: clamp(14px,3.5vw,19px); }
-  .tools > button:not(:last-child), .tools > :is(.language,.pad), .tools .cv span:first-child, .bar nav { display: none; }
+  .tools > button:not(:last-child, [data-sound]), .tools > :is(.language,.pad), .tools .cv span:first-child, .bar nav { display: none; }
   .brand { font-size: min(1.42em,4.78vw); }
   .tools { gap: 4vw; font-size: 1em; }
   .tools > button:last-child, .tools .cv span:last-child { display: flex; gap: .25em; font-weight: 650; }
@@ -777,7 +777,8 @@
 }
 
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
-  .tools { gap: 2.4vw; }
+  .tools { gap: 1.4vw; }
+  .tools > [data-sound] { width: 44px; height: 44px; justify-content: center; }
   .tuner button { min-width: 44px; min-height: 44px; }
 }
 
@@ -787,14 +788,12 @@
   .tools .cv { padding-inline: .32em; }
 }
 
+@media (max-width: 479px) {
+  .bar[data-tuned=true] .brand span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+}
+
 @media (max-width: 359px) {
-  .bar[data-tuned=true] .brand span {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
+  .bar .brand span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
 
 .stage[data-toss=true] .intro { opacity: 0; }

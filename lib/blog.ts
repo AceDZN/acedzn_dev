@@ -51,7 +51,8 @@ function readNotes(): (BlogPost | WritingBrief)[] {
 export async function getAllPosts(): Promise<BlogPost[]> {
   return readNotes()
     .filter(post => post.published === true)
-    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+    // A post without a valid date goes last.
+    .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 }
 
 // Only a direct URL on the development server can preview a writing brief.

@@ -1,0 +1,180 @@
+{
+  "id": "who-builds-the-dashboards",
+  "slug": "who-builds-the-dashboards",
+  "published": true,
+  "date": "2026-12-25",
+  "readTime": 3,
+  "tags": [
+    "ai-adoption",
+    "leadership",
+    "teams"
+  ],
+  "title": "When everyone can build a dashboard, what happens to the person who used to build them?",
+  "titleHe": "כשכולם יכולים לבנות דשבורד, מה עושה מי שבנה אותם עד היום?",
+  "excerpt": "If the AI tool I built works, the analyst on my team will build far fewer dashboards next quarter. I’d better remember that when we sit down for her performance review.",
+  "excerptHe": "אם כלי ה־AI שבניתי יעבוד כמו שצריך, האנליסטית בצוות שלי תבנה הרבה פחות דשבורדים ברבעון הבא. כדאי שאזכור את זה כשנשב לשיחת משוב.",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": "I heard a story from a data director at monday.com. Someone on her team specialised in data visualisation. He built dashboards, mostly for senior management. Then the company gave everyone a tool to build their own."
+    },
+    {
+      "type": "paragraph",
+      "content": "The dashboards looked great. That made for a difficult conversation. She told him she couldn’t see much of a future for his job as it stood."
+    },
+    {
+      "type": "paragraph",
+      "content": "On Sunday morning he came back with a proposal. Now that everyone could build a dashboard, how would anyone know which ones to trust? He wanted to work out how to assess their quality and give people the tools to get them right in the first place."
+    },
+    {
+      "type": "paragraph",
+      "content": "I keep thinking about his weekend."
+    },
+    {
+      "type": "paragraph",
+      "content": "At TinyTap I’ve built AI tools for about 50 people across five departments. I can put together a pretty convincing demo of how much time a tool saves. If I’m also the manager of the person whose time I’ve just saved, I’d like to come to that conversation with a proposal of my own."
+    },
+    {
+      "type": "heading",
+      "content": "The question that went missing"
+    },
+    {
+      "type": "paragraph",
+      "content": "Take a made-up example from a learning app. We’ve started sending students a reminder to practise. At our next team meeting we need to decide whether to send it to everyone. Marketing and Product each ask our AI assistant for a chart showing how many students came back the next day."
+    },
+    {
+      "type": "paragraph",
+      "content": "Say we sent the reminder to 100 students. Forty opened the app the next day and twelve completed an exercise. In a similar group of 100 who didn’t get a reminder, twenty opened the app and twelve completed an exercise."
+    },
+    {
+      "type": "paragraph",
+      "content": "Marketing brings a chart to the meeting showing that twice as many students came back. Product brings one showing no change. Both charts say “Returning students”."
+    },
+    {
+      "type": "paragraph",
+      "content": "Both teams are right. If the idea was to get more students to practise, I’d leave the rest of them in peace for now."
+    },
+    {
+      "type": "paragraph",
+      "content": "If both teams had gone to the same analyst, there’s a good chance she’d have asked them whether opening the app counts. We saved ourselves the wait for the analyst and had that conversation in the most expensive meeting of the week."
+    },
+    {
+      "type": "heading",
+      "content": "Five questions a day"
+    },
+    {
+      "type": "paragraph",
+      "content": "The same data director had another story. Her company had built an assistant that answers questions about company data. Each day analysts got five randomly selected questions in their field. They checked the answers and corrected mistakes. The team used the reviewed examples to assess new answers."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’ve also heard a suggestion I liked. If someone on the team is worried about a wrong number making its way to the CEO, ask that person to run a small trial and write the rules for using the tool."
+    },
+    {
+      "type": "paragraph",
+      "content": "For the learning app I’d give the analyst a week to try this. I’d ask her to go through five questions a day and pick out the ones where two perfectly reasonable answers could lead us to make different decisions. For each one, I’d want to know what she would have asked me before writing any SQL."
+    },
+    {
+      "type": "paragraph",
+      "content": "I’d teach the assistant to ask those same questions. The next time I ask how many students came back, I’d like it to ask me, “Does opening the app count, or do they need to finish an exercise?”"
+    },
+    {
+      "type": "heading",
+      "content": "Who builds the dashboards that week?"
+    },
+    {
+      "type": "paragraph",
+      "content": "The people who asked for them. I’d send routine requests back to the teams we just gave the tool to. If I leave the old queue with the analyst and ask her to check everyone else’s work as well, I’ve given her a second job."
+    },
+    {
+      "type": "paragraph",
+      "content": "A month later I’d sit down with her and see how often we’d had to fix the same mistake twice. If Marketing still counts students who opened the app and Product counts those who finished an exercise, that’s fine. If both charts still say “Returning students”, we’ve got work to do."
+    },
+    {
+      "type": "paragraph",
+      "content": "At her next performance review I’d like her to show me how one change she made kept ten teams from making the same mistake. I can tell her that on Thursday, before she spends the weekend trying to work out for herself what her job will be on Sunday."
+    }
+  ],
+  "contentHe": [
+    {
+      "type": "paragraph",
+      "content": "שמעתי סיפור ממנהלת דאטה ב־monday.com. אחד האנשים בצוות שלה התמחה בוויזואליזציה של נתונים. הוא בנה דשבורדים, בעיקר להנהלה. ואז החברה נתנה לכולם כלי לבנות דשבורדים בעצמם."
+    },
+    {
+      "type": "paragraph",
+      "content": "הדשבורדים יצאו מעולה. דווקא בגלל זה הייתה לה שיחה קשה איתו. היא אמרה לו שהיא לא רואה איך התפקיד שלו במתכונת הנוכחית יחזיק מעמד עוד הרבה זמן."
+    },
+    {
+      "type": "paragraph",
+      "content": "ביום ראשון בבוקר הוא חזר אליה עם הצעה. עכשיו כשכולם בונים דשבורדים, איך נדע על אילו מהם אפשר לסמוך? הוא הציע להגדיר איך מודדים את האיכות שלהם ולתת לאנשים כלים לבנות אותם נכון מלכתחילה."
+    },
+    {
+      "type": "paragraph",
+      "content": "אני עדיין חושב על סוף השבוע שהיה לו."
+    },
+    {
+      "type": "paragraph",
+      "content": "ב־TinyTap בניתי כלי AI לכחמישים איש בחמש מחלקות. אני יודע לעשות דמו די משכנע שמראה כמה זמן כלי כזה חוסך. אם אני גם המנהל של מי שהרגע חסכתי לו את הזמן, הייתי רוצה להגיע לשיחה הזאת עם הצעה משלי."
+    },
+    {
+      "type": "heading",
+      "content": "השאלה שנעלמה בדרך"
+    },
+    {
+      "type": "paragraph",
+      "content": "ניקח דוגמה דמיונית מאפליקציית לימוד. התחלנו לשלוח לתלמידים תזכורת לתרגל. בישיבת הצוות הקרובה צריך להחליט אם לשלוח אותה לכולם. גם בשיווק וגם במוצר מבקשים מעוזר ה־AI שלנו גרף שמראה כמה תלמידים חזרו למחרת."
+    },
+    {
+      "type": "paragraph",
+      "content": "נניח ששלחנו את התזכורת למאה תלמידים. ארבעים פתחו את האפליקציה למחרת ושנים־עשר סיימו תרגיל. בקבוצה דומה של מאה תלמידים שלא קיבלו תזכורת, עשרים פתחו את האפליקציה ושנים־עשר סיימו תרגיל."
+    },
+    {
+      "type": "paragraph",
+      "content": "אנשי השיווק מגיעים לישיבה עם גרף שמראה שמספר התלמידים שחזרו הוכפל. אנשי המוצר מגיעים עם גרף שמראה שלא השתנה כלום. לשני הגרפים קוראים ״תלמידים חוזרים״."
+    },
+    {
+      "type": "paragraph",
+      "content": "שני הצוותים צודקים. אם המטרה של התזכורת היא להחזיר תלמידים לתרגול, הייתי משאיר בינתיים את שאר התלמידים בשקט."
+    },
+    {
+      "type": "paragraph",
+      "content": "אם שני הצוותים היו פונים לאותה אנליסטית, יש סיכוי טוב שהיא הייתה שואלת אותם אם מספיק לפתוח את האפליקציה כדי להיחשב תלמיד שחזר. חסכנו את ההמתנה לאנליסטית. את הדיון הזה ניהלנו בישיבה הכי יקרה של השבוע."
+    },
+    {
+      "type": "heading",
+      "content": "חמש שאלות ביום"
+    },
+    {
+      "type": "paragraph",
+      "content": "לאותה מנהלת דאטה היה עוד סיפור. בחברה שלה בנו עוזר שמאפשר לעובדים לשאול שאלות על נתוני החברה. בכל יום האנליסטים קיבלו חמש שאלות אקראיות בתחום שלהם, בדקו את התשובות ותיקנו טעויות. הדוגמאות שבדקו שימשו את הצוות להערכת תשובות חדשות."
+    },
+    {
+      "type": "paragraph",
+      "content": "שמעתי גם הצעה שמצאה חן בעיניי. אם יש בצוות מישהו שחושש שמספר שגוי יגיע למנכ״ל, תנו לו להוביל ניסוי קטן ולכתוב בעצמו את הכללים לשימוש בכלי."
+    },
+    {
+      "type": "paragraph",
+      "content": "באפליקציית הלימוד הייתי מפנה לאנליסטית שבוע לניסוי כזה. הייתי מבקש ממנה לעבור בכל יום על חמש שאלות ולחפש את אלה שיש להן שתי תשובות הגיוניות לגמרי, שכל אחת מהן יכולה להוביל להחלטה אחרת. בכל מקרה כזה הייתי רוצה לדעת מה היא הייתה שואלת אותי לפני שהייתה כותבת שורה אחת של SQL."
+    },
+    {
+      "type": "paragraph",
+      "content": "את שאלות ההבהרה שלה הייתי מכניס לכלי. בפעם הבאה שאשאל כמה תלמידים חזרו, הייתי רוצה שהוא ישאל אותי בחזרה ״מספיק שהם פתחו את האפליקציה או שהם צריכים גם לסיים תרגיל?״"
+    },
+    {
+      "type": "heading",
+      "content": "ומי בונה דשבורדים באותו שבוע?"
+    },
+    {
+      "type": "paragraph",
+      "content": "מי שביקש אותם. את הבקשות השוטפות הייתי מחזיר למי שקיבל עכשיו כלי לבנות דשבורדים בעצמו. אם השארתי לאנליסטית את התור הישן וביקשתי ממנה גם לבדוק את העבודה של כל השאר, נתתי לה עוד משרה."
+    },
+    {
+      "type": "paragraph",
+      "content": "אחרי חודש הייתי יושב איתה ובודק כמה פעמים נאלצנו לתקן את אותה טעות. אם בשיווק עדיין סופרים תלמידים שפתחו את האפליקציה ובמוצר סופרים את מי שסיים תרגיל, זה בסדר גמור. אם לשני הגרפים עדיין קוראים ״תלמידים חוזרים״, יש לנו עוד עבודה."
+    },
+    {
+      "type": "paragraph",
+      "content": "בשיחת המשוב הייתי רוצה שהיא תוכל להראות לי איך שינוי אחד שעשתה חסך לעשרה צוותים את אותה טעות. את זה אני יכול להגיד לה כבר ביום חמישי, לפני שהיא יוצאת לסוף השבוע ומנסה להבין לבד מה התפקיד שלה ביום ראשון."
+    }
+  ]
+}

@@ -16,7 +16,7 @@
   "content": [
     {
       "type": "paragraph",
-      "content": "At a meetup on how AI is changing the way teams work, I heard a story from a data director. Someone on her team specialised in data visualisation. He built dashboards, mostly for senior management. Then the company gave everyone a tool to build their own."
+      "content": "I heard a story from a data director at monday.com. Someone on her team specialised in data visualisation. He built dashboards, mostly for senior management. Then the company gave everyone a tool to build their own."
     },
     {
       "type": "paragraph",
@@ -64,11 +64,11 @@
     },
     {
       "type": "paragraph",
-      "content": "In the Q&A the same speaker described a separate piece of work at monday.com. They’d built an assistant that answers questions about company data. Each day analysts got five randomly selected questions in their field. They checked the answers and corrected mistakes. The team used the reviewed examples to assess new answers."
+      "content": "The same data director had another story. Her company had built an assistant that answers questions about company data. Each day analysts got five randomly selected questions in their field. They checked the answers and corrected mistakes. The team used the reviewed examples to assess new answers."
     },
     {
       "type": "paragraph",
-      "content": "The last speaker at the meetup had a suggestion I liked. If someone on the team is worried about a wrong number making its way to the CEO, ask that person to run a small trial and write the rules for using the tool."
+      "content": "I’ve also heard a suggestion I liked. If someone on the team is worried about a wrong number making its way to the CEO, ask that person to run a small trial and write the rules for using the tool."
     },
     {
       "type": "paragraph",
@@ -98,7 +98,7 @@
   "contentHe": [
     {
       "type": "paragraph",
-      "content": "במיטאפ על ניהול צוותים בעידן ה־AI שמעתי סיפור ממנהלת דאטה ב־monday.com. אחד האנשים בצוות שלה התמחה בוויזואליזציה של נתונים. הוא בנה דשבורדים, בעיקר להנהלה. ואז החברה נתנה לכולם כלי לבנות דשבורדים בעצמם."
+      "content": "שמעתי סיפור ממנהלת דאטה ב־monday.com. אחד האנשים בצוות שלה התמחה בוויזואליזציה של נתונים. הוא בנה דשבורדים, בעיקר להנהלה. ואז החברה נתנה לכולם כלי לבנות דשבורדים בעצמם."
     },
     {
       "type": "paragraph",
@@ -146,11 +146,11 @@
     },
     {
       "type": "paragraph",
-      "content": "בשלב השאלות מהקהל אותה מנהלת סיפרה על פרויקט אחר ב־monday.com. הם בנו עוזר שמאפשר לעובדים לשאול שאלות על נתוני החברה. בכל יום האנליסטים קיבלו חמש שאלות אקראיות בתחום שלהם, בדקו את התשובות ותיקנו טעויות. הדוגמאות שבדקו שימשו את הצוות להערכת תשובות חדשות."
+      "content": "לאותה מנהלת דאטה היה עוד סיפור. בחברה שלה בנו עוזר שמאפשר לעובדים לשאול שאלות על נתוני החברה. בכל יום האנליסטים קיבלו חמש שאלות אקראיות בתחום שלהם, בדקו את התשובות ותיקנו טעויות. הדוגמאות שבדקו שימשו את הצוות להערכת תשובות חדשות."
     },
     {
       "type": "paragraph",
-      "content": "בהרצאה האחרונה במיטאפ עלתה הצעה שמצאה חן בעיניי. אם יש בצוות מישהו שחושש שמספר שגוי יגיע למנכ״ל, תנו לו להוביל ניסוי קטן ולכתוב בעצמו את הכללים לשימוש בכלי."
+      "content": "שמעתי גם הצעה שמצאה חן בעיניי. אם יש בצוות מישהו שחושש שמספר שגוי יגיע למנכ״ל, תנו לו להוביל ניסוי קטן ולכתוב בעצמו את הכללים לשימוש בכלי."
     },
     {
       "type": "paragraph",

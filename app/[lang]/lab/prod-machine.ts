@@ -230,7 +230,12 @@ export function prodMachine(he: boolean) {
   const m = finishes(), swarm = own(insects());
   const box = (size: At, r = .03, s = 3) => new RoundedBoxGeometry(...size, s, r);
   const rod = (r: number, h: number, r2 = r, sides = 40) => new CylinderGeometry(r, r2, h, sides);
-  const turned = (profile: [number, number][], sides = 48) => new LatheGeometry(profile.map(([x, y]) => new Vector2(x, y)), sides);
+  // A lathe only faces outward when its profile runs bottom to top, so turn the others around.
+  const turned = (profile: [number, number][], sides = 48) => {
+    const area = profile.reduce((sum, [x, y], i) => { const [nx, ny] = profile[(i + 1) % profile.length]; return sum + x * ny - nx * y; }, 0);
+    const points = profile.map(([x, y]) => new Vector2(x, y));
+    return new LatheGeometry(area < 0 ? points.reverse() : points, sides);
+  };
   const group = (at: At, parent: Object3D = root) => { const g = new Group(); g.position.set(...at); parent.add(g); return g; };
   const mesh = (geometry: BufferGeometry, material: Material, at: At, parent: Object3D = root, part?: Part) => {
     const item = new Mesh(geometry, material);
@@ -403,7 +408,7 @@ export function prodMachine(he: boolean) {
   }), [.05, .91, .8335]);
   plate.receiveShadow = true;
   facing(mesh(turned([[.36, 0], [.5, 0], [.5, .035], [.46, .07], [.4, .075], [.37, .05]], 64), m.steel, [.05, .91, .835]));
-  for (let i = 0; i < 6; i++) bolt([.05 + .455 * Math.cos(i * 1.047 + .5), .91 + .455 * Math.sin(i * 1.047 + .5), .89], root, .022, i);
+  for (let i = 0; i < 6; i++) bolt([.05 + .43 * Math.cos(i * 1.047 + .5), .91 + .43 * Math.sin(i * 1.047 + .5), .908], root, .042, i);
   const button = group([.05, .91, .85]);
   facing(mesh(rod(.2, .2), m.iron, [0, 0, .06], button));
   facing(mesh(turned([[0, .31], [.12, .305], [.22, .285], [.3, .24], [.345, .175], [.35, .13], [.325, .1], [0, .1]], 64), m.red, [0, 0, 0], button, "deploy"));
@@ -559,7 +564,7 @@ export function prodMachine(he: boolean) {
     const screw = (x: number, y: number, r: number) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x - r * .6, y + r * .5); c.lineTo(x + r * .6, y - r * .5); c.stroke(); };
     c.strokeRect(50, 200, 140, 130); for (let i = 0; i < 4; i++) c.strokeRect(74, 228 + i * 22, 92, 6); screw(66, 216, 13);
     c.strokeRect(240, 210, 120, 120); c.fillRect(240, 210, 120, 30); c.beginPath(); c.ellipse(274, 206, 8, 20, 0, 0, 7); c.stroke();
-    c.beginPath(); c.arc(480, 266, 40, 0, 7); c.fill(); c.beginPath(); c.arc(480, 266, 64, 0, 7); c.stroke(); screw(480, 202, 11);
+    c.fillStyle = "#e0342b"; c.beginPath(); c.arc(480, 266, 40, 0, 7); c.fill(); c.fillStyle = "#e4eef5"; c.beginPath(); c.arc(480, 266, 64, 0, 7); c.stroke(); screw(480, 202, 11);
     c.font = `700 40px ${mono}`; for (const x of [120, 300, 480]) { c.strokeRect(x - 40, 420, 80, 100); c.fillText("?", x, 484); c.beginPath(); c.moveTo(x, 352); c.lineTo(x, 404); c.stroke(); }
     c.font = `600 32px ${mono}`; c.fillText(he ? "כמה יש מכל אחד?" : "HOW MANY OF EACH?", 300, 600);
   }), [0, -.004, 0], paper, false, "sheet");
@@ -601,16 +606,22 @@ export function prodMachine(he: boolean) {
   return {
     root: base,
     find(ray: Raycaster): Part | undefined {
-      // The cabinet hides whatever is behind it.
+      // The cabinet hides whatever is behind it. The lamp cord has a roomy
+      // target, so anything seen through it goes first.
+      let cordHit: Part | undefined;
       for (const { object } of ray.intersectObject(base, true)) {
         let item: Object3D | null = object;
         while (item && !item.userData.part) item = item.parent;
         const part = item?.userData.part as Part | undefined;
         if (part === "bug" && pose.vent < .5 || part === "relic" && pose.hatch < .5) continue;
+        // Screws that are already out no longer catch the pointer.
+        if (part?.startsWith("screw") && pose.screws[Number(part[5])] > .1) continue;
+        if (part === "light") { cordHit = part; continue; }
         if (part) return part;
         if ([secret, sparks, chads, liquid].includes(object as never) || object instanceof Sprite) continue;
-        return undefined;
+        return cordHit;
       }
+      return cordHit;
     },
     press(part: Part) { pressed.set(part.startsWith("coffee") ? "coffee" : part, performance.now()); },
     render(view: View, look: Look, t: number, dt: number, still: boolean, out: Outing, aspect: number) {

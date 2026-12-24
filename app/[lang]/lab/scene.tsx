@@ -1,13 +1,13 @@
 "use client";
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Color, type DirectionalLight, type HemisphereLight, MathUtils, type Group, type PerspectiveCamera, type PointLight } from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { installBody } from "./wave";
 import type { Outfit } from "@/components/alex-outfits";
-import { originalRig } from "@/components/alex-character";
+import { bodyFile, rigFile } from "./rig-files";
 import { frameReceiver } from "./receiver-camera";
 import { DeskLinks, type DeskActions } from "./desk-links";
 import { DreamBall } from "./dream-ball";
@@ -25,7 +25,7 @@ import { prepareWalnut } from "./workshop-room";
 import { Hardware } from "./hardware";
 
 import { TapeDeck } from "./tape-deck";
-import { Backdrop, Plaster } from "./backdrop";
+import { Backdrop, Plaster, Wall } from "./backdrop";
 import { Incident } from "./incident";
 import { Signal } from "./signal";
 import { QuirksStage } from "./quirks-stage";
@@ -177,6 +177,7 @@ function Studio({ egg, pillar, progress, travel, dusk, outing, evening }: Pick<S
 }
 
 type SetProps = SceneProps & {
+  warm: number;
   switches: SwitchMotion;
   portraitMode: boolean;
   travel: Travel;
@@ -268,11 +269,19 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
 }
 
 function Stations(props: SetProps) {
-  const { room, portraitMode, travel, reduced } = props;
+  const { room, portraitMode, travel, reduced, warm } = props;
   const [slots, setSlots] = useState<(Room | undefined)[]>([room]);
   // An interruption can leave two trolleys in view. Let both finish
   // retracting instead of unmounting the older one mid-frame.
   if (slots[0] !== room) setSlots(reduced ? [room] : [room, ...slots.filter(slot => slot !== room)]);
+  // Only the set in view holds up the first frame. The rest are built one at
+  // a time afterwards, or on the spot for a visitor who gets there first.
+  const [built, setBuilt] = useState(slots);
+  const wanted = [undefined, ...rooms].filter((station, i) =>
+    built.includes(station) || slots.includes(station) || warm > i + 1);
+  if (wanted.length > built.length) setBuilt(wanted);
+  const [furnished, setFurnished] = useState(!!room);
+  if (!furnished && (room || warm)) setFurnished(true);
   useFrame(() => {
     if (slots.length > 1 && travel.phase >= .83) setSlots([room]);
   });
@@ -281,8 +290,9 @@ function Stations(props: SetProps) {
     <Plaster travel={travel} dusk={props.dusk} />
     {/* Baking and merging meshes during a camera move stalls the main
         thread. Prepare once per canvas and attach only the visible sets. */}
-    <Backdrop he={props.he} toggle={props.onLamp} progress={props.progress} {...{travel, portraitMode, standing}} />
-    {[undefined, ...rooms].map(station =>
+    <Wall he={props.he} progress={props.progress} {...{travel, portraitMode, standing}} />
+    {furnished && <Backdrop toggle={props.onLamp} {...{travel, portraitMode, standing}} />}
+    {wanted.map(station =>
       <Station key={station ?? "bench"} shown={slots.includes(station)} {...props} station={station} />
     )}
     {standing ? <FootShadow travel={travel} /> : <>
@@ -327,8 +337,21 @@ const Chair = memo(function Chair({ travel, room, portrait, progress }: Pick<Set
   return <group ref={chair}><Seat room={room} /></group>;
 });
 
-function Workbench(props: SceneProps & { asset: GLTF }) {
-  const { book, reduced, onReady, onFail } = props;
+// The wide desk, each of the five sets, then the arcade corner.
+const warmSteps = rooms.length + 3;
+
+// Safari has no requestIdleCallback.
+function whenIdle(run: () => void) {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(run, { timeout: 1200 });
+    return () => cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(run, 180);
+  return () => window.clearTimeout(id);
+}
+
+function Workbench(props: SceneProps & { asset: GLTF | null }) {
+  const { asset, book, reduced, onReady, onFail } = props;
   const { room, selection } = props;
   const portraitMode = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("portrait");
   const [toss] = useState(() => new DreamToss());
@@ -357,15 +380,33 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
   const swapPowerRef = useRef(1);
   const gl = useThree(s => s.gl);
   const invalidate = useThree(s => s.invalidate);
-  useEffect(() => { invalidate(); }, [invalidate, props.evening, props.playing, reduced]);
-  // Build the arcade corner while nobody is waiting for it.
+  useEffect(() => { invalidate(); }, [invalidate, asset, props.evening, props.playing, reduced]);
+  // Once the first frame is up, prepare everything out of view in small
+  // steps, and never during a camera move.
+  const [drawn, setDrawn] = useState(false);
+  const [warm, setWarm] = useState(0);
+  const onDrawn = useCallback(() => {
+    setDrawn(true);
+    onReady();
+  }, [onReady]);
+  const pause = useRef(0);
+  useEffect(() => {
+    if (!drawn || warm >= warmSteps) return;
+    const step = () => {
+      if (travel.phase < 1) cancel = whenIdle(step);
+      else {
+        // The hitch says nothing about the speed of the GPU.
+        pause.current = 3;
+        setWarm(warm + 1);
+      }
+    };
+    let cancel = whenIdle(step);
+    return () => cancel();
+  }, [drawn, warm, travel]);
+  // The arcade corner comes last.
   const [direct] = useState(props.corner);
   const [built, setBuilt] = useState(props.corner);
-  if ((props.corner || props.game) && !built) setBuilt(true);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setBuilt(true), 3500);
-    return () => window.clearTimeout(timer);
-  }, []);
+  if ((props.corner || props.game || warm >= warmSteps) && !built) setBuilt(true);
   const size = useThree(s => s.size);
   const { outing } = props;
   useLayoutEffect(() => {
@@ -389,7 +430,10 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     const { dpr } = state.viewport;
     const limit = Math.sqrt(3_300_000 / (state.size.width * state.size.height));
     if (dpr > limit + .01) state.setDpr(limit);
-    if (!reduced && frames.current > 12 && dt < .2) {
+    if (pause.current) {
+      pause.current--;
+      rate.count = rate.seconds = 0;
+    } else if (!reduced && drawn && frames.current > 12 && dt < .2) {
       rate.seconds += dt;
       rate.count++;
       if (rate.seconds >= 1) {
@@ -415,7 +459,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     }
     props.onTravel(room, travel.phase);
     if (room) {
-      entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
+      if (drawn) entrance.current = reduced ? 1 : Math.min(1, entrance.current + Math.min(dt,.05) / .85);
       const ease = (1 - entrance.current) ** 3;
       const standing = portraitMode && (room === "resume" || room === "archive");
       const phoneDesk = portraitMode && room === "contact";
@@ -435,7 +479,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
       }
       camera.updateProjectionMatrix();
       travel.frame(camera, state.size.width, tall);
-      if (++frames.current === 3) onReady();
+      frames.current++;
       // Leave the GPU to the video while the close-up is stationary.
       // Keep requesting frames until both camera and lighting have settled.
       const unsettled = travel.phase < 1 || zoom.current < 1 || Math.abs(dusk.current - Number(props.evening)) > .001;
@@ -467,7 +511,7 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
     const w = state.size.width, h = tall;
     camera.setViewOffset(w, h, w * .015 * p, 0, w, h);
     travel.frame(camera, w, h);
-    if (++frames.current === 3) onReady();
+    frames.current++;
     if (frames.current < 3) state.invalidate();
   }, -2);
   return (
@@ -476,27 +520,28 @@ function Workbench(props: SceneProps & { asset: GLTF }) {
         <DeskLinks onSignal={props.onSignal} onRadio={() => props.onAction(4)} travel={travel} onVisit={props.onVisit} onPreview={props.onPreview} />}
       <Studio evening={props.evening} outing={props.outing} dusk={dusk} travel={travel} progress={bench} egg={props.egg} pillar={props.pillar} />
       {!room && !book && !props.corner && !props.transitioning && !props.egg && !props.game && <DreamBall outing={props.outing} reduced={reduced} button={props.dreamButton} toss={toss} />}
-      <Host toss={toss} switches={switches} travel={travel} swapPower={swapPowerRef} {...props} panic={props.meltdown !== "idle"} portraitMode={portraitMode} progress={progress} />
-      <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode }} swapPower={swapPowerRef} />
+      {asset && <Host toss={toss} switches={switches} travel={travel} swapPower={swapPowerRef} {...props} asset={asset} panic={props.meltdown !== "idle"} portraitMode={portraitMode} progress={progress} />}
+      <Stations switches={switches} progress={bench} dusk={dusk} {...props} {...{ travel, portraitMode, warm }} swapPower={swapPowerRef} />
       {room === "contact" && props.egg && !reduced && <Incident team={selection === 1} />}
-      <MeltdownStage control={props.control} phase={props.meltdown} reduced={reduced} />
+      {(warm > 0 || props.meltdown !== "idle") && <MeltdownStage control={props.control} phase={props.meltdown} reduced={reduced} />}
       <QuirksStage outing={props.outing} he={props.he} quirks={props.quirks} bubble={props.bubble} onProp={props.onProp} reduced={reduced}
         shown={!room && !book && !props.corner && !props.transitioning && !props.egg && props.meltdown === "idle" && !props.game} />
       {built && <GameStage {...{ reduced, direct }} he={props.he} out={props.outing} game={props.game} corner={props.corner} evening={props.evening}
         onEnd={props.onOuting} />}
       <OutingLens out={props.outing} />
-      <Finish outing={props.outing} quirks={props.quirks} travel={travel} control={props.control} reduced={reduced} />
+      <Finish outing={props.outing} quirks={props.quirks} travel={travel} control={props.control} reduced={reduced} waiting={!asset} onDrawn={onDrawn} />
     </>
   );
 }
 
-// Resolve the rig before mounting WebGL. The HTML and poster remain usable
-// even if the model is blocked, and a failed download can be retried on remount.
+// The room is built while the rig downloads, but nothing shows before both are
+// in. The HTML and poster remain usable even if the model is blocked, and a
+// failed download can be retried on remount.
 let cached: Promise<GLTF> | undefined;
 function loadRig() {
   if (cached) return cached;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return cached = Promise.all([loader.loadAsync(originalRig), loader.loadAsync("/lab/alex-body.glb"), prepareWalnut()])
+  return cached = Promise.all([loader.loadAsync(rigFile), loader.loadAsync(bodyFile)])
     .then(([asset, layer]) => {
       installBody(asset.scene, layer.scene);
       return asset;
@@ -507,18 +552,27 @@ function loadRig() {
     });
 }
 
+// The browser only fetches this module to show the scene. Start on the model
+// right away, without waiting for React to mount. Scene handles a failure.
+if (typeof window !== "undefined") for (const start of [loadRig, prepareWalnut]) start().catch(() => {});
+
 export default function Scene(props: SceneProps) {
   const [asset, setAsset] = useState<GLTF | null>(null);
+  const [timber, setTimber] = useState(false);
   const { onFail } = props;
   useEffect(() => {
     let active = true;
+    prepareWalnut().then(
+      () => { if (active) setTimber(true); },
+      () => { if (active) onFail(); },
+    );
     loadRig().then(
       model => { if (active) setAsset(model); },
       () => { if (active) onFail(); },
     );
     return () => { active = false; };
   }, [onFail]);
-  if (!asset) return null;
+  if (!timber) return null;
   return (
     <Canvas data-canvas frameloop={props.game ? "always" : props.reduced || props.playing || props.dream === "battle" ? "demand" : "always"} scene={{ environmentIntensity: .254 }} flat shadows="percentage" dpr={[1.25, 1.5]} camera={{ near: .02, far: 6 }}
       gl={{ antialias: false, alpha: false }}>

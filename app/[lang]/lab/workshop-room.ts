@@ -1,70 +1,64 @@
 import {
-  AdditiveBlending, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial,
-  MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Shape, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  AdditiveBlending, CanvasTexture, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, MeshBasicMaterial,
+  MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Shape, SRGBColorSpace, Texture, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { Assembly, paperStock, randomStream, surface, type Point } from "./workshop-model";
+import { grainSize, paintGrain } from "./walnut-grain";
 
 const brass = "#dea35a";
 const dark = "#382b24";
 const forward: Point = [Math.PI / 2, 0, 0];
 
-// Bake once alongside the rig download. Yield between scanline batches
-// so the poster, skip button and navigation can respond during setup.
-let walnutGrain: ImageData | undefined;
-export async function prepareWalnut() {
-  if (walnutGrain) return;
+// Bake once alongside the rig download, in a worker where there is one.
+let walnutGrain: CanvasTexture | undefined;
+let baking: Promise<void> | undefined;
+export function prepareWalnut() {
+  return baking ??= bakeWalnut().catch(error => {
+    baking = undefined;
+    throw error;
+  });
+}
+
+function grainWorker() {
+  return new Promise<ImageBitmap>((resolve, reject) => {
+    const worker = new Worker(new URL("./walnut-worker.ts", import.meta.url));
+    const finish = (settle: () => void) => { worker.terminate(); settle(); };
+    worker.onmessage = ({ data }: MessageEvent<ImageBitmap>) => finish(() => resolve(data));
+    worker.onerror = event => finish(() => reject(new Error(event.message)));
+  });
+}
+
+async function bakeWalnut() {
   const canvas = document.createElement("canvas");
-  const w = canvas.width = 1536;
-  const h = canvas.height = 768;
-  const c = canvas.getContext("2d", { willReadFrequently: true })!;
-  const random = randomStream();
-  const image = c.createImageData(w, h);
-  const values = image.data;
-  const grain = Float32Array.from({ length: 1800 }, () => (random() - .5) * 14);
-  const { sin, cos } = Math;
-  let deadline = performance.now() + 6;
-  for (let y = 0; y < h; y++) {
-    if (performance.now() >= deadline) {
+  [canvas.width, canvas.height] = grainSize;
+  const c = canvas.getContext("2d")!;
+  try {
+    const image = await grainWorker();
+    c.drawImage(image, 0, 0);
+    image.close();
+  } catch {
+    // No module workers or no 2D canvas inside them. Yield between batches
+    // so the poster, skip button and navigation can respond during setup.
+    let deadline = performance.now() + 6;
+    const work = paintGrain(c);
+    while (!work.next().done) {
+      if (performance.now() < deadline) continue;
       await new Promise<void>(resume => setTimeout(resume, 0));
       deadline = performance.now() + 6;
     }
-    const wave = sin(y / 47) * 4, blend = cos(y / 66) * 3;
-    for (let x = 0; x < w; x++) {
-      const dx = (x - 1120) / 164, dy = (y - 688) / 26;
-      const knot = 1 / (1 + dx * dx + dy * dy);
-      const u = y + sin(x / 130 + y / 67) * wave + cos(x / 79 + y / 42) * blend - 60 * knot * dy;
-      const v = u + sin(u / 24) * 11 + 3 * sin(u / 17 + x / 282);
-      const seam = .5 + .5 * cos(v * .36 + 2 * sin(v / 7));
-      const rays = grain[128 + Math.floor(u * 2)] + 3 * sin(u * 1.24 + sin(x / 118));
-      const level = sin(u / 62 + x / 410) * 7 + 10 * sin(v / 17) - 21 * seam * seam * seam * seam * seam
-        + rays - 41 * knot * knot * knot + 20 * (random() - .5);
-      const i = 4 * (y * w + x);
-      values[i] = 177 + level * .92;
-      values[i + 1] = 133 + level * .88;
-      values[i + 2] = 98 + level * .79;
-      values[i + 3] = 255;
-    }
   }
-  c.putImageData(image, 0, 0);
-  for (let i = 0; i < 4400; i++) {
-    const y = random() * h;
-    const x = random() * (w + 150) - 150;
-    const span = 5 + random() ** 2 * 155;
-    c.strokeStyle = random() > .58 ? "#f8e5cd33" : "#55291136";
-    c.lineWidth = .45 + 1.6 * random() ** 3;
-    c.beginPath();
-    for (let u = x; u <= x + span; u += 5) {
-      c.lineTo(u, y + Math.sin((u + y * .6) / 70) * 1.4 + Math.cos(y / 43 + u / 150) * 3.2 + random() * .35);
-    }
-    c.stroke();
-  }
-  walnutGrain = c.getImageData(0, 0, w, h);
+  walnutGrain = new CanvasTexture(canvas);
 }
 
-// Keep texture lifetimes independent when a station is disposed.
+// Every worktop draws the same picture. Sharing its source uploads it once,
+// and three.js frees it with the last of the textures.
 export function walnut() {
-  const grain = walnutGrain!;
-  const wood = surface(grain.width, grain.height, c => c.putImageData(grain, 0, 0));
+  const wood = new Texture();
+  wood.source = walnutGrain!.source;
+  // Not needsUpdate, which would mark the shared picture as changed.
+  wood.version = 1;
+  wood.colorSpace = SRGBColorSpace;
+  wood.anisotropy = 4;
   wood.wrapS = wood.wrapT = RepeatWrapping;
   wood.repeat.set(2.6, 1);
   wood.offset.x = -.8;

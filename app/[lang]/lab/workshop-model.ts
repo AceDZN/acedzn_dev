@@ -5,6 +5,9 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { randomStream } from "./walnut-grain";
+
+export { randomStream };
 
 export type Point = [number, number, number];
 export type Paint = (ctx: CanvasRenderingContext2D) => void;
@@ -28,14 +31,6 @@ export function surface(w: number, h: number, paint: Paint) {
   const ctx = canvas(w, h);
   paint(ctx);
   return map(ctx);
-}
-
-export function randomStream() {
-  let seed = 371;
-  return () => {
-    seed = Math.imul(seed, 1664525) + 1013904223 | 0;
-    return (seed >>> 0) / 4294967296;
-  };
 }
 
 // The merged assemblies retain millimetre coordinates, so the brush marks

@@ -118,7 +118,9 @@ function expression(model: Object3D) {
 export function Host({ outfit, toss, quirks, outing, switches, asset, travel, progress, swapPower, pillar, egg, panic, reduced, room, portraitMode, selection }: HostProps) {
   const actor = useRef<(ReturnType<typeof bindHost> & { move: ReturnType<typeof bindPoseTravel>; walk: ReturnType<typeof bindExit>; dispose: () => void; animate: ReturnType<typeof expression> }) | null>(null);
   const watch = useRef<Group>(null);
-  useFrame(() => actor.current?.move.before(watch.current), -1);
+  // He joins a room that is already running. Move him ahead of the furniture
+  // that follows his hands and hips, whatever order they mounted in.
+  useFrame(() => actor.current?.move.before(watch.current), -1.1);
   const pointer = useThree(state => state.pointer);
   useEffect(() => () => {
     actor.current?.dispose();
@@ -128,6 +130,7 @@ export function Host({ outfit, toss, quirks, outing, switches, asset, travel, pr
     <>
       <AlexRig
         asset={asset}
+        priority={-.1}
         eyelids={() => Math.max(toss.sleep, quirks.sleep)}
         outfit={outfit}
         shirtArt={screenPrint}

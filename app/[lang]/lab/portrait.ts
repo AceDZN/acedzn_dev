@@ -221,20 +221,28 @@ function ironShirt(body: SkinnedMesh) {
     }
   });
   // Average over the neighbourhood. Radii skip the cells no vertex fell into.
+  // The kernel is a product of one curve around the body and one along it, so
+  // blur the rows first and then the columns.
   function iron(cloth: Float32Array, across: number, up: number, gaps: boolean) {
-    const next = new Float32Array(cloth.length);
+    const curve = (reach: number) => Array.from({ length: 2 * reach + 1 }, (_, i) => 1 - ((i - reach) / (reach + 1)) ** 2);
+    const around = curve(across), along = curve(up);
+    const sums = new Float64Array(cloth.length), totals = new Float64Array(cloth.length);
+    for (let v = 0; v < rows; v++) for (let u = 0; u < columns; u++) {
+      const at = v * columns + u;
+      for (let a = -across; a <= across; a++) {
+        const value = cloth[v * columns + (u + a + columns) % columns];
+        if (gaps && !value) continue;
+        sums[at] += value * around[a + across]; totals[at] += around[a + across];
+      }
+    }
     for (let v = 0; v < rows; v++) for (let u = 0; u < columns; u++) {
       let sum = 0, total = 0;
-      for (let b = -up; b <= up; b++) for (let a = -across; a <= across; a++) {
-        if (v + b < 0 || v + b >= rows) continue;
-        const value = cloth[(v + b) * columns + (u + a + columns) % columns];
-        if (gaps && !value) continue;
-        const weight = (1 - (a / (across + 1)) ** 2) * (1 - (b / (up + 1)) ** 2);
-        sum += value * weight; total += weight;
+      for (let b = Math.max(-up, -v); b <= Math.min(up, rows - 1 - v); b++) {
+        const at = (v + b) * columns + u;
+        sum += sums[at] * along[b + up]; total += totals[at] * along[b + up];
       }
-      next[v * columns + u] = total ? sum / total : 0;
+      cloth[v * columns + u] = total ? sum / total : 0;
     }
-    cloth.set(next);
   }
   for (let pass = 0; pass < 3; pass++) iron(sheet, 3, 7, true);
   const hangs = [...pull];

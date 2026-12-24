@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { Volume2, VolumeX, X } from "lucide-react";
-import { armedFor, colors, meltdownAudio, penalty, rewindFor, rig, type Meltdown, type MeltdownPhase } from "./meltdown";
+import { X } from "lucide-react";
+import { SoundButton, useSound } from "./studio";
+import { armedFor, colors, penalty, rewindFor, rig, type Meltdown, type MeltdownPhase } from "./meltdown";
 import s from "./meltdown.module.css";
 
 const recordKey = "lab-defuse-best";
@@ -22,8 +23,7 @@ export function MeltdownFilm({ he, live, reduced, control, phase, setPhase, onCl
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const clock = useRef<HTMLTimeElement>(null);
-  const audio = useRef<ReturnType<typeof meltdownAudio> | null>(null);
-  const [muted, setMuted] = useState(false);
+  const { studio: { cue } } = useSound();
   const [bomb, setBomb] = useState(() => rig());
   const [cut, setCut] = useState<number[]>([]);
   const [wrong, setWrong] = useState<number>();
@@ -46,27 +46,22 @@ export function MeltdownFilm({ he, live, reduced, control, phase, setPhase, onCl
   }, []);
 
   useEffect(() => {
-    let sounds: ReturnType<typeof meltdownAudio> | null = null;
-    try { sounds = audio.current = meltdownAudio(); } catch { /* No audio device. */ }
-    return () => { sounds?.close(); audio.current = null; };
-  }, []);
-
-  useEffect(() => {
-    const sounds = audio.current;
     const timers: number[] = [];
     const later = (seconds: number, action: () => void) => timers.push(window.setTimeout(action, seconds * 1000));
     if (phase === "armed") {
-      sounds?.braam();
-      later(.7, () => audio.current?.siren());
-      later(1.75, () => audio.current?.braam());
+      cue("blast", 1, .83);
+      later(.7, () => cue("alarm", .8, 1.3));
+      later(1.75, () => cue("blast"));
       later(reduced ? 1.2 : armedFor, () => { control.go("defuse"); setPhase("defuse"); });
     } else if (phase === "boom") {
-      sounds?.boom();
+      cue("impact");
+      cue("boom", 1, .67);
     } else if (phase === "saved") {
-      sounds?.hero();
-      later(1.55, () => audio.current?.boom(.55));
+      cue("sparkle");
+      later(1.55, () => cue("blast", .5));
     } else if (phase === "rewind") {
-      sounds?.rewind();
+      cue("motor");
+      cue("rise", .75);
       later(reduced ? .1 : rewindFor, () => {
         setBomb(rig());
         setCut([]);
@@ -77,7 +72,7 @@ export function MeltdownFilm({ he, live, reduced, control, phase, setPhase, onCl
       });
     }
     return () => timers.forEach(window.clearTimeout);
-  }, [phase, reduced, control, setPhase]);
+  }, [phase, reduced, control, setPhase, cue]);
 
   // Accumulate frame time, so a background tab holds the fuse.
   useEffect(() => {
@@ -91,8 +86,8 @@ export function MeltdownFilm({ he, live, reduced, control, phase, setPhase, onCl
       const next = Math.ceil(control.left * (control.left < 8 ? 2 : 1));
       if (next !== beat) {
         beat = next;
-        audio.current?.tick(control.left < 8);
-        if (control.left >= 8 && next % 4 === 0) audio.current?.siren();
+        cue("tick", control.left < 8 ? 1 : .7, control.left < 8 ? 1.3 : 1);
+        if (control.left >= 8 && next % 4 === 0) cue("alarm", .8, 1.3);
       }
       if (control.left <= 0) {
         control.go("boom");
@@ -103,7 +98,7 @@ export function MeltdownFilm({ he, live, reduced, control, phase, setPhase, onCl
     }
     frame = requestAnimationFrame(run);
     return () => cancelAnimationFrame(frame);
-  }, [phase, control, setPhase]);
+  }, [phase, control, setPhase, cue]);
 
   useEffect(() => {
     if (phase !== "defuse" || step !== 2 || doubt) return;
@@ -126,10 +121,10 @@ export function MeltdownFilm({ he, live, reduced, control, phase, setPhase, onCl
     if (index !== clue.target) {
       control.slip();
       setWrong(index);
-      audio.current?.wrong();
+      cue("error");
       return;
     }
-    audio.current?.snip();
+    cue("snip");
     setCut([...cut, index]);
     if (step < 2) return;
     let previous = 0;
@@ -153,8 +148,7 @@ export function MeltdownFilm({ he, live, reduced, control, phase, setPhase, onCl
     <div className={s.bar} aria-hidden="true" />
     <div className={s.bar} aria-hidden="true" data-lower />
     <div className={s.corner}>
-      <button aria-pressed={!muted} aria-label={he ? "צליל" : "Sound"}
-        onClick={() => { audio.current?.mute(!muted); setMuted(!muted); }}>{muted ? <VolumeX /> : <Volume2 />}</button>
+      <SoundButton />
       <button aria-label={he ? "לברוח" : "Run away"} onClick={onClose}><X /></button>
     </div>
 

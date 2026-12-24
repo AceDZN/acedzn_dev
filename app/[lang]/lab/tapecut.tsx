@@ -2,6 +2,7 @@
 
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { GripVertical, Maximize2, Play, Square, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { useSamplerPlayback } from "./studio";
 import Image from "next/image";
 import styles from "./lab.module.css";
 import s from "./tapecut.module.css";
@@ -100,6 +101,7 @@ export function Tapecut({ he }: { he: boolean }) {
   const [clips, setClips] = useState(initial);
   const [muted, setMuted] = useState([false, false, false]);
   const [playing, setPlaying] = useState<"mix" | "preview" | null>(null);
+  useSamplerPlayback(!!playing);
   const [failed, setFailed] = useState(false);
   const waves = useMemo(() => [0, 1, 2].map(trace), []);
   const selection = { track: 1, source: 0, start, length: end - start, at: 0 };

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { ArrowLeft, ArrowRight, Power, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Power, RotateCcw } from "lucide-react";
+import { useSound } from "./studio";
 import { Bar, type Shared } from "./game-hud";
 import { messages, paintScope } from "./signal-lock";
 import type { Control } from "./signal-stage";
@@ -11,16 +12,24 @@ const storage = "lab-signal-time";
 const clock = (time: number) => Math.floor(time / 60) + ":" + String(Math.floor(time % 60)).padStart(2, "0");
 const names: Record<Control, [string, string]> = { pitch: ["Frequency", "תדר"], gain: ["Strength", "עוצמה"], scope: ["Drag the wave", "גררו את הגל"], power: ["Power", "הפעלה"] };
 
-export function Signal({ he, reduced, out, cue, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
+export function Signal({ he, reduced, out, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
   const { signal } = out;
   const host = useRef<HTMLDivElement>(null), tip = useRef<HTMLSpanElement>(null), main = useRef<HTMLButtonElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const snap = useCallback(() => ({ phase: signal.phase, station: signal.station, locked: signal.locked, seconds: Math.floor(signal.time), pitch: signal.mine.pitch, gain: signal.mine.gain }), [signal]);
   const [state, setState] = useState(snap);
-  const [muted, setMuted] = useState(false);
+  const { enabled, studio } = useSound();
+  const { cue } = studio;
   const [best, setBest] = useState(() => { try { return Number(localStorage.getItem(storage)) || 0; } catch { return 0; } });
   const latest = useRef({ cue, onAward });
   useEffect(() => { latest.current = { cue, onAward }; });
   const { phase } = state, tuning = phase === "tune", language = he ? 1 : 0;
+
+  const active = phase === "tune" || phase === "heard";
+  useEffect(() => {
+    if (!enabled || !active || !studio.context) return;
+    signal.connect(studio.context, he);
+    return () => signal.disconnect();
+  }, [enabled, active, studio, signal, he]);
 
   useEffect(() => {
     signal.listen(() => {
@@ -62,12 +71,15 @@ export function Signal({ he, reduced, out, cue, onAward, onLeave, home, flat }: 
   }, [tuning]);
 
   function turn(next: { pitch?: number; gain?: number }) {
+    const before = signal.mine;
     signal.set(next);
+    if (Math.floor(before.pitch * 24) !== Math.floor(signal.mine.pitch * 24) ||
+        Math.floor(before.gain * 24) !== Math.floor(signal.mine.gain * 24)) cue("tick", .38, 1.25);
     setState(snap());
   }
   function advance() {
+    cue("switch");
     if (phase === "heard") return signal.next();
-    cue("click");
     signal.begin();
   }
   const grip = useRef<{ part: Control; x: number; y: number; from: number } | null>(null);
@@ -110,14 +122,11 @@ export function Signal({ he, reduced, out, cue, onAward, onLeave, home, flat }: 
       onWheel={event => { const hit = out.grab(event.clientX, event.clientY); if (hit && (hit.part === "pitch" || hit.part === "gain")) turn({ [hit.part]: signal.mine[hit.part] - event.deltaY / 6000 }); }} />
     <span ref={tip} className={s.tip} hidden aria-hidden="true" />
     <Bar home={home} title={he ? "נעילת תדר" : "Signal Lock"} onLeave={onLeave}>
-      <div className={s.dash}>
-        {phase !== "ready" && <dl className={s.stats}>
-          <div><dt>{he ? "שידורים" : "Signals"}</dt><dd dir="ltr">{state.locked}/{messages.length}</dd></div>
-          <div><dt>{he ? "זמן" : "Time"}</dt><dd dir="ltr">{clock(state.seconds)}</dd></div>
-          {best > 0 && <div><dt>{he ? "שיא" : "Best"}</dt><dd dir="ltr">{clock(best)}</dd></div>}
-        </dl>}
-        <button aria-pressed={!muted} aria-label={he ? "צליל" : "Sound"} onClick={() => { signal.mute(!muted); setMuted(!muted); }}>{muted ? <VolumeX /> : <Volume2 />}</button>
-      </div>
+      {phase !== "ready" && <dl className={s.stats}>
+        <div><dt>{he ? "שידורים" : "Signals"}</dt><dd dir="ltr">{state.locked}/{messages.length}</dd></div>
+        <div><dt>{he ? "זמן" : "Time"}</dt><dd dir="ltr">{clock(state.seconds)}</dd></div>
+        {best > 0 && <div><dt>{he ? "שיא" : "Best"}</dt><dd dir="ltr">{clock(best)}</dd></div>}
+      </dl>}
     </Bar>
     {flat && <canvas ref={canvas} className={s.scope} width={1024} height={512} aria-hidden="true" />}
     {tuning && !flat && <p className={s.foot}>{he ? "סובבו את שני הכפתורים עד שהגל הכחול יושב על הכתום, והחזיקו." : "Turn both knobs until the blue wave sits on the orange one, then hold it."}</p>}

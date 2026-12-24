@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { AudioLines, ChevronLeft, VolumeX, X } from "lucide-react";
 import { begin, dex, effectiveness, moves, opening, partners, play, type Action, type Battle, type Beat, type Item, type Mon, type MoveId, type Species } from "./battle";
 import { items, sentence, typeNames } from "./battle-copy";
-import { battleSound } from "./battle-sound";
+import { useSound } from "./studio";
+import { battleSound, cry } from "./battle-sound";
 import { battleFx, fxTime } from "./battle-fx";
 import { TypeBadge, Types } from "./dream-types";
 import s from "./dream.module.css";
@@ -16,7 +17,6 @@ type Props = {
   master: boolean;
   onWake: () => void;
   onResult: (result: "won" | "caught") => void;
-  music: HTMLAudioElement;
 };
 type Menu = "main" | "fight" | "bag" | "party" | { item: Item };
 
@@ -91,7 +91,7 @@ function holdFor(beat: Beat, still: boolean) {
 
 const turns = (count: number, he = false) => he ? count === 1 ? "תוך תור אחד" : `תוך ${count} תורות` : count === 1 ? "1 turn" : `${count} turns`;
 
-export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResult, music }: Props) {
+export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResult }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [battle, setBattle] = useState<Battle>();
   const [view, setView] = useState<Battle>();
@@ -104,9 +104,7 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
   const fx = useRef<ReturnType<typeof battleFx> | null>(null);
   const [menu, setMenu] = useState<Menu>("main");
   const [hint, setHint] = useState<MoveId>();
-  const [audible, setAudible] = useState(!music.paused);
-  const [sound] = useState(battleSound);
-  const heard = useRef(audible);
+  const { studio: { cue }, enabled, toggle } = useSound();
   const beat = queue[0];
   const busy = !!beat;
   const ally = view?.party[view.active];
@@ -116,16 +114,8 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
   useLayoutEffect(() => {
     const el = dialog.current!;
     el.showModal();
-    const sync = () => { heard.current = !music.paused; setAudible(!music.paused); };
-    music.addEventListener("play", sync);
-    music.addEventListener("pause", sync);
-    return () => {
-      el.close();
-      music.removeEventListener("play", sync);
-      music.removeEventListener("pause", sync);
-    };
-  }, [music]);
-  useEffect(() => () => sound.close(), [sound]);
+    return () => el.close();
+  }, []);
   useEffect(() => {
     if (reduced) return;
     const show = fx.current = battleFx(board.current!);
@@ -137,11 +127,11 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     if (!meeting) return;
     const roar = setTimeout(() => {
       fx.current?.shine();
-      if (heard.current) sound.cry("rayquaza");
+      cry(cue, "rayquaza");
     }, reduced ? 0 : 1050);
     const timer = setTimeout(() => setGreeted(true), reduced ? 1600 : 3100);
     return () => { clearTimeout(roar); clearTimeout(timer); };
-  }, [meeting, reduced, sound]);
+  }, [meeting, reduced, cue]);
 
   const advance = useCallback(() => {
     setSerial(value => value + 1);
@@ -159,24 +149,15 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     const { effect: action, view: next } = beat;
     const tint = action.type ? typeNames[action.type][1] : action.kind === "send" ? dex[next.party[next.active].id].color : "#fff1b8";
     fx.current?.play(action, tint);
-    if (!heard.current) return;
     const mon = action.side === "ally" ? next.party[next.active] : next.foe;
-    if (action.kind === "attack" || action.kind === "status") sound.attack();
-    if (action.kind === "hit") sound.hit(action.power ?? 1);
-    if (action.kind === "stat") sound.stat(!!action.up);
-    if (action.kind === "heal") sound.heal();
-    if (action.kind === "faint") { sound.cry(mon.id, true); sound.faint(); }
-    if (action.kind === "send") { sound.ball(); const timer = setTimeout(() => sound.cry(mon.id), 620); return () => clearTimeout(timer); }
-    if (action.kind === "throw" || action.kind === "recall") sound.ball();
-    if (action.kind === "shake") sound.shake();
-    if (action.kind === "caught") sound.caught();
-  }, [beat, serial, sound]);
+    return battleSound(cue, action, mon.id);
+  }, [beat, serial, cue]);
   const weak = !!ally && ally.hp > 0 && band(ally) === "low" && !over;
   useEffect(() => {
     if (!weak || busy) return;
-    const timer = setInterval(() => { if (heard.current) sound.low(); }, 900);
+    const timer = setInterval(() => cue("lock", .42, .76), 1800);
     return () => clearInterval(timer);
-  }, [weak, busy, sound]);
+  }, [weak, busy, cue]);
 
   function run(next: Battle, beats: Beat[]) {
     setBattle(next);
@@ -194,9 +175,11 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
   const phase = battle?.phase;
   const settled = busy ? undefined : phase;
   useEffect(() => {
+    if (settled === "won") cue("sparkle");
+    if (settled === "lost") cue("drop", 1, .65);
     if (settled === "fled") onWake();
     if (settled === "won" || settled === "caught") onResult(settled);
-  }, [settled, onWake, onResult]);
+  }, [settled, onWake, onResult, cue]);
 
   function choose(index: number) {
     if (battle || tossing) return;
@@ -207,12 +190,12 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
   function act(action: Action) {
     if (!battle || busy) return;
     const result = play(battle, action);
-    if (!result.beats.length) return heard.current && sound.denied();
-    if (heard.current) sound.confirm();
+    if (!result.beats.length) return cue("error");
+    cue("lock");
     run(result.battle, result.beats);
   }
   function open(next: Menu) {
-    if (heard.current) sound.blip();
+    cue("click");
     setMenu(next);
     setHint(undefined);
   }
@@ -270,7 +253,7 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
       }).filter(({ along }) => along > 4).sort((a, b) => a.cost - b.cost)[0];
       if (next) {
         next.button.focus();
-        if (heard.current) sound.blip();
+        cue("click");
       }
       return;
     }
@@ -300,9 +283,9 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     <div className={s.world} data-fx={effect?.kind} data-move={effect?.move} data-side={effect?.side} data-heavy={(effect?.power ?? 1) > 1}
       style={{ "--team": ally ? dex[ally.id].color : undefined, "--type": effect?.type ? typeNames[effect.type][1] : "#fff" } as CSSProperties}>
       <header className={s.top}>
-        <button onClick={() => audible ? music.pause() : void music.play().catch(() => {})}
-          aria-label={he ? "צלילי הקרב" : "Battle sound"} aria-pressed={audible}>
-          {audible ? <AudioLines /> : <VolumeX />}<bdi>{song}</bdi>
+        <button data-sound onClick={toggle}
+          aria-label={he ? "צלילי הקרב" : "Battle sound"} aria-pressed={enabled}>
+          {enabled ? <AudioLines /> : <VolumeX />}<bdi>{song}</bdi>
         </button>
         <button onClick={onWake}>{he ? "להתעורר" : "Wake up"} <X /></button>
       </header>

@@ -124,7 +124,7 @@ function folio(a: Assembly) {
   a.box([78, 22, 0], [21, 47, 181], "#b57a41", 4, "silk");
 }
 
-function dress(portrait: boolean, standing: boolean, he: boolean) {
+function dress(portrait: boolean, standing: boolean) {
   const paints = workshopMaterials();
   const root = new Group();
   root.name = "wide-desk";
@@ -178,12 +178,6 @@ function dress(portrait: boolean, standing: boolean, he: boolean) {
     });
   });
   root.remove(lamp);
-  // One wall spans both desks. Keep the shelf and board mounted when
-  // the bench retracts, including during an interrupted camera move.
-  const wall = new Group();
-  const books = piece(shelf);
-  const pinboard = piece(a => wallFurniture(a, he));
-  wall.add(books, pinboard);
   const ivy = piece(a => a.at([-855,936,-216],[0,.6,0],()=>pothos(a,true)));
   // Hang the contact vines from a common rail. The longer left runner
   // falls behind the lamp, the shorter one ends above the drawers.
@@ -199,10 +193,9 @@ function dress(portrait: boolean, standing: boolean, he: boolean) {
   const extension = piece(a => bookReturn(a, portrait));
   const front = piece(a => a.at([-426,260,810],[0,.5,0],()=>pothos(a,false,true)));
 
-  function move(travel: Travel, bench: number) {
+  function move(travel: Travel) {
     const { archive, resume, contact, notes } = travel.weights;
     const wide = travel.wide;
-    const library = standing ? 0 : archive + resume + (portrait ? contact : 0);
     root.visible = wide > 0;
     table.position.x = 1.29 * (1 - MathUtils.smoothstep(wide, 0, .327)) - notes * (portrait ? .201 : .268) - contact * .198;
     // Retract the return first so the shoe can swing over the edge.
@@ -224,6 +217,49 @@ function dress(portrait: boolean, standing: boolean, he: boolean) {
     extension.position.x = -1.09 * (1 - notes);
     lamp.visible = root.visible;
     lamp.position.y = -.051 * contact + .89 * (1 - MathUtils.smoothstep(wide, .04, .56));
+    ivy.visible = notes + contact > 0;
+    ivy.position.y = .93 * (1 - notes - contact) + (portrait ? 0 : .128 * contact);
+    plants.visible = contact > 0;
+    plants.position.y = 1.095 + .81 * (1 - contact);
+    front.position.set(-.055 * notes - (portrait ? .044 : .138) * contact, -.023 * notes - (portrait ? 0 : .018) * contact - .66 * (1 - wide), 0);
+  }
+
+  return { root, lamp, move, dispose: () => release(root, lamp) };
+}
+
+function release(...parts: Group[]) {
+  const materials = new Set<Material>();
+  const maps = new Set<Texture>();
+  for (const part of parts) part.traverse(child => {
+    if (child instanceof Mesh) {
+      child.geometry.dispose();
+      materials.add(child.material);
+      if (child.material.map) maps.add(child.material.map);
+    }
+  });
+  materials.forEach(m => m.dispose());
+  maps.forEach(t => t.dispose());
+}
+
+// One wall spans both desks. Keep the shelf and board mounted when
+// the bench retracts, including during an interrupted camera move.
+function decorate(portrait: boolean, standing: boolean, he: boolean) {
+  const paints = workshopMaterials();
+  const wall = new Group();
+  const piece = (build: (a: Assembly) => void) => {
+    const a = new Assembly(paints);
+    build(a);
+    const group = a.build();
+    wall.add(group);
+    return group;
+  };
+  const books = piece(shelf);
+  const pinboard = piece(a => wallFurniture(a, he));
+
+  function move(travel: Travel, bench: number) {
+    const { archive, resume, contact } = travel.weights;
+    const wide = travel.wide;
+    const library = standing ? 0 : archive + resume + (portrait ? contact : 0);
     // Only clear the wall for the whiteboard or the reading corner.
     // Blend the bench and library anchors directly on every other path.
     const clear = MathUtils.smoothstep(wide - library, .37, .968);
@@ -235,39 +271,27 @@ function dress(portrait: boolean, standing: boolean, he: boolean) {
       .182 * wide - .047 * phone, 0);
     pinboard.position.set(MathUtils.lerp(-.006, -1.318, wide) - 1.405 * slide + .556 * phone,
       .03 * wide + .012 * phone, 0);
-    ivy.visible = notes + contact > 0;
-    ivy.position.y = .93 * (1 - notes - contact) + (portrait ? 0 : .128 * contact);
-    plants.visible = contact > 0;
-    plants.position.y = 1.095 + .81 * (1 - contact);
-    front.position.set(-.055 * notes - (portrait ? .044 : .138) * contact, -.023 * notes - (portrait ? 0 : .018) * contact - .66 * (1 - wide), 0);
   }
-
-  function dispose() {
-    const materials = new Set<Material>();
-    const maps = new Set<Texture>();
-    for (const part of [root, lamp, wall]) part.traverse(child => {
-      if (child instanceof Mesh) {
-        child.geometry.dispose();
-        materials.add(child.material);
-        if (child.material.map) maps.add(child.material.map);
-      }
-    });
-    materials.forEach(m => m.dispose());
-    maps.forEach(t => t.dispose());
-  }
-  return { root, lamp, wall, move, dispose };
+  return { wall, move, dispose: () => release(wall) };
 }
 
-export function Backdrop({ travel, portraitMode, standing, toggle, progress, he }: {
-  he: boolean;
-  toggle: () => void; travel: Travel; portraitMode: boolean; standing: boolean; progress: RefObject<number>;
+export function Wall({ travel, portraitMode, standing, progress, he }: {
+  he: boolean; travel: Travel; portraitMode: boolean; standing: boolean; progress: RefObject<number>;
 }) {
-  const model = useMemo(() => dress(portraitMode, standing, he), [portraitMode, standing, he]);
+  const model = useMemo(() => decorate(portraitMode, standing, he), [portraitMode, standing, he]);
   useEffect(() => () => model.dispose(), [model]);
   useFrame(() => model.move(travel, progress.current));
+  return <primitive object={model.wall} />;
+}
+
+export function Backdrop({ travel, portraitMode, standing, toggle }: {
+  toggle: () => void; travel: Travel; portraitMode: boolean; standing: boolean;
+}) {
+  const model = useMemo(() => dress(portraitMode, standing), [portraitMode, standing]);
+  useEffect(() => () => model.dispose(), [model]);
+  useFrame(() => model.move(travel));
   return <>
     <primitive object={model.root} />
-    <primitive object={model.wall} />
     <LampSwitch lamp={model.lamp} toggle={toggle} />
   </>;
 }

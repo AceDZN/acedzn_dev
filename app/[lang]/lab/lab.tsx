@@ -32,6 +32,7 @@ import { Archive, Receiver } from "./archive";
 import { Resume, companyName, resumeItems } from "./history";
 import { Contact } from "./field-panels";
 import { rooms, views, type Room } from "./rooms";
+import { bodyFile, rigFile } from "./rig-files";
 import styles from "./lab.module.css";
 
 class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
@@ -43,6 +44,13 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
 
 const Wardrobe = dynamic(() => import("./wardrobe"), { ssr: false });
 const Scene = dynamic(() => import("./scene"), { ssr: false });
+
+// Screens that get the live scene. Everyone else sees pictures of it.
+const sceneMedia = "(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)";
+// Fetch the scene's code along with hydration instead of after it.
+if (typeof window !== "undefined" && window.matchMedia(sceneMedia).matches && !/\/cv\/?$/.test(location.pathname)) {
+  import("./scene").catch(() => {});
+}
 
 // Start after the route change has committed the new panel, before its first
 // paint. Keep the camera independent so a second navigation can interrupt it.
@@ -381,7 +389,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [arcade, book, cue, he, live, mode, plainCv, reduced, room]);
 
   useEffect(() => {
-    const mouse = window.matchMedia("(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)");
+    const mouse = window.matchMedia(sceneMedia);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotion = () => setReduced(motion.matches);
     const update = () => {
@@ -825,6 +833,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
         if (!nav.current?.contains(e.target as Node) && !menuToggle.current?.contains(e.target as Node)) setMenu(false);
       }}>
+      {/* The model is most of the download. Start it with the page, behind the
+          poster and the scripts, on the screens that will show it. */}
+      {!plainCv && [rigFile, bodyFile].map(file => <link key={file} rel="preload" as="fetch" href={file}
+        type="model/gltf-binary" media={sceneMedia} crossOrigin="anonymous" fetchPriority="low" />)}
       <header className={styles.bar} data-tuned={!!tuning} data-expanded={radioOpen}>
         <Link scroll={false} className={styles.brand} href={href(he)} onClick={() => setMenu(false)}>
           <Image src="/AceDZN_Logo.svg" width={52} height={52} alt="" /><span>{displayName}</span>

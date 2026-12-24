@@ -12,6 +12,13 @@ const retiredNotes = [
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   skipTrailingSlashRedirect: true,
+  async headers() {
+    return [{
+      // Content-hashed by scripts/build-lab-rig.mjs.
+      source: "/lab/rig/:file*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }];
+  },
   async redirects() {
     return [
       { source: "/:lang(en|he)/about", destination: "/:lang", permanent: true },

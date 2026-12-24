@@ -102,6 +102,8 @@
    bar away without resizing or moving anything. */
 .lab[data-mode=webgl] .stage { overflow: visible; overflow-x: clip; }
 .lab[data-mode=webgl] .visual > [data-canvas] { position: absolute !important; inset: calc(-1 * var(--bar)) 0 0; height: auto !important; }
+/* It is mounted, but still invisible, while the character loads. */
+.lab[data-ready=false] .visual > [data-canvas] { pointer-events: none !important; }
 .lab[data-mode=webgl] .bar { transition: transform .7s cubic-bezier(.5,0,.2,1), visibility 0s; }
 .lab[data-game=live] .bar { transform: translateY(-104%); visibility: hidden; transition: transform .7s cubic-bezier(.5,0,.2,1), visibility 0s .7s; }
 .lab[data-game] :is(.intro,.switches) { opacity: 0; transition: opacity .28s; }

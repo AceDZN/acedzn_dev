@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   MathUtils,
   Color,
   Box3, DepthTexture, HalfFloatType, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget,
-  type Matrix4, type Object3D, type SkinnedMesh,
+  Mesh, type Camera, type Matrix4, type Object3D, type Scene, type SkinnedMesh, type WebGLRenderer,
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import type { Outing } from "./outing";
@@ -373,8 +373,20 @@ function buffers() {
       image: { value: frame.texture }, shadows: { value: ao.texture }, stepSize: { value: step }, library, mood: { value: mood }, seated, crisp,
     },
   }));
+  // Submit every shader variant while the HTML poster is still visible. The
+  // driver links them on its own threads. Drawing any sooner blocks the page
+  // for as long as the slowest one takes, which is seconds on some GPUs.
+  function link(gl: WebGLRenderer, scene: Scene, camera: Camera) {
+    gl.setRenderTarget(frame);
+    const jobs = [gl.compileAsync(scene, camera)];
+    gl.setRenderTarget(ao);
+    jobs.push(gl.compileAsync(new Mesh(undefined, shade.material), camera));
+    gl.setRenderTarget(null);
+    jobs.push(gl.compileAsync(new Mesh(undefined, finish.material), camera));
+    return Promise.all(jobs);
+  }
   return {
-    frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig, mood,
+    link, frame, ao, shade, finish, size, step, lens, clip, shift, lamp, key, worldUp, rig, mood,
     setSeated(value: number) { seated.value = value; },
     // The arcade cabinet stands further back than anything on the desk.
     setCrisp(value: number) { crisp.value = value; },
@@ -415,13 +427,31 @@ function alarmGrade(control: Meltdown, quirks: Quirks, reduced: boolean) {
   return mood;
 }
 
-export function Finish({ travel, control, quirks, reduced, outing }: { outing?: Outing; quirks: Quirks; travel: Travel; control: Meltdown; reduced: boolean }) {
+export function Finish({ travel, control, quirks, reduced, outing, onDrawn, waiting = false }: { onDrawn?: () => void; waiting?: boolean; outing?: Outing; quirks: Quirks; travel: Travel; control: Meltdown; reduced: boolean }) {
   const target = useMemo(() => buffers(), []);
-  const first = useRef(true);
-  useEffect(() => () => target.dispose(), [target]);
+  // While the character downloads, link and draw the empty room once behind
+  // the poster. That uploads its textures and leaves only him for later.
+  const linking = useRef(false);
+  const linked = useRef<"nothing" | "room" | "everything">("nothing");
+  const rehearsed = useRef(false);
+  const drawn = useRef(false);
+  const patience = useRef(0);
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => () => {
+    window.clearTimeout(patience.current);
+    target.dispose();
+  }, [target]);
+  const present = () => {
+    if (waiting) rehearsed.current = true;
+    if (waiting || drawn.current) return;
+    drawn.current = true;
+    onDrawn?.();
+  };
   useFrame(({ gl, scene, camera }) => {
+    if (linking.current || (waiting && rehearsed.current)) return;
     if (!gl.extensions.has("EXT_color_buffer_float")) {
       gl.render(scene, camera);
+      present();
       return;
     }
     const { size, step, lens, clip, shift, lamp, frame, ao, shade, finish } = target;
@@ -437,15 +467,21 @@ export function Finish({ travel, control, quirks, reduced, outing }: { outing?: 
     const projection = camera.projectionMatrix.elements;
     lens.set(1 / projection[0], 1 / projection[5]);
     clip.set(camera.near * camera.far / (camera.far - camera.near), camera.far / (camera.far - camera.near));
-    gl.setRenderTarget(frame);
-    // Submit the scene's shader variants while the HTML poster is still
-    // visible. Leave the GPU a frame to link them before drawing the set.
-    if (first.current && gl.extensions.has("KHR_parallel_shader_compile")) {
-      first.current = false;
-      gl.compile(scene, camera);
-      gl.setRenderTarget(null);
+    const cast = waiting ? "room" : "everything";
+    if (!drawn.current && linked.current !== cast && gl.extensions.has("KHR_parallel_shader_compile")) {
+      linking.current = true;
+      const draw = () => {
+        window.clearTimeout(patience.current);
+        if (linked.current === cast) return;
+        linking.current = false;
+        linked.current = cast;
+        invalidate();
+      };
+      patience.current = window.setTimeout(draw, 4000);
+      target.link(gl, scene, camera).then(draw, draw);
       return;
     }
+    gl.setRenderTarget(frame);
     gl.render(scene, camera);
     target.rig.update(scene, camera.matrixWorldInverse);
     target.key.set(-1.32, 2.28, .81).transformDirection(camera.matrixWorldInverse);
@@ -458,6 +494,7 @@ export function Finish({ travel, control, quirks, reduced, outing }: { outing?: 
     shade.render(gl);
     gl.setRenderTarget(null);
     finish.render(gl);
+    present();
   }, 1);
   return null;
 }

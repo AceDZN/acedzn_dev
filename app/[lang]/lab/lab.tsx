@@ -9,7 +9,7 @@ import { ArrowRight, ArrowUpRight, Download, FlaskConical, Gamepad2, Menu, Moon,
 import { Component, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWardrobe } from "./use-wardrobe";
 import { usePhoneMotion } from "./phone-motion";
-import { stations } from "./sound";
+import { stations, type Cue } from "./sound";
 import { SoundButton, SoundContext, useStudio } from "./studio";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
@@ -41,6 +41,13 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }> {
   componentDidCatch() { this.props.onFail(); }
   render() { return this.state.failed ? null : this.props.children; }
 }
+
+// Match the physical desk, phone hotspots and navigation bar.
+const roomSound: Record<Room, Cue> = {
+  archive: "tape", resume: "stamp", notes: "paper", contact: "bubble",
+};
+const levers: Cue[] = ["switch", "clank", "ratchet", "keyDown"];
+const gameSound: Record<Game, Cue> = { prod: "rattle", squash: "thud", signal: "static" };
 
 const Wardrobe = dynamic(() => import("./wardrobe"), { ssr: false });
 const Scene = dynamic(() => import("./scene"), { ssr: false });
@@ -376,7 +383,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       view.advance(phase);
       if (room && beat < beats.length && phase >= beats[beat]) {
         beat++;
-        cue(room === "archive" ? "tape" : room === "resume" ? "print" : "click");
+        if (room === "notes") cue("tick", .4, 1.18);
+        else if (room === "archive") cue("motor", .6);
+        else if (room === "resume") cue("print", .65);
+        else cue("keyUp", .6);
       }
       if (phase === 1) travelCue.current = null;
     };
@@ -454,7 +464,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       tally.current.lamp = [];
       say(lines.lamp);
     }
-    cue("switch", 1, evening ? 1.08 : .88);
+    cue(evening ? "switch" : "eject", .95);
     setEvening(!evening);
     try { localStorage.setItem("lab-theme", evening ? "light" : "dark"); } catch { /* Session only */ }
   }
@@ -470,7 +480,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function visit(to: Room) {
-    cue("click");
+    cue(roomSound[to]);
     navigate(to);
   }
 
@@ -485,7 +495,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   useEffect(() => {
-    if (transitioning || (!book && !egg)) return;
+    if (transitioning || (!egg && (!book || !activeProject))) return;
     const repair = room === "contact" && egg;
     const delay = repair ? duration(selection === 1) : egg ? 2600 : 40;
     const timer = window.setTimeout(() => {
@@ -494,7 +504,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       if (!egg || repair) cue("boot");
     }, delay);
     return () => clearTimeout(timer);
-  }, [cue, egg, book, transitioning, room, selection]);
+  }, [cue, egg, book, activeProject, transitioning, room, selection]);
 
   useEffect(() => {
     if (!repaired) return;
@@ -559,14 +569,14 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     setRequested(next);
     if (!live || reduced || !ready || (next ?? 0) === (pillar ?? 0)) {
       setPillar(next);
-      cue("click");
+      cue(levers[next ?? 0] ?? "switch");
     }
   }
 
   function openGame(next: Game) {
     if (game || meltdown !== "idle") return;
     pauseRadio();
-    cue("lock");
+    cue(gameSound[next], .85, next === "signal" ? 1.8 : 1);
     if (desk) say(lines[next]);
     outing.reset();
     setPlayingGame(false);
@@ -584,7 +594,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   // walk back there first.
   function onPick(pick: GamePick) {
     if (pick === "prod" || pick === "squash" || pick === "signal") return openGame(pick);
-    cue("click");
+    cue(pick === "dare" ? "impact" : "sparkle");
     navigate("");
     window.setTimeout(() => {
       if (location.pathname.replace(/\/$/, "") !== href(he)) return;
@@ -719,11 +729,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [copied]);
 
   function openSignal() {
-    cue("click");
     setMenu(false);
     setRadioOpen(false);
     if (desk || arcade) return openGame("signal");
     // From any other room the way to the bench goes past the cabinet.
+    cue("static", .65, 1.8);
     navigate("arcade");
     window.setTimeout(() => {
       if (location.pathname.replace(/\/$/, "") === href(he, "arcade")) openGame("signal");
@@ -731,7 +741,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function openRadio() {
-    cue("click");
+    cue("rattle", .76, 1.55);
     setMenu(false);
     setRadioOpen(true);
   }
@@ -742,7 +752,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function tune(station: number) {
-    cue(station ? "static" : "switch", .65, 1.6);
+    if (station !== tuning) cue(station ? "static" : "switch", .65, 1.6);
     if (station) setPlaying(false);
     setRadioPlaying(false);
     setTuning(station);
@@ -763,8 +773,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }
     if (room === "contact" && index === 1) return surprise();
     if (room === "contact" && egg && index === 2) return;
-    cue(room === "resume" ? "print" : "click");
     if (room === "contact") {
+      cue(index === 2 ? "switch" : "shutter");
       if (index === 2) return setSelection(value => 1 - value);
       try {
         await navigator.clipboard.writeText(contact);
@@ -773,6 +783,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         setCopied(he ? "אפשר להעתיק את הכתובת ידנית" : "Select the email to copy it");
       }
     } else if (room === "resume") {
+      cue("print");
       setSkill(undefined);
       setSelection(value => value + 1);
       if (index === 0) {
@@ -785,7 +796,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }
 
   function inspectResume(next?: number) {
-    cue("print");
+    cue(next === undefined ? "brush" : "paper");
     if (employer >= 0) navigate("resume");
     setSkill(next);
     setSelection(value => value + 1);
@@ -802,7 +813,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const controls = (
     <>
       <Link scroll={false} className={styles.pad} href={href(he, "arcade")} aria-current={arcade ? "page" : undefined}
-        aria-label={arcadeLabel} title={arcadeLabel} onClick={() => { setMenu(false); if (!arcade) cue("click"); }}><Gamepad2 /></Link>
+        aria-label={arcadeLabel} title={arcadeLabel} onClick={() => { setMenu(false); if (!arcade) cue("coin"); }}><Gamepad2 /></Link>
       <button className={styles.lighting} aria-label={he ? "מצב כהה" : "Dark mode"}
         title={he ? "מצב כהה" : "Dark mode"} aria-pressed={evening} onClick={toggleLamp}>
         {evening ? <Sun /> : <Moon />}
@@ -826,8 +837,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       onKeyDownCapture={e => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "Escape") unlock(e); }}
       onClickCapture={unlock}
       onClick={e => {
-        const target = e.target as Element;
-        if (target.closest("button, a[href], summary") && !target.closest("[data-sound]")) studio.tap();
+        const control = (e.target as Element).closest("button, a[href], summary");
+        if (control && !control.hasAttribute("data-sound")) studio.tap(control);
       }}
       onPointerDown={(e) => {
         if (!(e.target as Element).closest("[data-radio]")) setRadioOpen(false);
@@ -843,10 +854,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </Link>
         <nav ref={nav} id="lab-nav" data-open={menu} aria-label={he ? "ניווט" : "Main"}>
           <Link scroll={false} href={href(he)} aria-current={!path ? "page" : undefined} onClick={() => { setMenu(false); cue("eject"); }}>{he ? "אודות" : "About"}</Link>
-          <Link scroll={false} href={href(he, "projects")} aria-current={book ? "page" : undefined} onClick={() => { setMenu(false); cue("click"); }}>{he ? "פרויקטים" : "Projects"}</Link>
+          <Link scroll={false} href={href(he, "projects")} aria-current={book ? "page" : undefined} onClick={() => { setMenu(false); cue("drawer"); }}>{he ? "פרויקטים" : "Projects"}</Link>
           {rooms.map((key,i) => (
             <Link scroll={false} key={key} data-preview={preview === key} href={href(he, key)} aria-current={room === key ? "page" : undefined}
-              onClick={() => { setMenu(false); if (room !== key) cue("click"); }}>
+              onClick={() => { setMenu(false); if (room !== key) cue(roomSound[key]); }}>
               {roomNames[i]}
             </Link>
           ))}
@@ -854,7 +865,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         </nav>
         <div className={styles.tools}>
           {live && ready && <button className={styles.wardrobe} aria-haspopup="dialog" title={wardrobeLabel}
-            aria-label={wardrobeLabel} onClick={() => { cue("click"); setRadioOpen(false); setWardrobeOpen(true); }}>
+            aria-label={wardrobeLabel} onClick={() => { cue("fabric"); setRadioOpen(false); setWardrobeOpen(true); }}>
             <Shirt />
           </button>}
           <div className={styles.tuner} data-radio>
@@ -870,12 +881,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           <SoundButton />
           {controls}
           <Link className={styles.cv} href={href(he, "cv")} aria-current={plainCv ? "page" : undefined}
-            onClick={() => { setMenu(false); cue("click"); }}>
+            onClick={() => { setMenu(false); cue("stamp"); }}>
             <span>{he ? "קו״ח להדפסה" : "Plain resume"}</span>
             <span>{he ? "קו״ח" : "CV"} <ArrowUpRight /></span>
           </Link>
           <button aria-label={he ? "תפריט" : "Menu"} aria-controls="lab-nav" ref={menuToggle}
-            aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+            aria-expanded={menu} onClick={() => { cue(menu ? "keyUp" : "fabric", .8, 1.5); setMenu(!menu); }}>{menu ? <X /> : <Menu />}</button>
         </div>
       </header>
       {dream && <Dream mist={mist} live={live && ready} he={he} tossing={tossing} reduced={reduced} master={masterBall} onResult={onBattleResult} onWake={wake}/>}
@@ -886,7 +897,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
       {game && <GameHud key={game} {...{ game, he, reduced, found, evening }} out={outing} home={arcade ? he ? "חזרה לארקייד" : "Back to the arcade" : he ? "חזרה לשולחן" : "Back to the desk"} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
       {meltdown !== "idle" && <MeltdownFilm {...{ he, reduced, control }} live={live && ready} phase={meltdown} setPhase={onMeltdown} onClose={standDown} />}
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
-        daily={!wardrobe.custom} change={updateOutfit} onClose={() => setWardrobeOpen(false)} />}
+        daily={!wardrobe.custom} change={outfit => { cue("fabric", .7, 1.35); updateOutfit(outfit); }} onClose={() => setWardrobeOpen(false)} />}
       <MusicRadio open={radioOpen} onMinimize={minimizeRadio} onSignal={openSignal} he={he} title={radioLabel} tuning={tuning} tune={tune} onPlayback={setRadioPlaying} />
       {plainCv ? <div className={he ? undefined : font}>{children}</div> : <div className={styles.stage} data-toss={tossing}>
         {!room && !arcade && (!book || transitioning) && <section className={styles.intro} inert={book || transitioning}>
@@ -899,7 +910,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             </p>
             <div><b>{displayName}</b> · <bdi>{he ? "סמנכ״ל פיתוח · הנדסת הקשר ל־AI" : "VP R&D · Context Engineer"}</bdi></div>
             <div className={styles.actions}>
-              <Link scroll={false} className={styles.primary} href={href(he, "projects")} data-explore onClick={() => cue("click")}>
+              <Link scroll={false} className={styles.primary} href={href(he, "projects")} data-explore onClick={() => cue("drawer")}>
                 <FlaskConical />{he ? "למעבדה" : "Explore the lab"}<ArrowRight />
               </Link>
               <a href={pdf} download><Download />{he ? "הורדת קו״ח" : "Download CV"}</a>
@@ -917,7 +928,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
-                    cue("click");
+                    cue(levers[index] ?? "switch");
                   }
                 }} onPillar={selectPillar} activeProject={cartridge} onEmployer={onEmployer} onProject={onProject} onEject={ejectProject}
                 onLoad={() => onProject("workbook")} onEgg={surprise} />
@@ -969,7 +980,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
                 ))}
               </div>
               {rooms.map((to, i) => <Link prefetch={false} scroll={false} key={to} data-desk={to} href={href(he, to)} aria-label={roomNames[i]}
-                onClick={() => cue("click")} className={styles.deskLink} />)}
+                onClick={() => cue(roomSound[to])} className={styles.deskLink} />)}
               <button className={styles.hat} aria-label={he ? "הכובע של אלכס" : "Alex’s hat"} onClick={() => onProp("hat")} />
               <button className={styles.face} aria-label={he ? "אלכס" : "Alex"} onClick={() => onProp("head")} />
               <button className={styles.mug} aria-label={he ? "ספל הקפה" : "Coffee mug"} onClick={() => onProp("mug")} />
@@ -984,10 +995,10 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         {room === "archive" && playing && <Receiver {...{he, selection}} live={live && ready} play={onAction} stop={ejectTape} />}
         {room === "archive" && <Archive {...{he, selection, playing}} knobs={live ? knobs : undefined}
           posterTurns={mode === "mobile" && !playing ? dialTurns : undefined} turn={channel => {
-          if (channel === Number(selection >= projectTapes.length)) cue("click");
+          if (channel === Number(selection >= projectTapes.length)) cue("tick");
           setDialTurns(turns => turns.map((count, i) => count + Number(channel === i)));
         }} play={onAction} seek={index => {
-          cue("tape");
+          cue("rattle", .65, 1.55);
           const broadcast = index >= projectTapes.length;
           if (broadcast !== (selection >= projectTapes.length)) {
             navigate(broadcast ? "archive/bikoreshet" : "archive");

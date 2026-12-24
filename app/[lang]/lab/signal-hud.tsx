@@ -36,7 +36,7 @@ export function Signal({ he, reduced, out, onAward, onLeave, home, flat }: Share
       const { cue, onAward } = latest.current;
       if (signal.phase === "heard") cue("lock");
       if (signal.phase === "done") {
-        cue("boot");
+        cue("data");
         onAward("signal");
         setBest(old => {
           if (old && old <= signal.time) return old;
@@ -78,8 +78,8 @@ export function Signal({ he, reduced, out, onAward, onLeave, home, flat }: Share
     setState(snap());
   }
   function advance() {
+    if (phase === "heard") { cue("ratchet"); return signal.next(); }
     cue("switch");
-    if (phase === "heard") return signal.next();
     signal.begin();
   }
   const grip = useRef<{ part: Control; x: number; y: number; from: number } | null>(null);

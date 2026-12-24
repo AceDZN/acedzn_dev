@@ -65,8 +65,24 @@ async function check(engine) {
     await music(false);
     assert.equal(requests.filter(url => url.endsWith("effects.mp3")).length, 1);
     assert.equal(await page.evaluate(() => window.contexts.length), 1);
+
+    // Each destination should have a recognizable first sound of its own.
+    const destinations = ["projects", "archive", "resume", "notes", "contact", "arcade", ""];
+    const heard = new Set();
+    for (const destination of destinations) {
+      // Let the previous effects finish so the eight-voice cap stays out of this test.
+      await page.waitForTimeout(650);
+      await button("Menu").tap();
+      const path = destination ? "/en/" + destination : "/en";
+      const before = await page.evaluate(() => window.effects.length);
+      await page.locator(`#lab-nav a[href="${path}"]`).tap();
+      await page.waitForURL(path);
+      await page.waitForFunction(n => window.effects.length > n, before);
+      heard.add(await page.evaluate(n => window.effects[n], before));
+    }
+    assert.equal(heard.size, destinations.length, "Reused navigation effects");
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "passed lazy loading, default sound, persisted mute and radio handoff");
+    console.log(engine.name(), "passed lazy loading, default sound, persisted mute, radio handoff and distinct navigation sounds");
   } finally {
     await browser.close();
   }

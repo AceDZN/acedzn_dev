@@ -33,9 +33,42 @@ const clips = {
   blast: [17.53, 1.37],
   data: [18.95, 0.76],
   bell: [19.76, 0.97],
+  keyDown: [20.78, 0.11],
+  keyUp: [20.94, 0.12],
+  coin: [21.11, 1.026],
+  fabric: [22.186, 0.53],
+  glass: [22.766, 0.14],
+  stamp: [22.956, 0.435],
+  shutter: [23.441, 0.31],
+  drawer: [23.801, 0.64],
+  bubble: [24.491, 0.465],
+  ratchet: [25.006, 0.15],
+  chirp: [25.206, 0.11],
+  brush: [25.366, 0.205],
 } as const;
 export type Cue = keyof typeof clips;
 export type Mix = "desk" | "game" | "battle" | "quiet";
+
+// Rotate separate takes for the controls people use in quick succession.
+const takes: Partial<Record<Cue, readonly Cue[]>> = {
+  click: ["keyDown", "keyUp", "click"],
+  tick: ["tick", "ratchet"],
+};
+
+function controlSound(control: Element): Cue {
+  if (control.hasAttribute("download")) return "print";
+  if (control.matches('[target="_blank"], [href^="mailto:"]')) return "sweep";
+  if (control.matches("a[href]")) {
+    const section = control.getAttribute("href")?.split("/")[2];
+    if (section === "notes" || section === "resume") return "paper";
+    if (section === "projects") return "tape";
+    return "eject";
+  }
+  if (control.matches("[aria-haspopup=dialog]")) return "shutter";
+  if (control.matches("[aria-expanded], summary")) return "drawer";
+  if (control.matches("[aria-pressed]")) return control.getAttribute("aria-pressed") === "true" ? "keyUp" : "glass";
+  return "click";
+}
 
 const tracks = {
   desk: "/lab/sound/studio.mp3",
@@ -52,6 +85,7 @@ export class Studio {
   private effects?: Promise<AudioBuffer | undefined>;
   private voices = new Set<AudioBufferSourceNode>();
   private last = new Map<Cue, number>();
+  private nextTake = new Map<Cue, number>();
   private lastCue = -Infinity;
   private generation = 0;
 
@@ -122,8 +156,10 @@ export class Studio {
   }
 
   // Handlers for physical props run before the general button/link feedback.
-  tap() {
-    if (performance.now() - this.lastCue > 45) this.cue("click", .65);
+  tap(control: Element) {
+    if (performance.now() - this.lastCue <= 45) return;
+    const name = controlSound(control);
+    this.cue(name, .72, name === "sweep" ? 2.2 : 1);
   }
 
   cue = (name: Cue, volume = 1, rate = 1) => {
@@ -137,10 +173,15 @@ export class Studio {
     void this.effects.then(buffer => {
       // Discard stale input on a slow first load or after mute/teardown.
       if (!buffer || this.generation !== generation || performance.now() - now > 250 || this.voices.size >= 8) return;
-      const [offset, length] = clips[name];
+      const versions = takes[name];
+      const index = this.nextTake.get(name) ?? 0;
+      if (versions) this.nextTake.set(name, (index + 1) % versions.length);
+      const [offset, length] = clips[versions?.[index] ?? name];
       const source = ctx.createBufferSource(), gain = ctx.createGain();
       source.buffer = buffer;
-      source.playbackRate.value = rate;
+      // Small changes in attack and decay keep repeated foley from sounding mechanical.
+      const vary = name === "glass" || name === "paper" || name === "thud" || name === "fabric";
+      source.playbackRate.value = vary ? rate * (.92 + Math.random() * .16) : rate;
       gain.gain.value = volume * .55;
       source.connect(gain).connect(ctx.destination);
       this.voices.add(source);

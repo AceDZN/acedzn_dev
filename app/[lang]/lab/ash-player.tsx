@@ -1,6 +1,7 @@
 import { AudioLines, Pause, Play, RotateCw, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useSound } from "./studio";
 import songs from "./ash-tracks.json";
 import s from "./music-radio.module.css";
 
@@ -19,6 +20,7 @@ function play(audio: HTMLAudioElement) {
 }
 
 export function AshPlayer({ he, open, onPlayback }: { he: boolean; open: boolean; onPlayback: (playing: boolean) => void }) {
+  const { studio: { cue } } = useSound();
   const audio = useRef<HTMLAudioElement>(null);
   const queue = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -37,7 +39,8 @@ export function AshPlayer({ he, open, onPlayback }: { he: boolean; open: boolean
 
   function toggle() {
     const player = audio.current!;
-    if (!player.paused && !player.error) return player.pause();
+    if (!player.paused && !player.error) { cue("keyUp"); return player.pause(); }
+    cue("switch");
     if (player.error) player.load();
     play(player);
   }
@@ -105,12 +108,12 @@ export function AshPlayer({ he, open, onPlayback }: { he: boolean; open: boolean
         {clock(song.duration)}
       </div>
       <div className={s.transport} dir="ltr">
-        <button aria-label={he ? "השיר הקודם" : "Previous song"} onClick={() => skip(-1)}><SkipBack fill="currentColor" /></button>
+        <button aria-label={he ? "השיר הקודם" : "Previous song"} onClick={() => { cue("ratchet"); skip(-1); }}><SkipBack fill="currentColor" /></button>
         <button className={s.play} onClick={toggle}
           aria-label={failed ? he ? "ניסיון נוסף" : "Retry" : playing ? he ? "השהיה" : "Pause" : he ? "הפעלה" : "Play"}>
           {failed ? <RotateCw /> : playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
         </button>
-        <button aria-label={he ? "השיר הבא" : "Next song"} onClick={() => skip(1)}><SkipForward fill="currentColor" /></button>
+        <button aria-label={he ? "השיר הבא" : "Next song"} onClick={() => { cue("tick"); skip(1); }}><SkipForward fill="currentColor" /></button>
         <button className={s.mute} aria-label={he ? "השתקה" : "Mute"} aria-pressed={muted || volume === 0}
           onClick={() => {
             const player = audio.current!;
@@ -129,7 +132,7 @@ export function AshPlayer({ he, open, onPlayback }: { he: boolean; open: boolean
     <div ref={queue} className={s.queue} role="group" aria-label={he ? "רשימת שירים" : "Playlist"}>
       {songs.map((item, i) =>
         <button key={item.id} aria-current={index === i ? "true" : undefined}
-          onClick={() => i === index ? toggle() : setIndex(i)}>
+          onClick={() => { if (i === index) return toggle(); cue("tape"); setIndex(i); }}>
           {i === index && playing ? <AudioLines /> : <span>{String(i + 1).padStart(2, "0")}</span>}
           <bdi title={item.title}>{item.title}</bdi><span dir="ltr">{clock(item.duration)}</span>
         </button>

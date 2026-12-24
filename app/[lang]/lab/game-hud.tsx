@@ -64,7 +64,7 @@ const finale: Record<Ending, Cue> = {
 const partsAudio: Partial<Record<Part, Cue>> = {
   deploy: "thud", lever: "tape", duck: "duck", plug: "eject", tests: "switch", light: "switch",
   note: "paper", sheet: "paper", calendar: "paper", drawer: "clank", fuse: "switch", cache: "switch",
-  coffeeUp: "tick", coffeeDown: "tick", play: "boot", bug: "pop",
+  coffeeUp: "bubble", coffeeDown: "pop", play: "boot", bug: "pop",
 };
 
 function Prod({ he, reduced, out, found, onAward, onLeave, home, flat }: Shared & { flat: boolean }) {
@@ -100,9 +100,12 @@ function Prod({ he, reduced, out, found, onAward, onLeave, home, flat }: Shared 
     setTouched(true);
     const next = touch(rig, part, got.length);
     const opened = next.rig.drawer !== rig.drawer || next.rig.hatch !== rig.hatch;
-    if (opened) cue("lock");
+    if (opened) cue("drawer");
     else if (next.rig.note === "wrong" || next.rig.note === "forget") cue("error");
-    else if (part.startsWith("glyph")) cue("clank", .8, .8 + Number(part.at(-1)) * .16);
+    else if (part.startsWith("glyph")) cue("glass", .8, .8 + Number(part.at(-1)) * .16);
+    else if (part === "keyOK") cue("chirp");
+    else if (part === "keyC") cue("brush");
+    else if (part.startsWith("key")) cue("click", .9, .82 + Number(part.at(-1)) * .04);
     else if (part.startsWith("screw")) cue("snip");
     else cue(partsAudio[part] ?? "click");
     setRig(next.rig);
@@ -208,7 +211,7 @@ function Prod({ he, reduced, out, found, onAward, onLeave, home, flat }: Shared 
 
 const squashSounds: Record<SquashEvent, Cue> = {
   slam: "thud", squash: "crunch", clank: "clank", bite: "error", oops: "boing", spare: "sparkle",
-  hotfix: "blast", won: "bell", lost: "drop", blink: "pop", wave: "boot",
+  hotfix: "blast", won: "sparkle", lost: "drop", blink: "pop", wave: "rise",
 };
 const record = "lab-squash-best";
 const calls: Partial<Record<SquashEvent, [string, string]>> = {

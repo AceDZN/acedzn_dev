@@ -155,7 +155,7 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
   const weak = !!ally && ally.hp > 0 && band(ally) === "low" && !over;
   useEffect(() => {
     if (!weak || busy) return;
-    const timer = setInterval(() => cue("lock", .42, .76), 1800);
+    const timer = setInterval(() => cue("thud", .45, .68), 1800);
     return () => clearInterval(timer);
   }, [weak, busy, cue]);
 
@@ -191,11 +191,14 @@ export function Dream({ he, mist, live, tossing, reduced, master, onWake, onResu
     if (!battle || busy) return;
     const result = play(battle, action);
     if (!result.beats.length) return cue("error");
-    cue("lock");
+    cue("chirp");
     run(result.battle, result.beats);
   }
   function open(next: Menu) {
-    cue("click");
+    if (next === "main") cue("keyUp");
+    else if (next === "fight") cue("clank");
+    else if (next === "bag") cue("fabric", .9, 1.3);
+    else cue("bubble", .85, 1.3);
     setMenu(next);
     setHint(undefined);
   }

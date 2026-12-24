@@ -49,6 +49,13 @@ const clips = {
 export type Cue = keyof typeof clips;
 export type Mix = "desk" | "game" | "battle" | "quiet";
 
+// Keep the sharp attack of a button or latch below the music even on repeated taps.
+const softControls = new Set<Cue>([
+  "click", "keyDown", "keyUp", "switch", "eject", "tick", "ratchet", "glass",
+  "shutter", "stamp", "tape", "rattle", "coin", "paper", "drawer", "snip",
+]);
+const levels = { desk: .35, game: .18, battle: .19, quiet: 0, effects: .14, controls: .085 };
+
 // Rotate separate takes for the controls people use in quick succession.
 const takes: Partial<Record<Cue, readonly Cue[]>> = {
   click: ["keyDown", "keyUp", "click"],
@@ -151,8 +158,7 @@ export class Studio {
       this.players.set(key, track);
     }
     if (track.player.paused) void track.player.play().catch(() => {});
-    const volume = this.mix === "game" ? .11 : key === "battle" ? .19 : .26;
-    track.level.gain.setTargetAtTime(volume, ctx.currentTime, .16);
+    track.level.gain.setTargetAtTime(levels[this.mix], ctx.currentTime, .16);
   }
 
   // Handlers for physical props run before the general button/link feedback.
@@ -182,7 +188,7 @@ export class Studio {
       // Small changes in attack and decay keep repeated foley from sounding mechanical.
       const vary = name === "glass" || name === "paper" || name === "thud" || name === "fabric";
       source.playbackRate.value = vary ? rate * (.92 + Math.random() * .16) : rate;
-      gain.gain.value = volume * .55;
+      gain.gain.value = volume * (softControls.has(name) ? levels.controls : levels.effects);
       source.connect(gain).connect(ctx.destination);
       this.voices.add(source);
       source.onended = () => this.voices.delete(source);

@@ -13,6 +13,7 @@ import { stations, type Cue } from "./sound";
 import { SoundButton, SoundContext, useStudio } from "./studio";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
+import lavaStyle from "./lava-lamp.module.css";
 import { MeltdownFilm } from "./meltdown-film";
 import { Meltdown, type MeltdownPhase } from "./meltdown";
 import { Arcade, gameList } from "./arcade";
@@ -51,6 +52,8 @@ const gameSound: Record<Game, Cue> = { prod: "rattle", squash: "thud", signal: "
 
 const Wardrobe = dynamic(() => import("./wardrobe"), { ssr: false });
 const Scene = dynamic(() => import("./scene"), { ssr: false });
+// Fetched when somebody presses the lava lamp, while Alex runs for the door.
+const loadLava = () => import("../lava/lava-game");
 
 // Screens that get the live scene. Everyone else sees pictures of it.
 const sceneMedia = "(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)";
@@ -193,14 +196,17 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const [control] = useState(() => new Meltdown());
   const [meltdown, setMeltdown] = useState<MeltdownPhase>("idle");
   const panicking = meltdown === "armed" || meltdown === "defuse" || meltdown === "boom";
+  // "up": he is on his way out. "melt": the lava takes the screen.
+  const [flight, setFlight] = useState<"up" | "melt">();
   const [dream, setDream] = useState<"toss" | "battle" | null>(null);
   // External embeds own their audio while selected. Leave Signal Lock's voices
   // and the defuse countdown unobstructed, and soften the loop at the bench.
-  const quiet = playing || radioPlaying || tuning === 2 || game === "signal" || meltdown !== "idle";
+  const quiet = playing || radioPlaying || tuning === 2 || game === "signal" || meltdown !== "idle" || !!flight;
   const audio = useStudio(dream ? "battle" : quiet ? "quiet" : game ? "game" : "desk", he);
   const { studio } = audio;
   const { cue } = studio;
   const dreamButton = useRef<HTMLButtonElement>(null);
+  const lavaButton = useRef<HTMLButtonElement>(null);
   const mist = useRef<HTMLDivElement>(null);
   const resumeRadio = useRef<HTMLAudioElement | null>(null);
   const onBattle = useCallback(() => setDream(value => value ? "battle" : null), []);
@@ -263,6 +269,36 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     cue("sweep", .7, 1.2);
     setDream(reduced ? "battle" : "toss");
   }
+  function openLava() {
+    if (flight || game || dream || meltdown !== "idle") return;
+    pauseRadio();
+    cue("bubble");
+    say(lines.lava, true);
+    router.prefetch(href(he, "lava"));
+    loadLava().catch(() => {});
+    if (!live || !ready || reduced) return setFlight("melt");
+    outing.flee(true);
+    setFlight("up");
+  }
+  const onDive = useCallback(() => {
+    cue("sweep", .8, .8);
+    setSpeech(undefined);
+    setFlight("melt");
+  }, [cue]);
+  const stayHere = useCallback(() => {
+    outing.flee(false);
+    setFlight(undefined);
+    setSpeech(undefined);
+    if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
+    resumeRadio.current = null;
+  }, [outing]);
+  const enterLava = useCallback(() => router.push(href(he, "lava")), [router, he]);
+  // Neither a lost canvas nor a throttled tab may leave him halfway.
+  useEffect(() => {
+    if (!flight) return;
+    const timer = window.setTimeout(enterLava, flight === "up" ? 6000 : 2500);
+    return () => window.clearTimeout(timer);
+  }, [flight, enterLava]);
   const standDown = useCallback(() => {
     control.go("idle");
     setMeltdown("idle");
@@ -352,12 +388,13 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (dream) queueMicrotask(wake);
     if (control.phase !== "idle") queueMicrotask(standDown);
     if (game) queueMicrotask(closeGame);
+    if (flight) queueMicrotask(stayHere);
     if (room === "resume" && visitedResume) return;
     const article = mode === "mobile" && room === "notes" && slug
       ? stage.current?.querySelector("article[data-note]") : null;
     if (article) article.scrollIntoView({ block: "start", behavior: "instant" });
     else window.scrollTo({ top: 0, behavior: "instant" });
-  }, [path, dream, wake, mode, room, slug, control, standDown, game, closeGame]);
+  }, [path, dream, wake, mode, room, slug, control, standDown, game, closeGame, flight, stayHere]);
 
   useLayoutEffect(() => {
     // The document has no stage to animate into or out of.
@@ -534,7 +571,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
-      if (radioOpen) {
+      if (flight) {
+        if (flight === "melt") return;
+        stayHere();
+        say(lines.safe);
+        lavaButton.current?.focus({ preventScroll: true });
+      } else if (radioOpen) {
         minimizeRadio();
       } else if (menu) {
         setMenu(false);
@@ -552,7 +594,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, arcade, plainCv, room, slug, detail, egg, playing, radioOpen, router, he, ejectTape]);
+  }, [menu, book, arcade, plainCv, room, slug, detail, egg, playing, radioOpen, router, he, ejectTape, flight, stayHere, say]);
 
   function selectPillar(index: number) {
     const melody = tally.current.melody = (tally.current.melody + index).slice(-7);
@@ -644,7 +686,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   }, [fresh, complete, say]);
 
   // Left alone at the desk for a while, he nods off.
-  const idle = !path && !dream && !game && !wardrobeOpen && meltdown === "idle" && mode !== null;
+  const idle = !path && !dream && !game && !flight && !wardrobeOpen && meltdown === "idle" && mode !== null;
   useEffect(() => {
     if (!idle) return;
     let timer = 0;
@@ -832,7 +874,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     <SoundContext value={audio}>
     <div ref={stage} className={`${font} ${styles.lab}`} dir={he ? "rtl" : "ltr"}
       data-cv={plainCv || undefined}
-      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room ?? (arcade ? "arcade" : undefined)} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"} data-game={game && live && ready ? leaving ? "leaving" : "live" : undefined} data-from={cameFrom}
+      data-mode={failed ? "poster" : mode ?? "static"} data-evening={evening} data-room={room ?? (arcade ? "arcade" : undefined)} data-playing={playing} data-project={book ? cartridge : undefined} data-transition={transitioning} data-book={book} data-ready={live && ready} data-egg={egg || panicking} data-meltdown={meltdown !== "idle"} data-game={flight && live && ready ? "live" : game && live && ready ? leaving ? "leaving" : "live" : undefined} data-from={cameFrom}
       onPointerDownCapture={e => { if (e.pointerType === "mouse" && e.button === 0) unlock(e); }}
       onKeyDownCapture={e => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "Escape") unlock(e); }}
       onClickCapture={unlock}
@@ -894,6 +936,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         <i aria-hidden="true">{stickers[fresh].icon}</i>
         <span><small>{he ? "מדבקה חדשה" : "New sticker"} · <bdi dir="ltr">{shelf!.filter(id => found.includes(id)).length}/{shelf!.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
       </>}</div>
+      {flight && <div className={lavaStyle.lava} data-melt={flight === "melt"} data-now={!live || !ready} aria-hidden="true"
+        onAnimationEnd={event => { if (event.pseudoElement === "::after") enterLava(); }} />}
       {game && <GameHud key={game} {...{ game, he, reduced, found, evening }} out={outing} home={arcade ? he ? "חזרה לארקייד" : "Back to the arcade" : he ? "חזרה לשולחן" : "Back to the desk"} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
       {meltdown !== "idle" && <MeltdownFilm {...{ he, reduced, control }} live={live && ready} phase={meltdown} setPhase={onMeltdown} onClose={standDown} />}
       {live && ready && wardrobe && wardrobeOpen && <Wardrobe he={he} outfit={wardrobe.custom ?? wardrobe.daily}
@@ -924,7 +968,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           style={{ "--wide": `url("${imageBase}-wide.webp")`, "--phone": `url("${imageBase}.webp")` } as CSSProperties}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene {...{ quirks, bubble, onProp }} onSignal={openSignal} corner={arcade} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene {...{ quirks, bubble, onProp, lavaButton, onDive }} onSignal={openSignal} corner={arcade} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -938,6 +982,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             <button ref={dreamButton} onClick={fallAsleep} aria-haspopup="dialog"
               className={dreamStyle.trigger} data-model={live && ready} data-phone={mode === "mobile"}
               aria-label={he ? "כדור חלומות · קרב פוקימון" : "Dream ball · Pokémon battle"}>
+              <span />
+            </button>}
+          {desk && !transitioning && !egg && !game && meltdown === "idle" &&
+            <button ref={lavaButton} className={lavaStyle.lamp} data-model={live && ready} data-phone={mode === "mobile"}
+              onClick={openLava} aria-label={he ? "מנורת לבה · הרצפה היא לבה" : "Lava lamp · The Floor Is Lava"}>
               <span />
             </button>}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous}><span /></span>}

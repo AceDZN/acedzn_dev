@@ -18,6 +18,7 @@ import { FootShadow, Seat } from "./seat";
 import { Host } from "./host";
 import { Finish } from "./finish";
 import { Workshop } from "./workshop";
+import { LavaLamp } from "./lava-lamp";
 import { lightBench, studioMap } from "./bench-light";
 import { GameStage, OutingLens } from "./game-stage";
 import type { Game, Outing } from "./outing";
@@ -40,6 +41,8 @@ type SceneProps = RoomState & DeskActions & {
   dream: "toss" | "battle" | null;
   mist: RefObject<HTMLDivElement | null>;
   dreamButton: RefObject<HTMLButtonElement | null>;
+  lavaButton: RefObject<HTMLButtonElement | null>;
+  onDive: () => void;
   onBattle: () => void;
   knobs: RefObject<HTMLDivElement | null>;
   dialTurns: number[];
@@ -258,6 +261,7 @@ function Station({ station, shown, ...props }: SetProps & { station?: Room; show
   }, -1);
   return <>
     {!station && <Workshop he={props.he} travel={travel} toggle={props.onLamp} shown={shown} progress={props.progress} away={away} />}
+    {!station && <LavaLamp outing={props.outing} button={props.lavaButton} onDive={props.onDive} dusk={props.dusk} progress={props.progress} {...{ travel, away, shown, reduced }} />}
     <group ref={gear} name={station ?? "bench-equipment"}>
       {!station && <Hardware shown={shown} {...props} />}
       {(station === "contact" || station === "notes") &&

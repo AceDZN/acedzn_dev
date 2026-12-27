@@ -1,28 +1,30 @@
 import { AdditiveBlending, Color, CylinderGeometry, Group, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3, type BufferGeometry, type Material } from "three";
 import { enamel, liveCanvas, texture } from "./game-bench";
 import { insects } from "./insects";
+import { lavaLamp } from "./lava-lamp-model";
 import { Assembly, workshopMaterials, type Point } from "./workshop-model";
 import { walnut } from "./workshop-room";
 
 // Every game in the lab, each one on its own lit shelf. The cabinet stands
 // on the game bench, next to the window. Millimetres from its bottom edge.
-export const games = ["dare", "battle", "prod", "squash", "signal"] as const;
+export const games = ["dare", "battle", "prod", "squash", "signal", "lava"] as const;
 export type Pick = typeof games[number];
 export const cabinetAt = new Vector3(1.42, .307, .2);
 const names: Record<Pick, [string, string]> = {
   dare: ["DO NOT PUSH", "לא ללחוץ"], battle: ["DREAM BATTLE", "קרב בחלום"], prod: ["DON’T TOUCH PROD", "לא לגעת בפרודקשן"],
-  squash: ["BUG SQUASH", "מחץ באגים"], signal: ["SIGNAL LOCK", "נעילת תדר"],
+  squash: ["BUG SQUASH", "מחץ באגים"], signal: ["SIGNAL LOCK", "נעילת תדר"], lava: ["THE FLOOR IS LAVA", "הרצפה היא לבה"],
 };
 export const blurbs: Record<Pick, [string, string]> = {
   dare: ["Cut 3 wires before the desk blows up", "לחתוך 3 חוטים לפני שהשולחן מתפוצץ"], battle: ["Beat or catch a legendary Pokémon", "להביס או לתפוס פוקימון אגדי"],
   prod: ["One strange machine, 24 endings", "מכונה מוזרה אחת, 24 סופים"], squash: ["Defend the board with a brass mallet", "להגן על הלוח עם פטיש פליז"],
   signal: ["Pull five hidden messages out of the static", "לחלץ חמישה מסרים מתוך הרעש"],
+  lava: ["Three levels and one melting floor", "שלושה שלבים ורצפה אחת נמסה"],
 };
 // x, y of the shelf floor, width, height and the colour of its light.
 const bays: Record<Pick, [number, number, number, number, string]> = {
   dare: [-139, 505, 262, 168, "#ff5a36"], battle: [139, 505, 262, 168, "#a06bff"],
   prod: [-139, 303, 262, 172, "#46f0a0"], squash: [139, 303, 262, 172, "#ffb545"],
-  signal: [0, 118, 540, 155, "#ff9d2e"],
+  signal: [-95, 118, 350, 155, "#ff9d2e"], lava: [184, 118, 172, 155, "#ff4a1c"],
 };
 const deep = 216, brass = "#dea35a", iron = "#262322", steel = "#b9ab9d", front: Point = [Math.PI / 2, 0, 0];
 export const bayCentre = (id: Pick, to: Vector3) => to.set(bays[id][0], bays[id][1] + bays[id][3] / 2, deep / 2).multiplyScalar(.001).add(cabinetAt);
@@ -51,6 +53,7 @@ export function gameCabinet(he: boolean) {
     for (const [y, h] of [[12, 24], [105, 22], [290, 22], [491, 22], [690, 24]]) a.box([0, y, 0], [572, h, 246], "white", 4, wood);
     a.box([0, 590, 0], [18, 176, 240], "white", 3, wood);
     a.box([0, 390, 0], [18, 180, 240], "white", 3, wood);
+    a.box([89, 197, 0], [18, 164, 240], "white", 3, wood);
     // Stained lining, so the open shelves stay dark around their own lights
     for (const [y, h] of [[197, 162], [390, 178], [590, 176]]) for (const x of [-283.2, 283.2]) a.box([x, y, 2], [1.4, h, 236], "#2c170e", 0, "bulb");
     a.box([0, 395, -118], [580, 780, 12], "#1b1412");
@@ -62,10 +65,11 @@ export function gameCabinet(he: boolean) {
     }
     for (const id of games) {
       const [x, y, w] = bays[id];
-      a.box([x, y - 11, 124], [Math.min(w - 40, 232), 19, 4], brass, 2, "metal");
-      a.label([x, y - 11, 126.4], [Math.min(w - 48, 224), 16], [448, 32], c => {
-        c.fillStyle = "#c99653"; c.fillRect(0, 0, 448, 32); c.fillStyle = "#2a1609"; hebrew(c);
-        c.font = "800 25px Arial"; if (!he) c.letterSpacing = "2px"; c.fillText(names[id][he ? 1 : 0], 224, 18, 436);
+      const plate = Math.min(w - 22, 232), wide = (plate - 8) * 2;
+      a.box([x, y - 11, 124], [plate, 19, 4], brass, 2, "metal");
+      a.label([x, y - 11, 126.4], [plate - 8, 16], [wide, 32], c => {
+        c.fillStyle = "#c99653"; c.fillRect(0, 0, wide, 32); c.fillStyle = "#2a1609"; hebrew(c);
+        c.font = "800 25px Arial"; if (!he) c.letterSpacing = "2px"; c.fillText(names[id][he ? 1 : 0], wide / 2, 18, wide - 12);
       });
     }
   });
@@ -115,7 +119,7 @@ export function gameCabinet(he: boolean) {
     group.add(wall, tube, floor, toy);
     return { id, back, strip, pool, toy, heat: 0, move: (() => {}) as (t: number, heat: number) => void };
   });
-  const [dare, battle, prod, squash, signal] = shelves;
+  const [dare, battle, prod, squash, signal, lava] = shelves;
 
   // Do Not Push: a red button under a glass dome
   build(dare.toy, a => {
@@ -206,6 +210,8 @@ export function gameCabinet(he: boolean) {
   };
 
   // Signal Lock: a wide receiver with a live scope and a small dish
+  signal.toy.scale.setScalar(.74);
+  signal.toy.position.x = -.002;
   const scope = liveCanvas(512, 176);
   keep(scope.map);
   const cream = keep(enamel("#8a6b48", 5));
@@ -216,12 +222,12 @@ export function gameCabinet(he: boolean) {
     for (const [x, y, r] of [[36, 70, 23], [82, 82, 12], [82, 44, 12]] as const) { a.cylinder([x, y, 54], r + 3, 5, steel, "metal", front); a.cylinder([x, y, 62], r, 15, iron, "silk", front, r * 1.06); a.box([x, y + r * .55, 70.4], [2.4, r * .8, 1.4], "#ffd595"); }
     for (let i = 0; i < 5; i++) a.box([36, 20 + i * 5, 51.5], [70, 2, 2], "#17120f");
     a.bar([-205, 112, -30], [-150, 112, -30], 4, brass, "metal"); a.bar([80, 112, -30], [30, 112, -30], 4, brass, "metal"); a.bar([-205, 126, -30], [80, 126, -30], 5, brass, "metal");
-    a.cylinder([184, 5, 0], 44, 10, iron, "silk", undefined, 48); a.cylinder([184, 34, 0], 6, 52, steel, "metal");
+    a.cylinder([174, 5, 0], 44, 10, iron, "silk", undefined, 48); a.cylinder([174, 34, 0], 6, 52, steel, "metal");
   });
   const wave = new Mesh(keep(new PlaneGeometry(.19, .068)), keep(new MeshBasicMaterial({ map: scope.map, toneMapped: false })));
   wave.position.set(-.104, .062, .0565);
   const dish = new Group();
-  dish.position.set(.184, .066, 0);
+  dish.position.set(.174, .066, 0);
   signal.toy.add(wave, dish);
   build(dish, a => {
     a.at([0, 0, 0], [1.02, 0, 0], () => {
@@ -240,6 +246,33 @@ export function gameCabinet(he: boolean) {
     c.shadowColor = "#ff8a1c"; c.shadowBlur = 14; c.strokeStyle = "#ffbc4d"; c.lineWidth = 7; c.beginPath();
     for (let x = 0; x <= 512; x += 5) c.lineTo(x, 88 + (34 + 26 * heat) * Math.sin(x / 26 + t * 4) * Math.sin(x / 88 - t * 1.3) + (1 - heat) * 7 * Math.sin(x * 7.3 + t * 50));
     c.stroke(); c.shadowBlur = 0; scope.map.needsUpdate = true;
+  };
+
+  // The Floor Is Lava: the lamp from his desk, on a floor that has cracked
+  const crust = keep(texture(384, 256, c => {
+    c.fillStyle = "#ffb03a"; c.fillRect(0, 0, 384, 256);
+    const g = c.createRadialGradient(192, 128, 20, 192, 128, 210); g.addColorStop(0, "#ffd873"); g.addColorStop(.5, "#ff6a14"); g.addColorStop(1, "#b81f05"); c.fillStyle = g; c.fillRect(0, 0, 384, 256);
+    // Slabs with their corners knocked about, so the seams run unevenly
+    const corner = (i: number, k: number) => [i * 64 + 15 * Math.sin(i * 5.1 + k * 3.7), k * 64 + 15 * Math.cos(i * 2.9 + k * 6.3)];
+    for (let i = -1; i < 7; i++) for (let k = -1; k < 5; k++) {
+      const four = [corner(i, k), corner(i + 1, k), corner(i + 1, k + 1), corner(i, k + 1)], mx = four.reduce((sum, p) => sum + p[0], 0) / 4, my = four.reduce((sum, p) => sum + p[1], 0) / 4;
+      c.fillStyle = ["#2a1c1a", "#34231f", "#221614"][(i * 5 + k * 3 + 9) % 3]; c.beginPath();
+      for (const [x, y] of four) c.lineTo(mx + (x - mx) * .86, my + (y - my) * .86);
+      c.closePath(); c.fill();
+    }
+  }));
+  const seams = keep(new MeshBasicMaterial({ map: crust, toneMapped: false })), slab = new Mesh(keep(new PlaneGeometry(.17, .2)), seams);
+  slab.rotation.x = -Math.PI / 2;
+  slab.position.y = .0014;
+  const lamp = keep(lavaLamp());
+  lamp.root.scale.setScalar(.00072);
+  lamp.root.position.y = .002;
+  lava.toy.add(slab, lamp.root);
+  let warmed = 0;
+  lava.move = (t, heat) => {
+    lamp.move(MathUtils.clamp(t - warmed, 0, .1), heat, 1);
+    warmed = t;
+    seams.color.setScalar(.72 + heat * (.5 + .2 * Math.sin(t * 6)));
   };
 
   // The drawer front is a display. It names whatever he points at.

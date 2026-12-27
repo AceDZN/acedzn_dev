@@ -26,14 +26,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const he = lang === "he";
   const route = path.join("/");
   const labels: Record<string, [string, string]> = he ? {
-    arcade: ["ארקייד", "חמישה משחקים ו־13 מדבקות נסתרות במעבדה של אלכס סינדלובסקי."],
+    arcade: ["ארקייד", "שישה משחקים ו־15 מדבקות נסתרות במעבדה של אלכס סינדלובסקי."],
     projects: ["פרויקטים", "יישומי למידה, כלי אודיו וניסויים בבינה מלאכותית של אלכס סינדלובסקי."],
     archive: ["קפסולת זמן", slug ? "חדשות טכנולוגיה, מדריכים ואירועי פורטנייט." : "יותר מ־20 שנות פיתוח לרשת."],
     resume: ["קורות חיים", "הניסיון המקצועי והכישורים של אלכס סינדלובסקי."],
     notes: ["רשימות", "בקרוב יעלו כאן רשימות של אלכס סינדלובסקי על הובלת צוותי פיתוח ועבודה עם AI."],
     contact: ["צרו קשר", "יצירת קשר עם אלכס סינדלובסקי לגבי פרויקטים ושיתופי פעולה."],
   } : {
-    arcade: ["Arcade", "Five small games and 13 hidden stickers in Alex Sindalovsky’s lab."],
+    arcade: ["Arcade", "Six small games and 15 hidden stickers in Alex Sindalovsky’s lab."],
     projects: ["Projects", "Learning apps, audio tools and AI experiments by Alex Sindalovsky."],
     archive: ["Time Capsule", slug ? "Tech news, tutorials and Fortnite events." : "20+ years of building for the web."],
     resume: ["Resume", "Alex Sindalovsky’s career timeline, engineering experience and skills."],

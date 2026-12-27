@@ -408,7 +408,8 @@
   .shelf:is([data-shelf=battle],[data-shelf=squash]) { left: 38.5%; }
   .shelf:is([data-shelf=dare],[data-shelf=battle]) { top: 28.5%; }
   .shelf:is([data-shelf=prod],[data-shelf=squash]) { top: 48%; }
-  .shelf[data-shelf=signal] { top: 68.5%; width: 39.5%; height: 17.5%; }
+  .shelf:is([data-shelf=signal],[data-shelf=lava]) { top: 68.5%; width: 24.5%; height: 17.5%; }
+  .shelf[data-shelf=lava] { left: 43.5%; width: 14.5%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }
   .badge { left: 83.8%; width: 10.5%; height: 7.3%; }

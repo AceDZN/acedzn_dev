@@ -16,6 +16,8 @@ const secrets = {
   bugs: { icon: "🗝️", name: "Touched everything", he: "נגע בהכול", hint: "Take the key off his board. Find twelve endings.", hintHe: "קחו את המפתח מהלוח שלו. מצאו שנים עשר סופים." },
   exterminator: { icon: "🔨", name: "Zero known bugs", he: "אפס באגים ידועים", hint: "Something is crawling on his board. Clear all six waves.", hintHe: "משהו זוחל על הלוח שלו. נקו את כל ששת הגלים." },
   signal: { icon: "📡", name: "On the same wave", he: "על אותו הגל", hint: "The radio on his desk is picking something up.", hintHe: "הרדיו על השולחן שלו קולט משהו." },
+  lava: { icon: "🌋", name: "Hot feet", he: "רגליים חמות", hint: "The lava lamp on his desk leads somewhere.", hintHe: "מנורת הלבה על השולחן שלו מובילה לאנשהו." },
+  escape: { icon: "🪐", name: "Out of this world", he: "מחוץ לעולם הזה", hint: "Outrun the lava, all the way to the black hole.", hintHe: "לברוח מהלבה, עד החור השחור." },
 } satisfies Record<string, Copy>;
 export type Secret = keyof typeof secrets;
 export type Sticker = Secret | `prod-${Ending}`;

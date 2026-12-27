@@ -38,6 +38,8 @@ export const lines = {
   prod: ["That key? Not that one. Back in five minutes.", "המפתח הזה? לא אותו. חוזר עוד חמש דקות."],
   signal: ["Shh. Somebody is transmitting.", "ששש. מישהו משדר."],
   squash: ["Not again. Grab the mallet!", "לא שוב. תביאו את הפטיש!"],
+  lava: ["Why is the floor warm?", "למה הרצפה חמה?"],
+  safe: ["False alarm. Probably.", "אזעקת שווא. כנראה."],
   home: ["Did you touch anything?", "נגעתם במשהו?"],
   album: ["You found everything. Want a job?", "מצאתם הכול. רוצים לעבוד יחד?"],
 } satisfies Record<string, Pair>;

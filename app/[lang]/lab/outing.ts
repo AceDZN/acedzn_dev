@@ -39,6 +39,31 @@ export class Outing {
   hot?: Pick;
   // Leaving faces left. On the way back he faces the desk.
   heading = -1;
+  // Or he runs from the lava lamp. The camera stays behind, then dives into
+  // the glass. Both clocks run back if the visitor changes their mind.
+  fleeing = false;
+  fled = 0;
+  dive = 0;
+  flee(on: boolean) { this.fleeing = on; this.heading = on ? -1 : 1; }
+  // True once, as the dive begins.
+  run(dt: number) {
+    if (!this.fleeing && !this.fled) return false;
+    const way = this.fleeing ? 1 : -1, dry = !this.dive;
+    this.fled = clamp(this.fled + way * dt / 1.9, 0, 1);
+    this.dive = clamp(this.dive + (this.fleeing && this.fled < .7 ? 0 : way) * dt / 1.35, 0, 1);
+    return this.fleeing && dry && this.dive > 0;
+  }
+  plunge(camera: PerspectiveCamera, glass: Vector3) {
+    const p = MathUtils.smootherstep(this.dive, 0, 1), near = p * p;
+    this.gaze.copy(glass);
+    this.quaternion.setFromRotationMatrix(this.facing.lookAt(camera.position, this.gaze, axis));
+    camera.quaternion.slerp(this.quaternion, smoothstep(this.dive, 0, .7));
+    this.stand.copy(camera.position).sub(glass).setLength(.075).add(glass);
+    camera.position.lerp(this.stand, lerp(p, near, .4));
+    // Over the rim of the mug.
+    camera.position.y += .05 * Math.sin(Math.PI * p);
+    camera.updateMatrixWorld();
+  }
   // How bright the bench is. A game can switch its own lamp off.
   light = 1;
   glow = new Color("#7dffb8");
@@ -131,7 +156,7 @@ export class Outing {
     return "home";
   }
   // For a game he walks out first. For the arcade the camera leads.
-  get leave() { return clamp(this.away / .62, 0, 1); }
+  get leave() { return clamp(Math.max(this.away / .62, this.fled), 0, 1); }
   get pan() { return smoothstep(this.away, this.corner || !this.game ? .04 : .36, 1); }
   // Once the desk has left the frame its lights can move to the corner.
   get onBench() { return this.pan > .42; }

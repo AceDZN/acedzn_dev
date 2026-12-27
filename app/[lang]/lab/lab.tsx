@@ -273,10 +273,11 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (flight || game || dream || meltdown !== "idle") return;
     pauseRadio();
     cue("bubble");
-    say(lines.lava, true);
+    if (desk) say(lines.lava, true);
     router.prefetch(href(he, "lava"));
     loadLava().catch(() => {});
-    if (!live || !ready || reduced) return setFlight("melt");
+    // In the arcade he is on his feet already, so the glow comes at once.
+    if (!live || !ready || reduced || arcade) return setFlight("melt");
     outing.flee(true);
     setFlight("up");
   }
@@ -292,7 +293,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
     resumeRadio.current = null;
   }, [outing]);
-  const enterLava = useCallback(() => router.push(href(he, "lava")), [router, he]);
+  const enterLava = useCallback(() => router.push(href(he, "lava") + (arcade ? "?from=arcade" : "")), [router, he, arcade]);
   // Neither a lost canvas nor a throttled tab may leave him halfway.
   useEffect(() => {
     if (!flight) return;
@@ -635,6 +636,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   // One shelf of the cabinet. Two of the games are played at his desk, so
   // walk back there first.
   function onPick(pick: GamePick) {
+    if (pick === "lava") return openLava();
     if (pick === "prod" || pick === "squash" || pick === "signal") return openGame(pick);
     cue(pick === "dare" ? "impact" : "sparkle");
     navigate("");

@@ -9,9 +9,9 @@ import { secretAlbum, stickers, type Sticker } from "./stickers";
 import lab from "./lab.module.css";
 import s from "./arcade.module.css";
 
-const icons: Record<Pick, string> = { dare: "🔴", battle: "⚡", prod: "🖥️", squash: "🔨", signal: "📡" };
+const icons: Record<Pick, string> = { dare: "🔴", battle: "⚡", prod: "🖥️", squash: "🔨", signal: "📡", lava: "🌋" };
 const titles: Record<Pick, [string, string]> = {
-  dare: ["Do Not Push", "לא ללחוץ"], battle: ["Dream Battle", "קרב בחלום"], prod: ["Don’t Touch Prod", "לא לגעת בפרודקשן"], squash: ["Bug Squash", "מחץ באגים"], signal: ["Signal Lock", "נעילת תדר"],
+  dare: ["Do Not Push", "לא ללחוץ"], battle: ["Dream Battle", "קרב בחלום"], prod: ["Don’t Touch Prod", "לא לגעת בפרודקשן"], squash: ["Bug Squash", "מחץ באגים"], signal: ["Signal Lock", "נעילת תדר"], lava: ["The Floor Is Lava", "הרצפה היא לבה"],
 };
 export const gameList = games.map(id => ({ id, icon: icons[id], title: titles[id], info: blurbs[id] }));
 

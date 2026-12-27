@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { useWardrobe } from "../lab/use-wardrobe";
 import { href } from "../lab/paths";
+import { secretAlbum, stickers, useStickers } from "../lab/stickers";
 import { defaultOutfit } from "@/components/alex-outfits";
 import { createGame, type Game, type Hud, type Result } from "./engine/game";
 import { Loading } from "./loading-screen";
 import s from "./lava.module.css";
 
 const copy = {
-  en: { title: "The Floor Is Lava", level: "Level", again: "Play again", exit: "Exit to Lab", back: "Back to Lab", restart: "Restart", mute: "Mute", unmute: "Unmute", reached: "Level reached", total: "Total distance", time: "Your time", best: "Best run", record: "New best run", over: "You made it out", jump: "Jump. Hold to glide", stick: "Movement stick", fail: "This game needs WebGL 2, and it could not start here." },
-  he: { title: "הרצפה היא לבה", level: "שלב", again: "עוד פעם", exit: "חזרה למעבדה", back: "חזרה למעבדה", restart: "מהתחלה", mute: "השתקה", unmute: "הפעלת צליל", reached: "שלב אחרון", total: "מרחק כולל", time: "הזמן שלך", best: "הריצה הטובה ביותר", record: "שיא חדש", over: "יצאת מזה", jump: "קפיצה. החזיקו כדי לדאות", stick: "ג׳ויסטיק תנועה", fail: "המשחק צריך WebGL 2 ולא הצליח לעלות כאן." },
+  en: { title: "The Floor Is Lava", level: "Level", again: "Play again", exit: "Exit to Lab", back: "Back to Lab", exitArcade: "Exit to Arcade", backArcade: "Back to Arcade", sticker: "New sticker", restart: "Restart", mute: "Mute", unmute: "Unmute", reached: "Level reached", total: "Total distance", time: "Your time", best: "Best run", record: "New best run", over: "You made it out", jump: "Jump. Hold to glide", stick: "Movement stick", fail: "This game needs WebGL 2, and it could not start here." },
+  he: { title: "הרצפה היא לבה", level: "שלב", again: "עוד פעם", exit: "חזרה למעבדה", back: "חזרה למעבדה", exitArcade: "חזרה לארקייד", backArcade: "חזרה לארקייד", sticker: "מדבקה חדשה", restart: "מהתחלה", mute: "השתקה", unmute: "הפעלת צליל", reached: "שלב אחרון", total: "מרחק כולל", time: "הזמן שלך", best: "הריצה הטובה ביותר", record: "שיא חדש", over: "יצאת מזה", jump: "קפיצה. החזיקו כדי לדאות", stick: "ג׳ויסטיק תנועה", fail: "המשחק צריך WebGL 2 ולא הצליח לעלות כאן." },
 };
 const bestKey = "lava-best-run", muteKey = "lava-muted";
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -28,6 +29,10 @@ export default function LavaGame({ he }: { he: boolean }) {
   const host = useRef<HTMLDivElement>(null), game = useRef<Game>(null), again = useRef<HTMLButtonElement>(null);
   const meter = useRef<HTMLElement>(null), edge = useRef<HTMLDivElement>(null), wash = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const [part, setPart] = useState(0), [level, setLevel] = useState(1), [run, setRun] = useState(0), [moved, setMoved] = useState(false), [result, setResult] = useState<Result>(), [failed, setFailed] = useState(false);
+  // Whoever came from the arcade goes back to it.
+  const [arcade] = useState(() => new URLSearchParams(location.search).get("from") === "arcade");
+  const home = href(he, arcade ? "arcade" : ""), exit = arcade ? t.exitArcade : t.exit, back = arcade ? t.backArcade : t.back;
+  const { found, fresh, award } = useStickers();
   const [muted, setMuted] = useState(() => read(muteKey) === "1");
   const { wardrobe } = useWardrobe(true), outfit = wardrobe?.custom ?? wardrobe?.daily, dressed = useRef(outfit);
   useEffect(() => { dressed.current = outfit; });
@@ -44,8 +49,8 @@ export default function LavaGame({ he }: { he: boolean }) {
     // The wardrobe is read in an effect of its own, just before this one.
     const begin = window.setTimeout(() => {
       createGame(host.current!, {
-        progress: value => { if (!stop.signal.aborted) setPart(value); }, hud, level: setLevel, moved: () => setMoved(true),
-        done: end => { if (stop.signal.aborted) return; setResult(end); if (end) write(bestKey, String(end.best)); else setRun(value => value + 1); },
+        progress: value => { if (!stop.signal.aborted) setPart(value); }, hud, level: setLevel, moved: () => { setMoved(true); award("lava"); },
+        done: end => { if (stop.signal.aborted) return; setResult(end); if (end) { write(bestKey, String(end.best)); award("escape"); } else setRun(value => value + 1); },
       }, { still: matchMedia("(prefers-reduced-motion: reduce)").matches, muted: read(muteKey) === "1", outfit: dressed.current ?? defaultOutfit, best: Number(read(bestKey)) || 0 }, stop.signal).then(ready => {
         made = game.current = ready;
         if (process.env.NODE_ENV !== "production") window.__lava = ready;
@@ -69,7 +74,7 @@ export default function LavaGame({ he }: { he: boolean }) {
       stop.abort(); window.clearTimeout(begin); made?.dispose(); game.current = null; delete window.__lava;
       window.removeEventListener("keydown", key); window.removeEventListener("keyup", key); window.removeEventListener("blur", away); document.removeEventListener("visibilitychange", hide);
     };
-  }, []);
+  }, [award]);
   useEffect(() => { if (result) again.current?.focus({ preventScroll: true }); }, [result]);
 
   const mute = useCallback(() => setMuted(value => { write(muteKey, value ? "0" : "1"); game.current?.wake(); game.current?.mute(!value); return !value; }), []);
@@ -110,7 +115,7 @@ export default function LavaGame({ he }: { he: boolean }) {
     <nav className={s.pills}>
       <button id="lava-mute" onClick={() => { mute(); leave(); }} aria-pressed={muted}>{muted ? t.unmute : t.mute}</button>
       {ready && !result && <button onClick={restart}>{t.restart} <kbd>R</kbd></button>}
-      <Link href={href(he)} prefetch={false}>{t.exit}</Link>
+      <Link href={home} prefetch={false}>{exit}</Link>
     </nav>
     {result && <section className={s.card} aria-live="polite">
       <h2>{result.record ? t.record : t.over}</h2>
@@ -120,8 +125,12 @@ export default function LavaGame({ he }: { he: boolean }) {
         <div><dt>{t.time}</dt><dd dir="ltr">{clock(result.time)}</dd></div>
         <div><dt>{t.best}</dt><dd dir="ltr">{clock(result.best)}</dd></div>
       </dl>
-      <p><button ref={again} onClick={restart}>{t.again} <kbd>R</kbd></button><Link href={href(he)} prefetch={false}>{t.back}</Link></p>
+      <p><button ref={again} onClick={restart}>{t.again} <kbd>R</kbd></button><Link href={home} prefetch={false}>{back}</Link></p>
     </section>}
-    {failed && <section className={s.card} role="alert"><h2>{t.title}</h2><p>{t.fail}</p><p><Link href={href(he)}>{t.back}</Link></p></section>}
+    <div role="status">{fresh && <p key={fresh} className={s.sticker}>
+      <i aria-hidden="true">{stickers[fresh].icon}</i>
+      <span><small>{t.sticker} · <bdi dir="ltr">{secretAlbum.filter(id => found.includes(id)).length}/{secretAlbum.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
+    </p>}</div>
+    {failed && <section className={s.card} role="alert"><h2>{t.title}</h2><p>{t.fail}</p><p><Link href={home}>{back}</Link></p></section>}
   </div>;
 }

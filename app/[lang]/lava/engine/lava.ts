@@ -29,9 +29,9 @@ export const bubbleCount = 7;
 // A soft picture of everything that stands in the lava, the whole course
 // long. The shader reads it to light up a ring around each thing.
 export type Contact = readonly [x: number, z: number, w: number, d?: number];
-const reachX = 28, reachZ = 300, near = 8;
+const reachX = 28, reachZ = 500, near = 8;
 function contactMap(things: readonly Contact[]) {
-  const w = 512, h = 4096, c = context(w, h), sx = w / reachX, sz = h / reachZ;
+  const w = 512, h = 6144, c = context(w, h), sx = w / reachX, sz = h / reachZ;
   c.fillStyle = "#000"; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "lighten";
   for (const [x, z, a, d] of things) {
     const wide = d === undefined ? a * 2 : a, long = d ?? a * 2, px = (x + reachX / 2) * sx, py = (z + reachZ - near) * sz;

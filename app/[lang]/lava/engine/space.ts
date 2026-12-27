@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, Color, DoubleSide, Euler, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { spot } from "./course";
+import { bumps, marks, spot } from "./course";
 import { chair } from "./furniture";
 import { Kit, placed, repeat, type Paint, type Sheet, type V3 } from "./kit";
 import { heat, type Finishes } from "./materials";
@@ -204,7 +204,7 @@ function livingRoom(finishes: Finishes, sheet: Sheet) {
 }
 
 export function spaceZone(finishes: Finishes, sheet: Sheet) {
-  const root = new Group(), random = stream(88), hole = new Vector3(0, -46, -1180);
+  const root = new Group(), random = stream(88), hole = new Vector3(0, -46, -1440);
   // The black hole: a shadow, its photon ring, the disk in front, and the far
   // side of that disk bent up and over by the light's own path.
   const disk = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial({ uniforms: { ...heat, uPull: { value: 0 } }, transparent: true, premultipliedAlpha: true, depthWrite: false,
@@ -241,22 +241,23 @@ export function spaceZone(finishes: Finishes, sheet: Sheet) {
   const ring = new Mesh(new RingGeometry(1.32, 2.35, 160, 1), new ShaderMaterial({ uniforms: { ...heat, uSun: { value: sun } }, side: DoubleSide, transparent: true, depthWrite: false, vertexShader: look, fragmentShader: `uniform vec3 uSun; varying vec3 vN, vP; ${cloudNoise}
     void main() { float r = length(vP.xy), g = cloud(vec2(r * 26., 1.)), f = cloud(vec2(r * 90., 5.)); float a = smoothstep(1.32, 1.4, r) * smoothstep(2.35, 2.25, r) * (.25 + .9 * smoothstep(.3, .65, g)) * (.6 + .6 * f); a *= 1. - .85 * smoothstep(.03, .0, abs(r - 1.93));
       gl_FragColor = vec4(mix(vec3(.75, .55, .5), vec3(.6, .62, .95), smoothstep(1.4, 2.3, r)) * (.5 + .5 * f), a * .85); }` }));
-  ring.rotation.x = 1.32; giant.add(ring); giant.position.set(-420, 95, -1010); giant.scale.setScalar(150); giant.rotation.set(.12, 0, .3); giant.traverse(node => { node.renderOrder = -7; }); root.add(giant);
-  const moon = new Mesh(new SphereGeometry(20, 32, 24), (giant.children[0] as Mesh).material); moon.position.set(330, 120, -900); moon.renderOrder = -7; root.add(moon);
+  ring.rotation.x = 1.32; giant.add(ring); giant.position.set(-420, 95, -1270); giant.scale.setScalar(150); giant.rotation.set(.12, 0, .3); giant.traverse(node => { node.renderOrder = -7; }); root.add(giant);
+  const moon = new Mesh(new SphereGeometry(20, 32, 24), (giant.children[0] as Mesh).material); moon.position.set(330, 120, -1160); moon.renderOrder = -7; root.add(moon);
 
   // Rubble from the lab, keeping him company.
-  for (let i = 0; i < 4; i++) { const rock = new Kit(finishes, sheet, 830 + i); rock.add("stone", boulder(840 + i)); root.add(repeat(rock.build(false), Array.from({ length: 44 }, () => { const s = random() > .5 ? 1 : -1, out = 9 + random() ** 1.5 * 70, big = .16 + random() ** 4 * (out > 26 ? 5 : 1.1); return placed([s * out, -14 + random() * 26 - out * .1, -392 - random() * 150], [random() * 6, random() * 6, random() * 6], [big, big * (.6 + random()), big]); }), ["#5a5470", "#77708c", "#3c3850", "#8a7a86"])); }
+  for (let i = 0; i < 4; i++) { const rock = new Kit(finishes, sheet, 830 + i); rock.add("stone", boulder(840 + i)); root.add(repeat(rock.build(false), Array.from({ length: 92 }, () => { const s = random() > .5 ? 1 : -1, out = 9 + random() ** 1.5 * 70, big = .16 + random() ** 4 * (out > 26 ? 5 : 1.1); return placed([s * out, -14 + random() * 26 - out * .1, 7 - marks.space - random() * 300], [random() * 6, random() * 6, random() * 6], [big, big * (.6 + random()), big]); }), ["#5a5470", "#77708c", "#3c3850", "#8a7a86"])); }
+  const stray = new Kit(finishes, sheet, 846); stray.add("stone", boulder(847)); root.add(repeat(stray.build(), bumps.filter(({ level }) => level === 3).map(({ x, z }) => placed([x * 1.12, 2.2, z], [x, z, 0], 1.15)), ["#8d86a0", "#77708c"]));
   const bits = new Kit(finishes, sheet, 850), drift: { group: Group; at: Vector3; spin: V3 }[] = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 18; i++) {
     const s = i % 2 ? 1 : -1; if (i % 3 === 0) bits.lathe("gloss", [0, 0, 0], [[0, 0], [.5, 0], [.56, .85], [.5, .85], [.46, .06], [0, .06]], { color: "#d9d2c3" }); else if (i % 3 === 1) { bits.box("plastic", [0, 0, 0], [1, .4, 1], { r: .12, soft: 3, color: "#d8d4c8" }); bits.box("plastic", [0, .24, 0], [.78, .16, .78], { r: .09, soft: 3, color: "#eeeadf" }); } else bits.lathe("alloy", [0, 0, 0], [[.18, 0], [.9, 0], [.92, .02], [.9, .04], [.18, .04]], { color: "#c9b8ff", sides: 48 });
-    const group = bits.build(false), at = new Vector3(s * (5.4 + random() * 4), 2.5 + random() * 5, -405 - i * 9.6); group.position.copy(at); root.add(group); drift.push({ group, at, spin: [random() - .5, random() - .5, random() - .5] });
+    const group = bits.build(false), at = new Vector3(s * (5.4 + random() * 4), 2.5 + random() * 5, -marks.space - 6 - i * 12.4); group.position.copy(at); root.add(group); drift.push({ group, at, spin: [random() - .5, random() - .5, random() - .5] });
   }
   // The work itself, on panels along the way. Fetched while he plays the lab.
   const loader = new TextureLoader(), panels = ["fuzzbox", "tapecut", "workbook", "goeddy", "dictation", "geography-games"].map((name, i) => {
     const material = new MeshBasicMaterial({ color: "#1b1730" }), s = i % 2 ? 1 : -1, group = new Group(), picture = new Mesh(new PlaneGeometry(5.6, 3.5), material);
     loader.load(`/projects/${name}.webp`, map => { map.colorSpace = SRGBColorSpace; const wide = (map.image as HTMLImageElement).width / (map.image as HTMLImageElement).height / 1.6; if (wide > 1) { map.repeat.x = 1 / wide; map.offset.x = (1 - 1 / wide) / 2; } else { map.repeat.y = wide; map.offset.y = 1 - wide; } material.map = map; material.color.setScalar(.62); material.needsUpdate = true; }, undefined, () => {});
     bits.plate("steel", [0, 0, -.06], [5.9, 3.8, .12], [], { r: .16, bevel: .03, color: "#2a2540" }); group.add(bits.build(false), picture); picture.position.z = .012;
-    group.position.set(s * (9.6 + i % 3), 4.6 + i % 2 * 1.4, -418 - i * 11.5); group.rotation.y = -s * .62; root.add(group);
+    group.position.set(s * (9.6 + i % 3), 4.6 + i % 2 * 1.4, -marks.space - 19 - i * 27); group.rotation.y = -s * .62; root.add(group);
     return { group, y: group.position.y };
   });
   const room = livingRoom(finishes, sheet); root.add(room.root);

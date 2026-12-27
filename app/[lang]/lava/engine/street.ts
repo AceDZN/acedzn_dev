@@ -1,5 +1,6 @@
 import { AdditiveBlending, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, LatheGeometry, MathUtils, Matrix4, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
-import { geyserBeat, geysers, marks } from "./course";
+import { bumps, geyserBeat, geysers, marks } from "./course";
+import { yard } from "./extras";
 import { Kit, nearby, placed, repeat, type Sheet } from "./kit";
 import { heat, type Finishes } from "./materials";
 import { graphite, label, once } from "./props";
@@ -155,15 +156,15 @@ const flow = `
 
 export function streetZone(finishes: Finishes, sheet: Sheet) {
   const root = new Group(), k = new Kit(finishes, sheet, 71), random = stream(9);
-  const contacts: [number, number, number][] = [], far = [-marks.street - 1, -330];
+  const contacts: [number, number, number][] = [], far = [-marks.street - 1, -marks.swallow - 56], D = marks.street - 103;
 
   // The street itself, three facades taking turns.
   const [kinds, plain] = [false, true].map(simple => [0, 1, 2].map(i => facade(new Kit(finishes, sheet, 300 + i, 1.6, simple ? { steel: "stone", gloss: "stone", rubber: "stone", wood: "stone", fabric: "stone", alloy: "stone" } : { gloss: "steel", rubber: "steel", wood: "steel", alloy: "steel" }), i, simple))), places: Matrix4[][] = [[], [], []];
-  for (const s of [-1, 1]) for (let i = 0; i < 20; i++) places[(i * 2 + (s > 0 ? 1 : 0)) % 3].push(placed([s * (13.4 + random() * .7), 0, far[0] - 8.6 - i * 11.3], [0, -s * Math.PI / 2, 0], [1, .94 + random() * .16, 1]));
+  for (const s of [-1, 1]) for (let i = 0; i < 32; i++) places[(i * 2 + (s > 0 ? 1 : 0)) % 3].push(placed([s * (13.4 + random() * .7), 0, far[0] - 8.6 - i * 11.3], [0, -s * Math.PI / 2, 0], [1, .94 + random() * .16, 1]));
   // Up close with every bar and sill, further off without them.
   const [close, distant] = [kinds, plain].map(set => set.map((kind, i) => { const row = repeat(kind, places[i], ["#ffffff", "#e8dcd4", "#d5d2de"]); for (const mesh of row.children as Mesh[]) mesh.castShadow &&= set === kinds && (mesh.material as { name: string }).name === "stucco"; root.add(row); return row; }));
   const crowd: Group[] = [];
-  for (const s of [-1, 1]) for (let z = -105; z > -330; z -= 1.6) contacts.push([s * 12.2, z, .8]);
+  for (const s of [-1, 1]) for (let z = far[0] - 1; z > far[1]; z -= 1.6) contacts.push([s * 12.2, z, .8]);
   // The back wall of the lab he comes out of.
   k.box("wall", [0, 9.4, far[0] + .75], [25, 9, .4], { r: .02, color: "#8a7f7a" }); for (const s of [-1, 1]) k.box("wall", [s * 7.1, 2.2, far[0] + .75], [10.8, 7, .4], { r: .02, color: "#8a7f7a" });
 
@@ -171,25 +172,27 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
   const post = new Kit(finishes, sheet, 73);
   post.lathe("steel", [0, 0, 0], [[.16, -1], [.16, .4], [.1, .5], [.075, 4.4], [.09, 4.5]], { color: "#2c3338", sides: 14 }); post.cable("steel", [[0, 4.4, 0], [0, 5, 0], [.5, 5.4, 0], [1.2, 5.4, 0]], .05, { color: "#2c3338" });
   post.lathe("steel", [1.2, 5.3, 0], [[.05, .12], [.3, -.02], [.32, -.06], [0, -.02]], { color: "#2c3338" }); post.ball("led", [1.2, 5.24, 0], .13, { color: "#ffd9a0" });
-  const poles: Matrix4[] = []; for (let i = 0; i < 14; i++) { const s = i % 2 ? 1 : -1, z = -112 - i * 14.6; poles.push(placed([s * 6.6, 0, z], [(random() - .5) * .16, s > 0 ? Math.PI : 0, (random() - .5) * .2])); contacts.push([s * 6.6, z, .2]); }
+  const poles: Matrix4[] = []; for (let i = 0; i < 23; i++) { const s = i % 2 ? 1 : -1, z = -112 - D - i * 14.6; poles.push(placed([s * 6.6, 0, z], [(random() - .5) * .16, s > 0 ? Math.PI : 0, (random() - .5) * .2])); contacts.push([s * 6.6, z, .2]); }
   crowd.push(repeat(post.build(), poles));
-  for (let i = 0; i < 9; i++) {
-    const z = -118 - i * 21.5, y = 10.5 + random() * 2, sag = 1.3; k.cable("rubber", [[-13, y, z], [-6, y - sag, z + .4], [0, y - sag * 1.3, z + .5], [6, y - sag, z + .3], [13, y + .4, z]], .022, { steps: 30, sides: 5, color: "#141418" });
+  for (let i = 0; i < 15; i++) {
+    const z = -118 - D - i * 21.5, y = 10.5 + random() * 2, sag = 1.3; k.cable("rubber", [[-13, y, z], [-6, y - sag, z + .4], [0, y - sag * 1.3, z + .5], [6, y - sag, z + .3], [13, y + .4, z]], .022, { steps: 30, sides: 5, color: "#141418" });
     if (i % 2) for (let j = 0; j < 6; j++) k.box("fabric", [-5 + j * 2, y - sag * 1.15 - .42, z + .45], [.7 + random() * .5, .8, .03], { r: .012, color: ["#d8d2c2", "#a33424", "#2d6470", "#d99a2b", "#e8dfd0", "#54305c"][j], turn: [.12, (random() - .5) * .3, 0] });
   }
   // Traffic that did not make it: roofs along both kerbs.
   for (const [kind, build] of [[0, van], [1, car]] as const) {
     const model = build(new Kit(finishes, sheet, 80 + kind, 1, { alloy: "steel", plastic: "steel", rubber: "steel" }), kind ? 1.9 : 2.1, kind ? 3.6 : 5.2, 1), at: Matrix4[] = [];
-    for (let i = 0; i < 9; i++) { const s = (i + kind) % 2 ? 1 : -1, z = -116 - i * 21 - kind * 10; at.push(placed([s * (7.8 + random() * 1.6), .35 + random() * .35, z], [(random() - .5) * .3, random() * 6, (random() - .5) * .24])); contacts.push([s * 8.6, z, 1.4]); }
+    for (let i = 0; i < 15; i++) { const s = (i + kind) % 2 ? 1 : -1, z = -116 - D - i * 21 - kind * 10; at.push(placed([s * (7.8 + random() * 1.6), .35 + random() * .35, z], [(random() - .5) * .3, random() * 6, (random() - .5) * .24])); contacts.push([s * 8.6, z, 1.4]); }
+    // The ones he has to surf around went in nose first.
+    if (kind) for (const { x, z, level } of bumps) if (level === 2) { at.push(placed([x * 1.24, .5, z - .2], [-.42, x, x * .1])); contacts.push([x * 1.2, z, 1.1]); }
     crowd.push(repeat(model, at, ["#ffffff", "#b7c4c9", "#c9b7a0"]));
   }
   root.add(...crowd);
   // Balcony walkways on both sides for the other runners.
-  for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const z = -112 - i * 20; k.box("stone", [s * 11.6, 4.4, z], [1.7, .3, 14], { r: .03, soft: 2, color: "#a2988c" }); for (let j = -3; j <= 3; j++) k.box("stone", [s * 12.2, 3.9, z + j * 2.1], [.5, .8, .3], { r: .04, color: "#8f867b" }); }
-  root.add(k.build());
+  for (const s of [-1, 1]) for (let i = 0; i < 17; i++) { const z = -112 - D - i * 20; k.box("stone", [s * 11.6, 4.4, z], [1.7, .3, 14], { r: .03, soft: 2, color: "#a2988c" }); for (let j = -3; j <= 3; j++) k.box("stone", [s * 12.2, 3.9, z + j * 2.1], [.5, .8, .3], { r: .04, color: "#8f867b" }); }
+  root.add(k.build(), yard(finishes, sheet));
 
   const balloons = [balloon(new Kit(finishes, sheet, 90, 1, { wood: "fabric", rubber: "fabric" }), ["#c2412d", "#f0dcb8", "#22577a"]), balloon(new Kit(finishes, sheet, 91, 1, { wood: "fabric", rubber: "fabric" }), ["#7a3f8a", "#ffb84d", "#e8dfd0"])];
-  const fleet = ([[0, -16, 21, -190, 1], [1, 13, 27, -222, 1.1], [0, 30, 34, -300, 1.5], [1, -34, 36, -290, 1.5], [0, -9, 40, -345, 1.4]] as const).map(([kind, x, y, z, size], i) => { const one = i > 1 ? balloons[kind].clone() : balloons[kind]; one.position.set(x, y, z); one.scale.setScalar(size); root.add(one); return { one, x, y, i }; });
+  const fleet = ([[0, -16, 21, -190, 1], [1, 13, 27, -222, 1.1], [0, 30, 34, -300, 1.5], [1, -34, 36, -290, 1.5], [0, -9, 40, -345, 1.4]] as const).map(([kind, x, y, z, size], i) => { const one = i > 1 ? balloons[kind].clone() : balloons[kind]; one.position.set(x, y, z - D - i * 24); one.scale.setScalar(size); root.add(one); return { one, x, y, i }; });
   const strangers = [stranger(new Kit(finishes, sheet, 95), "#a33424"), stranger(new Kit(finishes, sheet, 96), "#d99a2b")]; strangers.forEach(({ root: one }) => root.add(one));
 
   // The volcano that started it.
@@ -209,7 +212,7 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
         c += melt(.5 + .4 * cloud(vec2(a * 20., up * 16. + uTime * .35))) * vein * 1.4 + vec3(1.5, .35, .05) * smoothstep(.9, 1.02, up);
         gl_FragColor = vec4(mix(uMist, c, smoothstep(-.04, .42, up) * .86), 1.);
       }` }));
-  mountain.position.set(34, 26, -520); root.add(mountain);
+  mountain.position.set(34, 26, -710); root.add(mountain);
   // Its plume: one tall sheet of slowly boiling ash with a fire fountain.
   const plume = new Mesh(new PlaneGeometry(130, 130), new ShaderMaterial({ uniforms: heat, transparent: true, depthWrite: false, vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `${flow}
@@ -221,7 +224,7 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
         float jet = smoothstep(.024 + p.y * .11, 0., abs(p.x) + (n2 - .45) * .05) * smoothstep(.27 + .04 * sin(uTime * 2.7), .02, p.y);
         gl_FragColor = vec4(mix(c, melt(.62 + .3 * n2) * 1.3, jet), max(ash * .94, jet));
       }` }));
-  plume.position.set(34, 131, -522); root.add(plume);
+  plume.position.set(34, 131, -712); root.add(plume);
 
   // Geysers and the wave share one molten look.
   const column = new CylinderGeometry(1, 1, 1, 40, 40, true).translate(0, .5, 0), jets = geysers.map(geyser => {
@@ -280,7 +283,7 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
       fleet.forEach(({ one, x, y, i }) => { one.position.x = x + Math.sin(t * .11 + i) * 2.4; one.position.y = y + Math.sin(t * .23 + i * 2) * 1.1; one.rotation.y = t * .05 + i; });
       strangers.forEach(({ root: one, limbs, wing }, i) => {
         // They keep a little ahead and jump the breaks in the balcony.
-        const at = 118 + (((s - 104) * 1.02 + 12 + i * 15 + Math.sin(t * .3 + i * 2) * 3)), part = MathUtils.euclideanModulo(at - 105, 20), gap = MathUtils.clamp((part - 13.4) / 7.2, 0, 1), air = gap > 0 && gap < 1, side = i ? 1 : -1;
+        const at = 118 + D + (((s - 104 - D) * 1.02 + 12 + i * 15 + Math.sin(t * .3 + i * 2) * 3)), part = MathUtils.euclideanModulo(at - 105 - D, 20), gap = MathUtils.clamp((part - 13.4) / 7.2, 0, 1), air = gap > 0 && gap < 1, side = i ? 1 : -1;
         one.position.set(side * 11.4, 4.55 + (air ? Math.sin(gap * Math.PI) * 1.5 : 0), -at); one.rotation.set(air ? -.5 : -.12, 0, 0);
         limbs.forEach((limb, j) => { limb.rotation.x = air ? [.6, -.5, -1.9, -1.9][j] : Math.sin(t * 12 + (j === 0 || j === 3 ? 0 : Math.PI)) * .9; limb.rotation.z = air && j > 1 ? (j === 2 ? -1.1 : 1.1) : 0; });
         wing.rotation.x = air ? 1.25 : .75 + .15 * Math.sin(t * 9 + i);

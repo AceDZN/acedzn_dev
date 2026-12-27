@@ -11,6 +11,9 @@ const dt = C.STEP, problems = [];
 const world = () => ({ platforms: spots.map(spot => new Platform(spot)), pivots, drafts, bumps, lane });
 const fresh = id => { const w = world(), runner = new Runner(w); runner.place(id); return { runner, platforms: w.platforms }; };
 const next = id => spots[spots.findIndex(spot => spot.id === id) + 1];
+// What he last touched. A trampoline never counts as standing.
+const last = runner => runner.ground ?? runner.left;
+const spotNow = (runner, spot) => runner.world.platforms.find(one => one.spot === spot || one.spot.id === spot.id) ?? { x: spot.at[0] };
 const floor = level => level === 3 ? -14 : 0;
 
 // Aim for the next spot, jump some way before the edge, then do what the gap asks for.
@@ -18,7 +21,7 @@ function drive(runner, from, to, { early, hold, late = 0, wander = 0 }) {
   const edge = from.at[2] - from.size[1] / 2, exit = from.exit ?? "jump", left = runner.z - edge;
   const memory = runner.memory ??= {};
   if (memory.from !== from.id) Object.assign(runner.memory = {}, { from: from.id, pressed: 0, regrab: 0 });
-  const m = runner.memory, aimX = to.at[0] + wander, dx = aimX - runner.x, dz = to.at[2] - runner.z, l = Math.hypot(dx, dz) || 1;
+  const m = runner.memory, aimX = spotNow(runner, to).x + wander, dx = aimX - runner.x, dz = to.at[2] - runner.z, l = Math.hypot(dx, dz) || 1;
   const input = { x: dx / l, z: dz / l, jump: false };
   if (runner.state === "surf") {
     // Carve round whatever is ahead.
@@ -30,6 +33,7 @@ function drive(runner, from, to, { early, hold, late = 0, wander = 0 }) {
   }
   if (runner.pivot || m.swung) { if (runner.pivot) m.swung = true; return runner.pivot ? { x: 0, z: -1, jump: false } : { x: 0, z: 0, jump: false }; }
   if (exit === "walk") return input;
+  if (exit === "bounce") { if (Math.abs(dz) < to.size[1] * .25) input.z = 0; return input; }
   if (runner.ground && left < early) m.pressed ||= runner.clock ?? 1;
   if (m.pressed) {
     m.since = (m.since ?? 0) + dt;
@@ -45,16 +49,17 @@ const rows = [];
 for (const from of spots) {
   const to = next(from.id);
   if (!to || to.level !== from.level && from.id === "bus-e" || from.id === "portal") continue;
-  let passed = 0, tried = 0, slack = Infinity;
+  let passed = 0, tried = 0;
   const surf = from.react === "surf", early = surf ? [.2, 1, 2] : from.size[1] < 1 ? [.05, .2, .35] : [.12, .45, .8];
   for (const e of early) for (const hold of [.32, .5]) for (const late of [-.08, 0, .14]) for (const wander of [-.25, .25]) {
     tried++;
     const { runner } = fresh(from.id); let done = false;
+    if (from.react === "bounce") { Object.assign(runner, { y: runner.y + .6, ground: undefined, state: "air", vy: -3, vz: -C.RUN_SPEED, z: from.at[2] + from.size[1] * (.35 - e * .3), x: from.at[0] + wander }); }
     if (from.id === "hall-b" || from.id === "bridge") runner.place("hall-b");
     for (let t = 0; t < 12 && !done; t += dt) {
       const start = runner.ground?.spot.id === "bridge" ? spots.find(s => s.id === "bridge") : from;
       runner.step(drive(runner, start, next(start.id), { early: e, hold, late, wander }), dt);
-      if (runner.ground?.spot.id === to.id) { done = true; passed++; slack = Math.min(slack, -runner.ground.outside(runner.x, runner.z)); }
+      if (last(runner)?.spot.id === to.id) { done = true; passed++; }
       if (runner.y < floor(from.level)) break;
     }
   }
@@ -90,13 +95,13 @@ const flat = () => { const p = { ...spots[0], id: "a", at: [0, 1, 0], size: [2, 
 // Space for as long as the gap looks scary.
 for (const hold of [.12, .25, .5, .9]) {
   const { runner, platforms } = fresh("desk"); let check = "desk", fell = 0, at = "", since = 9, won = false, t = 0; const where = [];
-  for (; t < 200 && !won; t += dt) {
-    if (runner.ground && runner.ground.spot.id !== at) { at = runner.ground.spot.id; if (runner.ground.spot.check) check = at; }
+  for (; t < 300 && !won; t += dt) {
+    if (last(runner) && last(runner).spot.id !== at) { at = last(runner).spot.id; if (last(runner).spot.check) check = at; }
     const from = spots.find(s => s.id === at) ?? spots[0], to = next(from.id) ?? from, exit = from.exit ?? "jump", edge = from.at[2] - from.size[1] / 2;
     if (at === "bus-e" && runner.s > marks.swallow - 1) { runner.place("couch"); continue; }
     if (runner.s > marks.portal) { won = true; break; }
-    const surf = runner.state === "surf", rock = surf && bumps.find(b => b.z < runner.z + .6 && b.z > runner.z - 5.5), off = surf ? (rock ? -Math.sign(rock.x) * .9 : 0) - runner.x : to.at[0] - runner.x;
-    since += dt; if (runner.ground && since > .3 && exit !== "walk" && (surf ? runner.z < -from.until + .9 : runner.z - edge < Math.min(.5, from.size[1] * .4))) since = 0;
+    const surf = runner.state === "surf", rock = surf && bumps.find(b => b.z < runner.z + .6 && b.z > runner.z - 5.5), off = surf ? (rock ? -Math.sign(rock.x) * .9 : 0) - runner.x : spotNow(runner, to).x - runner.x;
+    since += dt; if (runner.ground && since > .3 && exit !== "walk" && exit !== "bounce" && (surf ? runner.z < -from.until + .9 : runner.z - edge < Math.min(.5, from.size[1] * .4))) since = 0;
     const swing = exit === "swing" && !runner.pivot && !runner.ground;
     runner.step({ x: Math.abs(off) > .3 ? Math.sign(off) : 0, z: -1, jump: exit === "glide" ? since < 4 && !(runner.ground && since > .1) : swing ? since < hold || since > hold + .12 : since < hold }, dt);
     if (runner.y < floor(runner.level)) { fell++; where.push(at); platforms.forEach(p => p.reset()); runner.place(check); at = ""; since = 9; }
@@ -112,13 +117,13 @@ let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 21474836
 const falls = [], times = [];
 for (let run = 0; run < 12; run++) {
   const { runner, platforms } = fresh("desk"); let check = "desk", fell = 0, t = 0, plan, at = "", won = false; const where = [];
-  for (; t < 260 && !won; t += dt) {
-    let from = runner.ground?.spot ?? spots.find(s => s.id === at);
-    if (runner.ground && from.id !== at) { at = from.id; if (from.check) check = at; plan = { early: .15 + random() * .7, hold: .3 + random() * .25, late: -.08 + random() * .24, wander: (random() - .5) * .6 }; runner.memory = undefined; }
+  for (; t < 340 && !won; t += dt) {
+    let from = last(runner)?.spot ?? spots.find(s => s.id === at);
+    if (last(runner) && from.id !== at) { at = from.id; if (from.check) check = at; plan = { early: .15 + random() * .7, hold: .3 + random() * .25, late: -.08 + random() * .24, wander: (random() - .5) * .6 }; runner.memory = undefined; }
     const to = next(from.id);
     if (from.id === "bus-e" && runner.s > marks.swallow - 1) { runner.place("couch"); continue; }
     if (runner.s > marks.portal) { won = true; break; }
-    runner.step(drive(runner, from, to ?? { ...from, at: [0, 0, -520] }, plan), dt);
+    runner.step(drive(runner, from, to ?? { ...from, at: [0, 0, -marks.portal - 30] }, plan), dt);
     if (geysers.some(g => geyserAt(g, t) === 2 && Math.hypot(g.x - runner.x, g.z - runner.z) < geyserBeat.radius && runner.y < geyserBeat.height)) { runner.vy = Math.max(runner.vy, 8); runner.ground = undefined; }
     if (runner.y < floor(runner.level)) { fell++; where.push(at); platforms.forEach(p => p.reset()); runner.place(check); at = ""; plan = undefined; runner.memory = undefined; }
   }

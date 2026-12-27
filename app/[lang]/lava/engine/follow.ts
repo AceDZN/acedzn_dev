@@ -1,5 +1,5 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
-import type { Level } from "./course";
+import { marks, type Level } from "./course";
 
 const { clamp, damp, lerp } = MathUtils;
 export type Subject = { x: number; y: number; z: number; vx: number; vy: number; vz: number; grounded: boolean; fast: boolean };
@@ -29,7 +29,7 @@ export class Follow {
   private compose(s: Subject, level: Level) {
     const { frame } = this, tall = clamp(1.15 / this.camera.aspect, 1, 1.6), distance = frame.distance * tall, pitch = frame.pitch + this.tilt, flat = Math.cos(pitch) * distance;
     this.want.set(s.x * .86 + this.leadX + Math.sin(this.yaw) * flat, this.floor + .9 + Math.sin(pitch) * distance, s.z + Math.cos(this.yaw) * flat);
-    if (level === 1 && s.z > -104) { this.want.x = clamp(this.want.x, -3.2, 3.2); this.want.y = Math.min(this.want.y, 4); this.want.z = Math.min(this.want.z, 4.55); }
+    if (level === 1 && s.z > -marks.street - 1) { this.want.x = clamp(this.want.x, -3.2, 3.2); this.want.y = Math.min(this.want.y, 4); this.want.z = Math.min(this.want.z, 4.55); }
     this.aim.set(s.x * .92 + this.leadX - Math.sin(this.yaw) * frame.ahead, this.floor + .95, s.z - Math.cos(this.yaw) * frame.ahead);
   }
   update(s: Subject, level: Level, dt: number, t: number) {

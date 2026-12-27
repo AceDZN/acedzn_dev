@@ -53,7 +53,8 @@ export class Platform {
   get margin() { return Math.min(.5, Math.max(C.EDGE_MIN, Math.min(...this.spot.size) * C.EDGE_SHARE / 2)); }
   hit(lx: number, lz: number, speed: number, vx: number) {
     const kick = Math.min(speed, 12), { react } = this.spot;
-    if (react === "wobble") { this.spinX -= lx * kick * 1.1 + vx * .08; this.spinZ -= lz * kick * 1.1; this.vy -= kick * .08; }
+    if (react === "bounce") this.vy -= Math.max(4, kick * .6);
+    else if (react === "wobble") { this.spinX -= lx * kick * 1.1 + vx * .08; this.spinZ -= lz * kick * 1.1; this.vy -= kick * .08; }
     else if (react === "sink" || react === "bob" || react === "surf") { this.vy -= kick * (react === "sink" ? .09 : .14); this.spinX -= lx * kick * .16; this.spinZ -= lz * kick * .16; }
   }
   // Rider's carve input only matters to a lid.
@@ -75,6 +76,17 @@ export class Platform {
       }
       this.vy += ((at[1] - .05 * this.load + .02 * Math.sin(this.clock * 7) - this.y) * 170 - this.vy * 13) * dt;
       this.y += this.vy * dt;
+    } else if (react === "ferry") {
+      const { sway = 1 } = this.spot, turn = Math.PI * 2 / 6, a = this.clock * turn;
+      this.x = at[0] + sway * Math.sin(a); this.vx = sway * turn * Math.cos(a);
+      this.y += (at[1] - .05 * this.load - this.y) * Math.min(1, dt * 10); this.tiltX = -.02 * Math.cos(a) * Math.sign(sway);
+    } else if (react === "drop") {
+      // Shivers when he steps on it, gives way a moment later, comes back.
+      if (ridden || this.fall) this.fall += dt;
+      const sunk = Math.max(0, this.fall - 1.1);
+      this.y = this.fall > 4 ? Math.min(at[1], this.y + dt * 3) : at[1] - .03 * this.load - Math.min(1.9, sunk * sunk * 3);
+      this.tiltX = this.fall && this.fall < 4 ? .02 * Math.sin(this.clock * 46) * Math.min(1, this.fall * 2) : 0;
+      if (this.fall > 4 && this.y >= at[1]) this.fall = 0;
     } else if (react === "bridge") {
       if (this.fall || s > until) this.fall = Math.min(1, this.fall + dt / .8);
     } else if (react === "spin") this.yaw += dt * .32;
@@ -83,7 +95,7 @@ export class Platform {
       const wobble = react === "wobble", bob = react === "bob", flap = react === "flap";
       const rest = at[1] - (react === "sink" ? .02 * this.load + .05 * this.rode : .05 * this.load) + (bob ? .035 * Math.sin(this.clock * 1.5 + at[0] * 9) : flap ? .16 * Math.sin(this.clock * 1.4) : 0);
       const lean = bob ? .02 * Math.sin(this.clock * 1.1 + at[2]) : flap ? .035 * Math.sin(this.clock * .9) : 0;
-      this.vy += ((rest - this.y) * 170 - this.vy * (wobble ? 11 : 15)) * dt;
+      this.vy += ((rest - this.y) * 170 - this.vy * (wobble ? 11 : react === "bounce" ? 7 : 15)) * dt;
       this.spinX += ((lean - this.tiltX) * 150 - this.spinX * (wobble ? 7 : 11)) * dt;
       this.spinZ += ((slope - this.tiltZ) * 150 - this.spinZ * (wobble ? 7 : 11)) * dt;
       this.y += this.vy * dt;
@@ -130,6 +142,7 @@ export class Runner {
   landed?: (platform: Platform, speed: number) => void;
   grabbed?: (pivot: Pivot) => void;
   launched?: (pivot: Pivot) => void;
+  bounced?: (platform: Platform) => void;
   bumped?: () => void;
   stopped?: () => void;
   constructor(world: World) { this.world = world; }
@@ -186,7 +199,7 @@ export class Runner {
     } else {
       const control = ground ? 1 : C.AIR_CONTROL, now = Math.hypot(this.vx, this.vz), along = wish > .05 ? (this.vx * ix + this.vz * iz) / (Math.hypot(ix, iz) || 1) : 0;
       // Extra speed from a launch is never braked by pushing the same way.
-      const top = gliding ? C.GLIDE_SPEED : !ground && along > C.RUN_SPEED ? along : C.RUN_SPEED;
+      const top = gliding ? this.world.drafts.find(d => d.speed && this.s > d.from && this.s < d.to - 5)?.speed ?? C.GLIDE_SPEED : !ground && along > C.RUN_SPEED ? along : C.RUN_SPEED;
       let tx = ix * top, tz = iz * top, rate = (wish > .05 && along >= 0 ? C.ACCEL : C.DECEL) * control;
       if (wish <= .05 && !ground && (this.carried || gliding)) { tx = this.vx; tz = this.vz; rate = 0; }
       if (this.carried && wish > .05) { rate = along > 0 ? 14 : 30; }
@@ -223,6 +236,7 @@ export class Runner {
       if (floor.outside(this.x, this.z) <= floor.margin && floor.solid) { this.y = floor.top(this.x - floor.x, this.z - floor.z); return this.hop(); }
       // Straight on to a neighbour of about the same height.
       const next = platforms.find(one => one !== floor && one.solid && one.outside(this.x, this.z) <= one.margin && Math.abs(one.top(this.x - one.x, this.z - one.z) - this.y) < .3);
+      if (next?.spot.react === "bounce") { this.land(next, next.top(this.x - next.x, this.z - next.z), 3); return; }
       if (next) { this.ground = next; this.y = next.top(this.x - next.x, this.z - next.z); this.landed?.(next, 0); return; }
       this.ground = undefined; this.vy = 0; this.state = "air"; this.canGlide = false;
     }
@@ -251,7 +265,9 @@ export class Runner {
       if (platform.outside(this.x + this.vx * time, this.z + this.vz * time) <= 0) return;
       if (platform === this.left) continue;
       const [w, d] = platform.spot.size, rx = w * .3, rz = d * .3;
-      const vx = (platform.x + clamp(this.x + this.vx * time - platform.x, -rx, rx) - this.x) / time, vz = (platform.z + clamp(this.z + this.vz * time - platform.z, -rz, rz) - this.z) / time, speed = Math.hypot(vx, vz);
+      // A ferry will have moved on by the time he gets there.
+      const px = platform.x + (platform.spot.react === "ferry" ? platform.vx * Math.min(time, 1) : 0);
+      const vx = (px + clamp(this.x + this.vx * time - px, -rx, rx) - this.x) / time, vz = (platform.z + clamp(this.z + this.vz * time - platform.z, -rz, rz) - this.z) / time, speed = Math.hypot(vx, vz);
       // Only where he is steering anyway, and only by a believable amount.
       // Right above it he may brake as hard as he needs to.
       const above = platform.outside(this.x, this.z) <= platform.margin;
@@ -287,6 +303,10 @@ export class Runner {
     this.state = floor.spot.react === "surf" ? "surf" : "run";
     floor.hit(this.x - floor.x, this.z - floor.z, speed, this.vx);
     this.landed?.(floor, speed);
+    if (floor.spot.react !== "bounce") return;
+    // Thrown straight back up, with whatever speed he came in with.
+    this.vy = floor.spot.power ?? 11; this.ground = undefined; this.left = floor; this.state = "air"; this.coyote = this.buffer = 0; this.rising = false;
+    this.bounced?.(floor);
   }
   // Feet just under a rim, and heading for it: help him over.
   private reachUp() {

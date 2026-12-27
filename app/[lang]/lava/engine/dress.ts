@@ -1,6 +1,7 @@
 import { Group } from "three";
 import type { Spot } from "./course";
 import { chair, crt, desk, type Screens } from "./furniture";
+import { bench, board, container, drum, hat, keyboard, mattress, paperPlane, record, tile, toaster, trolley } from "./extras";
 import { Kit, type Sheet } from "./kit";
 import { bridge, ledge, lid, plate, raft, threshold } from "./lab";
 import type { Contact } from "./lava";
@@ -33,13 +34,25 @@ export function dress(spot: Spot, i: number, finishes: Finishes, sheet: Sheet, s
     case "fuzzbox": return { root: fuzzbox(k, w, d) };
     case "cassette": return { root: cassette(k, w, d) };
     case "reel": return { root: reel(k, w) };
+    case "toaster": return { root: toaster(k, w, d) };
+    case "bench": return { root: bench(k, w, d) };
+    case "trolley": return { root: trolley(k, w, d) };
+    case "tile": return { root: tile(k, w, d, i) };
+    case "mattress": return { root: mattress(k, w, d, i) };
+    case "container": return { root: container(k, w, d, i) };
+    case "board": return { root: board(k, w, d), still: true };
+    case "drum": return { root: drum(k, w, i) };
+    case "keyboard": return { root: keyboard(k, w, d) };
+    case "plane": return { root: paperPlane(k, w, d), still: true };
+    case "hat": return { root: hat(k, w) };
+    case "record": return { root: record(k, w) };
     case "stairs": return { root: stairs(k, w, d, spot.slope ?? 0) };
     default: return { root: portal(k, w, d) };
   }
 }
 // Where each thing meets the melt.
 export function footprint({ kind, at: [x, , z], size: [w, d], level }: Spot): Contact[] {
-  if (level === 3 || kind === "lid" || kind === "shelf") return [];
+  if (level === 3 || kind === "lid" || kind === "shelf" || kind === "board" || kind === "trolley" || kind === "container") return [];
   if (kind === "desk") return [-1, 1].flatMap(a => [-1, 0, 1].map((b): Contact => [x + b * .44, z + a * 1.22, .07]));
   if (kind === "chair") return Array.from({ length: 5 }, (_, i): Contact => { const a = i / 5 * Math.PI * 2 + .3; return [x + Math.cos(a) * .43, z - Math.sin(a) * .43, .08]; });
   if (kind === "plate") return [[x, z, w * .3]];

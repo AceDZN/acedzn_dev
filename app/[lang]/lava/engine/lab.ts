@@ -1,6 +1,7 @@
 import { AdditiveBlending, DoubleSide, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Euler, Vector3, ShaderMaterial } from "three";
 import { bumps, marks } from "./course";
 import { bookshelf, flightCase, slab } from "./furniture";
+import { workshop } from "./extras";
 import { Kit, nearby, placed, repeat, type Paint, type Sheet, type V3 } from "./kit";
 import type { Finishes } from "./materials";
 import { graphite, hazard, label, slabGeometry, stickyNote } from "./props";
@@ -46,8 +47,8 @@ const outside = () => new ShaderMaterial({
       vec3 color = mix(lin(vec3(.24, .44, .52)), lin(vec3(.115, .29, .4)), smoothstep(-.02, .1, up)); color = mix(color, lin(vec3(.03, .09, .16)), smoothstep(.08, .5, up));
       vec2 s = vec2(a, up) * 85.; vec2 star = fract(s) - .5; float k = hash(floor(s));
       color += step(.93, k) * smoothstep(.11, .03, length(star)) * smoothstep(.02, .2, up) * .75;
-      vec2 m = vec2(a - .7, up - .175); float r = length(m), disc = 1. - smoothstep(.040, .0425, r);
-      color += lin(vec3(.45, .62, .78)) * .5 * exp(-r * 15.);
+      vec2 m = vec2(a - .7, up - .175); float r = length(m), lab = step(-11., place.z), disc = (1. - smoothstep(.031, .0335, r)) * lab;
+      color += lin(vec3(.45, .62, .78)) * .5 * exp(-r * 15.) * lab;
       float seas = .16 * smoothstep(.016, .006, length(m - vec2(-.012, .010))) + .13 * smoothstep(.013, .004, length(m - vec2(.012, -.008)));
       color = mix(color, vec3(.80, .87, .93) * (1. - seas), disc);
       block(color, a, up, .046, .03, .10, 11., lin(vec3(.09, .21, .29)), .22);
@@ -73,7 +74,7 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
     }
   });
   k.at([0, 0, back], [0, Math.PI, 0], () => k.add("wall", new PlaneGeometry(X * 2, H + 1, 6, 6), [0, H / 2 - .5, 0], { color: "#8ea6a2" }));
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) k.print([s * (X - .036), 1.04, back - 9 - i * 17.7], [17.6, .07], [900, 14], hazard, { turn: [0, -s * Math.PI / 2, 0] });
+  for (const s of [-1, 1]) for (let i = 0; i < Math.floor(long / 17.7); i++) k.print([s * (X - .036), 1.04, back - 9 - i * 17.7], [17.6, .07], [900, 14], hazard, { turn: [0, -s * Math.PI / 2, 0] });
 
   // Ceiling: panels, steel joists, pipes and a run of strip lights.
   k.add("wall", new PlaneGeometry(X * 2, long, 6, 40).rotateX(Math.PI / 2), [0, H, (back + end) / 2], { color: "#4c585f" });
@@ -89,7 +90,7 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
   }
   // Night windows, deep in the wall.
   const glass = outside();
-  for (const [side, z] of [[-1, 1.2], [1, -.6], [-1, -6.2], [1, -7.4], [-1, -51], [1, -50], [1, -60], [-1, -63.5], [1, -68.5]] as const) k.at([side * X, 2.75, z], [0, -side * Math.PI / 2, 0], () => {
+  for (const [side, z] of [[-1, 1.2], [1, -.6], [-1, -6.2], [1, -7.4], [-1, -51], [1, -50], [1, -60], [-1, -63.5], [1, -68.5], [-1, -77.5], [1, -84], [-1, -98.4], [1, -104.6], [-1, -117.5], [1, -122]] as const) k.at([side * X, 2.75, z], [0, -side * Math.PI / 2, 0], () => {
     const view = new Mesh(new PlaneGeometry(2.4, 1.8), glass); view.position.set(side * (X - .02), 2.75, z); view.rotation.y = -side * Math.PI / 2; root.add(view);
     for (const s of [-1, 1]) { k.box("steel", [s * 1.24, 0, .06], [.1, 2, .14], { r: .012, color: "#2b3339" }); k.box("steel", [0, s * .95, .06], [2.6, .1, .14], { r: .012, color: "#2b3339" }); }
     k.box("steel", [0, 0, .04], [.045, 1.86, .05], { r: .008, color: "#2b3339" }); k.box("steel", [0, .3, .04], [2.44, .04, .05], { r: .008, color: "#2b3339" });
@@ -119,7 +120,7 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
   });
 
   // Portals between the rooms: heavy steel frames that squeeze the view.
-  for (const [z, wide, high, text] of [[-10.6, 2.9, 4.7, "SERVER ROOM"], [-47.6, 2.9, 4.6, "KITCHEN"], [-72.8, 2.5, 4.4, "STACKS"]] as const) {
+  for (const [z, wide, high, text] of [[-10.6, 2.9, 4.7, "SERVER ROOM"], [-47.6, 2.9, 4.6, "KITCHEN"], [-marks.shop, 2.9, 4.6, "WORKSHOP"], [-marks.stacks, 2.5, 4.4, "STACKS"]] as const) {
     for (const s of [-1, 1]) { k.box("wall", [s * (wide + (X - wide) / 2), H / 2 - .3, z], [X - wide, H + .6, .3], { r: .01, color: "#7b908d" }); k.box("steel", [s * wide, high / 2 - .4, z], [.16, high + .8, .46], { r: .02, soft: 2, color: "#39444c" }); }
     k.box("wall", [0, high + (H - high) / 2, z], [wide * 2, H - high, .3], { r: .01, color: "#7b908d" }); k.box("steel", [0, high, z], [wide * 2 + .16, .18, .46], { r: .02, soft: 2, color: "#39444c" });
     k.print([0, high + .02, z + .24], [wide * 2, .1], [900, 18], hazard); k.print([0, high + .4, z + .16], [1.6, .36], [420, 94], label(text, "KEEP OFF THE FLOOR", "#17262e", "#a9d6e4"));
@@ -159,6 +160,7 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
     return hinge;
   });
 
+  const racks = bumps.filter(({ level }) => level === 1);
   // Server towers down both sides of the corridor.
   const tower = new Kit(finishes, sheet, 5);
   tower.box("steel", [0, 1.5, 0], [1.16, 3.2, .86], { r: .025, soft: 2, color: "#2c343b" });
@@ -170,18 +172,18 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
   const rows: Matrix4[] = [];
   for (const s of [-1, 1]) for (let i = 0; i < 29; i++) rows.push(placed([s * (X - .52), -.12 - .1 * random(), -12.4 - i * 1.21], [(random() - .5) * .02, -s * Math.PI / 2 + (random() - .5) * .05, (random() - .5) * .05]));
   // The ones that fell across the lane.
-  for (const { x, z } of bumps) rows.push(placed([x * 1.32, -.28, z + .5], [-1.18, Math.sign(x) * -.5, 0]));
+  for (const { x, z } of racks) rows.push(placed([x * 1.32, -.28, z + .5], [-1.18, Math.sign(x) * -.5, 0]));
   const crowd = [repeat(tower.build(), rows)];
 
   // Cases stacked along the last stretch.
   const box = new Kit(finishes, sheet, 8, 1, { alloy: "steel", rubber: "plastic" }); flightCase(box, 0, .62, "#c8c8c8", "ACE 07");
   const stack: Matrix4[] = [], shades = ["#a97f4e", "#4f5a68", "#a34f30", "#767a4c", "#3f7078"];
-  for (const s of [-1, 1]) for (let z = -74.4; z > -101; z -= 1.35) { const high = 1 + Math.floor(random() * 3); for (let i = 0; i < high; i++) stack.push(placed([s * (X - .72) + (random() - .5) * .12, .1 + i * .8, z + (random() - .5) * .1], [0, s * Math.PI / 2 + (random() - .5) * .16, 0], 1.3)); }
+  for (const s of [-1, 1]) for (let z = -marks.stacks - 1.4; z > end + 1.6; z -= 1.35) { const high = 1 + Math.floor(random() * 3); for (let i = 0; i < high; i++) stack.push(placed([s * (X - .72) + (random() - .5) * .12, .1 + i * .8, z + (random() - .5) * .1], [0, s * Math.PI / 2 + (random() - .5) * .16, 0], 1.3)); }
   crowd.push(repeat(box.build(), stack, shades));
 
   // Bookcases that topple into the melt as he runs past.
   const shelf = new Kit(finishes, sheet, 19, 1, { alloy: "plastic", rubber: "plastic", fabric: "plastic" }), library = bookshelf(shelf).root;
-  const fallers = ([[-1, -76.6, 71.5], [1, -80.4, 75], [-1, -86, 80.5], [1, -94.6, 88.6], [-1, -98, 92.4]] as const).map(([side, z, from]) => {
+  const fallers = ([[-1, -136.8, 131.5], [1, -140.4, 135], [-1, -146, 140.5], [1, -154.6, 148.6], [-1, -158, 152.4]] as const).map(([side, z, from]) => {
     const pivot = new Group(), model = library.clone(); model.position.set(0, 2.1, .27); model.scale.setScalar(1.2); model.position.multiplyScalar(1.2);
     const turned = new Group(); turned.rotation.y = -side * Math.PI / 2; pivot.add(model); turned.add(pivot); turned.position.set(side * (X - .9), .05, z); root.add(turned);
     return { pivot, turned, from, fall: 0 };
@@ -199,12 +201,13 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
   let broken = -1;
 
   // Rubble along the walls.
-  const per = 60;
+  const per = 92;
   for (let i = 0; i < 4; i++) {
     const rock = new Kit(finishes, sheet, 200 + i); rock.add("stone", slabGeometry(1, 1, .5, 300 + i * 17, 1));
-    crowd.push(repeat(rock.build(false), Array.from({ length: per }, (_, j) => { const s = j % 2 ? 1 : -1, big = .35 + random() ** 2 * .8; return placed([s * (X - .15 - random() * .5), .02 + random() * .12, 3 - (j + i / 4) / per * 105], [0, random() * 6, s * (.2 + random() * .5)], [big, .7, big * .8]); }), ["#5d5a56", "#8a857d", "#3e3c3a"]));
+    crowd.push(repeat(rock.build(false), Array.from({ length: per }, (_, j) => { const s = j % 2 ? 1 : -1, big = .35 + random() ** 2 * .8; return placed([s * (X - .15 - random() * .5), .02 + random() * .12, 3 - (j + i / 4) / per * (long - 3)], [0, random() * 6, s * (.2 + random() * .5)], [big, .7, big * .8]); }), ["#5d5a56", "#8a857d", "#3e3c3a"]));
   }
 
+  const shop = workshop(finishes, sheet, X); root.add(shop.root); crowd.push(...shop.rows);
   root.add(...crowd);
 
   // The lamp and the fridge he swings from.
@@ -236,15 +239,16 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
   beam.position.set(0, 1.9, end + 4.9); beam.rotation.x = .12; root.add(beam);
 
   const contacts: [number, number, number][] = [];
-  for (const s of [-1, 1]) for (let z = 4; z > -101; z -= .7) contacts.push([s * (X - .1), z, .16]);
-  for (const { x, z } of bumps) contacts.push([x, z, .7]);
+  for (const s of [-1, 1]) for (let z = 4; z > end + 1.6; z -= .7) contacts.push([s * (X - .1), z, .16]);
+  for (const { x, z } of racks) contacts.push([x, z, .7]);
   return {
     root, lamp, leaf, cold, contacts,
     update(s: number, crack: number, dt: number) {
       for (const row of crowd) nearby(row, 9 - s, -s - 60);
-      const open = MathUtils.smoothstep(s, 91, 97.5);
+      shop.update(s, dt);
+      const open = MathUtils.smoothstep(s, marks.street - 12, marks.street - 5.5);
       doors.forEach((door, i) => { door.rotation.y = (i ? -1 : 1) * open * 1.95; });
-      light.opacity = open * .1 * (1 - MathUtils.smoothstep(s, 95.5, 99)); beam.visible = light.opacity > .002;
+      light.opacity = open * .1 * (1 - MathUtils.smoothstep(s, marks.street - 7.5, marks.street - 4)); beam.visible = light.opacity > .002;
       for (const f of fallers) {
         if (s > f.from) f.fall = Math.min(1, f.fall + dt * .55); else if (s < 40) f.fall = 0;
         // Slow to start, quick at the end, then under.

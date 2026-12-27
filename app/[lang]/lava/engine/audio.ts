@@ -58,6 +58,7 @@ export class Sound {
     else { this.hiss("lowpass", 1300, 240, v * 1.5, .1); this.tone("sine", 120 * jitter, 55, v, .1); }
   }
   jump() { this.hiss("bandpass", 500, 1500, .07, .13, .9, .02); this.tone("sine", 210, 390, .05, .13); }
+  boing() { this.tone("sine", 120, 520, .3, .3); this.tone("triangle", 240, 700, .08, .24, .02); this.hiss("bandpass", 400, 1500, .1, .2, 1); }
   sizzle() { if (!this.often("sizzle", 500)) { this.hiss("highpass", 3200, 6200, .16, .5, .6, .02); this.hiss("bandpass", 1900, 900, .08, .4, 2, .02); } }
   chime(streak: number) { const base = 659.25 * 2 ** (Math.min(streak, 7) * 2 / 12); [1, 1.25, 1.5, 2].forEach((n, i) => { this.tone("triangle", base * n, base * n * 1.002, .13 - i * .02, .42, i * .055); this.tone("sine", base * n * 2, base * n * 2, .035, .3, i * .055); }); }
   surge() { this.hiss("lowpass", 70, 260, .8, 2.2, 1.4, .7); this.tone("sine", 44, 62, .3, 2, 0); }

@@ -86,7 +86,7 @@ body:has(.dream[open]) { overflow: hidden; }
 .dream[data-toss=true] { background:transparent; }
 .dream[data-toss=true] .world { visibility:hidden; }
 .world {
-  height:100dvh; min-height:360px;
+  height:100dvh;
   isolation:isolate;
   display:flex;
   flex-direction:column;
@@ -148,9 +148,10 @@ body:has(.dream[open]) { overflow: hidden; }
 .top button:hover { background:#46235e; }
 .top button[aria-pressed=true] svg {color:var(--aqua)}
 .stage {
-  flex:1 0 auto;
+  /* The scene gives way to the menu: browser bars can leave a phone very little height. */
+  flex:1 1 0;
   position:relative;
-  min-height: min(410px,65vh);
+  min-height:min(190px,38dvh);
   container-type:size;
 }
 .sky,.stars,.effects {position:absolute; inset:0; pointer-events:none}
@@ -232,6 +233,9 @@ body:has(.dream[open]) { overflow: hidden; }
 
 .controls {
   position:relative;
+  flex:0 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
   display:grid;
   gap:.8em;
   min-height:clamp(150px,24vh,232px);
@@ -363,7 +367,7 @@ body:has(.dream[open]) { overflow: hidden; }
 }
 @media(max-aspect-ratio:1/1) {
   .top { top:max(1.5vh,env(safe-area-inset-top)) }
-  .health { left:3%; top:12%; width:56%; font-size:clamp(12px,3.6vw,18px) }
+  .health { left:3%; top:max(12%,calc(max(1.5vh,env(safe-area-inset-top)) + 50px)); width:56%; font-size:clamp(12px,3.6vw,18px) }
   .health:not([data-enemy=true]) { right:3%; bottom:3% }
   .island { width:77%; left:0; bottom:17%; height:7% }
   .island[data-far] { width:55%; left:44%; bottom:42%; height:5% }
@@ -394,15 +398,23 @@ body:has(.dream[open]) { overflow: hidden; }
   .finish > div { width:100% }
   .finish h3 { font-size:1.6em }
 }
+/* A short portrait scene: lift both platforms clear of the fixed-height status plate. */
+@media(max-aspect-ratio:1/1) {
+  @container (max-height:380px) {
+    .stage > * { --floor:30%; --ay:57%; --by:37% }
+    .island { bottom:27% }
+    .island[data-far] { bottom:47% }
+    .friend { bottom:30% }
+    .foe { bottom:47% }
+  }
+}
 @media(max-height:700px) and (min-aspect-ratio:1/1) {
   .dream { font-size:13px }
   .top { top:4px }
   .top button { min-height:36px }
   .health { top:max(44px,13%) }
-  .stage { min-height:190px }
   .controls { min-height:126px; padding-block:7px 9px; gap:.5em }
   .moves button { min-height:44px; padding-block:.2em }
-  .world { min-height:320px }
 }
 @media(prefers-reduced-motion:reduce) {
   .dream *, .dream *::before, .dream *::after, .trigger, .trigger span { animation:none !important; transition:none !important }

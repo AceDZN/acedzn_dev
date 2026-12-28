@@ -45,7 +45,7 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
     node.castShadow = !/face|lips|under hair|crown/i.test(node.name) && !/face|lips|under hair|crown/i.test([node.material].flat()[0].name); node.receiveShadow = true; node.frustumCulled = false;
     for (const material of [node.material].flat()) materials.add(material);
   });
-  materials.forEach(material => scorched(material, 0, .62));
+  materials.forEach(material => scorched(material, 0, .62, true));
 
   // The file rests in a chair. Recover the pose the skin was made in, and
   // describe every joint as a turn away from it in the model's own axes.

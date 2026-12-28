@@ -6,7 +6,7 @@ import { Kit, type Sheet } from "./kit";
 import { bridge, ledge, lid, plate, raft, threshold } from "./lab";
 import type { Contact } from "./lava";
 import type { Finishes } from "./materials";
-import { escalator, fan, pipe, quay, stub, wagon } from "./metro";
+import { escalator, fan, pipe, quay, wagon } from "./metro";
 import { solid } from "./obstacles";
 import { basalt, column, slabRaft, slate, vent } from "./volcano";
 import { book, cassette, couch, fuzzbox, portal, reel, stairs, throne } from "./space";
@@ -52,7 +52,6 @@ export function dress(spot: Spot, i: number, finishes: Finishes, sheet: Sheet, s
     case "record": return { root: record(k, w) };
     case "stairs": return { root: stairs(k, w, d, spot.slope ?? 0) };
     case "quay": return { root: quay(k, w, d, spot.at[1], i) };
-    case "stub": return { root: stub(k, w, spot.at[1]) };
     case "escalator": return escalator(k, w, d, spot.slope ?? 0);
     case "pipe": return { root: pipe(k, w, d) };
     case "wagon": return { root: wagon(k, w, d, 2.5, i) };

@@ -29,6 +29,10 @@ export type Spot = {
   sway?: number;
   // Escalators: how fast they carry him back.
   belt?: number;
+  // How far down its sides are solid. Without it he passes underneath.
+  sides?: number;
+  // A wreck or a rock beside the ride: it waits for him while he stands there.
+  rest?: boolean; bump?: Bump;
   // How to leave it. Read by the test bot, not by the game.
   exit?: "jump" | "glide" | "swing" | "surf" | "walk" | "bounce";
 };
@@ -46,6 +50,7 @@ export type Hazard = {
   // metres for slides and rushes, radians for swings.
   period?: number; phase?: number; reach?: number;
   // Swings: length of the cable. Pulses: how much of the time it is on.
+  // Rushes with a share wait out of sight for the rest of it.
   drop?: number; share?: number;
   // Rushes: how much higher the far end is than the middle.
   rise?: number;
@@ -56,10 +61,12 @@ export type Bump = { x: number; z: number; r: number; level: Level; sway?: numbe
 export type Ramp = { x: number; s: number; width: number; length: number; rise: number; level: Level };
 
 const spots: Spot[] = [];
+// These reach down into the melt.
+const massive = /^(van|bus|car|truck|wagon|crates|slab|threshold|quay|basalt|column)$/;
 let level: Level = 1;
 // Near edge, then length: gaps can be read straight off the list.
 function put(id: string, kind: string, x: number, top: number, s: number, width: number, length: number, more: More = {}) {
-  spots.push({ id, kind, level, surface: "metal", at: [x, top, -(s + length / 2)], size: [width, length], ...more });
+  spots.push({ id, kind, level, surface: "metal", at: [x, top, -(s + length / 2)], size: [width, length], sides: kind === "container" ? 1.5 : kind === "quay" && top > 3 ? .8 : massive.test(kind) ? top + 1 : undefined, ...more });
 }
 
 // Level 1. The overheating lab.
@@ -119,11 +126,10 @@ put("bus-e", "bus", 0, 2.1, 444.6, 2.5, 26, { exit: "walk" });
 // tracks run between the platforms.
 level = 3;
 const tiled = { surface: "stone" } as const;
-put("quay-a", "quay", -3, 1.2, 900, 3.2, 9, { ...tiled, check: true });
-put("stub-a", "stub", 0, 1, 912, 1.7, 1.7, { ...tiled, round: true });
-put("quay-b", "quay", 3, 1.2, 916.2, 3.2, 8, { ...tiled, check: true });
-put("stub-b", "stub", 0, 1, 927, 1.7, 1.7, { ...tiled, round: true });
-put("quay-c", "quay", -3, 1.2, 931, 3.2, 6, tiled);
+// The track runs down the middle. Nobody standing on a platform is ever hit.
+put("quay-a", "quay", -3.15, 1.2, 900, 2.9, 9, { ...tiled, check: true });
+put("quay-b", "quay", 3.15, 1.2, 912, 2.9, 8.4, { ...tiled, check: true });
+put("quay-c", "quay", -3.15, 1.2, 923.4, 2.9, 13.6, { ...tiled, check: true });
 put("stairs-up", "escalator", -3, 2.6, 939.4, 2, 10, { slope: -.28, belt: 3 });
 put("gallery-a", "quay", -2.4, 4, 951.8, 3, 5, { ...tiled, check: true });
 put("pipe", "pipe", .6, 3.8, 959.4, .8, 10);
@@ -199,7 +205,7 @@ stand("hall-a", "box", -.62, 3, [1.2, .9, 1.1], "wood"); stand("hall-c", "box", 
 stand("bus-a", "vent", -.55, 3.4, [1.3, 1, 1]); stand("bus-a", "vent", .55, 7.4, [1.3, 1, 1]);
 stand("bus-b", "vent", .55, 4, [1.3, 1, 1]); stand("bus-c", "vent", -.55, 3.6, [1.3, 1, 1]); stand("bus-c", "vent", .55, 7.2, [1.3, 1, 1]); stand("bus-d", "vent", 0, 5, [2.5, .8, .9]);
 for (const [side, along] of [[.55, 4], [-.55, 8], [.55, 12], [-.55, 16]] as const) stand("bus-e", "vent", side, along, [1.3, 1, 1]);
-stand("quay-a", "gate", .7, 4.4, [1.8, .4, 1.1]); stand("quay-b", "gate", -.7, 4, [1.8, .4, 1.1]); stand("quay-c", "bench", 0, 3, [1.8, .6, .7]);
+stand("quay-a", "gate", .6, 4.4, [1.7, .4, 1.1]); stand("quay-b", "gate", -.6, 4.2, [1.7, .4, 1.1]); stand("quay-c", "bench", -.4, 5, [1.8, .6, .7]); stand("quay-c", "gate", .6, 9.4, [1.7, .4, 1.1]);
 stand("wreck", "vent", .6, 3, [1.2, 1.2, .9]); stand("wreck", "vent", -.6, 6.6, [1.2, 1.2, .9]); stand("exit-hall", "gate", -1.2, 5, [2.6, .4, 1.1]);
 stand("train", "vent", .75, 9, [1.1, 1.4, .7]);
 stand("shelf-a", "boulder", -.9, 6.4, [1.6, 1.6, 1.2], "stone"); stand("shelf-f", "boulder", .9, 6.6, [1.6, 1.6, 1.2], "stone"); stand("rim", "boulder", -.6, 5, [2, 2, 1.4], "stone");
@@ -213,13 +219,13 @@ export const hazards: readonly Hazard[] = [
   { id: "bus-b-ball", kind: "ball", level: 2, at: [-2, 2.9, -239.6], size: [1.3, 1.3, 1.3], move: "swing", drop: 7, reach: .42, period: 3.1 },
   { id: "bus-e-ball", kind: "ball", level: 2, at: [0, 3.1, -464], size: [1.3, 1.3, 1.3], move: "swing", drop: 7, reach: .42, period: 3 },
   { id: "street-bar", kind: "cable", level: 2, at: [0, 1.05, -357.4], size: [17, .3, .3] },
-  // The express never stops. Two crossings, a horn, and a lot of light.
-  { id: "express", kind: "express", level: 3, at: [0, 1.7, -912], size: [2.5, 3.2, 15], move: "rush", reach: 54, period: 5.2 },
+  // The express never stops: out of its tunnel, and through the wall behind him.
+  { id: "express", kind: "express", level: 3, at: [0, 1.7, -914], size: [2.3, 3.2, 15], move: "rush", reach: 35, period: 6.4, share: .54 },
   { id: "jet-a", kind: "jet", level: 3, at: [.6, 4.6, -963], size: [2.4, 1.7, .6], move: "pulse", period: 2.4, share: .4 },
   { id: "jet-b", kind: "jet", level: 3, at: [.6, 4.6, -967], size: [2.4, 1.7, .6], move: "pulse", period: 2.4, share: .4, phase: .5 },
   // Low signals to jump, tall signs to dodge.
   ...([[1010, 0], [1023, 1], [1035, -1], [1048, 0], [1060, -1], [1071, 1], [1083, 0], [1095, 1], [1106, -1], [1118, 0]] as const).map(([s, side], i): Hazard => side ? { id: `sign-${i}`, kind: "sign", level: 3, at: [side * .95, 3.9, -s], size: [1.5, 2.2, .3] } : { id: `signal-${i}`, kind: "signal", level: 3, at: [0, 3.05, -s], size: [7, .36, .36] }),
-  { id: "fan-arm", kind: "arm", level: 3, at: [0, 3.75, -1203.6], size: [4.4, .4, .4], move: "turn", period: 5.6 },
+  { id: "fan-arm", kind: "arm", level: 3, at: [0, 3.75, -1203.6], size: [3.8, .4, .4], move: "turn", period: 6.6 },
   { id: "roll-a", kind: "roll", level: 4, at: [8.4, 3.35, -1331.2], size: [1.4, 1.4, 1.4], move: "slide", reach: 3.4, period: 3.4 },
   { id: "fall-b", kind: "fall", level: 4, at: [-2.4, 4.6, -1350.6], size: [4.4, 3.2, .8], move: "pulse", period: 3.2, share: .5 },
   { id: "arch", kind: "arch", level: 4, at: [0, 1.1, -1440], size: [14, .4, .5] },
@@ -236,7 +242,7 @@ export const rivers: readonly River[] = [
 // Rides fly off these.
 export const ramps: readonly Ramp[] = [
   { x: 0, s: 366, width: 2.6, length: 4, rise: 1.6, level: 2 },
-  { x: 0, s: 1466, width: 3, length: 4.4, rise: 1.7, level: 4 },
+  { x: 4.2, s: 1466, width: 5, length: 4.4, rise: 1.7, level: 4 },
 ];
 
 // Things to swing from. A lamp is a pendulum. A door turns about its hinge.
@@ -277,9 +283,19 @@ const rocks = (level: Level, r: number, list: readonly (readonly [x: number, s: 
 export const bumps: readonly Bump[] = [
   ...rocks(1, .85, [[-1.3, 20], [1.3, 25.4], [-1.5, 36.2], [1.2, 41]]),
   // The street narrows to a ramp over a jam that fills it from kerb to kerb.
-  ...rocks(2, 1, [[0, 338.4], [-3.4, 342], [2.4, 344.6], [-.8, 349.8], [4, 350.4], [-3.6, 354], [3.6, 363.6], [-3.6, 363.6], [-5.2, 373], [-2.7, 373], [-.2, 373], [2.3, 373], [4.8, 373], [0, 379.6]]),
-  ...rocks(4, 1.05, [[1.6, 1410], [2.4, 1417], [-1.6, 1422], [-6.2, 1431], [-2.2, 1434.4], [1.6, 1449], [6.2, 1456], [2.4, 1458], [-3.6, 1474.4], [-1.4, 1474.4], [.8, 1474.4], [3, 1474.4], [-5.8, 1474.4], [-7.4, 1486], [-3.4, 1489], [-4, 1498], [1, 1506]]),
+  ...rocks(2, 1, [[0, 338.4], [-3.4, 342], [2.4, 344.6], [-.8, 349.8], [4, 350.4], [-3.6, 354], [3.6, 363.6], [-3.6, 363.6], [-4.95, 373], [-2.7, 373], [-.2, 373], [2.3, 373], [4.8, 373], [0, 379.6]]),
+  ...rocks(4, 1.05, [[1.6, 1410], [2.4, 1417], [-1.6, 1422], [-6.2, 1431], [-2.2, 1434.4], [-2, 1449], [-3.2, 1455], [.6, 1474.4], [2.7, 1474.4], [4.8, 1474.4], [6.9, 1474.4], [9, 1474.4], [2.8, 1486], [-3.4, 1490], [-4, 1498], [.2, 1506]]),
   ...rocks(5, 1.15, [[0, 709], [-4, 712.6, 1.6], [3.4, 717, 1.6], [-1.4, 721.6], [5.6, 724], [1.2, 728, 2.6], [-4.6, 731], [3.6, 736], [-1.4, 739.6, 2.6], [4.4, 744], [-4, 745.6], [.6, 749.4]]),
+];
+// What he may stand on out there: the same rocks, wrecks and ramps, as places.
+// Those under a jump are lower.
+const under = ({ z, level }: Bump) => ramps.some(ramp => ramp.level === level && -z > ramp.s && -z < ramp.s + 14);
+export const perches: readonly Spot[] = [
+  ...bumps.map((bump, i): Spot => {
+    const { x, z, r, level } = bump, top = level === 1 ? 1.2 : level === 5 ? 2 + r * .95 : under(bump) ? .9 : 1.3, w = level === 5 ? r * 1.5 : r * 2;
+    return { id: `perch-${i}`, kind: "perch", level, surface: level > 3 ? "stone" : "metal", at: [x, top, z], size: level === 1 ? [1.25, 1.05] : level === 2 ? [1.84, 1.74] : [w, w], round: level > 3, sides: level === 5 ? r * 1.9 : top + 1, rest: true, bump };
+  }),
+  ...ramps.map(({ x, s, width, length, rise, level }, i): Spot => ({ id: `ramp-${i}`, kind: "ramp", level, surface: level === 4 ? "stone" : "metal", at: [x, .22 + rise / 2, -s - length / 2], size: [width, length], slope: -rise / length, rest: true })),
 ];
 // Golden stickers mark the line through each stretch.
 type Gem = readonly [x: number, y: number, s: number];
@@ -294,11 +310,11 @@ export const stickers: readonly Gem[] = [
   over("toaster", 2.4), over("trolley-a"), [0, 3, 105.2], [0, 2.9, 116.4], over("tile-a"), over("tile-b"), [0, 2.4, 141.8], [-.7, 1.9, 154.6], [.7, 1.9, 158.4],
   over("van-a"), over("van-b"), over("bus-a"), over("van-c"), [2.4, 3.5, 224], [0, 3, 228.5], over("car-b"), over("van-d"), [-.6, 3.7, 278], [1.4, 3.1, 283],
   over("mattress-a", 2.2), [0, 4.8, 320.2], [2, 1.3, 338.4], [-1.4, 1.3, 344.6], [1.6, 1.3, 350], [0, 2.6, 357.4], [0, 3.2, 369.4], [2.4, 1.3, 379.6], over("box-a"), over("mattress-b", 2.2), [0, 4.4, 423.6], [1.6, 3.7, 430], [-.7, 3.1, 448.6], [.7, 3.1, 452.6], [-.7, 3.1, 456.6],
-  over("quay-a"), over("stub-a"), over("quay-b"), over("quay-c"), on("stairs-up"), on("pipe", 0, -3), on("pipe", 0, 3), over("gallery-b"),
+  over("quay-a"), over("quay-b"), on("quay-c", -.7, 2.6), over("quay-c"), on("stairs-up"), on("pipe", 0, -3), on("pipe", 0, 3), over("gallery-b"),
   ...([[1010, 0], [1023, 1], [1035, -1], [1048, 0], [1060, -1], [1071, 1], [1083, 0], [1095, 1], [1106, -1], [1118, 0]] as const).map(([s, side]): Gem => side ? [-side * .7, 3.6, s] : [0, 4.7, s]),
   on("wreck", .7, 1), over("cart-a"), over("tarp", 2.2), on("fan", 0, 1.8), over("fan"),
   over("shore"), over("col-a"), over("col-b"), over("slate-a"), over("slate-b"), over("shelf-b"), over("col-d"), [-6.4, 5.2, 1374], [-4, 4.2, 1379], [-1.4, 3.4, 1384],
-  [4.2, 1.3, 1410], [-.6, 1.3, 1417], [-4.6, 1.3, 1434.4], [0, 2.7, 1440], [4.6, 1.3, 1449], [0, 3.3, 1471], [-1, 1.3, 1489], [0, 1.3, 1498], over("vent", 2.2), over("ore-a"), over("shelf-f"), over("col-f"),
+  [4.2, 1.3, 1410], [6.2, 1.3, 1417], [-4.6, 1.3, 1434.4], [0, 2.7, 1440], [-5.4, 1.3, 1449], [4.6, 3.3, 1471], [0, 1.3, 1488], [0, 1.3, 1498], over("vent", 2.2), over("ore-a"), over("shelf-f"), over("col-f"),
   over("couch", 2.6), over("throne", 3), over("book", 2.6), [2, 3.9, 628], [-1, 2.8, 633], over("cassette", 2.6), over("drum-a", 3.6), over("drum-b", 3.6), over("drum-c", 3.6),
   [2.6, 2.9, 709], [-1, 2.9, 715], [2, 2.9, 721.6], [-2, 2.9, 731], [1, 2.9, 737], [-2, 2.9, 747], [3, 4.6, 770], [-3, 4.3, 778], [1, 4, 786], over("record", 2.6), [0, 7.6, 819.6],
 ];
@@ -311,7 +327,7 @@ export const hoops: readonly Gem[] = [[2.6, 2.9, 709], [2, 2.9, 721.6], [-2, 2.9
 // come before it: there is a cut on either side.
 export const marks = { shop: 72.8, stacks: 133.4, street: 163, wave: 434, swallow: 465, gap: 530, space: 590, portal: 825, metro: 900, blast: 1222.5, volcano: 1300, erupt: 1580 } as const;
 export const levelAt = (s: number): Level => s < marks.street ? 1 : s < marks.gap ? 2 : s < 880 ? 5 : s < 1260 ? 3 : 4;
-export const lane = (s: number) => [3.6, 9, 4.7, 24, 16][levelAt(s) - 1];
+export const lane = (s: number) => [3.6, 6.8, 4.7, 13, 16][levelAt(s) - 1];
 
 // The distance shown on screen. Honest metres in the lab, a growing stride
 // down the street and up the volcano, then planets.

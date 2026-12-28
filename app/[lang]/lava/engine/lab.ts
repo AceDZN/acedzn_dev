@@ -172,7 +172,7 @@ export function labZone(finishes: Finishes, sheet: Sheet) {
   const rows: Matrix4[] = [];
   for (const s of [-1, 1]) for (let i = 0; i < 29; i++) rows.push(placed([s * (X - .52), -.12 - .1 * random(), -12.4 - i * 1.21], [(random() - .5) * .02, -s * Math.PI / 2 + (random() - .5) * .05, (random() - .5) * .05]));
   // The ones that fell across the lane.
-  for (const { x, z } of racks) rows.push(placed([x, -1.75, z + .5], [-.32, Math.sign(x) * -.25, 0]));
+  for (const { x, z } of racks) rows.push(placed([x, -1.88, z + .3], [-.12, Math.sign(x) * -.12, 0]));
   const crowd = [repeat(tower.build(), rows)];
 
   // Cases stacked along the last stretch.

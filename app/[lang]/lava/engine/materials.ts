@@ -26,7 +26,11 @@ export const hazeCode = `
 // The lava is an area light the size of the floor. Rather than faking it with
 // dozens of lamps, every material adds what its surface would receive from
 // below, chars close to the melt, and glows where it touches it.
-export function scorched<T extends Material>(material: T, char = 1, bounce = 1) {
+//
+// Whatever comes between the camera and him opens up in fine grain, and so does
+// what the camera itself runs into. That way the view never has to jump. "solid"
+// is for himself.
+export function scorched<T extends Material>(material: T, char = 1, bounce = 1, solid = false) {
   const previous = material.onBeforeCompile;
   // Two materials with patches of their own must not share a program.
   const own = Object.hasOwn(material, "onBeforeCompile") ? material.uuid : "";
@@ -44,7 +48,7 @@ export function scorched<T extends Material>(material: T, char = 1, bounce = 1) 
     shader.fragmentShader = `
       varying vec3 vHeat, vOwn;
       uniform float uTime, uLava, uFlicker;
-      uniform vec3 uGlow;
+      uniform vec3 uGlow, uHome;
       ${hazeCode}
       float ash(vec3 p) {
         vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -54,7 +58,17 @@ export function scorched<T extends Material>(material: T, char = 1, bounce = 1) 
         vec2 y = mix(z.xy, z.zw, f.y);
         return mix(y.x, y.y, f.x);
       }
-    ` + shader.fragmentShader.replace("#include <emissivemap_fragment>", `
+    ` + (solid ? shader.fragmentShader : shader.fragmentShader.replace("#include <clipping_planes_fragment>", `
+      #include <clipping_planes_fragment>
+      {
+        vec3 way = uHome + vec3(0., .95, 0.) - cameraPosition, here = vHeat - cameraPosition;
+        float far = length(way); way /= far;
+        float along = dot(here, way), aside = length(here - way * along);
+        float open = (1. - smoothstep(.7, 1.3, aside)) * (1. - smoothstep(far - 1.7, far - .9, along)) * step(0., along);
+        open = max(open, 1. - smoothstep(.5, 1.5, length(here)));
+        if (open > .01 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < open * .97) discard;
+      }
+    `)).replace("#include <emissivemap_fragment>", `
       #include <emissivemap_fragment>
       {
         vec3 up = inverseTransformDirection(normal, viewMatrix);
@@ -82,7 +96,7 @@ export function scorched<T extends Material>(material: T, char = 1, bounce = 1) 
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = () => `heat-${char}-${bounce}-${own}-${material.name === "led"}`;
+  material.customProgramCacheKey = () => `heat-${char}-${bounce}-${solid}-${own}-${material.name === "led"}`;
   return material;
 }
 

@@ -1,12 +1,13 @@
 import { BufferGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, PlaneGeometry, ShaderMaterial, Shape, Vector2, type Matrix4 } from "three";
-import { type Block, type Hazard, bumps, hazards, type Level, ramps, rivers } from "./course";
+import { type Block, type Hazard, bumps, hazards, type Level, perches, ramps, rivers } from "./course";
 import { Kit, nearby, placed, repeat, type Sheet } from "./kit";
 import { heat, type Finishes } from "./materials";
 import { drift, poseOf, type Pose } from "./physics";
 import { graphite, hazard as stripes, label, slabGeometry } from "./props";
 import { boulder } from "./space";
-import { car, flow } from "./street";
+import { flow } from "./street";
 import { wagon } from "./metro";
+import { column } from "./volcano";
 
 // Everything that stands, swings, slides or blows in his way. Each model fills
 // exactly the shape that physics.ts tests against, so a near miss is a miss.
@@ -60,6 +61,20 @@ export function solid(k: Kit, { kind, size: [w, d], wall }: Block, i: number) {
   return k.build();
 }
 
+// The back half of a delivery van that went in nose first and settled flat: a
+// roof to stand on, just above the melt.
+function minibus(k: Kit, w: number, d: number) {
+  k.box("gloss", [0, -1.1, 0], [w, 2.2, d], { r: .14, soft: 4, color: "#d8d4ca" });
+  for (let z = -d / 2 + .24; z < d / 2 - .1; z += .25) k.box("gloss", [0, .002, z], [w - .36, .02, .08], { r: .008, color: "#c4c0b6" });
+  for (const s of [-1, 1]) {
+    k.box("steel", [s * (w / 2 - .12), .035, 0], [.04, .05, d - .3], { r: .012, color: graphite }); k.box("gloss", [s * w / 2, -.42, 0], [.03, .44, d - .4], { r: .06, soft: 2, color: "#14181b" });
+    k.box("gloss", [s * w * .23, -.44, d / 2], [w * .38, .46, .03], { r: .06, soft: 2, color: "#14181b" }); k.box("led", [s * (w / 2 - .14), -.82, d / 2 + .004], [.12, .2, .03], { r: .02, color: "#ff3a1c" });
+    k.box("gloss", [s * w * .23, -.44, -d / 2], [w * .38, .46, .03], { r: .06, soft: 2, color: "#14181b" });
+  }
+  k.box("steel", [0, -.9, d / 2 + .004], [.016, 1.2, .012], { r: 0, color: "#4a4843" }); k.print([0, -.86, d / 2 + .02], [.5, .13], [160, 40], label("LAVA 2", "", "#e8d9a4"));
+  return k.build();
+}
+
 type Piece = { root: Group; spin?: Group; sheets?: ReturnType<typeof curtain>[] };
 function build(k: Kit, one: Hazard, i: number): Piece {
   const root = new Group(), { size: [w, h, d], drop = 4 } = one;
@@ -110,17 +125,13 @@ export function obstacleField(finishes: Finishes, sheet: Sheet) {
   const pieces = hazards.map((one, i) => { const piece = build(new Kit(finishes, sheet, 900 + i, one.level === 5 ? 3 : 1.6, { plastic: one.level === 5 ? "plastic" : "steel", rubber: "steel", alloy: "steel" }), one, i); root.add(piece.root); return { one, ...piece }; });
 
   // Rocks and wrecks the rides bump into.
-  const at = (level: Level, low?: boolean) => bumps.filter(bump => bump.level === level && (low === undefined || low === ramps.some(({ s, level: on }) => on === level && -bump.z > s && -bump.z < s + 14)));
+  const at = (level: Level) => perches.filter(one => one.level === level && one.bump);
   const crowd: Group[] = [], fold = { alloy: "steel", plastic: "steel", rubber: "steel", gloss: "steel" } as const;
-  const wreck = car(new Kit(finishes, sheet, 980, 2, fold), 1.9, 3.6, 1);
-  crowd.push(repeat(wreck, [...at(2, false).map(({ x, z }) => placed([x, .3, z], [1.12, 0, x * .05])), ...at(2, true).map(({ x, z }) => placed([x, .5, z], [-.16, x * .04, .05], [1.12, 1, .62]))], ["#ffffff", "#b7c4c9", "#c9b7a0"]));
-  for (const n of [0, 1]) {
-    const k = new Kit(finishes, sheet, 984 + n, 2.4), list = bumps.filter(({ level }, i) => level === 4 && i % 2 === n); k.add("stone", boulder(730 + n));
-    crowd.push(repeat(k.build(), list.map(one => { const low = at(4, true).includes(one), r = one.r * 1.1; return placed([one.x, low ? 0 : .35, one.z], [0, one.x * 3, 0], [r, low ? .85 : 1.5, r]); }), ["#b9a8a6", "#a3959a", "#cdb8ae"]));
-  }
+  crowd.push(repeat(minibus(new Kit(finishes, sheet, 980, 2, fold), 1.84, 1.74), at(2).map(({ at: [x, top, z] }) => placed([x, top, z], [0, x % .06, 0])), ["#ffffff", "#9fc4cf", "#d9a48c", "#c9cf9a"]));
+  crowd.push(repeat(column(new Kit(finishes, sheet, 984, 2.4), 2.1, 1.4), at(4).map(({ at: [x, top, z] }) => placed([x, top, z], [0, x, 0])), ["#d8c4c0", "#c0b0b4", "#e6cfc4"]));
   root.add(...crowd);
   const stray = new Kit(finishes, sheet, 990, 2); stray.add("stone", boulder(847)); const meteor = stray.build();
-  const meteors = at(5).map(one => { const group = meteor.clone(); group.scale.setScalar(one.r * 1.12); root.add(group); return { one, group }; });
+  const meteors = bumps.filter(({ level }) => level === 5).map(one => { const group = meteor.clone(); group.scale.setScalar(one.r * 1.12); root.add(group); return { one, group }; });
 
   // Ramps, and the edges of each way.
   const k = new Kit(finishes, sheet, 995, 2.2, fold);
@@ -136,13 +147,13 @@ export function obstacleField(finishes: Finishes, sheet: Sheet) {
   const edges = [repeat(guard.build(), rail), repeat(buoy.build(false), buoys)]; crowd.push(...edges); root.add(...edges, k.build());
 
   return {
-    root, solids: [...pieces.map(({ root: one }) => one)],
+    root,
     update(t: number, s: number, level: Level) {
       for (const row of crowd) nearby(row, 12 - s, -s - 95);
       for (const { one, group } of meteors) { group.visible = level === 5 && Math.abs(-one.z - s) < 95; if (group.visible) { group.position.set(drift(one, t), 2, one.z); group.rotation.set(t * .2 + one.z, t * .31, one.x); } }
       for (const { one, root: group, spin, sheets } of pieces) {
         const p = poseOf(one, t, pose), away = s + p.z;
-        group.visible = (level < 3 ? one.level < 3 : one.level === level) && away < 14 && away > -100; if (!group.visible) continue;
+        group.visible = (level < 3 ? one.level < 3 : one.level === level) && away < 14 + one.size[2] / 2 && away > -100 && (one.move !== "rush" || p.on); if (!group.visible) continue;
         group.position.set(p.x, p.y, p.z); group.rotation.y = p.yaw;
         if (one.move === "swing") group.rotation.z = Math.asin(Math.max(-1, Math.min(1, (p.x - one.at[0]) / (one.drop ?? 4))));
         if (one.kind === "die") group.rotation.set(t * 1.6, 0, .5); if (spin) spin.rotation.z = -(p.x - one.at[0]) / (one.size[0] / 2);

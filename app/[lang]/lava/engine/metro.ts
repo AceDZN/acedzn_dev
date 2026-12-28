@@ -3,7 +3,7 @@ import { marks, spot } from "./course";
 import { Kit, nearby, placed, repeat, type Sheet } from "./kit";
 import type { Finishes } from "./materials";
 import { curtain } from "./obstacles";
-import { graphite, label } from "./props";
+import { graphite, hazard as stripes, label } from "./props";
 import { shell } from "./street";
 import { stream } from "./textures";
 
@@ -22,11 +22,6 @@ export function quay(k: Kit, w: number, d: number, y: number, seed: number) {
   for (let z = -d / 2 + 1; z < d / 2 - .6; z += .8) k.box("stone", [0, .001, z], [w - .1, .006, .02], { r: 0, color: "#6d675e" });
   if (y > 3) for (const s of [-1, 1]) for (const z of [-d / 2 + .7, d / 2 - .7]) k.drum("stone", [s * (w / 2 - .5), -(y + 1.4) / 2 - .5, z], .2, y + 1, { color: "#a7a498", sides: 14 });
   else k.print([0, -.86, d / 2 - .078], [1.7, .42], [340, 84], label(["LAVA SQUARE", "MOLTEN ST", "LAST STOP"][seed % 3], "mind the gap", "#e9e4d4", "#174f4b"));
-  return k.build();
-}
-export function stub(k: Kit, w: number, y: number) {
-  k.lathe("stone", [0, 0, 0], [[0, 0], [w / 2 - .05, 0], [w / 2, -.05], [w / 2, -.26], [w * .36, -.42], [w * .33, -y - .8]], { color: "#c3cac3", sides: 28 });
-  k.ring("gloss", [0, -.16, 0], w / 2 + .005, .035, { turn: [Math.PI / 2, 0, 0], color: teal }); k.ring("steel", [0, .002, 0], w / 2 - .2, .02, { turn: [Math.PI / 2, 0, 0], color: "#e0a81e" });
   return k.build();
 }
 export function escalator(k: Kit, w: number, d: number, slope: number) {
@@ -108,6 +103,12 @@ export function metroZone(finishes: Finishes, sheet: Sheet) {
   for (const id of ["cart-a", "cart-b"]) { const { at } = spot(id); k.box("steel", [0, at[1] + 4.17, at[2]], [10, .16, .2], { r: .012, color: "#d99a2b" }); }
   // Hanging clock and directions.
   for (const [s, text, line] of [[930, "LAVA SQUARE", "change for higher ground"], [1158, "LAST STOP", "all change, quickly"]] as const) { k.box("steel", [0, 6.7, -s], [4.6, .8, .16], { r: .05, soft: 2, color: "#17181a" }); k.print([0, 6.7, -s + .09], [4.4, .68], [600, 92], label(text, line, "#17181a", "#ffb02e")); for (const x of [-1.8, 1.8]) k.rod("steel", [x, 7, -s], [x, 8.4, -s], .03, { color: graphite }); }
+  // The low tunnel the express comes out of, roofed over so that it is never
+  // seen waiting.
+  const mouth = 941, long = 17; for (const x of [-1, 1]) { k.box("stone", [x * 1.62, 1.1, -mouth - long / 2], [.44, 5, long], { r: .03, color: "#7d766e" }); k.box("led", [x * 1.62, 2.9, -mouth + .02], [.22, .22, .05], { r: .04, color: "#ff3a1c" }); }
+  k.box("stone", [0, 3.62, -mouth - long / 2], [3.7, .3, long + .1], { r: .04, soft: 2, color: "#8d857c" }); k.box("steel", [0, 1.2, -mouth - long], [3.2, 5, .3], { r: 0, color: "#0b0c0d" }); k.print([0, 3.62, -mouth + .07], [3.5, .2], [600, 34], stripes);
+  // And where it leaves, through the wall by the stairwell.
+  for (const x of [-1, 1]) k.box("stone", [x * 1.62, 1.1, -from - .1], [.44, 5, .5], { r: .03, color: "#8d857c" }); k.box("stone", [0, 3.6, -from - .1], [3.7, .4, .5], { r: .04, soft: 2, color: "#8d857c" }); k.box("steel", [0, 1.1, -from - .06], [2.9, 4.8, .04], { r: 0, color: "#0b0c0d" });
   // Walls at both ends: the stairwell he was washed down, and the way out.
   k.box("stone", [0, 3, -from + .2], [13, 11, .5], { r: .02, color: "#7d766e" }); for (const s of [-1, 1]) k.box("stone", [s * 4.6, 3.4, -to + .4], [4.4, 12, .7], { r: .04, soft: 2, color: "#5d5552" }); k.box("stone", [0, 8, -to + .4], [6, 3.4, .7], { r: .04, soft: 2, color: "#5d5552" });
   // Broken edges round the hole, and what fell out of it.

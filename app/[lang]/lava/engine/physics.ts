@@ -38,7 +38,7 @@ export function poseOf(h: Hazard, t: number, out: Pose): Pose {
   else if (move === "swing") { const { drop = 4 } = h, angle = reach * Math.sin(a); out.x = x + Math.sin(angle) * drop; out.y = y + (1 - Math.cos(angle)) * drop; out.yaw = 0; out.vx = reach * Math.PI * 2 / period * Math.cos(a) * drop; }
   else if (move === "turn") out.yaw = a;
   // Down the line and away, then round again from the far end.
-  else if (move === "rush") { out.z = z - reach + part * reach * 2; out.vz = reach * 2 / period; if (h.rise) out.y = y + (part - .5) * -2 * h.rise; }
+  else if (move === "rush") { const { share = 1 } = h, gone = Math.min(1, part / share); out.on = part < share; out.warn = part > .88 ? 1 : 0; out.z = z - reach + gone * reach * 2; out.vz = reach * 2 / period / share; if (h.rise) out.y = y + (part - .5) * -2 * h.rise; }
   else if (move === "pulse") { const { share = .4 } = h; out.on = part < share; out.warn = part > 1 - .3 ? (part - .7) / .3 : 0; }
   return out;
 }
@@ -55,7 +55,7 @@ export class Platform {
   hurt = 0; flying = false; parent?: Platform;
   // How far it has come, and how long it has been getting nowhere.
   best = 0; stalled = 0;
-  private vy = 0; private spinX = 0; private spinZ = 0; private rode = 0; private clock = 0;
+  private vy = 0; private spinX = 0; private spinZ = 0; private rode = 0; clock = 0;
   constructor(spot: Platform["spot"]) { this.spot = spot; [this.x, this.y, this.z] = spot.at; this.tiltZ = spot.slope ?? 0; }
   reset() {
     [this.x, this.y, this.z] = this.spot.at;
@@ -83,13 +83,20 @@ export class Platform {
     else if (react === "sink" || react === "bob" || react === "surf") { this.vy -= kick * (react === "sink" ? .09 : .14); this.spinX -= lx * kick * .16; this.spinZ -= lz * kick * .16; }
   }
   // Rider's carve input only matters to a lid.
-  update(dt: number, ridden: boolean, s: number, steer: number, around?: (platform: Platform, dt: number) => number) {
+  update(dt: number, ridden: boolean, s: number, steer: number, around?: (platform: Platform, dt: number) => number, wait?: { x: number; z: number }) {
     const { react = "firm", at, slope = 0, until = 0 } = this.spot, { x, y, z, yaw } = this;
     this.clock += dt;
     this.load += ((ridden ? 1 : 0) - this.load) * Math.min(1, dt * 9);
-    if (react === "surf") {
+    if (this.spot.bump) this.x = drift(this.spot.bump, this.clock);
+    else if (react === "surf") {
       if (ridden) this.riding = true;
-      if (this.riding) {
+      if (this.riding && wait) {
+        // He got off on to a rock: it comes alongside, and even back up.
+        if (this.broken && this.y < at[1] - 1.6) { this.hurt = 0; this.x = wait.x; this.z = wait.z; this.vx = this.vz = 0; }
+        const dx = wait.x - this.x, dz = wait.z - this.z, pull = Math.min(1, dt * 6);
+        this.vx += (clamp(dx * 2.6, -6, 6) - this.vx) * pull; this.vz += (clamp(dz * 2.6, -6, 6) - this.vz) * pull;
+        this.x += this.vx * dt; this.z += this.vz * dt; this.tiltX += -this.tiltX * Math.min(1, dt * 8); this.best = this.z; this.stalled = 0;
+      } else if (this.riding) {
         // Brake in time to nudge the landing at the end of the lane.
         const left = this.z + until, want = left < 5 ? Math.max(0, left * 1.9) : C.SURF_SPEED;
         this.vz += clamp(-want - this.vz, -C.SURF_ACCEL * dt, 40 * dt);
@@ -224,8 +231,10 @@ export class Runner {
     for (const platform of platforms) {
       if (Math.abs(platform.z - this.z) > 45) continue;
       // An empty lid keeps going under him, so a hop lands where it began.
-      const mine = platform === this.ground, chase = platform.riding && !mine && platform.spot.react === "surf" ? clamp((this.x - platform.x) * 1.6, -1, 1) : ix;
-      platform.update(dt, mine, this.s, platform.riding ? chase : 0, platform.spot.react === "surf" ? this.course : undefined);
+      const mine = platform === this.ground, surf = platform.spot.react === "surf", { left } = this;
+      if (platform.spot.bump) platform.clock = this.clock;
+      const chase = platform.riding && !mine && surf ? clamp((this.x - platform.x) * 1.6, -1, 1) : ix;
+      platform.update(dt, mine, this.s, platform.riding ? chase : 0, surf ? this.course : undefined, surf && !mine && left?.spot.rest ? this.beside(left, platform) : undefined);
     }
     this.findPivot();
 
@@ -281,6 +290,9 @@ export class Runner {
     }
     const wide = this.world.lane(this.s);
     this.x = clamp(this.x, -wide, wide);
+    // Banks hold him as they hold the ride. Kerbs only as high as they are.
+    const river = this.world.rivers?.find(one => this.s > one.from && this.s < one.to);
+    if (river && !surfing && (river.level === 4 || river.level === 2 && this.y < 1)) { const middle = bend(river, this.s), room = river.half - C.BODY; if (this.x < middle - room) { this.x = middle - room; this.vx = Math.max(0, this.vx); } else if (this.x > middle + room) { this.x = middle + room; this.vx = Math.min(0, this.vx); } }
 
     if (this.ground) this.left = this.ground;
     this.coyote = this.ground ? C.COYOTE_MS / 1000 : Math.max(0, this.coyote - dt);
@@ -328,7 +340,7 @@ export class Runner {
       const time = gliding ? (this.y - platform.y) / C.GLIDE_FALL_SPEED : airtime(this.vy, this.y - platform.y, scale);
       if (time < .03) continue;
       if (platform.outside(this.x + this.vx * time, this.z + this.vz * time) <= 0) return;
-      if (platform === this.left) continue;
+      if (platform === this.left || platform.spot.rest && (this.mount || platform.spot.kind === "ramp")) continue;
       const [w, d] = platform.spot.size, rx = w * .3, rz = d * .3;
       // A ferry will have moved on by the time he gets there.
       const px = platform.x + (platform.spot.react === "ferry" ? platform.vx * Math.min(time, 1) : 0);
@@ -447,6 +459,12 @@ export class Runner {
     this.launched?.(pivot);
   }
 
+  // Where a ride waits for him: next to the rock he is on, on its roomier side.
+  private beside(rock: Platform, ride: Platform) {
+    const { x, z, spot: { size: [w] } } = rock, river = this.world.rivers?.find(one => -z > one.from - 6 && -z < one.to + 6), middle = river ? bend(river, -z) : 0;
+    return { x: x + (x > middle ? -1 : 1) * (w / 2 + ride.spot.size[0] / 2 + .3), z: z - .3 };
+  }
+
   // Everything a ride meets: banks, rocks and ramps. Returns the height of a
   // ramp under it.
   private course = (ride: Platform, dt: number) => {
@@ -461,9 +479,11 @@ export class Runner {
         this.bumped?.(1.5 + speed, ride.x + side * half, ride.z, false);
       }
     }
-    if (ride.y < ride.spot.at[1] + .75) for (const rock of this.world.bumps) {
+    // A long ride is two circles, so its nose counts too.
+    const nose = Math.max(0, (ride.spot.size[1] - ride.spot.size[0]) / 2), waiting = ride !== this.ground && this.left?.spot.rest;
+    if (ride.y < ride.spot.at[1] + .75) for (const rock of this.world.bumps) for (const end of nose ? [-nose, nose] : [0]) {
       if (Math.abs(rock.z - ride.z) > 5) continue;
-      const dx = ride.x - drift(rock, this.clock), dz = ride.z - rock.z, reach = rock.r + half - .06, gap = Math.hypot(dx, dz) || .001;
+      const dx = ride.x - drift(rock, this.clock), dz = ride.z + end - rock.z, reach = rock.r + half - .06, gap = Math.hypot(dx, dz) || .001;
       if (gap >= reach) continue;
       const nx = dx / gap, nz = dz / gap, into = -(ride.vx * nx + ride.vz * nz);
       ride.x += nx * (reach - gap); ride.z += nz * (reach - gap);
@@ -471,11 +491,11 @@ export class Runner {
       if (Math.abs(nx) < .4 && Math.abs(ride.vz) < 1) ride.vx += (nx < 0 ? -1 : 1) * 16 * dt;
       if (into <= 0) continue;
       ride.vx += nx * into * (1 + C.BOUNCE); ride.vz += nz * into * (1 + C.BOUNCE);
-      const crash = into > C.CRASH_SPEED; if (crash) ride.hurt += 1;
-      this.bumped?.(into, ride.x - nx * half, ride.z - nz * half, crash);
+      const crash = into > C.CRASH_SPEED && !waiting; if (crash) ride.hurt += 1;
+      this.bumped?.(into, ride.x - nx * half, ride.z + end - nz * half, crash);
     }
     // Wedged in somewhere: kicked back out towards the middle, for another go.
-    if (ride.z < ride.best - .3) { ride.best = ride.z; ride.stalled = 0; } else if ((ride.stalled += dt) > 2.4) {
+    if (waiting) ride.stalled = 0; else if (ride.z < ride.best - .3) { ride.best = ride.z; ride.stalled = 0; } else if ((ride.stalled += dt) > 2.4) {
       const middle = river ? bend(river, s) : 0; ride.stalled = 0; ride.best = ride.z + 5; ride.vz = 9; ride.vx = clamp((middle - ride.x) * 2.4, -7, 7); this.bumped?.(4, ride.x, ride.z - half, false);
     }
     for (const ramp of this.world.ramps ?? []) {
@@ -488,12 +508,19 @@ export class Runner {
   // Things with sides: he runs into them, and gets on top only by jumping.
   private shove() {
     for (const block of this.world.platforms) {
-      const { wall } = block.spot;
-      if (!wall || block === this.ground || !block.solid) continue;
+      const { spot } = block, wall = spot.wall ?? spot.sides;
+      if (!wall || block === this.ground || !block.solid || Math.abs(block.z - this.z) > spot.size[1] / 2 + 1) continue;
       const lx = this.x - block.x, lz = this.z - block.z, [w, d] = block.spot.size, px = w / 2 + C.BODY - Math.abs(lx), pz = d / 2 + C.BODY - Math.abs(lz), top = block.top(lx, lz);
-      if (px <= 0 || pz <= 0 || this.y > top - .12 || this.y + C.TALL < top - wall) continue;
-      if (px < pz) { const side = Math.sign(lx) || 1; this.x += side * px; if (this.vx * side < 0) this.vx = 0; }
-      else { const side = Math.sign(lz) || 1, hard = -this.vz * side; this.z += side * pz; if (hard > 0) { if (hard > 4) this.bonked?.(block); this.vz = 0; } }
+      // Feet near the rim: he pulls himself up instead.
+      if (px <= 0 || pz <= 0 || this.y > top - (spot.wall ? .12 : C.MANTLE_HEIGHT + .05) || this.y + C.TALL < top - wall) continue;
+      if (spot.round) {
+        const far = Math.hypot(lx, lz) || .01, deep = w / 2 + C.BODY - far; if (deep <= 0) continue;
+        const nx = lx / far, nz = lz / far, into = -(this.vx * nx + this.vz * nz), out = Math.min(deep, .2); this.x += nx * out; this.z += nz * out;
+        if (into > 0) { if (into > 4) this.bonked?.(block); this.vx += nx * into; this.vz += nz * into; }
+        continue;
+      }
+      if (px < pz) { const side = Math.sign(lx) || 1; this.x += side * Math.min(px, .2); if (this.vx * side < 0) this.vx = 0; }
+      else { const side = Math.sign(lz) || 1, hard = -this.vz * side; this.z += side * Math.min(pz, .2); if (hard > 0) { if (hard > 4) this.bonked?.(block); this.vz = 0; } }
     }
   }
 

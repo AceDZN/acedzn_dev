@@ -68,6 +68,7 @@ export class Sound {
   hat(open: boolean) { if (this.often("hat", 180)) return; this.hiss("lowpass", open ? 1500 : 900, 260, .3, .16, .9, .01); if (open) { this.tone("sine", 95, 185, .2, .2); this.hiss("bandpass", 700, 1300, .12, .3, 1, .04); } else this.tone("sine", 210, 95, .16, .1); }
   hush() { if (!this.often("hush", 300)) this.hiss("highpass", 2600, 5200, .13, .8, .5, .05); }
   creak() { if (!this.often("creak", 700)) { this.tone("sawtooth", 92, 61, .05, .7); this.tone("sawtooth", 131, 88, .03, .5, .12); this.hiss("lowpass", 420, 90, .22, .9, 1, .2); } }
+  train() { if (this.often("train", 5000)) return; this.tone("sawtooth", 311, 305, .07, 1); this.tone("sawtooth", 370, 363, .06, 1); this.hiss("lowpass", 160, 700, .6, 2.4, .8, .8); this.tone("sine", 52, 40, .3, 2.2); }
   slam() { this.tone("sine", 105, 34, .5, .3); this.hiss("lowpass", 1600, 110, .5, .4); this.tone("triangle", 233, 219, .1, .8); }
   geyser() { if (!this.often("geyser", 350)) { this.hiss("bandpass", 240, 1300, .3, .9, .8, .06); this.tone("sine", 70, 42, .22, .5); } }
   shatter() { this.hiss("highpass", 1500, 6500, .3, 1.3, .6, .01); [1318, 1760, 2093, 2637, 3136].forEach((f, i) => this.tone("sine", f, f * .985, .05, 1.1, i * .06 + Math.random() * .05)); this.tone("sine", 60, 30, .4, 1.4); }

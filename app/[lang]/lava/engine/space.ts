@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, Color, DoubleSide, Euler, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { bumps, marks, spot } from "./course";
+import { marks, spot } from "./course";
 import { chair } from "./furniture";
 import { Kit, placed, repeat, type Paint, type Sheet, type V3 } from "./kit";
 import { heat, type Finishes } from "./materials";
@@ -145,7 +145,7 @@ export function portal(k: Kit, w: number, d: number) {
 }
 
 // A tumbled rock: a ball pushed in and out, with a few flat breaks.
-function boulder(seed: number) {
+export function boulder(seed: number) {
   const geometry = new IcosahedronGeometry(1, 5), { position } = geometry.attributes, random = stream(seed), cuts = Array.from({ length: 9 }, () => [new Vector3(random() - .5, random() - .5, random() - .5).normalize(), .6 + random() * .3] as const), waves = Array.from({ length: 7 }, () => new Vector3(random() - .5, random() - .5, random() - .5).multiplyScalar(5 + random() * 9)), p = new Vector3();
   for (let i = 0; i < position.count; i++) {
     p.fromBufferAttribute(position, i).normalize(); let r = 1; waves.forEach((w, j) => { r += Math.sin(p.dot(w) + j) * .055; });
@@ -246,7 +246,6 @@ export function spaceZone(finishes: Finishes, sheet: Sheet) {
 
   // Rubble from the lab, keeping him company.
   for (let i = 0; i < 4; i++) { const rock = new Kit(finishes, sheet, 830 + i); rock.add("stone", boulder(840 + i)); root.add(repeat(rock.build(false), Array.from({ length: 92 }, () => { const s = random() > .5 ? 1 : -1, out = 9 + random() ** 1.5 * 70, big = .16 + random() ** 4 * (out > 26 ? 5 : 1.1); return placed([s * out, -14 + random() * 26 - out * .1, 7 - marks.space - random() * 300], [random() * 6, random() * 6, random() * 6], [big, big * (.6 + random()), big]); }), ["#5a5470", "#77708c", "#3c3850", "#8a7a86"])); }
-  const stray = new Kit(finishes, sheet, 846); stray.add("stone", boulder(847)); root.add(repeat(stray.build(), bumps.filter(({ level }) => level === 3).map(({ x, z }) => placed([x * 1.12, 2.2, z], [x, z, 0], 1.15)), ["#8d86a0", "#77708c"]));
   const bits = new Kit(finishes, sheet, 850), drift: { group: Group; at: Vector3; spin: V3 }[] = [];
   for (let i = 0; i < 18; i++) {
     const s = i % 2 ? 1 : -1; if (i % 3 === 0) bits.lathe("gloss", [0, 0, 0], [[0, 0], [.5, 0], [.56, .85], [.5, .85], [.46, .06], [0, .06]], { color: "#d9d2c3" }); else if (i % 3 === 1) { bits.box("plastic", [0, 0, 0], [1, .4, 1], { r: .12, soft: 3, color: "#d8d4c8" }); bits.box("plastic", [0, .24, 0], [.78, .16, .78], { r: .09, soft: 3, color: "#eeeadf" }); } else bits.lathe("alloy", [0, 0, 0], [[.18, 0], [.9, 0], [.92, .02], [.9, .04], [.18, .04]], { color: "#c9b8ff", sides: 48 });

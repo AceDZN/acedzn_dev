@@ -1,4 +1,4 @@
-import type { Draft, Level, Pivot, Spot } from "./course";
+import type { Block, Bump, Draft, Hazard, Level, Pivot, Ramp, River, Spot } from "./course";
 
 // Everything worth tuning about how he moves. Metres, seconds, milliseconds.
 export const CONTROL = {
@@ -9,11 +9,16 @@ export const CONTROL = {
   // Help that nobody should notice.
   MANTLE_HEIGHT: .45, MANTLE_REACH: .34, MANTLE_MS: 110, EDGE_SHARE: .13, EDGE_MIN: .17,
   // Bends a jump that would miss, by a share of running speed. 0 turns it off.
-  ASSIST_ACCEL: 34, ASSIST_MIN: .22, ASSIST_MAX: 1.12,
+  ASSIST_ACCEL: 9, ASSIST_MIN: .22, ASSIST_MAX: 1.05, ASSIST_CONE: .93,
   GLIDE_FALL_SPEED: 2.2, GLIDE_LAND_SPEED: 6, GLIDE_SPEED: 7.4, DRAFT_FALL_SPEED: .35,
   GRAB_RADIUS: 2.8, GRAB_HELD: 2.5, SWING_TOP: .95, SWING_PULL: 15, LAUNCH_UP: 7.4,
-  SURF_SPEED: 9.5, SURF_ACCEL: 11, CARVE_SPEED: 4.4, CARVE_ACCEL: 15,
-  // Level 3 only.
+  SURF_SPEED: 10, SURF_ACCEL: 10, CARVE_SPEED: 7, CARVE_ACCEL: 24,
+  // Rides against rocks: how springy, what counts as a crash, and how many it takes.
+  BOUNCE: .45, CRASH_SPEED: 5, CRACKS: 3, MEND_S: 6,
+  TRAIN_SPEED: 10.5, TRAIN_ACCEL: 5,
+  // His own size, and what a swinging thing does to it.
+  BODY: .27, TALL: 1.5, KNOCK: 6.2, KNOCK_UP: 4.6, STUN_MS: 380,
+  // The last level only.
   SPACE_GRAVITY: .5,
 } as const;
 const C = CONTROL;
@@ -23,23 +28,43 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+// Where a moving hazard is at a given moment, and how fast it goes. Off means
+// harmless: a jet between two bursts.
+export type Pose = { x: number; y: number; z: number; yaw: number; vx: number; vz: number; on: boolean; warn: number };
+export function poseOf(h: Hazard, t: number, out: Pose): Pose {
+  const { at: [x, y, z], move, period = 3, phase = 0, reach = 0 } = h, u = t / period + phase, a = u * Math.PI * 2, part = u - Math.floor(u);
+  out.x = x; out.y = y; out.z = z; out.yaw = 0; out.vx = out.vz = 0; out.on = true; out.warn = 0;
+  if (move === "slide") { out.x = x + reach * Math.sin(a); out.vx = reach * Math.PI * 2 / period * Math.cos(a); }
+  else if (move === "swing") { const { drop = 4 } = h, angle = reach * Math.sin(a); out.x = x + Math.sin(angle) * drop; out.y = y + (1 - Math.cos(angle)) * drop; out.yaw = 0; out.vx = reach * Math.PI * 2 / period * Math.cos(a) * drop; }
+  else if (move === "turn") out.yaw = a;
+  // Down the line and away, then round again from the far end.
+  else if (move === "rush") { out.z = z - reach + part * reach * 2; out.vz = reach * 2 / period; if (h.rise) out.y = y + (part - .5) * -2 * h.rise; }
+  else if (move === "pulse") { const { share = .4 } = h; out.on = part < share; out.warn = part > 1 - .3 ? (part - .7) / .3 : 0; }
+  return out;
+}
+
 export class Platform {
-  readonly spot: Spot;
+  readonly spot: Spot & Partial<Pick<Block, "wall" | "on">>;
   x: number; y: number; z: number; yaw = 0;
   tiltX = 0; tiltZ: number;
   // Lids: their own speed. Bridges: how far they have come down, 0 to 1.
   vx = 0; vz = 0; fall = 0; riding = false;
   moved = { x: 0, y: 0, z: 0, yaw: 0 };
   load = 0;
+  // Rides: cracks so far, and whether the ride has left the surface.
+  hurt = 0; flying = false; parent?: Platform;
+  // How far it has come, and how long it has been getting nowhere.
+  best = 0; stalled = 0;
   private vy = 0; private spinX = 0; private spinZ = 0; private rode = 0; private clock = 0;
-  constructor(spot: Spot) { this.spot = spot; [this.x, this.y, this.z] = spot.at; this.tiltZ = spot.slope ?? 0; }
+  constructor(spot: Platform["spot"]) { this.spot = spot; [this.x, this.y, this.z] = spot.at; this.tiltZ = spot.slope ?? 0; }
   reset() {
     [this.x, this.y, this.z] = this.spot.at;
     this.tiltX = this.yaw = 0; this.tiltZ = this.spot.slope ?? 0; this.riding = false;
-    this.vx = this.vy = this.vz = this.fall = this.spinX = this.spinZ = this.rode = this.load = 0;
+    this.vx = this.vy = this.vz = this.fall = this.spinX = this.spinZ = this.rode = this.load = this.hurt = this.stalled = 0; this.best = this.z; this.flying = false;
     Object.assign(this.moved, { x: 0, y: 0, z: 0, yaw: 0 });
   }
-  get solid() { return this.spot.react !== "bridge" || this.fall >= 1; }
+  get solid() { return this.hurt < C.CRACKS && (this.spot.react !== "bridge" || this.fall >= 1); }
+  get broken() { return this.hurt >= C.CRACKS; }
   top(lx: number, lz: number) {
     const [w, d] = this.spot.size;
     return this.y + this.tiltX * clamp(lx, -w / 2, w / 2) + this.tiltZ * clamp(lz, -d / 2, d / 2);
@@ -58,7 +83,7 @@ export class Platform {
     else if (react === "sink" || react === "bob" || react === "surf") { this.vy -= kick * (react === "sink" ? .09 : .14); this.spinX -= lx * kick * .16; this.spinZ -= lz * kick * .16; }
   }
   // Rider's carve input only matters to a lid.
-  update(dt: number, ridden: boolean, s: number, steer: number, bumped?: (platform: Platform) => boolean) {
+  update(dt: number, ridden: boolean, s: number, steer: number, around?: (platform: Platform, dt: number) => number) {
     const { react = "firm", at, slope = 0, until = 0 } = this.spot, { x, y, z, yaw } = this;
     this.clock += dt;
     this.load += ((ridden ? 1 : 0) - this.load) * Math.min(1, dt * 9);
@@ -70,12 +95,26 @@ export class Platform {
         this.vz += clamp(-want - this.vz, -C.SURF_ACCEL * dt, 40 * dt);
         this.vx += clamp(steer * C.CARVE_SPEED - this.vx, -C.CARVE_ACCEL * dt, C.CARVE_ACCEL * dt);
         this.x += this.vx * dt; this.z += this.vz * dt;
-        if (Math.abs(this.x) > 2) { this.x = clamp(this.x, -2, 2); this.vx *= -.3; }
-        bumped?.(this);
-        this.tiltX += (-this.vx * .035 - this.tiltX) * Math.min(1, dt * 8);
+        if (this.hurt && !this.broken) this.hurt = Math.max(0, this.hurt - dt / C.MEND_S);
+        this.tiltX += (-this.vx * .03 + (this.hurt > .4 ? .03 * Math.sin(this.clock * 21) * this.hurt : 0) - this.tiltX) * Math.min(1, dt * 8);
       }
-      this.vy += ((at[1] - .05 * this.load + .02 * Math.sin(this.clock * 7) - this.y) * 170 - this.vy * 13) * dt;
-      this.y += this.vy * dt;
+      const ramp = this.riding ? around?.(this, dt) ?? 0 : 0, rest = at[1] - .05 * this.load + .02 * Math.sin(this.clock * 7);
+      if (ramp > 0 && at[1] + ramp >= this.y - .3) { this.vy = Math.max(0, (at[1] + ramp - this.y) / dt); this.vy = Math.min(this.vy, 9); this.y = at[1] + ramp; this.flying = true; this.tiltZ += (-.2 - this.tiltZ) * Math.min(1, dt * 14); }
+      else if (this.flying) {
+        this.vy -= C.GRAVITY * (this.spot.level === 5 ? C.SPACE_GRAVITY : 1) * dt; this.y += this.vy * dt; this.tiltZ += (this.vy * -.02 - this.tiltZ) * Math.min(1, dt * 5);
+        if (this.y <= rest) { this.flying = false; this.vy *= .35; }
+      } else {
+        this.vy += ((rest - this.y) * 170 - this.vy * 13) * dt; this.y += this.vy * dt; this.tiltZ += -this.tiltZ * Math.min(1, dt * 6);
+        if (this.broken) this.y -= dt * 2;
+      }
+    } else if (react === "train") {
+      if (ridden) this.riding = true;
+      if (this.riding) {
+        const left = this.z + until, want = left < 12 ? Math.max(0, left * .9) : C.TRAIN_SPEED;
+        this.vz += clamp(-want - this.vz, -C.TRAIN_ACCEL * dt, 14 * dt); if (left < .02) this.vz = 0;
+        this.z += this.vz * dt; this.tiltX = Math.abs(this.vz) > .5 ? .006 * Math.sin(this.clock * 9) : 0;
+      }
+    } else if (this.parent) { this.x = at[0] + this.parent.x - this.parent.spot.at[0]; this.y = at[1] + this.parent.y - this.parent.spot.at[1]; this.z = at[2] + this.parent.z - this.parent.spot.at[2];
     } else if (react === "ferry") {
       const { sway = 1 } = this.spot, turn = Math.PI * 2 / 6, a = this.clock * turn;
       this.x = at[0] + sway * Math.sin(a); this.vx = sway * turn * Math.cos(a);
@@ -108,8 +147,10 @@ export class Platform {
 
 export type Input = { x: number; z: number; jump: boolean; glide?: boolean };
 export type State = "run" | "air" | "glide" | "swing" | "surf" | "mantle";
-type Bump = { x: number; z: number; r: number };
-type World = { platforms: Platform[]; pivots: readonly Pivot[]; drafts: readonly Draft[]; bumps: readonly Bump[]; lane: (s: number) => number };
+type World = { platforms: Platform[]; pivots: readonly Pivot[]; drafts: readonly Draft[]; bumps: readonly Bump[]; lane: (s: number) => number; ramps?: readonly Ramp[]; rivers?: readonly River[]; hazards?: readonly Hazard[] };
+// The middle of the way a ride takes, at any distance.
+export const bend = (river: River, s: number) => { const u = clamp((s - river.from) / (river.to - river.from), 0, 1); return river.sway ? river.sway * Math.sin(u * Math.PI * 2 * (river.waves ?? 1)) * Math.min(1, u * 8, (1 - u) * 8) : 0; };
+export const drift = (b: Bump, t: number) => b.x + (b.sway ? b.sway * Math.sin(t * Math.PI * 2 / (b.period ?? 4) + b.z) : 0);
 
 // Gravity for one moment of a jump: soft at the top, heavy on the way down.
 export const pull = (vy: number, scale: number) => C.GRAVITY * scale * (Math.abs(vy) < C.APEX_SPEED ? C.APEX_MULT : vy < 0 ? C.FALL_MULT : 1);
@@ -131,8 +172,15 @@ export class Runner {
   // Within reach of a pivot, for the glowing ring.
   near?: Pivot;
   airborne = 0;
+  // Seconds since the start. Everything that moves by itself reads it.
+  clock = 0;
+  // The speed of the train he jumped from stays with him in the air.
+  frame = 0; stun = 0;
+  // The ride he hopped off. It stays below him, unless it hits something.
+  private mount?: Platform;
+  private safe = 0; private pose: Pose = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, on: true, warn: 0 };
   // What he last stood on.
-  private left?: Platform;
+  left?: Platform;
   private readonly world: World;
   private coyote = 0; private buffer = 0; private held = false; private rising = false;
   // Speed from a launch is kept until he steers or lands.
@@ -143,9 +191,17 @@ export class Runner {
   grabbed?: (pivot: Pivot) => void;
   launched?: (pivot: Pivot) => void;
   bounced?: (platform: Platform) => void;
-  bumped?: () => void;
+  // How hard, where, and whether it cracked.
+  bumped?: (speed: number, x: number, z: number, crash: boolean) => void;
+  knocked?: (hazard: Hazard) => void;
+  bonked?: (platform: Platform) => void;
   stopped?: () => void;
-  constructor(world: World) { this.world = world; }
+  constructor(world: World) {
+    this.world = world;
+    for (const platform of world.platforms) if (platform.spot.on) platform.parent = world.platforms.find(({ spot }) => spot.id === platform.spot.on);
+  }
+  // Over the ground, whatever he stands on.
+  get speedZ() { return this.vz + (this.ground?.spot.react === "train" ? this.ground.vz : this.frame); }
   get s() { return -this.z; }
 
   place(id: string) {
@@ -153,12 +209,14 @@ export class Runner {
     const back = spot.react === "surf" || spot.round ? 0 : Math.max(0, spot.size[1] / 2 - 1.1);
     Object.assign(this, {
       x: platform.x, z: platform.z + back, y: platform.top(0, back), vx: 0, vy: 0, vz: 0, ground: platform, level: spot.level, state: spot.react === "surf" ? "surf" : "run",
-      left: platform, pivot: undefined, near: undefined, climb: undefined, airborne: 0, coyote: 0, buffer: 0, held: true, rising: false, carried: false, canGlide: false, leap: false,
+      left: platform, pivot: undefined, near: undefined, climb: undefined, airborne: 0, coyote: 0, buffer: 0, held: true, rising: false, carried: false, canGlide: false, leap: false, frame: 0, stun: 0, safe: .8, mount: undefined,
     });
   }
 
   step(input: Input, dt = C.STEP) {
-    const { platforms } = this.world, scale = this.level === 3 ? C.SPACE_GRAVITY : 1;
+    const { platforms } = this.world, scale = this.level === 5 ? C.SPACE_GRAVITY : 1;
+    this.clock += dt; this.stun = Math.max(0, this.stun - dt); this.safe = Math.max(0, this.safe - dt);
+    if (this.stun) input = { x: 0, z: 0, jump: false };
     const wish = Math.hypot(input.x, input.z), unit = wish > 1 ? 1 / wish : 1, ix = input.x * unit, iz = input.z * unit;
     const pressed = input.jump && !this.held, released = !input.jump && this.held;
     this.held = input.jump;
@@ -166,13 +224,14 @@ export class Runner {
     for (const platform of platforms) {
       if (Math.abs(platform.z - this.z) > 45) continue;
       // An empty lid keeps going under him, so a hop lands where it began.
-      const mine = platform === this.ground, chase = platform.riding && !mine ? clamp((this.x - platform.x) * 1.6, -1, 1) : ix;
-      platform.update(dt, mine, this.s, platform.riding ? chase : 0, platform.spot.react === "surf" ? this.glance : undefined);
+      const mine = platform === this.ground, chase = platform.riding && !mine && platform.spot.react === "surf" ? clamp((this.x - platform.x) * 1.6, -1, 1) : ix;
+      platform.update(dt, mine, this.s, platform.riding ? chase : 0, platform.spot.react === "surf" ? this.course : undefined);
     }
     this.findPivot();
 
     if (this.climb) { this.vault(dt); return; }
     if (this.pivot) { this.hang(dt, pressed, released); return; }
+    if (this.struck()) return;
     if (this.near && !this.ground && this.coyote <= 0) {
       const { distance } = this.toPivot(this.near);
       if (this.buffer || (input.jump && !this.leap && this.vy < 0 && distance < C.GRAB_HELD)) { this.grab(this.near); return; }
@@ -180,7 +239,7 @@ export class Runner {
 
     const { ground } = this, surfing = ground?.spot.react === "surf";
     if (ground && !surfing) {
-      this.x += ground.moved.x; this.z += ground.moved.z;
+      this.x += ground.moved.x; this.z += ground.moved.z + (ground.spot.belt ?? 0) * dt;
       if (ground.moved.yaw) { const c = Math.cos(ground.moved.yaw), s = Math.sin(ground.moved.yaw), dx = this.x - ground.x, dz = this.z - ground.z; this.x = ground.x + dx * c + dz * s; this.z = ground.z - dx * s + dz * c; }
     }
 
@@ -206,14 +265,19 @@ export class Runner {
       const dx = tx - this.vx, dz = tz - this.vz, gap = Math.hypot(dx, dz);
       if (gap) { const change = Math.min(1, rate * dt / gap); this.vx += dx * change; this.vz += dz * change; }
       if (ground && wish <= .05 && now > 4.5 && Math.hypot(this.vx, this.vz) <= 4.5) this.stopped?.();
-      if (!ground && wish > .05) this.assist(ix, iz, scale, rate * dt, gliding);
-      this.x += this.vx * dt; this.z += this.vz * dt;
+      if (!ground && wish > .05 && !this.frame) this.assist(ix, iz, scale, rate * dt, gliding);
+      if (this.mount && !ground) {
+        const { mount } = this, gap = mount.z - this.z;
+        if (mount.broken || Math.abs(mount.vz - this.vz) > 3 || Math.abs(gap) > 1.6 || gliding) this.mount = undefined; else this.vz = mount.vz + gap * 3;
+      }
+      this.x += this.vx * dt; this.z += (this.vz + (ground ? 0 : this.frame)) * dt;
+      this.shove();
     }
     // Running forwards he slides along the side of a roof instead of off it.
     // Pushing straight sideways still takes him over.
-    if (ground && !surfing && !ground.spot.round && iz < -.3 && !ground.yaw) {
+    if (ground && !surfing && !ground.spot.round && iz < -.3 && !ground.yaw && !this.stun) {
       const side = ground.spot.size[0] / 2 - .08, off = this.x - ground.x;
-      if (Math.abs(off) > side && Math.abs(off) < side + .3 && Math.abs(this.z - ground.z) < ground.spot.size[1] / 2 && off * ix > 0) { this.x = ground.x + Math.sign(off) * side; this.vx = 0; }
+      if (Math.abs(off) > side && Math.abs(off) < side + .3 && Math.abs(this.z - ground.z) < ground.spot.size[1] / 2 && off * ix > 0 && Math.abs(ix) < .6) { this.x = ground.x + Math.sign(off) * side; this.vx = 0; }
     }
     const wide = this.world.lane(this.s);
     this.x = clamp(this.x, -wide, wide);
@@ -221,9 +285,9 @@ export class Runner {
     if (this.ground) this.left = this.ground;
     this.coyote = this.ground ? C.COYOTE_MS / 1000 : Math.max(0, this.coyote - dt);
     if (this.buffer && this.coyote) {
-      this.vy = C.JUMP_VEL;
+      this.vy = C.JUMP_VEL; if (this.ground?.spot.react === "train") this.frame = this.ground.vz; else if (surfing && ground.flying) this.vy += Math.max(0, ground.moved.y / dt) * .5;
       this.buffer = this.coyote = 0;
-      this.carried = surfing; this.ground = undefined;
+      this.carried = surfing; this.mount = surfing && ground.z + (ground.spot.until ?? 0) > 5 ? ground : undefined; this.ground = undefined;
       this.rising = this.canGlide = this.leap = true; this.state = "air";
       this.jumped?.();
     }
@@ -238,6 +302,7 @@ export class Runner {
       const next = platforms.find(one => one !== floor && one.solid && one.outside(this.x, this.z) <= one.margin && Math.abs(one.top(this.x - one.x, this.z - one.z) - this.y) < .3);
       if (next?.spot.react === "bounce") { this.land(next, next.top(this.x - next.x, this.z - next.z), 3); return; }
       if (next) { this.ground = next; this.y = next.top(this.x - next.x, this.z - next.z); this.landed?.(next, 0); return; }
+      if (floor.spot.react === "train") this.frame = floor.vz;
       this.ground = undefined; this.vy = 0; this.state = "air"; this.canGlide = false;
     }
     if (gliding) {
@@ -271,7 +336,7 @@ export class Runner {
       // Only where he is steering anyway, and only by a believable amount.
       // Right above it he may brake as hard as he needs to.
       const above = platform.outside(this.x, this.z) <= platform.margin;
-      if (!above && (speed < C.RUN_SPEED * C.ASSIST_MIN || speed > fastest || vx * ix + vz * iz < speed * .8)) continue;
+      if (!above && (speed < C.RUN_SPEED * C.ASSIST_MIN || speed > fastest || vx * ix + vz * iz < speed * C.ASSIST_CONE * Math.hypot(ix, iz))) continue;
       const change = Math.hypot(vx - this.vx, vz - this.vz);
       if (change < cost) { cost = change; best = platform; bx = vx; bz = vz; }
     }
@@ -298,7 +363,8 @@ export class Runner {
     this.land(floor, height, -this.vy);
   }
   private land(floor: Platform, height: number, speed: number) {
-    this.y = height; this.vy = 0; this.ground = floor; this.airborne = 0;
+    if (this.frame) { this.vz += this.frame - (floor.spot.react === "train" || floor.parent ? floor.parent?.vz ?? floor.vz : 0); this.frame = 0; }
+    this.mount = undefined; this.y = height; this.vy = 0; this.ground = floor; this.airborne = 0;
     this.carried = this.canGlide = this.leap = false;
     this.state = floor.spot.react === "surf" ? "surf" : "run";
     floor.hit(this.x - floor.x, this.z - floor.z, speed, this.vx);
@@ -381,16 +447,76 @@ export class Runner {
     this.launched?.(pivot);
   }
 
-  private glance = (lid: Platform) => {
-    for (const { x, z, r } of this.world.bumps) {
-      const dx = lid.x - x, dz = lid.z - z, reach = r + lid.spot.size[0] / 2 - .1, gap = Math.hypot(dx, dz);
+  // Everything a ride meets: banks, rocks and ramps. Returns the height of a
+  // ramp under it.
+  private course = (ride: Platform, dt: number) => {
+    const s = -ride.z, half = ride.spot.size[0] / 2, river = this.world.rivers?.find(one => s > one.from - 6 && s < one.to + 6);
+    if (river) {
+      const middle = bend(river, s), off = ride.x - middle, room = river.half - half;
+      if (Math.abs(off) > room) {
+        const side = Math.sign(off), speed = Math.max(0, ride.vx * side);
+        ride.x = middle + side * room; ride.vx = -side * Math.max(1.2, speed * C.BOUNCE);
+        // Rubbing along the bank costs speed.
+        if (ride.vz < -5) ride.vz += 26 * dt;
+        this.bumped?.(1.5 + speed, ride.x + side * half, ride.z, false);
+      }
+    }
+    if (ride.y < ride.spot.at[1] + .75) for (const rock of this.world.bumps) {
+      if (Math.abs(rock.z - ride.z) > 5) continue;
+      const dx = ride.x - drift(rock, this.clock), dz = ride.z - rock.z, reach = rock.r + half - .06, gap = Math.hypot(dx, dz) || .001;
       if (gap >= reach) continue;
-      // Slide round it: pushed aside, never stopped.
-      const side = Math.sign(dx) || 1;
-      lid.x += side * Math.min(.14, reach - gap); lid.vx = side * 2.6;
-      if (lid.vz < -6.5) { lid.vz = -6; this.bumped?.(); }
+      const nx = dx / gap, nz = dz / gap, into = -(ride.vx * nx + ride.vz * nz);
+      ride.x += nx * (reach - gap); ride.z += nz * (reach - gap);
+      // Pinned against the middle of it: slip off to the nearer side.
+      if (Math.abs(nx) < .4 && Math.abs(ride.vz) < 1) ride.vx += (nx < 0 ? -1 : 1) * 16 * dt;
+      if (into <= 0) continue;
+      ride.vx += nx * into * (1 + C.BOUNCE); ride.vz += nz * into * (1 + C.BOUNCE);
+      const crash = into > C.CRASH_SPEED; if (crash) ride.hurt += 1;
+      this.bumped?.(into, ride.x - nx * half, ride.z - nz * half, crash);
+    }
+    // Wedged in somewhere: kicked back out towards the middle, for another go.
+    if (ride.z < ride.best - .3) { ride.best = ride.z; ride.stalled = 0; } else if ((ride.stalled += dt) > 2.4) {
+      const middle = river ? bend(river, s) : 0; ride.stalled = 0; ride.best = ride.z + 5; ride.vz = 9; ride.vx = clamp((middle - ride.x) * 2.4, -7, 7); this.bumped?.(4, ride.x, ride.z - half, false);
+    }
+    for (const ramp of this.world.ramps ?? []) {
+      const along = (s + half * .5 - ramp.s) / ramp.length;
+      if (along > 0 && along < 1 && Math.abs(ride.x - ramp.x) < ramp.width / 2 + half * .3) return ramp.rise * along;
+    }
+    return 0;
+  };
+
+  // Things with sides: he runs into them, and gets on top only by jumping.
+  private shove() {
+    for (const block of this.world.platforms) {
+      const { wall } = block.spot;
+      if (!wall || block === this.ground || !block.solid) continue;
+      const lx = this.x - block.x, lz = this.z - block.z, [w, d] = block.spot.size, px = w / 2 + C.BODY - Math.abs(lx), pz = d / 2 + C.BODY - Math.abs(lz), top = block.top(lx, lz);
+      if (px <= 0 || pz <= 0 || this.y > top - .12 || this.y + C.TALL < top - wall) continue;
+      if (px < pz) { const side = Math.sign(lx) || 1; this.x += side * px; if (this.vx * side < 0) this.vx = 0; }
+      else { const side = Math.sign(lz) || 1, hard = -this.vz * side; this.z += side * pz; if (hard > 0) { if (hard > 4) this.bonked?.(block); this.vz = 0; } }
+    }
+  }
+
+  // Swinging, sliding, spinning and rushing things throw him off his feet.
+  private struck() {
+    if (this.safe) return false;
+    for (const hazard of this.world.hazards ?? []) {
+      if (hazard.level !== this.level || Math.abs(hazard.at[2] - this.z) > 9 + (hazard.move === "rush" ? hazard.reach ?? 0 : 0)) continue;
+      const p = poseOf(hazard, this.clock, this.pose);
+      if (!p.on) continue;
+      const [w, h, d] = hazard.size;
+      if (this.y > p.y + h / 2 || this.y + C.TALL < p.y - h / 2) continue;
+      const c = Math.cos(p.yaw), n = Math.sin(p.yaw), dx = this.x - p.x, dz = this.z - p.z, lx = dx * c - dz * n, lz = dx * n + dz * c;
+      if (Math.abs(lx) > w / 2 + C.BODY || Math.abs(lz) > d / 2 + C.BODY) continue;
+      // Away from it, and along with it.
+      let kx = p.vx, kz = p.vz - this.speedZ * .6;
+      if (hazard.move === "turn") { const spin = Math.PI * 2 / (hazard.period ?? 3); kx = dz * spin; kz = -dx * spin; }
+      if (Math.hypot(kx, kz) < 1) { kx = dx; kz = dz + .5; }
+      const l = Math.hypot(kx, kz) || 1;
+      Object.assign(this, { vx: kx / l * C.KNOCK, vz: kz / l * C.KNOCK, vy: C.KNOCK_UP, ground: undefined, climb: undefined, state: "air", carried: true, rising: false, canGlide: false, leap: false, coyote: 0, buffer: 0, frame: 0, mount: undefined, stun: C.STUN_MS / 1000, safe: .9 });
+      this.knocked?.(hazard);
       return true;
     }
     return false;
-  };
+  }
 }

@@ -18,7 +18,7 @@ export const blurbs: Record<Pick, [string, string]> = {
   dare: ["Cut 3 wires before the desk blows up", "לחתוך 3 חוטים לפני שהשולחן מתפוצץ"], battle: ["Beat or catch a legendary Pokémon", "להביס או לתפוס פוקימון אגדי"],
   prod: ["One strange machine, 24 endings", "מכונה מוזרה אחת, 24 סופים"], squash: ["Defend the board with a brass mallet", "להגן על הלוח עם פטיש פליז"],
   signal: ["Pull five hidden messages out of the static", "לחלץ חמישה מסרים מתוך הרעש"],
-  lava: ["Three levels and one melting floor", "שלושה שלבים ורצפה אחת נמסה"],
+  lava: ["Five levels and one melting floor", "חמישה שלבים ורצפה אחת נמסה"],
 };
 // x, y of the shelf floor, width, height and the colour of its light.
 const bays: Record<Pick, [number, number, number, number, string]> = {

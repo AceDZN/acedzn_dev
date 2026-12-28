@@ -1,8 +1,8 @@
-import { InstancedMesh, MathUtils, Mesh, type Object3D, PlaneGeometry, Quaternion, Vector3 } from "three";
+import { InstancedMesh, MathUtils, Mesh, type Object3D, PlaneGeometry, Quaternion, Raycaster, Vector3 } from "three";
 import type { Outfit } from "@/components/alex-outfits";
 import { bindAlex, loadAlex } from "./alex";
 import { Sound } from "./audio";
-import { bumps, distance, drafts, geyserAt, geyserBeat, geysers, hoops, lane, type Level, levelAt, marks, pivots, spot, spots, stickers } from "./course";
+import { blocks, bumps, distance, drafts, geyserAt, geyserBeat, geysers, hazards, hoops, lane, type Level, levelAt, marks, pivots, ramps, rivers, spot, type Spot, spots, stickers } from "./course";
 import { dress, footprint } from "./dress";
 import { bursts, chipModel, embers, guides, motes, papers, smoke, steam, streaks } from "./effects";
 import { hooks, hoopLights } from "./extras";
@@ -11,13 +11,16 @@ import { printSheet } from "./kit";
 import { labZone } from "./lab";
 import { lavaPool } from "./lava";
 import { finishes, heat } from "./materials";
-import { CONTROL, Platform, Runner } from "./physics";
+import { metroZone } from "./metro";
+import { obstacleField } from "./obstacles";
+import { bend, CONTROL, Platform, poseOf, Runner } from "./physics";
 import { screenWall } from "./screens";
 import { skyDome } from "./sky";
 import { spaceZone } from "./space";
 import { makeStage } from "./stage";
 import { streetZone } from "./street";
 import { paintSkins, stream } from "./textures";
+import { volcanoZone } from "./volcano";
 
 /* SENSORY BRIEF
    Surfaces  charred laminate, chipped powder coat, dusty van roofs, worn leather
@@ -29,7 +32,9 @@ import { paintSkins, stream } from "./textures";
    Camera    54 degrees, sprung, 4 wider at speed, 3 degrees of roll in a carve
    Sound     sub rumble, wind that follows speed, steam hiss, a slow choir in space */
 
-const { clamp, lerp, smoothstep, damp } = MathUtils, tick = CONTROL.STEP;
+const { clamp, lerp, smoothstep, damp } = MathUtils, tick = CONTROL.STEP, SPACE = 5;
+// Which light belongs to which level, see stage.ts.
+const moodOf = { 1: 0, 2: 1, 3: 4, 4: 5, 5: 2 } as const;
 export type Mode = "run" | "wave" | "wake" | "portal" | "done";
 export type Result = { level: Level; distance: number; time: number; best: number; record: boolean };
 // wash covers the picture in one colour for a cut. 0 is clear.
@@ -54,30 +59,54 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   // Built in slices, so the page stays responsive and the bar keeps moving.
   await breathe(); const lab = labZone(surfaces, sheet); listener.progress(.58);
   await breathe(); const street = streetZone(surfaces, sheet); listener.progress(.7);
-  await breathe(); const space = spaceZone(surfaces, sheet); listener.progress(.78);
+  await breathe(); const metro = metroZone(surfaces, sheet), volcano = volcanoZone(surfaces, sheet, street.plume); listener.progress(.74);
+  await breathe(); const space = spaceZone(surfaces, sheet), field = obstacleField(surfaces, sheet); listener.progress(.78);
   await breathe();
-  const platforms = spots.map(one => new Platform(one)), dressed = spots.map((one, i) => dress(one, i, surfaces, sheet, screens.materials));
+  const things = [...spots, ...blocks], platforms = things.map(one => new Platform(one)), dressed = things.map((one, i) => dress(one, i, surfaces, sheet, screens.materials));
   listener.progress(.88); await breathe();
   if (signal.aborted) { stage.dispose(); signal.throwIfAborted(); }
-  const lava = lavaPool([...spots.flatMap(footprint), ...lab.contacts, ...street.contacts]), sky = skyDome();
+  const lava = lavaPool([...spots.flatMap(footprint), ...lab.contacts, ...street.contacts, ...bumps.filter(({ level }) => level === 4).map(({ x, z, r }) => [x, z, r * .9] as const)]), sky = skyDome();
   const paper = papers(surfaces, sheet), pool = bursts(), mist = smoke(), sparks = embers(), stars = motes(), wind = streaks(drafts), { ring, shadow } = guides(), swingers = hooks(surfaces, sheet), halo = hoopLights(surfaces, sheet);
   const alex = bindAlex(model, outfit, () => {}), chip = chipModel();
-  scene.add(lab.root, street.root, space.root, lava.mesh, sky.mesh, paper.root, pool.mesh, mist, sparks, stars, wind, ring, shadow, alex.root, swingers.root, halo.root, ...dressed.map(({ root }) => root));
+  scene.add(lab.root, street.root, street.fire, metro.root, volcano.root, field.root, space.root, lava.mesh, sky.mesh, paper.root, pool.mesh, mist, sparks, stars, wind, ring, shadow, alex.root, swingers.root, halo.root, ...dressed.map(({ root }) => root));
   dressed[0].root.children[0].add(steam(new Vector3(.93, .27, -.45)));
 
-  const runner = new Runner({ platforms, pivots, drafts, bumps, lane }), view = new Follow(camera, still), random = stream(Date.now() & 0xffff);
+  const runner = new Runner({ platforms, pivots, drafts, bumps, lane, hazards, rivers, ramps }), view = new Follow(camera, still), random = stream(Date.now() & 0xffff);
   const square = new PlaneGeometry(1, 1), gold = stickers.map(([x, y, s]) => {
     const root = chip.root.clone(), halo = new Mesh(square, chip.halo); halo.renderOrder = 4; scene.add(root, halo);
     return { root, halo, x, y, z: -s, got: 0 };
   });
 
   let mode: Mode = "run", level: Level = 1, clock = 0, time = 0, crack = 0, begun = false, check = "desk", far = 0, burning = 0, low = 9, streak = 0, streakUntil = 0, cheerUntil = 0, record = best;
-  let gap = 0, scene3 = 0, shotTime = 0, wash = 0, goldWash = false, facing = Math.PI, alive = true, spare = 0, last = 0, wantX = 0, wantZ = 0, melt = -.55, seatYaw = 0, seatSpeed = 0, lampAngle = 0, doorAngle = Math.PI, doorOpen = false, wasGliding = false, shown: Level | 0 = 0, falls = 0;
+  let next: "quay-a" | "shore" | "couch" = "couch", gap = 0, scene3 = 0, shotTime = 0, wash = 0, goldWash = false, facing = Math.PI, alive = true, spare = 0, last = 0, lastBump = 0, wantX = 0, wantZ = 0, melt = -.55, seatYaw = 0, seatSpeed = 0, lampAngle = 0, doorAngle = Math.PI, doorOpen = false, wasGliding = false, shown: Level | 0 = 0, falls = 0;
   const ringed = hoops.map(() => -9), shot = -spot("bus-e").at[2] - spot("bus-e").size[1] / 2 + 1;
   const keys = new Set<string>(), stick = { x: 0, z: 0, jump: false }, before = new Vector3(), now = new Vector3(), at = new Vector3(), speed = { x: 0, z: 0 };
-  const spin = new Quaternion(), tilt = new Quaternion(), axis = new Vector3(), eye = new Vector3(), aim = new Vector3(), beats = geysers.map(() => 0);
+  const spin = new Quaternion(), tilt = new Quaternion(), axis = new Vector3(), eye = new Vector3(), aim = new Vector3(), eyeing = new Vector3(), beats = geysers.map(() => 0);
 
-  const subject = () => ({ x: at.x, y: at.y, z: at.z, vx: runner.vx, vy: runner.vy, vz: runner.vz, grounded: !!runner.ground, fast: runner.state === "glide" || runner.state === "surf" });
+  const pose = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, on: true, warn: 0 };
+  // Big things that must not come between him and the camera.
+  const ray = new Raycaster(), way = new Vector3(), aside = new Vector3(), walls: Object3D[] = [];
+  view.side = volcano.reach;
+  view.clear = (from, to) => {
+    walls.length = 0;
+    platforms.forEach((platform, i) => { if (dressed[i].root.visible && platform !== runner.ground && platform.spot.react !== "surf" && platform.z > at.z - 1 && platform.z - platform.spot.size[1] / 2 < to.z + 1) walls.push(dressed[i].root); });
+    if (level === 1) walls.push(lab.cold, lab.leaf);
+    for (const one of field.solids) if (one.visible && one.position.z > at.z && one.position.z < to.z + 9) walls.push(one);
+    if (!walls.length) return 1;
+    const far = way.subVectors(to, from).length(); way.divideScalar(far); aside.set(way.z, 0, -way.x).multiplyScalar(.3); let free = far;
+    // One look past each shoulder as well, so that an edge counts too.
+    for (const side of [0, -1, 1]) { ray.set(eyeing.copy(from).addScaledVector(aside, side), way); ray.near = .5; ray.far = far + .35; const hit = ray.intersectObjects(walls, true).find(({ object }) => object.visible && object instanceof Mesh && !object.material.transparent); if (hit) free = Math.min(free, hit.distance - .35); }
+    return clamp(Math.max(free, 1.5) / far, 0, 1);
+  };
+  const subject = () => ({ x: at.x, y: at.y, z: at.z, vx: runner.vx, vy: runner.vy, vz: runner.vz, grounded: !!runner.ground, fast: runner.state === "glide" || runner.state === "surf" || Math.abs(runner.speedZ) > 8, heading: heading() });
+  // The view turns part of the way towards what comes next.
+  function heading() {
+    if (mode !== "run" || !runner.left) return 0;
+    const { spot: here } = runner.left, { s } = runner, river = rivers.find(one => runner.state === "surf" && s > one.from && s < one.to);
+    if (river) return river.sway ? clamp(Math.atan2(bend(river, s) - bend(river, s + 7), 7) * .8, -.6, .6) : 0;
+    const to = spots[spots.indexOf(here as Spot) + 1]; if (!to || to.level !== here.level) return 0;
+    return clamp(Math.atan2(runner.x - to.at[0], Math.max(3, runner.z - to.at[2])) * .24, -.3, .3);
+  }
   const settle = () => { before.set(runner.x, runner.y, runner.z); now.copy(before); at.copy(before); };
   function announce(next: Level) { level = next; if (shown !== next) { shown = next; listener.level(next); } }
   function restart(quick = true) {
@@ -86,18 +115,18 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     runner.place("desk"); settle(); facing = Math.PI; alex.snap(facing); view.stage(0); shown = 0; announce(1); view.snap(subject(), 1); street.wave.visible = false; space.pull(0);
     listener.done();
   }
-  // Back on the last safe thing, straight away. The camera flies back with him.
+  // Back on the last safe thing, straight away. The camera cuts back with him:
+  // flying there would take it through whatever stands on the way.
   function respawn() {
     burning = 0; low = 9; falls++;
-    if (check === "desk") platforms.forEach(platform => { if (platform.spot.level === 1) platform.reset(); });
     if (check === "dock") doorAngle = Math.PI;
-    platforms.forEach(platform => { if (platform.spot.react === "drop") platform.reset(); });
-    runner.place(check); settle(); facing = Math.PI; alex.snap(facing); alex.land(3); pool.throw(1, 12, runner.x, runner.y, runner.z, 1.6, .25); sound.touch("stone", .25);
+    platforms.forEach(platform => platform.reset());
+    runner.place(check); settle(); facing = Math.PI; alex.snap(facing); view.snap(subject(), level); alex.land(3); pool.throw(1, 12, runner.x, runner.y, runner.z, 1.6, .25); sound.touch("stone", .25);
     if (level === 2 && mode === "wave") { gap = 30; }
   }
   function burn() {
     burning = .001; sound.burn(); view.jolt(.6); streak = 0;
-    if (level < 3) { pool.throw(0, 60, runner.x, melt, runner.z, 3.4); pool.throw(3, 14, runner.x, melt + .1, runner.z, 1.6, .3); }
+    if (level < SPACE) { pool.throw(0, 60, runner.x, melt, runner.z, 3.4); pool.throw(3, 14, runner.x, melt + .1, runner.z, 1.6, .3); }
   }
 
   runner.jumped = () => { alex.jump(); sound.jump(); low = 9; pool.throw(1, 4, runner.x, runner.y, runner.z, .8); begun = true; listener.moved(); };
@@ -106,31 +135,39 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     if (here.check) check = here.id;
     if (hit < .5) return;
     alex.land(hit); view.dip(force * 1.7); sound.touch(here.surface, force);
-    if (hit > 3) { pool.throw(1, 4 + Math.round(force * 9), runner.x, runner.y, runner.z, 1.2 + force); if (level < 3) pool.throw(0, Math.round(4 + force * 10), runner.x, runner.y, runner.z, 1.1 + force * 1.4, .2); else pool.throw(4, 10, runner.x, runner.y, runner.z, 1.3, .2); }
+    if (hit > 3) { pool.throw(1, 4 + Math.round(force * 9), runner.x, runner.y, runner.z, 1.2 + force); if (level < SPACE) pool.throw(0, Math.round(4 + force * 10), runner.x, runner.y, runner.z, 1.1 + force * 1.4, .2); else pool.throw(4, 10, runner.x, runner.y, runner.z, 1.3, .2); }
     if (hit > 9) view.jolt(.24 + force * .16);
     // A near miss: his soles came within a hand of the melt.
-    if (level < 3 && low < .3 && hit > 2) { sound.sizzle(); view.jolt(.3); pool.throw(0, 34, runner.x, melt + .08, runner.z, 2.6, .35); }
-    if (here.react === "surf" && level < 3) { sound.hush(); pool.throw(3, 10, runner.x, melt + .1, runner.z, 1.6, .9); }
+    if (level < SPACE && low < .3 && hit > 2) { sound.sizzle(); view.jolt(.3); pool.throw(0, 34, runner.x, melt + .08, runner.z, 2.6, .35); }
+    if (here.react === "surf" && level < SPACE) { sound.hush(); pool.throw(3, 10, runner.x, melt + .1, runner.z, 1.6, .9); }
     low = 9;
   };
   runner.grabbed = () => { sound.grab(); view.jolt(.12); };
   runner.launched = () => { sound.whoosh(); alex.jump(); };
-  runner.bounced = platform => { sound.boing(); alex.jump(); view.jolt(.14); low = 9; pool.throw(level === 3 ? 4 : 1, 16, runner.x, runner.y, runner.z, 2, .4); if (platform.spot.kind === "toaster") pool.throw(0, 14, runner.x, runner.y, runner.z, 2.2, .3); };
-  runner.bumped = () => { sound.touch("metal", .8); view.jolt(.35); pool.throw(0, 30, runner.x, melt + .2, runner.z - .8, 3, .4); };
+  runner.bounced = platform => { sound.boing(); alex.jump(); view.jolt(.14); low = 9; pool.throw(level === SPACE ? 4 : 1, 16, runner.x, runner.y, runner.z, 2, .4); if (platform.spot.kind === "toaster") pool.throw(0, 14, runner.x, runner.y, runner.z, 2.2, .3); };
+  // The harder the hit, the more of everything. Rubbing along a bank only sparks.
+  runner.bumped = (hit, x, z, crash) => {
+    const force = clamp(hit / 11, 0, 1), y = level === SPACE ? runner.y : melt + .3;
+    if (hit < 1 || !crash && clock - lastBump < .09) return;
+    lastBump = clock; sound.touch(level === SPACE || level === 4 ? "stone" : "metal", crash ? .9 : .2 + force * .4); pool.throw(level === SPACE ? 4 : 0, crash ? 46 : 5, x, y, z, crash ? 4 : 2, .25);
+    if (crash) { sound.slam(); view.jolt(.45 + force * .3); alex.land(6); streak = 0; pool.throw(1, 10, x, y, z, 2.4, .4); if (runner.ground?.broken) { sound.shatter(); pool.throw(1, 26, runner.x, runner.y, runner.z, 3, .8); } }
+  };
+  runner.knocked = one => { sound.touch(one.kind === "jet" || one.kind === "fall" ? "fabric" : "metal", 1); if (one.kind === "jet" || one.kind === "fall") sound.sizzle(); sound.slam(); view.jolt(.7); streak = 0; pool.throw(1, 16, runner.x, runner.y + .8, runner.z, 3, .3); };
+  runner.bonked = () => { sound.touch("wood", .5); view.jolt(.12); };
   runner.stopped = () => { pool.throw(1, 5, runner.x, runner.y, runner.z, 1.1); sound.touch("stone", .1); };
   alex.step = () => { if (runner.state === "run" && runner.ground) sound.touch(runner.ground.spot.surface, .06); };
 
   function rules(dt: number) {
     if (begun) time += dt;
     const { s } = runner;
-    far = Math.max(far, mode === "wake" ? 0 : s);
-    if (level < 3) announce(levelAt(s));
+    if (mode !== "wake") far = Math.max(far, s);
+    if (level < 3) announce(levelAt(s) === 1 ? 1 : 2);
     if (!runner.ground && runner.state !== "swing") low = Math.min(low, runner.y - melt);
     // Falling into it, or off the edge of everything.
-    if (runner.y < (level < 3 ? melt - .02 : Math.min(-7, spot(check).at[1] - 9))) { burn(); return; }
+    if (runner.y < (level < SPACE ? melt - .02 : Math.min(-7, spot(check).at[1] - 9))) { burn(); return; }
     geysers.forEach((geyser, i) => {
       beats[i] = geyserAt(geyser, clock);
-      if (beats[i] === 2 && level === 2 && Math.hypot(runner.x - geyser.x, runner.z - geyser.z) < geyserBeat.radius && runner.y < geyserBeat.height - .5 && runner.vy < 6) { runner.toss(9.5); sound.sizzle(); view.jolt(.45); pool.throw(0, 40, runner.x, runner.y, runner.z, 3, .4); pool.throw(3, 8, runner.x, runner.y, runner.z, 1.5, .3); }
+      if (beats[i] === 2 && level < SPACE && Math.hypot(runner.x - geyser.x, runner.z - geyser.z) < geyserBeat.radius && runner.y < geyserBeat.height - .5 && runner.vy < 6) { runner.toss(9.5); sound.sizzle(); view.jolt(.45); pool.throw(0, 40, runner.x, runner.y, runner.z, 3, .4); pool.throw(3, 8, runner.x, runner.y, runner.z, 1.5, .3); }
     });
     for (const one of gold) {
       if (one.got || Math.abs(one.z - runner.z) > 1.3) continue;
@@ -148,17 +185,26 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     if (mode === "wave") {
       gap -= dt * 5.2; view.jolt(dt * 1.6 * (1.3 - clamp(gap / 34, 0, 1)));
       if (s > shot && runner.ground?.spot.id === "bus-e") shotTime += dt; else shotTime = Math.max(0, shotTime - dt * 3);
-      if (s > marks.swallow || (gap < 3 && s > shot)) { mode = "wake"; scene3 = -2.1; wash = 1; goldWash = false; sound.burn(); sound.slam(); }
+      if (s > marks.swallow || (gap < 3 && s > shot)) { cut("quay-a"); }
       else gap = Math.max(gap, 3);
     }
-    if (mode === "run" && level === 3 && s > marks.portal && runner.ground) { mode = "portal"; shotTime = 0; before.set(runner.x, runner.y, runner.z); now.copy(before); sound.finale(); sound.whoosh(); }
+    if (mode === "run" && level === 3 && s > marks.blast) cut("shore");
+    if (mode === "run" && level === 4 && s > marks.erupt) cut("couch");
+    if (mode === "run" && level === SPACE && s > marks.portal && runner.ground) { mode = "portal"; shotTime = 0; before.set(runner.x, runner.y, runner.z); now.copy(before); sound.finale(); sound.whoosh(); }
   }
 
-  // The cut: melt, a quiet room, then no room.
+  // The melt closes over the picture, and it opens somewhere else.
+  function cut(to: typeof next) { mode = "wake"; next = to; scene3 = -2.1; wash = 1; goldWash = false; sound.burn(); sound.slam(); view.jolt(.8); }
   function wake(dt: number) {
     const was = scene3; scene3 += dt;
+    if (next !== "couch") {
+      wash = scene3 < -1.3 ? 1 : 1 - smoothstep(scene3, -1.3, -.5);
+      if (was < -1.4 && scene3 >= -1.4) { check = next; platforms.forEach(platform => platform.reset()); runner.place(next); announce(runner.level); far = runner.s; settle(); facing = Math.PI; alex.snap(facing); street.wave.visible = false; view.stage(0); view.snap(subject(), level); sound.surge(); pool.throw(1, 20, runner.x, runner.y, runner.z, 2.4, .5); }
+      if (scene3 > -.9) { mode = "run"; scene3 = 0; }
+      return;
+    }
     if (was < -1.5 && scene3 >= -1.5) {
-      announce(3); far = 0; check = "couch"; runner.place("couch"); runner.z = platforms.find(one => one.spot.id === "couch")!.z - .72; settle(); facing = Math.PI; alex.snap(facing); street.wave.visible = false; view.snap(subject(), 3);
+      announce(SPACE); check = "couch"; runner.place("couch"); far = runner.s; runner.z = platforms.find(one => one.spot.id === "couch")!.z - .72; settle(); facing = Math.PI; alex.snap(facing); street.wave.visible = false; view.snap(subject(), 3);
     }
     wash = scene3 < -1.5 ? 1 : 0;
     if (was < 0 && scene3 >= 0) { sound.shatter(); view.jolt(.9); pool.throw(4, 160, 0, .6, spot("couch").at[2], 7, 2.4); }
@@ -170,7 +216,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     const right = Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft")) + stick.x;
     const ahead = Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown")) - stick.z;
     // While a staged shot plays, forward stays forward.
-    const yaw = mode === "wave" || scene3 > 0 && scene3 < 2.6 && level === 3 ? 0 : view.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
+    const yaw = mode === "wave" || scene3 > 0 && scene3 < 2.6 && level === SPACE ? 0 : view.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
     wantX = right * c - ahead * s; wantZ = -right * s - ahead * c;
     if (wantX || wantZ) begun = true;
     return { x: wantX, z: wantZ, jump: keys.has("Space") || stick.jump, glide: keys.has("ShiftLeft") || keys.has("ShiftRight") };
@@ -182,11 +228,11 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     const t = clock, { state, s } = runner;
     at.lerpVectors(before, now, blend);
     if (burning) { at.y = lerp(at.y, melt - 1.5, burning / .42); }
-    const inSpace = level === 3, waving = mode === "wave" ? 1 - clamp((gap - 3) / 31, 0, 1) : 0, shatter = inSpace ? scene3 : -9;
+    const inSpace = level === SPACE, deep = level > 2, waving = mode === "wave" ? 1 - clamp((gap - 3) / 31, 0, 1) : 0, shatter = inSpace ? scene3 : -9;
     // Places come and go with him.
-    lab.root.visible = paper.root.visible = !inSpace && s < marks.street + 25; street.root.visible = !inSpace && s > marks.street - 20; space.root.visible = inSpace; lava.mesh.visible = sparks.visible = mist.visible = !inSpace; stars.visible = inSpace && scene3 > 0; paper.root.visible &&= s < 24;
-    sky.mesh.visible = inSpace ? scene3 > 0 : street.root.visible; sky.space(inSpace);
-    if (inSpace) stage.mood(3, 2, smoothstep(shatter, -.02, .7)); else stage.mood(0, 1, smoothstep(s, marks.street - 7, marks.street + 5));
+    lab.root.visible = paper.root.visible = !deep && s < marks.street + 25; street.root.visible = !deep && s > marks.street - 20; metro.root.visible = level === 3; volcano.root.visible = level === 4; street.fire.visible = street.root.visible || level === 4; lava.stretch(deep ? 1 : 0); space.root.visible = inSpace; lava.mesh.visible = sparks.visible = mist.visible = !inSpace; stars.visible = inSpace && scene3 > 0; paper.root.visible &&= s < 24;
+    sky.mesh.visible = inSpace ? scene3 > 0 : street.root.visible || level === 4; sky.space(inSpace);
+    if (inSpace) stage.mood(3, 2, smoothstep(shatter, -.02, .7)); else if (deep) stage.mood(moodOf[level], moodOf[level], 1); else stage.mood(0, 1, smoothstep(s, marks.street - 7, marks.street + 5));
     sky.mesh.position.copy(camera.position);
 
     const danger = inSpace || burning ? 0 : clamp(1 - (at.y - melt) / 1.15, 0, 1), heatEdge = Math.max(danger * .75, waving * .9);
@@ -195,12 +241,12 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     lava.bubbles.forEach((bubble, i) => {
       const old = bubble.w; bubble.w += dt * bubbles[i].rate;
       if (!inSpace && old < .84 && bubble.w >= .84) pool.throw(0, 9, bubble.x, melt + .12, bubble.y, 1.7, bubble.z * .6);
-      if (bubble.w > 1.3) { bubble.set(at.x + (random() - .5) * (level === 1 ? 7.4 : 15), at.z - 9 + (random() - .5) * 20, .14 + random() * .3, -random() * 1.2); bubbles[i].rate = .28 + random() * .3; }
+      if (bubble.w > 1.3) { bubble.set(at.x + (random() - .5) * (level === 1 ? 7.4 : level === 3 ? 10 : 15), at.z - 9 + (random() - .5) * 20, .14 + random() * .3, -random() * 1.2); bubbles[i].rate = .28 + random() * .3; }
     });
 
     platforms.forEach((platform, i) => {
       const piece = dressed[i], { root, seat, pivot } = piece, { spot: one, moved } = platform, back = 1 - blend, away = one.at[2] - at.z;
-      root.visible = (one.level === 3) === inSpace && (one.react === "surf" || away < one.size[1] / 2 + (mode === "wave" ? 70 : 13) && -away < (inSpace ? 130 : level === 1 ? 56 : 92)) && (one.level !== 2 || s > marks.street - 20);
+      root.visible = (deep ? one.level === level : one.level < 3) && !(platform.broken && platform.y < melt - .6) && (one.react === "surf" || away < one.size[1] / 2 + (mode === "wave" ? 70 : 13) && -away < (inSpace ? 130 : level === 1 ? 56 : 92)) && (one.level !== 2 || s > marks.street - 20);
       if (!root.visible) return;
       const x = platform.x - moved.x * back, y = platform.y - moved.y * back, z = platform.z - moved.z * back, slope = platform.tiltZ - (one.slope ?? 0);
       tilt.setFromAxisAngle(axis.set(0, 0, 1), Math.atan(platform.tiltX)).multiply(spin.setFromAxisAngle(axis.set(1, 0, 0), -Math.atan(slope)));
@@ -224,8 +270,10 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     doorAngle = held?.id === "fridge" ? runner.swing.angle : doorAngle;
     const [lx, ly, lz] = pivots[0].at, reach = pivots[0].reach; lab.lamp.position.set(lx, ly + reach, lz); lab.lamp.rotation.x = lampAngle; lab.lamp.rotation.z = .02 * Math.sin(t * .9);
     lab.cold.position.set(pivots[1].at[0], 0, pivots[1].at[2]); lab.leaf.position.set(...pivots[1].at); lab.leaf.rotation.y = -doorAngle;
+    // Once the camera reaches the fridge he is past it, and it would fill the view.
+    lab.cold.visible = lab.leaf.visible = camera.position.z > pivots[1].at[2] + .4;
     if (inSpace) { const [px, py, pz] = spot("portal").at; stage.lamp.position.set(px, py + 3.4, pz + 1.8); stage.lamp.target.position.set(px, py, pz); stage.lamp.intensity = 40; stage.lamp.distance = 12; }
-    else { stage.lamp.position.set(lx, ly + reach - 2.5 * Math.cos(lampAngle), lz - 2.5 * Math.sin(lampAngle)); stage.lamp.target.position.set(lx, 0, stage.lamp.position.z - Math.sin(lampAngle) * 2); stage.lamp.intensity = 34; stage.lamp.distance = 7; }
+    else if (deep) stage.lamp.intensity = 0; else { stage.lamp.position.set(lx, ly + reach - 2.5 * Math.cos(lampAngle), lz - 2.5 * Math.sin(lampAngle)); stage.lamp.target.position.set(lx, 0, stage.lamp.position.z - Math.sin(lampAngle) * 2); stage.lamp.intensity = 34; stage.lamp.distance = 7; }
     swingers.update(t, dt, held?.id, runner.swing.angle, camera.position.z); halo.update(t, s, ringed, clock);
     const near = runner.near; ring.visible = true;
     if (near || held) { const [x, y, z] = held ? runner.handle(held, runner.swing.angle) : runner.handle(near!); ring.position.set(x, y, z); }
@@ -259,7 +307,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     if (state === "surf" && inSpace) { trail += dt * flat * 1.6; for (; trail > 1; trail--) pool.throw(4, 1, at.x + (random() - .5) * 1.6, at.y - .1, at.z + 1.6, .5, .1); }
     else if (state === "surf" && flat > 1.5) { trail += dt * flat * 3.4; for (; trail > 1; trail--) pool.throw(3, 1, at.x + (random() - .5) * 1.3, melt + .06, at.z + .5 + random() * .7, .7, .1); if (random() < dt * 14) pool.throw(0, 2, at.x + Math.sign(runner.vx || 1) * -.9, melt + .1, at.z, 1.8, .1); sound.hush(); }
     gold.forEach((one, i) => {
-      const away = at.z - one.z, seen = !inSpace === one.z > -marks.gap && away > -.7 && away < (level === 1 ? 26 : 48), age = one.got ? (clock - one.got) * 5 : 0;
+      const away = at.z - one.z, seen = (deep ? levelAt(-one.z) === level : one.z > -marks.gap) && away > -.7 && away < (level === 1 ? 26 : 48), age = one.got ? (clock - one.got) * 5 : 0;
       one.root.visible = one.halo.visible = seen && age < 1; if (!one.root.visible) return;
       const y = one.y + .07 * Math.sin(t * 2.4 + i * 2), size = (level === 1 ? 1 : 1.35) * (1 + age) * (1 - age * .9);
       one.root.position.set(one.x, y, one.z); one.root.rotation.set(0, t * 1.9 + i, .12 * Math.sin(t * 1.3 + i)); one.root.scale.setScalar(size); one.halo.position.copy(one.root.position); one.halo.quaternion.copy(camera.quaternion); one.halo.scale.setScalar(size * .86);
@@ -267,11 +315,11 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
 
     // Staged shots.
     if (mode === "wave") {
-      const w = smoothstep(shotTime, 0, .9); eye.set(at.x * .4 + 3.1, 3.5 + w * .5, at.z - 8.6); aim.set(at.x * .7, 4.6, at.z + 5); view.stage(w * w * (3 - 2 * w), eye, aim, 62);
+      const w = smoothstep(shotTime, 0, .9); eye.set(at.x * .4 + 3.4, 4.5 + w * .4, at.z - 8.6); aim.set(at.x * .7, 4.6, at.z + 5); view.stage(w * w * (3 - 2 * w), eye, aim, 62);
       // It holds back while he runs, then lunges over him at the very end.
       const lunge = smoothstep(s, marks.swallow - 13, marks.swallow - 1), reach = gap * (1 - lunge * .8); street.wave.visible = true; street.wave.position.set(0, -1.4 * (1 - waving), -(s - reach)); street.wave.scale.set(1, .6 + .5 * waving + lunge * .35, .8 + .3 * waving);
       if (random() < dt * 40) pool.throw(0, 5, (random() - .5) * 16, 6 + random() * 6, street.wave.position.z - 4, 4, .6);
-    } else if (inSpace && mode !== "portal" && mode !== "done") {
+    } else if (inSpace && mode !== "portal" && mode !== "done" && !(mode === "wake" && next !== "couch")) {
       const [cx, , cz] = spot("couch").at, u = smoothstep(scene3, .15, 1.9), turn = lerp(.62, Math.PI, u), r = lerp(3.5 + Math.max(0, -scene3) * .25, 9.1, u);
       if (scene3 < 2.7) { eye.set(cx + Math.sin(turn) * r, lerp(.72, 4.1, u), cz - Math.cos(turn) * r); aim.set(lerp(cx, at.x, u), lerp(.22, .95, u), lerp(cz - .3, at.z - 6.2, u)); view.stage(1 - smoothstep(scene3, 1.7, 2.7), eye, aim, lerp(46, 55, u)); } else view.stage(0);
     } else if (mode === "portal" || mode === "done") {
@@ -279,12 +327,15 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     } else view.stage(0);
     view.update({ ...subject(), y: burning ? Math.max(at.y, melt) : at.y }, level, dt, t);
 
-    lab.update(inSpace ? 0 : s, crack, dt);
-    if (street.root.visible) street.update(t, s, (x, z) => { pool.throw(0, 3, x, .2, z, 4.5, .5); if (Math.abs(z - at.z) < 14 && random() < .2) sound.geyser(); }, i => geyserAt(geysers[i], t), mode === "wave" ? 75 : 26);
+    if (!deep) lab.update(s, crack, dt); field.update(runner.clock, s, level);
+    if (level === 3) metro.update(s); if (level === 4) volcano.update(s);
+    for (const one of hazards) if (one.kind === "express" && level === 3 && Math.abs(poseOf(one, runner.clock, pose).z - at.z) < 18) { sound.train(); view.jolt(dt * .9); }
+    if (street.root.visible) street.update(t, s, mode === "wave" ? 75 : 26);
+    if (street.fire.visible) street.boil(s, (x, z) => { pool.throw(0, 3, x, .2, z, 4.5, .5); if (Math.abs(z - at.z) < 14 && random() < .2) sound.geyser(); }, i => geyserAt(geysers[i], t));
     if (inSpace) space.update(t, shatter, camera.position);
     pool.update(dt); if (paper.root.visible) paper.update(t); if (level === 1) screens.update(t, { lava: Math.max(0, melt + .55), time, chips: gold.filter(({ got }) => got).length, danger });
     sound.air(danger, burning ? 0 : flat, state === "glide", state === "surf", inSpace && scene3 > 0 ? 1 : 0, waving);
-    listener.hud({ distance: mode === "portal" || mode === "done" ? 41268000 : mode === "wake" ? (inSpace ? 21000 : distance(marks.swallow)) : distance(Math.max(far, 0)), danger: heatEdge, wash, gold: goldWash });
+    listener.hud({ distance: mode === "portal" || mode === "done" ? 41268000 : distance(Math.max(far, 0)), danger: heatEdge, wash, gold: goldWash });
     stage.render(t, melt, at);
   }
 
@@ -298,7 +349,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   function advance(dt: number) {
     clock += dt;
     if (level === 1 && crack < 7) { crack += dt; melt = damp(melt, crack > .9 ? 0 : -.55, 1.7, dt); } else if (level > 1) melt = 0;
-    if (level === 3 && mode !== "wake" && scene3 < 9) scene3 += dt;
+    if (level === SPACE && mode !== "wake" && scene3 < 9) scene3 += dt;
     if (mode === "run" || mode === "wave") {
       spare += dt;
       const want = input();
@@ -309,7 +360,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     } else if (mode === "wake") { input(); wake(dt); }
     else {
       shotTime += dt; wash = smoothstep(shotTime, 1.9, 2.5) * (1 - smoothstep(shotTime, 2.6, 3.6)); goldWash = true;
-      if (mode === "portal" && shotTime > 2.5) { mode = "done"; const better = !record || time < record; if (better) record = time; listener.done({ level: 3, distance: 41268000, time, best: record, record: better }); }
+      if (mode === "portal" && shotTime > 2.5) { mode = "done"; const better = !record || time < record; if (better) record = time; listener.done({ level: SPACE, distance: 41268000, time, best: record, record: better }); }
     }
   }
   function draw(dt: number) { show(dt, mode === "run" || mode === "wave" ? spare / tick : 1); }
@@ -345,7 +396,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     inspect: process.env.NODE_ENV === "production" ? undefined : {
       runner, stage, view, platforms, alex, gold, scene, sheet, state: () => ({ mode, level, time, s: runner.s, crack, gap, scene3, falls, check, ratio: stage.ratio, calls: gl.info.render.calls, triangles: gl.info.render.triangles, state: runner.state }),
       hold(value: boolean) { gl.setAnimationLoop(value ? null : frame); last = 0; }, advance, draw,
-      jumpTo(id: string) { const one = spot(id); crack = 8; melt = 0; mode = "run"; view.stage(0); announce(one.level); scene3 = one.level === 3 ? 8 : 0; check = id; runner.place(id); far = runner.s; settle(); facing = Math.PI; alex.snap(facing); view.snap(subject(), one.level); },
+      jumpTo(id: string) { const one = spot(id); crack = 8; melt = 0; mode = "run"; view.stage(0); announce(one.level); scene3 = one.level === SPACE ? 8 : 0; platforms.forEach(platform => platform.reset()); check = id; runner.place(id); far = runner.s; settle(); facing = Math.PI; alex.snap(facing); view.snap(subject(), one.level); },
     },
     dispose: cleanup,
   };

@@ -1,6 +1,6 @@
 /* Dark from the first paint, so arriving from the lab never flashes. */
 .door { position: fixed; inset: 0; background: #05080a; }
-.root { position: fixed; inset: 0; overflow: hidden; background: #05080a; color: #fff; font-family: var(--font-alef), "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+.root { position: fixed; inset: 0; overflow: hidden; color: #fff; font-family: var(--font-alef), "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .stage { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; touch-action: none; cursor: grab; }
 .stage:active { cursor: grabbing; }
@@ -11,8 +11,40 @@
 .edge { background: radial-gradient(ellipse at 50% 34%, #0000 58%, #ff4a1052 88%, #ff6a1a94 104%); }
 .wash { background: #ff6a14; } .wash[data-gold="true"] { background: #fff1d8; }
 
-.loading { position: absolute; inset: auto 0 0; height: 3px; background: #2a0f07; z-index: 2; }
-.loading i { display: block; height: 100%; background: linear-gradient(90deg, #d92600, #ff7b00 60%, #fff2b2); transform-origin: left; transition: transform .3s; }
+/* While it loads. The lava starts as a glow at the bottom and climbs. */
+.loading { position: absolute; inset: 0; overflow: hidden; direction: ltr; user-select: none; -webkit-user-select: none; background: linear-gradient(#05080a 30%, #1c0a08 74%, #4a1408); animation: glimmer .6s both; }
+@keyframes glimmer { from { opacity: 0; } }
+.loading p { margin: 0; text-align: center; }
+.title { position: absolute; inset: 11vh 0 auto; color: #fff3dc; font: 700 min(15vw, 12.5vh, 118px)/.96 var(--font-alef), "Helvetica Neue", Arial, sans-serif; letter-spacing: -.035em; }
+:lang(he) .title { letter-spacing: 0; }
+.title b { display: block; }
+.title b + b { width: fit-content; margin-inline: auto; padding-bottom: .12em; color: #ff8a1f; background: linear-gradient(#ffe9a6 18%, #ff9d2e 48%, #e2360a 84%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.rise { --ride: min(84vw, 56vh, 540px); position: absolute; inset: 62vh 0 -30vh; transition: transform 1.1s cubic-bezier(.3,.7,.3,1); will-change: transform; }
+.rise > * { position: absolute; }
+.heat { inset: -46vh 0 0; background: radial-gradient(ellipse 72% 43% at 50% 50vh, #ff6a1a70, #ff4a1030 46%, #ff4a1000); animation: breathe 3.4s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .7; } }
+.far, .near { left: 0; width: calc(100% + 1200px); background: url(/lab/lava/crust.webp) repeat-x; will-change: transform; }
+.far { top: -26px; height: 360px; background-size: 900px 360px; filter: brightness(.66) saturate(1.5); animation: drift 34s linear infinite; --tile: -900px; }
+.near { top: 0; height: 480px; background-size: 1200px 480px; animation: drift 19s linear infinite; --tile: -1200px; }
+.rise::after { content: ""; position: absolute; inset: 470px 0 0; background: #2c0a06; }
+@keyframes drift { to { transform: translateX(var(--tile)); } }
+.ride { left: calc(50% - var(--ride) / 2); top: calc(var(--ride) * -.5); width: var(--ride); transition: transform 1.1s cubic-bezier(.3,.7,.3,1); will-change: transform; }
+.ride img { display: block; width: 100%; height: auto; transform-origin: 50% 86%; animation: bob 2.3s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(-1.6%) rotate(-2.4deg); } to { transform: translateY(2.2%) rotate(2deg); } }
+/* The picture faces left. English reads the other way, and so does he. */
+.door[dir="ltr"] .ride img { scale: -1 1; }
+.embers { inset: 0; }
+.embers i { position: absolute; top: 20px; left: calc(var(--x) * 1%); width: 5px; height: 5px; border-radius: 50%; background: #ffc15a; box-shadow: 0 0 10px 2px #ff6a1a; opacity: 0; animation: ember 4.2s calc(var(--x) * -.37s) linear infinite; }
+@keyframes ember { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 60% { opacity: .7; } 100% { opacity: 0; transform: translate(34px, -46vh) scale(.3); } }
+.embers i:nth-child(1) { --x: 7; } .embers i:nth-child(2) { --x: 81; } .embers i:nth-child(3) { --x: 33; } .embers i:nth-child(4) { --x: 58; }
+.embers i:nth-child(5) { --x: 94; } .embers i:nth-child(6) { --x: 19; } .embers i:nth-child(7) { --x: 70; } .embers i:nth-child(8) { --x: 45; }
+.embers i:nth-child(9) { --x: 3; } .embers i:nth-child(10) { --x: 88; } .embers i:nth-child(11) { --x: 26; } .embers i:nth-child(12) { --x: 63; }
+.tip { position: absolute; inset: auto 0 0; padding: 64px 24px max(26px, env(safe-area-inset-bottom)); color: #fff3dc; background: linear-gradient(#1c060300, #1c0603e0 58%); font-size: 18px; line-height: 1.4; }
+.tip span + span { display: none; }
+[dir="rtl"] .tip { direction: rtl; }
+@media (max-height: 500px) { .tip { padding-block: 22px 10px; font-size: 16px; } }
+/* It could not start. Only the message matters now. */
+.door:has([role="alert"]) :is(.title, .tip, .ride) { display: none; }
 
 .level, .meter, .hint, .pills { position: absolute; z-index: 1; margin: 0; text-shadow: 0 0 14px #0009, 0 1px 3px #0007; }
 .level, .meter, .hint { pointer-events: none; }
@@ -49,7 +81,8 @@
 
 .touch { display: none; }
 @media (hover: none) and (pointer: coarse) {
-  .hint, .pills kbd { display: none; }
+  .hint, .pills kbd, .tip span:first-child { display: none; }
+  .tip span + span { display: inline; }
   .touch { display: flex; justify-content: space-between; align-items: end; position: absolute; z-index: 1; inset: auto 0 0; padding: 0 26px max(34px, env(safe-area-inset-bottom)); pointer-events: none; direction: ltr; }
   .touch > * { pointer-events: auto; touch-action: none; }
   .meter { bottom: auto; top: calc(max(26px, env(safe-area-inset-top)) + 34px); font-size: 17px; }
@@ -60,4 +93,4 @@
 .leap { width: 88px; height: 88px; border-radius: 50%; border: 1px solid #ffffff60; background: #ffffff38; }
 .leap:active { background: #ffffff80; }
 @media (max-width: 560px) { .sticker { top: 74px; } .level { top: 74px; } .meter { top: 100px !important; } .pills { inset-inline: 14px; justify-content: flex-end; } .pills > * { padding: 0 12px; } }
-@media (prefers-reduced-motion: reduce) { .card, .level, .sticker { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .card, .level, .sticker { animation-duration: .01s; } .loading, .loading * { animation: none !important; transition: none !important; } }

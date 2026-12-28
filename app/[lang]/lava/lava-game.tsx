@@ -7,7 +7,6 @@ import { href } from "../lab/paths";
 import { secretAlbum, stickers, useStickers } from "../lab/stickers";
 import { defaultOutfit } from "@/components/alex-outfits";
 import { createGame, type Game, type Hud, type Result } from "./engine/game";
-import { Loading } from "./loading-screen";
 import s from "./lava.module.css";
 
 const copy = {
@@ -24,11 +23,11 @@ const clock = (seconds: number) => { const tenths = Math.round(seconds * 10); re
 
 declare global { interface Window { __lava?: Game } }
 
-export default function LavaGame({ he }: { he: boolean }) {
+export default function LavaGame({ he, part, setPart }: { he: boolean; part: number; setPart: (part: number) => void }) {
   const t = he ? copy.he : copy.en;
   const host = useRef<HTMLDivElement>(null), game = useRef<Game>(null), again = useRef<HTMLButtonElement>(null);
   const meter = useRef<HTMLElement>(null), edge = useRef<HTMLDivElement>(null), wash = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
-  const [part, setPart] = useState(0), [level, setLevel] = useState(1), [run, setRun] = useState(0), [moved, setMoved] = useState(false), [result, setResult] = useState<Result>(), [failed, setFailed] = useState(false);
+  const [level, setLevel] = useState(1), [run, setRun] = useState(0), [moved, setMoved] = useState(false), [result, setResult] = useState<Result>(), [failed, setFailed] = useState(false);
   // Whoever came from the arcade goes back to it.
   const [arcade] = useState(() => new URLSearchParams(location.search).get("from") === "arcade");
   const home = href(he, arcade ? "arcade" : ""), exit = arcade ? t.exitArcade : t.exit, back = arcade ? t.backArcade : t.back;
@@ -75,7 +74,7 @@ export default function LavaGame({ he }: { he: boolean }) {
       stop.abort(); window.clearTimeout(begin); made?.dispose(); game.current = null; delete window.__lava;
       window.removeEventListener("keydown", key); window.removeEventListener("keyup", key); window.removeEventListener("blur", away); document.removeEventListener("visibilitychange", hide);
     };
-  }, [award, clothed]);
+  }, [award, clothed, setPart]);
   useEffect(() => { if (result) again.current?.focus({ preventScroll: true }); }, [result]);
 
   const mute = useCallback(() => setMuted(value => { write(muteKey, value ? "0" : "1"); game.current?.wake(); game.current?.mute(!value); return !value; }), []);
@@ -103,7 +102,6 @@ export default function LavaGame({ he }: { he: boolean }) {
     <div ref={host} className={s.stage} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); game.current?.wake(); }} onPointerMove={look} />
     <div ref={edge} className={s.edge} aria-hidden="true" />
     <div ref={wash} className={s.wash} aria-hidden="true" />
-    {!ready && !failed && <Loading part={part} />}
     {ready && <>
       <p key={level + "/" + run} className={s.level} aria-live="polite">{t.level} {level}</p>
       {!result && <p className={s.meter} dir="ltr"><b ref={meter} /></p>}

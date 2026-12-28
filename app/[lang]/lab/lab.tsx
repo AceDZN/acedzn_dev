@@ -14,6 +14,7 @@ import { SoundButton, SoundContext, useStudio } from "./studio";
 import { Dream } from "./dream";
 import dreamStyle from "./dream.module.css";
 import lavaStyle from "./lava-lamp.module.css";
+import { loadLavaPictures } from "../lava/loading-screen";
 import { MeltdownFilm } from "./meltdown-film";
 import { Meltdown, type MeltdownPhase } from "./meltdown";
 import { Arcade, gameList } from "./arcade";
@@ -275,7 +276,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     cue("bubble");
     if (desk) say(lines.lava, true);
     router.prefetch(href(he, "lava"));
-    loadLava().catch(() => {});
+    loadLava().catch(() => {}); loadLavaPictures();
     // In the arcade he is on his feet already, so the glow comes at once.
     if (!live || !ready || reduced || arcade) return setFlight("melt");
     outing.flee(true);

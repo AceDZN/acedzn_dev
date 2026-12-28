@@ -69,12 +69,16 @@ export function makeStage(host: HTMLElement, still: boolean) {
   const key = new PointLight("#ffe6cf", 5.2, 3.4, 1.5), edge = new PointLight("#6cc4e6", 7, 2.6, 1.6);
   scene.add(key, edge, moon, moon.target, rim, fill, lamp, lamp.target, rim.target);
 
-  const size = new Vector2(), target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
+  // A phone has few points and packs three pixels into each, so it needs, and
+  // can afford, a denser picture than a desk screen. Its pixels are too small
+  // to show the difference between two and four samples.
+  const phone = Math.min(window.screen.width, window.screen.height) < 500, most = Math.min(window.devicePixelRatio || 1, phone ? 2.25 : 1.5), least = Math.min(most, phone ? 1.5 : .7);
+  const size = new Vector2(), target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: phone ? 2 : 4 });
   const composer = new EffectComposer(gl, target), bloom = new UnrealBloomPass(size, .3, .42, 1.35);
   composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new OutputPass());
 
-  const best = Math.min(window.devicePixelRatio || 1, 1.75);
-  let ratio = Math.min(best, 1.5), slow = 0, fast = 0;
+  // limit: the longest frame that still counts as smooth, in milliseconds.
+  let ratio = most, slow = 0, fast = 0, limit = 19.5, mean = 16, before = 0;
   const resize = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -97,9 +101,12 @@ export function makeStage(host: HTMLElement, still: boolean) {
     get ratio() { return ratio; },
     // Give up pixels before giving up frames, and take them back slowly.
     pace(ms: number) {
-      slow = ms > 19.5 ? slow + 1 : Math.max(0, slow - .5); fast = ms < 17.2 ? fast + 1 : 0;
-      if (slow > 40 && ratio > .7) { ratio = Math.max(.7, ratio - .15); slow = fast = 0; resize(); }
-      else if (fast > 1500 && ratio < Math.min(best, 1.5)) { ratio = Math.min(best, ratio + .1); fast = 0; resize(); }
+      mean += (ms - mean) * .05; slow = ms > limit ? slow + 1 : Math.max(0, slow - .5); fast = ms < limit * .88 ? fast + 1 : 0;
+      if (slow > 40 && ratio > least) { if (ratio === most) before = mean; ratio = Math.max(least, ratio - (phone ? .25 : .15)); slow = fast = 0; resize(); }
+      // Fewer pixels bought nothing: the phone is saving power and holds every
+      // page to 30 frames. Take the sharp picture back and accept that pace.
+      else if (slow > 40 && before && mean > before * .9) { limit = before * 1.2; before = 0; ratio = most; slow = fast = 0; resize(); }
+      else if (fast > 1500 && ratio < most) { ratio = Math.min(most, ratio + .1); fast = 0; resize(); }
     },
     render(t: number, lava: number, focus: { x: number; y: number; z: number }) {
       key.position.set(focus.x + (camera.position.x - focus.x) * .36 - .5, focus.y + 1.7, focus.z + (camera.position.z - focus.z) * .36); key.intensity = 5.2 * now.key;

@@ -49,7 +49,13 @@ The four interactive projects link to their full stories under `/{lang}/projects
 The portfolio layout stays mounted across rooms, so the camera and the audio player keep their state.
 Next.js prerenders both languages using the [route list](app/%5Blang%5D/lab/paths.ts).
 Old Lab bookmarks redirect to the homepage, where recognized fragments open the corresponding paths.
-Run `pnpm build` and then `node scripts/check-portfolio.mjs` to verify the static HTML and sitemap.
+Run `pnpm build` and then `node scripts/check-portfolio.mjs` to verify the static HTML, metadata and sitemap.
+
+Every page has its own share image under [public/og](public/og). After adding a page or changing its title,
+run `pnpm build`, then `node scripts/build-share-images.mjs` to redraw them, or add part of a path to redraw only
+some of them, such as `node scripts/build-share-images.mjs notes/`. A new page shows its image from the next build on.
+Page titles and descriptions come from [page-info.ts](app/%5Blang%5D/%28portfolio%29/page-info.ts), and `seoTitle` in a project's JSON.
+[llms.txt](app/llms.txt/route.ts) describes the site to AI assistants and is generated from the same data.
 
 See [brand credits](public/lab/marks/credits.txt) for the artwork sources.
 

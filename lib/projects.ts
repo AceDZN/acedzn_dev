@@ -9,6 +9,9 @@ export interface ProjectData {
   slug: string;
   name: string;
   nameHe: string;
+  /** The name plus what it is, for search results. */
+  seoTitle?: string;
+  seoTitleHe?: string;
   description: string;
   descriptionHe: string;
   longDescription: string;
@@ -49,6 +52,7 @@ export interface Project {
   id: string;
   slug: string;
   name: string;
+  seoTitle: string;
   description: string;
   longDescription: string;
   url: string;
@@ -92,6 +96,7 @@ function localizeProject(raw: ProjectData, lang: string): Project {
     id: raw.id,
     slug: raw.slug,
     name: isHe ? raw.nameHe : raw.name,
+    seoTitle: (isHe ? raw.seoTitleHe : raw.seoTitle) ?? (isHe ? raw.nameHe : raw.name),
     description: isHe ? raw.descriptionHe : raw.description,
     longDescription: isHe ? raw.longDescriptionHe : raw.longDescription,
     url: resolveUrl(raw),

@@ -85,6 +85,7 @@
 .body { padding: 1.7em; line-height: 1.61; overflow-wrap: anywhere; letter-spacing: -.005em; }
 .body h1 { font-size: 2.25em; margin-block: .32em .38em; line-height: 1.04; }
 .body .deck { font-size: 1.11em; font-weight: 510; line-height: 1.43; text-wrap: pretty; }
+.byline a { padding-block: .8em; text-decoration: underline; text-underline-offset: .25em; }
 .byline { margin: 1em 0 1.6em; padding-bottom: 1.2em; border-bottom: 1px solid var(--line); }
 .body > :is(p,ul,ol,pre,figure) { margin-bottom: 1em; }
 .body :is(h2,h3,h4) { margin: 1.5em 0 .45em; font-size: 1.39em; font-weight: 745; line-height: 1.17; letter-spacing: -.03em; text-wrap: balance; }

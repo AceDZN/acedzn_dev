@@ -9,20 +9,20 @@
 /* The shelves are the menu. Only a desktop without 3D needs a list. */
 .games { display: none; gap: .6em; }
 [data-mode=poster] .games { display: grid; }
-.games button {
+.games :is(button,a) {
   display: flex; align-items: center; gap: .95em; width: 100%; padding: .62em .9em; text-align: start;
   border: 1px solid #8d69514f; border-radius: .84em;
   background: linear-gradient(158deg,#fffcf7,#f3e9dc);
   box-shadow: inset 0 1px white, 0 .11em #bba796, 0 .24em .43em -.12em #44261438;
   transition: transform .15s, border-color .15s;
 }
-.games button:hover { transform: translateY(-.1em); border-color: #c0632a; }
-.games button:active { transform: translateY(.08em); }
+.games :is(button,a):hover { transform: translateY(-.1em); border-color: #c0632a; }
+.games :is(button,a):active { transform: translateY(.08em); }
 .games i { flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; font-style: normal; font-size: 1.4em; border-radius: .36em; background: #2b1d1a; }
 .games b { display: block; font-size: 1.17em; font-weight: 750; letter-spacing: -.02em; }
 .games small { display: block; font-size: .86em; line-height: 1.3; }
 .games svg { margin-inline-start: auto; width: 1em; }
-.games button:dir(rtl) > svg { rotate: 180deg; }
+.games :is(button,a):dir(rtl) > svg { rotate: 180deg; }
 /* Three across. The last one sits in the middle of its row. */
 .album { flex: 1 1 0; min-height: 0; grid-template-columns: repeat(3,1fr); grid-auto-rows: minmax(0,1fr); gap: .5em .9em; }
 .album li { display: flex; flex-direction: column; align-items: center; gap: .45em; min-width: 0; text-align: center; }
@@ -34,8 +34,8 @@
 
 /* Hebrew headings need room above the baseline. */
 .arcade h1:lang(he) { line-height: 1.1; }
-[data-evening=true] .games button { background: var(--surface); border-color: var(--rim); box-shadow: var(--raised); }
-[data-evening=true] .games button:hover { border-color: var(--accent); }
+[data-evening=true] .games :is(button,a) { background: var(--surface); border-color: var(--rim); box-shadow: var(--raised); }
+[data-evening=true] .games :is(button,a):hover { border-color: var(--accent); }
 [data-evening=true] .album i { color: #b8c6e4; border-color: #b8c6e480; }
 @media (max-width: 959px), (aspect-ratio < 6/5), (hover: none), (pointer: coarse) {
   .arcade.arcade { padding: 1.1em; font-size: clamp(15px,3.9cqw,20px); }

@@ -12,8 +12,8 @@
   letter-spacing: normal;
 }
 
-.sheet:dir(rtl) :is(h1,h2) { letter-spacing: normal; }
-.document h1 { font-size: clamp(2rem, 9.5vw, 3.75rem); line-height: 1.04; }
+.sheet:dir(rtl) :is(.name,h2) { letter-spacing: normal; }
+.document .name { font-size: clamp(2rem, 9.5vw, 3.75rem); line-height: 1.04; }
 
 .actions {
   display: flex;
@@ -69,7 +69,7 @@
   .sheet :is(h2, h3, dt) { break-after: avoid; }
   .sheet :is(li, dl > div, .job, .role) { break-inside: avoid; }
   .sheet header { margin-bottom: 9pt; padding-bottom: 7pt; }
-  .sheet h1 { font-size: 22pt; }
+  .sheet .name { font-size: 22pt; }
   .sheet header p { margin-top: 3pt; }
   .sheet header p:first-of-type { font-size: 12pt; font-weight: 600; }
   .sheet .contact { display: block; font-size: 9.5pt; }

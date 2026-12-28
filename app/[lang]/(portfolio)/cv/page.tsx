@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { getDictionary } from "@/lib/dictionary";
 import { createTranslator } from "@/lib/i18n";
 import { getCv, hasCvPdf } from "@/lib/cv";
-import { MAIN_APP_URL } from "@/lib/constants";
+import { JsonLd, breadcrumbs, profileSchema } from "@/lib/schema";
+import { pageMetadata } from "@/lib/seo";
 import { CvDocument } from "./document";
 import styles from "./cv.module.css";
 
@@ -15,24 +16,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const cv = await getCv(lang);
-  const title = lang === "he" ? `${cv.name} · קורות חיים` : `${cv.name} CV`;
-
-  return {
-    title,
-    description: cv.summary,
-    alternates: {
-      canonical: `${MAIN_APP_URL}/${lang}/cv`,
-      languages: {
-        en: `${MAIN_APP_URL}/en/cv`,
-        he: `${MAIN_APP_URL}/he/cv`,
-      },
-    },
-    openGraph: {
-      title,
-      description: cv.headline,
-      type: "profile",
-    },
-  };
+  const he = lang === "he";
+  return pageMetadata({
+    he, route: "cv", type: "profile",
+    title: he ? `${cv.name}: קורות חיים, ${cv.jobTitle}` : `${cv.name} CV: ${cv.jobTitle}`,
+    heading: he ? `${cv.name}: קורות חיים` : `${cv.name} CV`,
+    description: he
+      ? "קורות החיים של אלכס סינדלובסקי, סמנכ״ל הפיתוח של TinyTap. יותר מ־20 שנות פיתוח תוכנה, יותר מעשור של ניהול צוותים, סוכני AI, React ו־Next.js."
+      : "The CV of Alex Sindalovsky, VP R&D at TinyTap. 20+ years of building software, 10+ years of leading teams, AI agents, LLM systems, React and Next.js.",
+  });
 }
 
 export default async function CvPage({
@@ -44,41 +36,13 @@ export default async function CvPage({
   const dict = await getDictionary(lang as "en" | "he");
   const t = createTranslator(dict);
   const cv = await getCv(lang);
-  const showPdf = hasCvPdf(cv);
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ProfilePage",
-    url: `${MAIN_APP_URL}/${lang}/cv`,
-    mainEntity: {
-      "@type": "Person",
-      name: cv.name,
-      jobTitle: cv.jobTitle,
-      description: cv.summary,
-      email: `mailto:${cv.email}`,
-      url: MAIN_APP_URL,
-      sameAs: [cv.linkedin],
-      worksFor: { "@type": "Organization", name: "TinyTap" },
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "Hod HaSharon",
-        addressCountry: "IL",
-      },
-      knowsLanguage: ["he", "en"],
-      knowsAbout: cv.skills.flatMap((group) => group.items),
-    },
-  };
+  const showPdf = hasCvPdf(cv), he = lang === "he";
 
   return (
     <div className={styles.document}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd graph={[breadcrumbs(he, [{ name: he ? "קורות חיים" : "CV", route: "cv" }]), profileSchema(he, cv)]} />
 
-      <CvDocument cv={cv} he={lang === "he"}>
+      <CvDocument cv={cv} he={he}>
         <div className={styles.actions}>
           {showPdf && (
             <a href={cv.pdf} lang={lang} dir="auto" download>

@@ -24,13 +24,21 @@ export function Arcade({ he, away, found, onPick }: { he: boolean; away: boolean
       <h1 id="room-heading" tabIndex={-1}>{he ? "מדבקות נסתרות" : "Hidden stickers"} <span dir="ltr">{got}/{secretAlbum.length}</span></h1>
       <Link scroll={false} href={href(he)} aria-label={he ? "סגירה" : "Close arcade"}><X /></Link>
     </header>
-    <ul className={s.games}>{gameList.map(game => <li key={game.id}>
-      <button onClick={() => onPick(game.id)}>
+    <ul className={s.games}>{gameList.map(game => {
+      const face = <>
         <i aria-hidden="true">{game.icon}</i>
         <span><b>{game.title[he ? 1 : 0]}</b><small>{game.info[he ? 1 : 0]}</small></span>
         <ChevronRight />
-      </button>
-    </li>)}</ul>
+      </>;
+      // This one has a page of its own, so it can be opened in a tab, and found.
+      return <li key={game.id}>{game.id === "lava"
+        ? <a href={href(he, "lava")} onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          onPick(game.id);
+        }}>{face}</a>
+        : <button onClick={() => onPick(game.id)}>{face}</button>}</li>;
+    })}</ul>
     <ul className={s.album}>{secretAlbum.map((id, i) => {
       const item = stickers[id], has = found.includes(id);
       return <li key={id} data-found={has} style={{ "--tilt": (i * 37 % 9) - 4 + "deg" } as CSSProperties}>

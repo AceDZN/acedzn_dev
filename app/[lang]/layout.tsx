@@ -3,7 +3,10 @@ import { PostHogProvider } from "@/lib/analytics/posthog-provider";
 
 import { notFound } from "next/navigation";
 import { MAIN_APP_URL } from "@/lib/constants";
+import { getCv } from "@/lib/cv";
 import { getLangDir } from "@/lib/i18n";
+import { JsonLd, siteSchema } from "@/lib/schema";
+import { languages } from "@/lib/seo";
 import { Alef } from "next/font/google";
 import "../globals.css";
 
@@ -44,10 +47,7 @@ export async function generateMetadata({
     metadataBase: new URL(baseUrl),
     alternates: {
       canonical: `${baseUrl}/${lang}`,
-      languages: {
-        en: `${baseUrl}/en`,
-        he: `${baseUrl}/he`,
-      },
+      languages: languages(""),
     },
     openGraph: {
       siteName: seo.og?.siteName || seo.title,
@@ -90,45 +90,6 @@ export async function generateStaticParams() {
   return [{ lang: "en" }, { lang: "he" }];
 }
 
-function generateStructuredData(lang: string) {
-  const baseUrl = MAIN_APP_URL;
-
-  const personSchema = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: "Alex Sindalovsky",
-    alternateName: "AceDZN",
-    url: baseUrl,
-    sameAs: [
-      "https://github.com/AceDZN",
-      "https://www.linkedin.com/in/alexsindalovsky/",
-      "https://x.com/AceDZN",
-    ],
-    jobTitle: "VP R&D",
-    knowsAbout: [
-      "R&D Leadership",
-      "AI Agents",
-      "LLM Applications",
-      "Model Context Protocol",
-      "React",
-      "Next.js",
-      "TypeScript",
-      "EdTech",
-    ],
-  };
-
-  const websiteSchema = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "AceDZN - Alex Sindalovsky",
-    url: baseUrl,
-    description: "Personal portfolio and tool directory of Alex Sindalovsky",
-    inLanguage: lang === "he" ? "he-IL" : "en-US",
-  };
-
-  return [personSchema, websiteSchema];
-}
-
 export default async function LangLayout({
   children,
   params,
@@ -138,18 +99,11 @@ export default async function LangLayout({
 }) {
   const { lang } = await params;
   if (lang !== "en" && lang !== "he") notFound();
-  const structuredData = generateStructuredData(lang);
 
   return (
     <html lang={lang} dir={getLangDir(lang)} className={alef.variable} data-scroll-behavior="smooth">
       <body className="font-sans flex flex-col min-h-screen">
-        {structuredData.map((schema, index) => (
-          <script
-            key={index}
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-          />
-        ))}
+        <JsonLd graph={siteSchema(lang === "he", await getCv(lang))} />
         <PostHogProvider>{children}</PostHogProvider>
       </body>
     </html>

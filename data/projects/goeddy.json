@@ -3,6 +3,8 @@
   "slug": "goeddy",
   "name": "GoEddy",
   "nameHe": "GoEddy",
+  "seoTitle": "GoEddy: AI Tutor for Spoken Lessons",
+  "seoTitleHe": "GoEddy: מורה פרטי לאנגלית מבוסס AI",
   "description": "An AI tutor for spoken lessons, built from scratch with my team at TinyTap.",
   "descriptionHe": "מורה פרטי מבוסס בינה מלאכותית שפיתחתי עם הצוות שלי ב־TinyTap. לומדים אנגלית בשיחה, במשחק ובקריאת סיפורים.",
   "longDescription": "As VP of R&D at TinyTap, I took GoEddy from an idea to a working product with my team. We built a tutor that learners can talk to while they read stories, play games and practice real conversations. Families use GoEddy for English lessons. Universities use the learning management system to assign speaking practice and review progress. In Studio, teachers turn their own material into interactive lessons.",

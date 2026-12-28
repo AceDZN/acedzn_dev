@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/llm.txt", destination: "/llms.txt", permanent: true },
       { source: "/:lang(en|he)/about", destination: "/:lang", permanent: true },
       { source: "/:lang(en|he)/blog", destination: "/:lang/notes", permanent: true },
       {

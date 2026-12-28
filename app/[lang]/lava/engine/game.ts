@@ -187,7 +187,8 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   function wake(dt: number) {
     const was = scene3; scene3 += dt;
     if (next !== "couch") {
-      wash = scene3 < -1.3 ? 1 : 1 - smoothstep(scene3, -1.3, -.5);
+      // Clear by the time he may move: nothing fades it after that.
+      wash = scene3 < -1.3 ? 1 : 1 - smoothstep(scene3, -1.3, -.9);
       if (was < -1.4 && scene3 >= -1.4) { check = next; platforms.forEach(platform => platform.reset()); runner.place(next); announce(runner.level); far = runner.s; settle(); facing = Math.PI; alex.snap(facing); street.wave.visible = false; view.stage(0); view.snap(subject(), level); sound.surge(); pool.throw(1, 20, runner.x, runner.y, runner.z, 2.4, .5); }
       if (scene3 > -.9) { mode = "run"; scene3 = 0; }
       return;

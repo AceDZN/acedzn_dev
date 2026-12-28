@@ -6,6 +6,7 @@ import type { Outfit } from "@/components/alex-outfits";
 import { bodyFile, rigFile } from "../../lab/rig-files";
 import { bindWave, installBody } from "../../lab/wave";
 import { scorched } from "./materials";
+import { parachute } from "./parachute";
 
 const { clamp, damp, lerp } = MathUtils;
 const grown = 1.34;
@@ -36,6 +37,8 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
   root.add(body); body.add(model); model.scale.setScalar(grown);
   const wardrobe = bindWardrobe(model);
   wardrobe.change(outfit, redraw);
+  const fist = (side: string) => model.getObjectByName("mixamorig" + side + "HandMiddle1") ?? model.getObjectByName("mixamorig" + side + "Hand")!;
+  const hat = parachute(model, [fist("Left"), fist("Right")]), ahead = new Vector3();
   const wave = bindWave(model), materials = new Set<Material>();
   model.traverse(node => {
     if (!(node instanceof Mesh)) return;
@@ -68,15 +71,16 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
   const mood = (name: string, value: number) => { for (const mesh of [face, mouth]) { const i = mesh.morphTargetDictionary?.[name]; if (i !== undefined) mesh.morphTargetInfluences![i] = value; } };
 
   let phase = 0, run = 0, air = 0, facing = 0, squash = 0, spring = 0, lean = 0, bank = 0, fear = 0, cheer = 0, blink = 0, landing = 0, tail = 0, tailSpeed = 0, first = 1, glide = 0, hang = 0, surf = 0, sit = 0, angle = 0, carve = 0;
-  const hands = [1, -1].map(side => model.getObjectByName("mixamorig" + (side > 0 ? "Left" : "Right") + "Hand") ?? joints.get((side > 0 ? "Left" : "Right") + "Hand")!.bone);
-  const shoulders = ["LeftArm", "RightArm"].map(name => joints.get(name)!.bone), chest = joints.get("Spine2")!.bone;
+  // Hanging from the hat, his arms stretch like a cartoon's.
+  const sleeves = ["LeftForeArm", "RightForeArm", "LeftHand", "RightHand"].map(name => { const { bone } = joints.get(name)!; return { bone, length: bone.position.clone() }; });
   return {
-    root, hands, shoulders, chest,
-    get gliding() { return glide; },
+    root,
+    // The hat comes off, or goes back on.
+    hat(open: boolean) { hat.kick(open ? 5 : -5); },
     // Volume is kept: what he loses in height goes into width.
     // He leaves the ground with whichever leg is in front.
     jump() { spring += 3.1; first = Math.sin(phase) > 0 ? 1 : -1; }, land(speed: number) { spring -= Math.min(5.5, speed * .52); landing = Math.min(1, speed / 11); },
-    snap(angle: number) { facing = angle; squash = spring = lean = bank = air = glide = hang = surf = sit = 0; },
+    snap(angle: number) { facing = angle; squash = spring = lean = bank = air = glide = hang = surf = sit = 0; hat.reset(); },
     // Steps are counted from the legs, so the sound always fits.
     step: undefined as (() => void) | undefined,
     update(dt: number, t: number, m: Moves) {
@@ -97,45 +101,47 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
       // On a lid he stands sideways, front foot ahead.
       root.rotation.y = facing + surf * 1.15;
       body.scale.set(1 - squash * .5, 1 + squash, 1 - squash * .5);
-      body.rotation.set((lean + falling * air * .1 - rising * air * .1) * (1 - surf) + glide * .62 - hang * angle, 0, -bank * (1 - hang) + surf * .05 - glide * bank * .8);
+      body.rotation.set((lean + falling * air * .1 - rising * air * .1) * (1 - surf) + glide * (.3 + .05 * Math.sin(t * 2.6)) - hang * angle, 0, -bank * (1 - hang) + surf * .05 - glide * (bank * 1.1 + .05 * Math.sin(t * 1.9)));
       // Hanging, he turns about his hands. Carving, the lid tips him.
-      body.position.set(0, hang * hold * (1 - Math.cos(angle)) + glide * .16 - sit * .4, hang * hold * Math.sin(angle) - glide * .42);
+      body.position.set(0, hang * hold * (1 - Math.cos(angle)) + glide * .05 - sit * .4, hang * hold * Math.sin(angle) - glide * .2);
       if (surf > .01) body.rotation.x += surf * carve * .42;
       const bob = Math.abs(Math.cos(phase)) * .055 * run * (1 - air);
       hips.position.copy(stand); hips.position.y += bob - crouch * .06 + breath * .003 * idle - m.sunk * .1;
       set("Hips", 0, -swing * .16 * run * (1 - air), swing * .05 * run);
       set("Spine", .05 + crouch * .5 + .04 * breath * idle, swing * .14 * run, 0); set("Spine1", .03 + crouch * .2, swing * .12 * run, 0); set("Spine2", -.02, swing * .08 * run, 0);
       set("Neck", -.04 - crouch * .3, 0, 0);
-      set("Head", -glide * .5 + sit * .1 - lean * .7 - .05 + falling * air * .28 - rising * air * .12 - crouch * .2, clamp(gap, -.5, .5) * .5 + .22 * idle * Math.sin(t * .7) * (1 - surf) - surf * .95, .03 * breath * idle + bank * .5);
+      set("Head", -glide * .22 + sit * .1 - lean * .7 - .05 + falling * air * .28 - rising * air * .12 - crouch * .2, clamp(gap, -.5, .5) * .5 + .22 * idle * Math.sin(t * .7) * (1 - surf) - surf * .95, .03 * breath * idle + bank * .5);
       for (const [side, name] of [[1, "Left"], [-1, "Right"]] as const) {
         const beat = swing * side, back = Math.max(0, -Math.cos(phase) * side), lead = side === first, pedal = beat * .34 * (1 - rising);
         // Legs: a wide cartoon stride, a tucked split in the air.
         let thigh = lerp(-beat * .98 * run - .16 * run, (lead ? -1.15 + falling * .6 : .42 - falling * .6) - pedal, air) - crouch * 1.0;
         let shin = lerp((.18 + 1.25 * back) * run, (lead ? 1.25 - falling * .8 : 1.05 - falling * .75) + pedal * .6, air) + crouch * 1.9;
-        // Gliding: legs trail. Hanging: knees up on the way through. Surfing: low
+        // Gliding: legs dangle and paddle. Hanging: knees up on the way through. Surfing: low
         // and wide. Sitting: as on any couch.
-        const kick = .1 * Math.sin(t * 7 + side * 1.4);
-        thigh = lerp(lerp(thigh, .34 + kick, glide), -.55 - angle * .5 + (lead ? -.4 : .1), hang); shin = lerp(lerp(shin, .55 - kick, glide), 1.05, hang);
+        const kick = .3 * Math.sin(t * 6.5 + side * 1.57);
+        thigh = lerp(lerp(thigh, .12 + kick, glide), -.55 - angle * .5 + (lead ? -.4 : .1), hang); shin = lerp(lerp(shin, .6 - kick, glide), 1.05, hang);
         thigh = lerp(lerp(thigh, -.62 - Math.abs(carve) * .16 + crouch * -.4, surf), -1.5, sit); shin = lerp(lerp(shin, 1.02 + Math.abs(carve) * .2 + crouch * .8, surf), 1.45, sit);
         set(name + "UpLeg", thigh, 0, side * (.05 + .05 * idle + .1 * falling * air + .44 * surf + .1 * glide)); set(name + "Leg", shin); set(name + "Foot", clamp(-(thigh + shin) * .55 + .25 * back * run, -.7, .7) + air * .35 * rising); set(name + "ToeBase", .35 * back * run);
         // The skin was made with the arms at an angle. Hang them, pump, and throw them up
         // for balance in the air. High ones wave about when he is scared.
         const flap = fear * idle * .5 + falling * air * .8, raise = clamp(air * (.95 + .45 * falling + .2 * rising) + cheer * 1.5 + fear * idle * .55, 0, 1.75);
         let down = lerp(.56 - .1 * run, -1.35, clamp(raise / 1.75, 0, 1)) + .2 * Math.sin(t * 17 + side * 1.3) * flap * (1 - glide) * (1 - hang);
-        down = lerp(lerp(lerp(down, -.52 + .05 * Math.sin(t * 6 + side) - side * m.bank * .02, glide), -1.42, hang), lerp(-.05 + side * carve * .4 + .06 * Math.sin(t * 5 + side), .5, sit), Math.max(surf, sit));
+        down = lerp(lerp(lerp(down, -1.02, glide), -1.42, hang), lerp(-.05 + side * carve * .4 + .06 * Math.sin(t * 5 + side), .5, sit), Math.max(surf, sit));
         const pump = (beat * .95 * run * (1 - air) + (lead ? .55 : -.95) * air * (1 - falling * .7)) * (1 - glide) * (1 - hang) * (1 - surf) - sit * .5;
         set(name + "Shoulder", 0, 0, side * raise * .16);
         set(name + "Arm", pump, side * -.12, -side * down);
-        set(name + "ForeArm", 0, -side * (.35 + 1.05 * run * (1 - air) + .35 * air + .1 * breath * idle + cheer * .3) * (1 - .85 * glide) * (1 - .8 * hang) * (1 - .4 * surf), 0);
+        set(name + "ForeArm", 0, -side * (.35 + 1.05 * run * (1 - air) + .35 * air + .1 * breath * idle + cheer * .3) * (1 - glide) * (1 - .8 * hang) * (1 - .4 * surf), 0);
         set(name + "Hand", 0, 0, -side * .08);
-        for (const finger of ["Index", "Middle", "Ring", "Pinky"]) for (const n of [1, 2, 3]) set(name + "Hand" + finger + n, 0, 0, -side * lerp(lerp(.3 + .34 * run, .06, air), 1.15, Math.max(hang, glide * .9)));
+        for (const finger of ["Index", "Middle", "Ring", "Pinky"]) for (const n of [1, 2, 3]) set(name + "Hand" + finger + n, 0, 0, -side * lerp(lerp(.3 + .34 * run, .06, air), 1.15, Math.max(hang, glide)));
       }
+      for (const { bone, length } of sleeves) bone.position.copy(length).multiplyScalar(1 + .75 * glide);
       // The ponytail trails a beat behind.
       tailSpeed += ((-lean * 1.6 - up * air * .9 - run * .35 - tail) * 90 - tailSpeed * 9) * dt; tail += tailSpeed * dt;
       const hair = model.getObjectByName("Ponytail"); if (hair) hair.rotation.z = rest + clamp(tail, -.9, .7) * .5;
       blink = t % 3.7 < .12 ? 1 : 0;
-      const scared = Math.max(fear, m.sunk) * .95, grin = (1 - scared) * (.75 + .4 * cheer);
+      const scared = Math.max(fear, m.sunk) * .95, grin = (1 - scared) * (.75 + .4 * cheer + .25 * glide);
       mood("Scared", scared); mood("Smile", grin); mood("JawOpen", .06 + .3 * cheer + .12 * air * (1 - scared)); mood("BlinkLeft", blink); mood("BlinkRight", blink);
+      root.updateMatrixWorld(true); hat.update(dt, t, glide, ahead.set(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y)));
     },
     dispose() { wave.dispose(); wardrobe.dispose(); model.traverse(node => { if (node instanceof Mesh) node.geometry.dispose(); }); materials.forEach(material => material.dispose()); },
   };

@@ -2,7 +2,6 @@ import { InstancedMesh, MathUtils, Mesh, type Object3D, PlaneGeometry, Quaternio
 import type { Outfit } from "@/components/alex-outfits";
 import { bindAlex, loadAlex } from "./alex";
 import { Sound } from "./audio";
-import { cape } from "./cape";
 import { bumps, distance, drafts, geyserAt, geyserBeat, geysers, hoops, lane, type Level, levelAt, marks, pivots, spot, spots, stickers } from "./course";
 import { dress, footprint } from "./dress";
 import { bursts, chipModel, embers, guides, motes, papers, smoke, steam, streaks } from "./effects";
@@ -61,9 +60,9 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   listener.progress(.88); await breathe();
   if (signal.aborted) { stage.dispose(); signal.throwIfAborted(); }
   const lava = lavaPool([...spots.flatMap(footprint), ...lab.contacts, ...street.contacts]), sky = skyDome();
-  const paper = papers(surfaces, sheet), pool = bursts(), mist = smoke(), sparks = embers(), stars = motes(), wind = streaks(drafts), { ring, shadow } = guides(), blanket = cape(), swingers = hooks(surfaces, sheet), halo = hoopLights(surfaces, sheet);
+  const paper = papers(surfaces, sheet), pool = bursts(), mist = smoke(), sparks = embers(), stars = motes(), wind = streaks(drafts), { ring, shadow } = guides(), swingers = hooks(surfaces, sheet), halo = hoopLights(surfaces, sheet);
   const alex = bindAlex(model, outfit, () => {}), chip = chipModel();
-  scene.add(lab.root, street.root, space.root, lava.mesh, sky.mesh, paper.root, pool.mesh, mist, sparks, stars, wind, ring, shadow, blanket.mesh, alex.root, swingers.root, halo.root, ...dressed.map(({ root }) => root));
+  scene.add(lab.root, street.root, space.root, lava.mesh, sky.mesh, paper.root, pool.mesh, mist, sparks, stars, wind, ring, shadow, alex.root, swingers.root, halo.root, ...dressed.map(({ root }) => root));
   dressed[0].root.children[0].add(steam(new Vector3(.93, .27, -.45)));
 
   const runner = new Runner({ platforms, pivots, drafts, bumps, lane }), view = new Follow(camera, still), random = stream(Date.now() & 0xffff);
@@ -84,7 +83,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   function restart(quick = true) {
     mode = "run"; time = far = burning = streak = streakUntil = cheerUntil = wash = gap = falls = 0; crack = quick ? 1 : 0; melt = quick ? -.3 : -.55; begun = false; low = 9; check = "desk"; spare = 0; doorOpen = false; lampAngle = 0; doorAngle = Math.PI; seatYaw = 0;
     platforms.forEach(platform => platform.reset()); gold.forEach(one => { one.got = 0; });
-    runner.place("desk"); settle(); facing = Math.PI; alex.snap(facing); blanket.reset(); view.stage(0); shown = 0; announce(1); view.snap(subject(), 1); street.wave.visible = false; space.pull(0);
+    runner.place("desk"); settle(); facing = Math.PI; alex.snap(facing); view.stage(0); shown = 0; announce(1); view.snap(subject(), 1); street.wave.visible = false; space.pull(0);
     listener.done();
   }
   // Back on the last safe thing, straight away. The camera flies back with him.
@@ -93,7 +92,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     if (check === "desk") platforms.forEach(platform => { if (platform.spot.level === 1) platform.reset(); });
     if (check === "dock") doorAngle = Math.PI;
     platforms.forEach(platform => { if (platform.spot.react === "drop") platform.reset(); });
-    runner.place(check); settle(); facing = Math.PI; alex.snap(facing); alex.land(3); blanket.reset(); pool.throw(1, 12, runner.x, runner.y, runner.z, 1.6, .25); sound.touch("stone", .25);
+    runner.place(check); settle(); facing = Math.PI; alex.snap(facing); alex.land(3); pool.throw(1, 12, runner.x, runner.y, runner.z, 1.6, .25); sound.touch("stone", .25);
     if (level === 2 && mode === "wave") { gap = 30; }
   }
   function burn() {
@@ -159,7 +158,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   function wake(dt: number) {
     const was = scene3; scene3 += dt;
     if (was < -1.5 && scene3 >= -1.5) {
-      announce(3); far = 0; check = "couch"; runner.place("couch"); runner.z = platforms.find(one => one.spot.id === "couch")!.z - .72; settle(); facing = Math.PI; alex.snap(facing); blanket.reset(); street.wave.visible = false; view.snap(subject(), 3);
+      announce(3); far = 0; check = "couch"; runner.place("couch"); runner.z = platforms.find(one => one.spot.id === "couch")!.z - .72; settle(); facing = Math.PI; alex.snap(facing); street.wave.visible = false; view.snap(subject(), 3);
     }
     wash = scene3 < -1.5 ? 1 : 0;
     if (was < 0 && scene3 >= 0) { sound.shatter(); view.jolt(.9); pool.throw(4, 160, 0, .6, spot("couch").at[2], 7, 2.4); }
@@ -246,8 +245,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
       push: Math.sin(facing) * ax + Math.cos(facing) * az, bank: Math.cos(facing) * ax - Math.sin(facing) * az, cheer: clock < cheerUntil,
       glide: state === "glide" || mode === "portal", swing: state === "swing", surf: state === "surf", sit: mode === "wake" && scene3 < .35, angle: held?.kind === "lamp" ? runner.swing.angle * .9 : held ? .35 : 0, carve: state === "surf" ? runner.vx / CONTROL.CARVE_SPEED : 0,
     });
-    const gliding = state === "glide" || mode === "portal"; if (gliding !== wasGliding) { wasGliding = gliding; sound.cape(); }
-    alex.root.updateMatrixWorld(true); blanket.mesh.visible = alex.root.visible && small > .5 && !(mode === "wake"); blanket.update(dt, t, { ...alex, facing: alex.root.rotation.y - (state === "surf" ? 1.15 : 0), glide: alex.gliding, vx: runner.vx, vy: runner.vy, vz: runner.vz, light: inSpace });
+    const gliding = state === "glide" || mode === "portal"; if (gliding !== wasGliding) { wasGliding = gliding; alex.hat(gliding); sound.hat(gliding); if (gliding && !inSpace) pool.throw(1, 6, at.x, at.y + 1.3, at.z, 1.1, .5); }
 
     // Straight below him: a crisp shadow, ringed white over something safe and
     // orange over the melt.
@@ -347,7 +345,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     inspect: process.env.NODE_ENV === "production" ? undefined : {
       runner, stage, view, platforms, alex, gold, scene, sheet, state: () => ({ mode, level, time, s: runner.s, crack, gap, scene3, falls, check, ratio: stage.ratio, calls: gl.info.render.calls, triangles: gl.info.render.triangles, state: runner.state }),
       hold(value: boolean) { gl.setAnimationLoop(value ? null : frame); last = 0; }, advance, draw,
-      jumpTo(id: string) { const one = spot(id); crack = 8; melt = 0; mode = "run"; view.stage(0); announce(one.level); scene3 = one.level === 3 ? 8 : 0; check = id; runner.place(id); far = runner.s; settle(); facing = Math.PI; alex.snap(facing); blanket.reset(); view.snap(subject(), one.level); },
+      jumpTo(id: string) { const one = spot(id); crack = 8; melt = 0; mode = "run"; view.stage(0); announce(one.level); scene3 = one.level === 3 ? 8 : 0; check = id; runner.place(id); far = runner.s; settle(); facing = Math.PI; alex.snap(facing); view.snap(subject(), one.level); },
     },
     dispose: cleanup,
   };

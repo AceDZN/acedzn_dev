@@ -28,10 +28,10 @@ export class Sound {
   }
   mute(value: boolean) { this.muted = value; if (this.ctx && this.out) this.out.gain.setTargetAtTime(value ? 0 : .8, this.ctx.currentTime, .03); }
   // Once a frame: how near the melt is, how fast he moves, where he is.
-  air(danger: number, speed: number, cape: boolean, surf: boolean, space: number, rumble: number) {
+  air(danger: number, speed: number, glide: boolean, surf: boolean, space: number, rumble: number) {
     const { ctx, bed } = this; if (!ctx || !bed) return;
     const t = ctx.currentTime; bed.tone.frequency.setTargetAtTime(95 + danger * 130 + rumble * 160, t, .3); bed.gain.gain.setTargetAtTime((.34 + rumble * .9) * (1 - space * .92), t, .25);
-    bed.wind.gain.setTargetAtTime(Math.min(.5, speed * .008 + (cape ? .13 : 0) + (surf ? .12 : 0)), t, .12); bed.pitch.frequency.setTargetAtTime((surf ? 1900 : 420) + speed * 55, t, .15); bed.choir.gain.setTargetAtTime(space * .16, t, 1.2);
+    bed.wind.gain.setTargetAtTime(Math.min(.5, speed * .008 + (glide ? .13 : 0) + (surf ? .12 : 0)), t, .12); bed.pitch.frequency.setTargetAtTime((surf ? 1900 : 420) + speed * 55, t, .15); bed.choir.gain.setTargetAtTime(space * .16, t, 1.2);
   }
   private often(key: string, gap: number) { const now = performance.now(); if (now - (this.last[key] ?? 0) < gap) return true; this.last[key] = now; return false; }
   private hiss(type: BiquadFilterType, from: number, to: number, level: number, length: number, q = .8, attack = .003) {
@@ -64,7 +64,8 @@ export class Sound {
   surge() { this.hiss("lowpass", 70, 260, .8, 2.2, 1.4, .7); this.tone("sine", 44, 62, .3, 2, 0); }
   grab() { this.tone("triangle", 520, 505, .12, .25); this.hiss("bandpass", 1700, 700, .16, .09, 2); this.tone("sine", 190, 150, .09, .5, .08); }
   whoosh() { this.hiss("bandpass", 380, 2300, .26, .5, .9, .12); }
-  cape() { if (!this.often("cape", 250)) { this.hiss("lowpass", 1500, 260, .3, .16, .9, .01); this.hiss("bandpass", 900, 500, .1, .3, 1, .05); } }
+  // Canvas filling with air, or clapped back on his head.
+  hat(open: boolean) { if (this.often("hat", 180)) return; this.hiss("lowpass", open ? 1500 : 900, 260, .3, .16, .9, .01); if (open) { this.tone("sine", 95, 185, .2, .2); this.hiss("bandpass", 700, 1300, .12, .3, 1, .04); } else this.tone("sine", 210, 95, .16, .1); }
   hush() { if (!this.often("hush", 300)) this.hiss("highpass", 2600, 5200, .13, .8, .5, .05); }
   creak() { if (!this.often("creak", 700)) { this.tone("sawtooth", 92, 61, .05, .7); this.tone("sawtooth", 131, 88, .03, .5, .12); this.hiss("lowpass", 420, 90, .22, .9, 1, .2); } }
   slam() { this.tone("sine", 105, 34, .5, .3); this.hiss("lowpass", 1600, 110, .5, .4); this.tone("triangle", 233, 219, .1, .8); }

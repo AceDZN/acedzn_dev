@@ -242,7 +242,7 @@ export class Runner {
     }
     if (gliding) {
       const { s } = this, lifted = this.world.drafts.some(d => s > d.from - 1 && s < d.to + .6 && Math.abs(this.x - d.x) < d.width / 2);
-      // Over something safe the cape sets him down instead of carrying him past.
+      // Over something safe the hat sets him down instead of carrying him past.
       const over = this.world.platforms.some(one => one !== this.left && one.solid && one.outside(this.x, this.z) <= 0 && one.y < this.y && this.y - one.y < 7);
       const fall = -(over ? C.GLIDE_LAND_SPEED : lifted ? C.DRAFT_FALL_SPEED : C.GLIDE_FALL_SPEED * (scale < 1 ? .8 : 1));
       this.vy = this.vy < fall ? Math.min(fall, this.vy + 42 * dt) : Math.max(fall, this.vy - pull(this.vy, scale) * dt);
@@ -281,7 +281,7 @@ export class Runner {
     this.vx += (bx - this.vx) * step; this.vz += (bz - this.vz) * step;
   }
 
-  // A geyser throws him up. He may open the cape at once.
+  // A geyser throws him up. He may open the hat at once.
   toss(speed: number) { this.ground = undefined; this.pivot = undefined; this.climb = undefined; this.vy = speed; this.state = "air"; this.canGlide = true; this.coyote = 0; this.rising = this.leap = false; }
   // Walking on to a lid starts it, and stepping off one ends the ride.
   private hop() { if (this.state !== "surf" && this.state !== "run") this.state = "run"; if (this.ground?.spot.react !== "surf") this.state = "run"; }

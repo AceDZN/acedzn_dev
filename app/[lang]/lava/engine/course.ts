@@ -122,7 +122,7 @@ export const pivots: readonly Pivot[] = [
   { id: "hook-b", kind: "lamp", at: [0, 2.75, -113.9], reach: 2.5, to: "bench-c" },
   { id: "crane", kind: "lamp", at: [0, 5.6, -317.1], reach: 2.5, to: "van-e" },
 ];
-// Warm air rises over the wide gaps. Under the cape it carries him.
+// Warm air rises over the wide gaps. Under the hat it carries him.
 export type Draft = { from: number; to: number; x: number; width: number; low: number; level: Level; speed?: number };
 export const drafts: readonly Draft[] = [
   { from: 222.2, to: 231.8, x: 0, width: 7, low: 0, level: 2 },
@@ -159,7 +159,7 @@ export const stickers: readonly (readonly [x: number, y: number, s: number])[] =
   [1, 2.9, 712], [-1, 2.9, 721], [1, 2.9, 730], [-1, 2.9, 739], [0, 4.6, 770], [0, 4.3, 778], [0, 4, 786], [0, 4.6, 801.4], [0, 6.4, 810.4], [0, 7.6, 819.6],
 ];
 
-// Golden hoops to steer through, under the cape and on the paper plane.
+// Golden hoops to steer through, under the hat and on the paper plane.
 export const hoops: readonly (readonly [x: number, y: number, s: number])[] = [[1, 2.9, 712], [-1, 2.9, 721], [1, 2.9, 730], [-1, 2.9, 739], [0, 4.6, 770], [0, 4.3, 778], [0, 4, 786]];
 
 // Where the scene changes. "gap" is the empty stretch between street and space.

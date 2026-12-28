@@ -1,4 +1,4 @@
-import { Color, Mesh, PlaneGeometry, ShaderMaterial, Vector4 } from "three";
+import { Color, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector4 } from "three";
 import { context, texture } from "./textures";
 import { hazeCode, heat } from "./materials";
 
@@ -29,8 +29,9 @@ export const bubbleCount = 7;
 // A soft picture of everything that stands in the lava, the whole course
 // long. The shader reads it to light up a ring around each thing.
 export type Contact = readonly [x: number, z: number, w: number, d?: number];
-const reachX = 28, reachZ = 500, near = 8;
-function contactMap(things: readonly Contact[]) {
+// The far half of the course gets a picture of its own.
+const reachX = 28, stretches = [{ near: 8, reachZ: 500 }, { near: -880, reachZ: 730 }];
+function contactMap(things: readonly Contact[], { near, reachZ }: (typeof stretches)[number]) {
   const w = 512, h = 6144, c = context(w, h), sx = w / reachX, sz = h / reachZ;
   c.fillStyle = "#000"; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "lighten";
   for (const [x, z, a, d] of things) {
@@ -45,14 +46,14 @@ function contactMap(things: readonly Contact[]) {
 }
 
 export function lavaPool(things: readonly Contact[]) {
-  const contact = contactMap(things);
+  const contacts = stretches.map(stretch => contactMap(things, stretch)), contact = contacts[0], range = new Vector2(stretches[0].near, stretches[0].reachZ);
   // Fine cells around him, long ones towards the horizon.
   const geometry = new PlaneGeometry(1, 1, 110, 170).rotateX(-Math.PI / 2), { position } = geometry.attributes;
   for (let i = 0; i < position.count; i++) { const u = position.getX(i) * 2, v = .5 - position.getZ(i); position.setXYZ(i, Math.sign(u) * (Math.abs(u) * 9 + Math.abs(u) ** 4 * 34), 0, 13 - v * 34 - v ** 4 * 330); }
   const bubbles = Array.from({ length: bubbleCount }, () => new Vector4(0, 0, .3, 2));
   const material = new ShaderMaterial({
     uniforms: {
-      ...heat, uContact: { value: contact }, uBubbles: { value: bubbles }, uSurge: { value: 0 },
+      ...heat, uContact: { value: contact }, uRange: { value: range }, uBubbles: { value: bubbles }, uSurge: { value: 0 },
       uCrust: { value: new Color("#180b08") }, uDeep: { value: new Color("#d92600") }, uHot: { value: new Color("#ff7b00") }, uCore: { value: new Color("#fff2b2") },
     },
     vertexShader: `
@@ -84,7 +85,7 @@ export function lavaPool(things: readonly Contact[]) {
     fragmentShader: `
       uniform float uTime, uLava, uFlicker, uSurge;
       uniform vec3 uCrust, uDeep, uHot, uCore;
-      uniform sampler2D uContact;
+      uniform sampler2D uContact; uniform vec2 uRange;
       varying vec3 vAt; varying float vDome;
       ${noise}
       ${hazeCode}
@@ -112,7 +113,7 @@ export function lavaPool(things: readonly Contact[]) {
         float crack = 1. - smoothstep(.0, .035 + .17 * open + .05 * big.y, big.x + (rough - .5) * .13);
         // Only some plates have split again, and those cracks stay dull.
         float fine = (1. - smoothstep(.0, .03 + .09 * open, small.x + (rough - .5) * .12)) * smoothstep(.42, .75, big.y * .5 + open * .6) * .62;
-        float touch = texture2D(uContact, vec2(p.x / ${reachX.toFixed(1)} + .5, (${near.toFixed(1)} - p.y) / ${reachZ.toFixed(1)})).r;
+        float touch = texture2D(uContact, vec2(p.x / ${reachX.toFixed(1)} + .5, (uRange.x - p.y) / uRange.y)).r;
         // Where a leg goes in, the crust breaks up in teeth, not in a neat disc.
         touch = smoothstep(.1, .62, touch * (.35 + 1.5 * rough) + touch * crack * .5);
         float melt = clamp(max(crack, fine) + touch * .84 + vDome * .7, 0., 1.25);
@@ -143,5 +144,5 @@ export function lavaPool(things: readonly Contact[]) {
   });
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
-  return { mesh, bubbles, surge(amount: number) { material.uniforms.uSurge.value = amount; }, dispose() { geometry.dispose(); material.dispose(); contact.dispose(); } };
+  return { mesh, bubbles, stretch(i: 0 | 1) { material.uniforms.uContact.value = contacts[i]; range.set(stretches[i].near, stretches[i].reachZ); }, surge(amount: number) { material.uniforms.uSurge.value = amount; }, dispose() { geometry.dispose(); material.dispose(); contacts.forEach(one => one.dispose()); } };
 }

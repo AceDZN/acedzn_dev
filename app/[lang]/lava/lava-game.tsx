@@ -34,10 +34,12 @@ export default function LavaGame({ he }: { he: boolean }) {
   const home = href(he, arcade ? "arcade" : ""), exit = arcade ? t.exitArcade : t.exit, back = arcade ? t.backArcade : t.back;
   const { found, fresh, award } = useStickers();
   const [muted, setMuted] = useState(() => read(muteKey) === "1");
-  const { wardrobe } = useWardrobe(true), outfit = wardrobe?.custom ?? wardrobe?.daily, dressed = useRef(outfit);
+  const { wardrobe } = useWardrobe(true), outfit = wardrobe?.custom ?? wardrobe?.daily, dressed = useRef(outfit), clothed = !!outfit;
   useEffect(() => { dressed.current = outfit; });
 
   useEffect(() => {
+    // The wardrobe arrives one render late. He does not leave without it.
+    if (!clothed) return;
     const stop = new AbortController();
     let made: Game | undefined, text = "";
     const hud = (now: Hud) => {
@@ -46,7 +48,6 @@ export default function LavaGame({ he }: { he: boolean }) {
       edge.current?.style.setProperty("opacity", now.danger.toFixed(2));
       if (wash.current) { wash.current.style.opacity = now.wash.toFixed(2); wash.current.dataset.gold = String(now.gold); }
     };
-    // The wardrobe is read in an effect of its own, just before this one.
     const begin = window.setTimeout(() => {
       createGame(host.current!, {
         progress: value => { if (!stop.signal.aborted) setPart(value); }, hud, level: setLevel, moved: () => { setMoved(true); award("lava"); },
@@ -74,7 +75,7 @@ export default function LavaGame({ he }: { he: boolean }) {
       stop.abort(); window.clearTimeout(begin); made?.dispose(); game.current = null; delete window.__lava;
       window.removeEventListener("keydown", key); window.removeEventListener("keyup", key); window.removeEventListener("blur", away); document.removeEventListener("visibilitychange", hide);
     };
-  }, [award]);
+  }, [award, clothed]);
   useEffect(() => { if (result) again.current?.focus({ preventScroll: true }); }, [result]);
 
   const mute = useCallback(() => setMuted(value => { write(muteKey, value ? "0" : "1"); game.current?.wake(); game.current?.mute(!value); return !value; }), []);

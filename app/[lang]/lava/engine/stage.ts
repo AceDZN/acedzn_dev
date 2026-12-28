@@ -38,6 +38,10 @@ const moods: Mood[] = [
   { sun: "#ffcf9e", power: 4.4, from: [5, 8, -5], rim: "#a9b4ff", rimPower: 1.5, sky: "#6a78d8", ground: "#5a2f8f", fill: 1.55, haze: "#0b0c22", air: 0, far: .0016, glow: "#7a4cff", glowPower: 0, shine: .55, pools: 0, key: .8 },
   // The living room, for a moment.
   { sun: "#fff0d8", power: 2.4, from: [4, 8, -3], rim: "#dfe8ff", rimPower: .8, sky: "#eef0ea", ground: "#b99a78", fill: 2.1, haze: "#d8cfc0", air: 0, far: 0, glow: "#ff5a14", glowPower: 0, shine: .5, pools: 0, key: .5 },
+  // The metro: cold tubes above, melt between the platforms.
+  { sun: "#c4ece2", power: 2.7, from: [-2.4, 9, 3], rim: "#5fb8a8", rimPower: 1.9, sky: "#8fc4ba", ground: "#a8441c", fill: 1.35, haze: "#1f120e", air: .012, far: .0085, glow: "#ff5a14", glowPower: 1.35, shine: .42, pools: 1, key: .9 },
+  // Inside the volcano, under a red sky.
+  { sun: "#ffc08a", power: 4.2, from: [-5, 8, -3.4], rim: "#8a7cf0", rimPower: 1.5, sky: "#a06a8c", ground: "#e0561c", fill: 1.5, haze: "#7d2a1c", air: .009, far: .0062, glow: "#ff5a14", glowPower: 1.5, shine: .45, pools: 1, key: .8 },
 ];
 
 export function makeStage(host: HTMLElement, still: boolean) {
@@ -80,7 +84,8 @@ export function makeStage(host: HTMLElement, still: boolean) {
   const mix = new Color(), blend = (into: Color, pick: "sun" | "rim" | "sky" | "ground" | "haze" | "glow", a: Mood, b: Mood, t: number) => into.set(a[pick]).lerp(mix.set(b[pick]), t);
   const now = { from: [0, 9, 3] as [number, number, number], fill: 1, pools: 1, key: 1 }, snap = 26 / 2048;
   return {
-    // Blend two moods. 0 lab, 1 street, 2 space, 3 living room.
+    // Blend two moods. 0 lab, 1 street, 2 space, 3 living room,
+    // 4 metro, 5 volcano.
     mood(from: number, to: number, t: number) {
       scene.environment = to === 2 ? distant : near;
       const a = moods[from], b = moods[to], at = (pick: "power" | "rimPower" | "fill" | "air" | "far" | "glowPower" | "shine" | "pools" | "key") => a[pick] + (b[pick] - a[pick]) * t;

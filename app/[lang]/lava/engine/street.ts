@@ -14,7 +14,7 @@ const glass = "#141b22";
 
 // A body is a side profile pulled across its width. Profiles run from the
 // nose (left) to the tail (right), y down from the roof.
-function shell(k: Kit, profile: readonly Point[], w: number, color: string, look: { r?: number; bevel?: number; finish?: "gloss" | "steel" } = {}) {
+export function shell(k: Kit, profile: readonly Point[], w: number, color: string, look: { r?: number; bevel?: number; finish?: "gloss" | "steel" } = {}) {
   k.at([0, 0, 0], [0, -Math.PI / 2, 0], () => k.hull(look.finish ?? "gloss", profile, w, [0, 0, 0], { color, r: look.r ?? .16, bevel: look.bevel ?? .07 }));
 }
 function wheels(k: Kit, w: number, y: number, at: readonly number[], r = .36) {
@@ -148,14 +148,14 @@ function stranger(k: Kit, cape: string) {
   return { root, limbs, wing };
 }
 
-const flow = `
+export const flow = `
   uniform float uTime, uFlicker; varying vec2 vUv; varying vec3 vAt;
   ${cloudNoise}
   vec3 melt(float v) { vec3 c = mix(vec3(.09, .022, .012), vec3(.85, .15, 0.), smoothstep(.3, .5, v)); c = mix(c, vec3(1.7, .6, .03), smoothstep(.48, .68, v)); return mix(c, vec3(3.2, 2.4, 1.1), smoothstep(.72, .92, v)); }
 `;
 
 export function streetZone(finishes: Finishes, sheet: Sheet) {
-  const root = new Group(), k = new Kit(finishes, sheet, 71), random = stream(9);
+  const root = new Group(), fire = new Group(), k = new Kit(finishes, sheet, 71), random = stream(9);
   const contacts: [number, number, number][] = [], far = [-marks.street - 1, -marks.swallow - 56], D = marks.street - 103;
 
   // The street itself, three facades taking turns.
@@ -178,12 +178,11 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
     const z = -118 - D - i * 21.5, y = 10.5 + random() * 2, sag = 1.3; k.cable("rubber", [[-13, y, z], [-6, y - sag, z + .4], [0, y - sag * 1.3, z + .5], [6, y - sag, z + .3], [13, y + .4, z]], .022, { steps: 30, sides: 5, color: "#141418" });
     if (i % 2) for (let j = 0; j < 6; j++) k.box("fabric", [-5 + j * 2, y - sag * 1.15 - .42, z + .45], [.7 + random() * .5, .8, .03], { r: .012, color: ["#d8d2c2", "#a33424", "#2d6470", "#d99a2b", "#e8dfd0", "#54305c"][j], turn: [.12, (random() - .5) * .3, 0] });
   }
-  // Traffic that did not make it: roofs along both kerbs.
+  // Traffic that did not make it: roofs along both kerbs, all of it beyond his reach.
   for (const [kind, build] of [[0, van], [1, car]] as const) {
     const model = build(new Kit(finishes, sheet, 80 + kind, 1, { alloy: "steel", plastic: "steel", rubber: "steel" }), kind ? 1.9 : 2.1, kind ? 3.6 : 5.2, 1), at: Matrix4[] = [];
-    for (let i = 0; i < 15; i++) { const s = (i + kind) % 2 ? 1 : -1, z = -116 - D - i * 21 - kind * 10; at.push(placed([s * (7.8 + random() * 1.6), .35 + random() * .35, z], [(random() - .5) * .3, random() * 6, (random() - .5) * .24])); contacts.push([s * 8.6, z, 1.4]); }
-    // The ones he has to surf around went in nose first.
-    if (kind) for (const { x, z, level } of bumps) if (level === 2) { at.push(placed([x * 1.24, .5, z - .2], [-.42, x, x * .1])); contacts.push([x * 1.2, z, 1.1]); }
+    for (let i = 0; i < 15; i++) { const s = (i + kind) % 2 ? 1 : -1, z = -116 - D - i * 21 - kind * 10; at.push(placed([s * (8.8 + random() * 1.2), .35 + random() * .35, z], [(random() - .5) * .3, random() * 6, (random() - .5) * .24])); contacts.push([s * 9.4, z, 1.4]); }
+    if (kind) for (const { x, z, level } of bumps) if (level === 2) contacts.push([x, z, .95]);
     crowd.push(repeat(model, at, ["#ffffff", "#b7c4c9", "#c9b7a0"]));
   }
   root.add(...crowd);
@@ -238,12 +237,12 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
         fragmentShader: `${flow} uniform float uLayer; varying float vFace; void main() { float n = cloud(vec2(vUv.x * 14. + uLayer * 5., vUv.y * 7. - uTime * 4.2)), m = cloud(vec2(vUv.x * 30., vUv.y * 15. - uTime * 6.)); float heat = .3 + .46 * n + .2 * vFace - vUv.y * .26 + (1. - uLayer) * .06; float torn = smoothstep(.36 + uLayer * .1 + vUv.y * .26, .56 + uLayer * .1 + vUv.y * .3, n * .6 + m * .5); gl_FragColor = vec4(melt(heat) * uFlicker * .9, uLayer < .5 ? smoothstep(1., .8, vUv.y + (n - .5) * .6) : torn * .9); }` });
       const mesh = new Mesh(column, material); mesh.frustumCulled = false; group.add(mesh);
     }
-    group.position.set(geyser.x, -.1, geyser.z); root.add(group);
+    group.position.set(geyser.x, -.1, geyser.z); fire.add(group);
     return { mesh: group, rise: uniforms.uRise };
   });
   // The mouth of each one glows before it blows.
   const mouth = new ShaderMaterial({ uniforms: heat, transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `${flow} void main() { float d = length(vUv - .5) * 2.; gl_FragColor = vec4(vec3(2.6, .8, .12) * (exp(-pow((d - .72) * 9., 2.)) + smoothstep(.7, 0., d) * .8 * cloud(vUv * 8. + uTime)), 1.); }` });
-  const mouths = geysers.map(({ x, z }) => { const mesh = new Mesh(new PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), mouth); mesh.position.set(x, .2, z); root.add(mesh); return mesh; });
+  const mouths = geysers.map(({ x, z }) => { const mesh = new Mesh(new PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), mouth); mesh.position.set(x, .2, z); fire.add(mesh); return mesh; });
 
   // The wave: a curling wall wider than the street.
   const rows = 34, cols = 90, points: number[] = [], uvs: number[] = [], index: number[] = [];
@@ -270,16 +269,19 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
   wave.visible = false; wave.frustumCulled = false; root.add(wave);
 
   return {
-    root, wave, contacts,
-    update(t: number, s: number, blow: (x: number, z: number) => void, beat: (index: number) => number, back = 26) {
-      for (const row of close) nearby(row, back - s, -s - 52); for (const row of distant) nearby(row, -s - 52.01, -s - 400);
-      for (const row of crowd) nearby(row, back - s, -s - 120);
+    root, fire, plume, wave, contacts,
+    // The geysers go on in the volcano, where the street does not.
+    boil(s: number, blow: (x: number, z: number) => void, beat: (index: number) => number) {
       geysers.forEach((geyser, i) => {
-        const now = beat(i), up = now === 2 ? 1 : 0, { mesh, rise } = jets[i];
-        rise.value = MathUtils.damp(rise.value, up * geyserBeat.height, up ? 14 : 6, 1 / 60); mesh.visible = rise.value > .06;
-        mouths[i].scale.setScalar(now === 2 ? 1.2 : .25 + now * .95); mouths[i].visible = now > .02;
+        const now = beat(i), up = now === 2 ? 1 : 0, { mesh, rise } = jets[i], near = Math.abs(-geyser.z - s) < 110;
+        rise.value = MathUtils.damp(rise.value, up * geyserBeat.height, up ? 14 : 6, 1 / 60); mesh.visible = near && rise.value > .06;
+        mouths[i].scale.setScalar(now === 2 ? 1.2 : .25 + now * .95); mouths[i].visible = near && now > .02;
         if (now > .3 && Math.abs(-geyser.z - s) < 30 && Math.random() < (now === 2 ? .5 : .12)) blow(geyser.x, geyser.z);
       });
+    },
+    update(t: number, s: number, back = 26) {
+      for (const row of close) nearby(row, back - s, -s - 52); for (const row of distant) nearby(row, -s - 52.01, -s - 400);
+      for (const row of crowd) nearby(row, back - s, -s - 120);
       fleet.forEach(({ one, x, y, i }) => { one.position.x = x + Math.sin(t * .11 + i) * 2.4; one.position.y = y + Math.sin(t * .23 + i * 2) * 1.1; one.rotation.y = t * .05 + i; });
       strangers.forEach(({ root: one, limbs, wing }, i) => {
         // They keep a little ahead and jump the breaks in the balcony.

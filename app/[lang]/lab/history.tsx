@@ -1,5 +1,6 @@
 import { DateRange } from "./date-range";
 import Link from "next/link";
+import { companyName } from "./company-name";
 import { href, employers } from "./paths";
 import { ArrowRight, CalendarDays, CodeXml, Download, Sparkles, Printer, Users, X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -9,10 +10,6 @@ import s from "./history.module.css";
 type Actions = { he: boolean; selection: number; onAction: (index: number) => void };
 
 const recentCount = 5;
-
-export function companyName(company: string, he: boolean) {
-  return company === "Workbook (החוברת)" ? he ? "החוברת" : "Workbook" : company;
-}
 
 function Mark({ index, expanded }: { index: number; expanded?: boolean }) {
   const name = employers[index];

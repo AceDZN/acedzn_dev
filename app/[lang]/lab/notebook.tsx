@@ -44,7 +44,7 @@ export function Notebook({ posts, he, post }: Props) {
       <h1 id="room-heading" tabIndex={-1}>{title(post)}</h1>
       <p className={s.deck}>{he && post.excerptHe ? post.excerptHe : post.excerpt}</p>
       {post.published && <div className={s.byline}>
-        {he ? "אלכס סינדלובסקי" : "Alex Sindalovsky"}{dated && <> · <time dateTime={post.date}>
+        <Link rel="author" href={href(he, "cv")}>{he ? "אלכס סינדלובסקי, סמנכ״ל פיתוח" : "Alex Sindalovsky, VP R&D"}</Link>{dated && <> · <time dateTime={post.date}>
           {new Intl.DateTimeFormat(he ? "he-IL" : "en-GB", {dateStyle:"medium", timeZone:"UTC"}).format(dated)}
         </time></>}
       </div>}

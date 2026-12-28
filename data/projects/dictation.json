@@ -3,6 +3,8 @@
   "slug": "dictation",
   "name": "Dictation",
   "nameHe": "הכתבות",
+  "seoTitle": "Dictation: AI Vocabulary and Spelling Practice",
+  "seoTitleHe": "הכתבות: תרגול אוצר מילים ואיות עם AI",
   "description": "An AI dictation creator that turns prompts, word lists, and uploaded materials into spoken vocabulary practice and games.",
   "descriptionHe": "הופכים רשימת מילים, חומר לימוד או בקשה קצרה להכתבה עם הקראה ומשחקי אוצר מילים בעזרת בינה מלאכותית.",
   "longDescription": "Workbook Dictation combines an AI creation agent with a collection of listening, spelling, vocabulary, and word games. Built with the OpenAI Agents SDK, the creator turns a prompt or uploaded learning materials into structured word lists and matching activities. OpenAI and Gemini support content creation and media workflows, while generated pronunciation gives each list a listening component.\n\nThe same creation and discovery tools are exposed through dedicated MCP servers, the Workbook hub, the ChatGPT plugin, and WebMCP in the browser. An assistant can create or find a list and return a playable link. Learners can practice the words they missed, share a list with a class, or set an exam date for a daily practice plan.",

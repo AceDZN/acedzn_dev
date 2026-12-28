@@ -98,7 +98,6 @@ export default function LavaGame({ he, part, setPart }: { he: boolean; part: num
 
   const ready = part >= 1;
   return <div className={s.root} data-ready={ready}>
-    <h1 className={s.hidden}>{t.title}</h1>
     <div ref={host} className={s.stage} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); game.current?.wake(); }} onPointerMove={look} />
     <div ref={edge} className={s.edge} aria-hidden="true" />
     <div ref={wash} className={s.wash} aria-hidden="true" />

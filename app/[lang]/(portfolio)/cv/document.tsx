@@ -12,12 +12,14 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 // The timeline prints this same document without the on-screen contact buttons.
 export function CvDocument({ cv, he, children }: { cv: Cv; he: boolean; children?: React.ReactNode }) {
+  // The timeline has its own heading, and one page needs only one.
+  const Name = children ? "h1" : "div";
   return (
     <article dir={he ? "rtl" : "ltr"} lang={he ? "he" : "en"} className={styles.sheet}>
       <header className="mb-10 pb-8 border-b border-border/60">
-        <h1 id={children ? "room-heading" : undefined} tabIndex={-1} className="font-bold tracking-tight outline-none">
+        <Name id={children ? "room-heading" : undefined} tabIndex={-1} className={styles.name + " font-bold tracking-tight outline-none"}>
           {cv.name}
-        </h1>
+        </Name>
         <p className="mt-3 text-lg sm:text-xl font-semibold text-balance">
           {cv.headline}
         </p>

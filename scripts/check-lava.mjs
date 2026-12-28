@@ -6,12 +6,12 @@
 import { registerHooks } from "node:module";
 registerHooks({ resolve: (name, context, next) => next(/^\.\/[a-z-]+$/.test(name) ? name + ".ts" : name, context) });
 const base = "../app/[lang]/lava/engine/".replace("[", "%5B").replace("]", "%5D");
-const { spots, blocks, hazards, rivers, ramps, pivots, drafts, bumps, lane, marks, geysers, geyserAt, geyserBeat, perches } = await import(new URL(base + "course.ts", import.meta.url));
+const { spots, blocks, hazards, rivers, ramps, pivots, drafts, bumps, lane, marks, geysers, geyserAt, geyserBeat, perches, parts } = await import(new URL(base + "course.ts", import.meta.url));
 const { Platform, Runner, poseOf, bend, drift, CONTROL: C } = await import(new URL(base + "physics.ts", import.meta.url));
 
 const dt = C.STEP, problems = [], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const world = () => ({ platforms: [...spots, ...blocks, ...perches].map(spot => new Platform(spot)), pivots, drafts, bumps, lane, hazards, rivers, ramps });
+const world = () => ({ platforms: [...spots, ...blocks, ...perches, ...parts].map(spot => new Platform(spot)), pivots, drafts, bumps, lane, hazards, rivers, ramps });
 const fresh = (id, clock = 0) => { const w = world(), runner = new Runner(w); runner.clock = clock; for (const p of w.platforms) if (p.spot.react === "ferry") p.clock = clock; runner.place(id); return { runner, platforms: w.platforms }; };
 const next = id => spots[spots.findIndex(spot => spot.id === id) + 1];
 // On a rock beside the ride he still belongs to the ride.
@@ -77,7 +77,7 @@ function drive(runner, from, to, plan) {
   if (runner.left?.spot.rest) { const dx = own.x - runner.x, dz = own.z - runner.z, near = Math.hypot(dx, dz) < 3.2 && !own.broken && own.y > .2; m.wait = near ? (m.wait ?? 0) + dt : 0; return runner.ground ? near && m.wait > .3 ? steer(dx, dz, true) : steer(0, 0) : steer(dx * 2, dz * 2, false); }
   if (from.react === "surf" && own.riding && runner.z > -from.until + 2) { m.hop -= dt; return { x: clamp((own.x - runner.x) * 2, -1, 1), z: clamp((own.z - runner.z) * 2, -1, 1), jump: m.hop > 0 }; }
   if (runner.pivot || m.swung) { if (runner.pivot) m.swung = true; return { x: 0, z: runner.pivot ? -1 : 0, jump: false }; }
-  const [w, d] = from.size, edge = own.z - d / 2, left = runner.z - edge, air = C.RUN_SPEED * .8;
+  const [w, d] = from.size, edge = own.z + own.far, left = runner.z - edge, air = C.RUN_SPEED * .8;
   const toX = goal.x + plan.wander, eta = Math.max(.2, (runner.z - goal.z) / 6);
   const meet = to.react === "ferry" ? to.at[0] + (to.sway ?? 1) * Math.sin((goal.clock + Math.min(1, eta)) * Math.PI / 3) : toX;
 
@@ -98,7 +98,13 @@ function drive(runner, from, to, plan) {
   m.air = 0; m.block = undefined; m.train = undefined;
   // Around what stands in the way, or over it.
   let aim = clamp(meet, own.x - w / 2 + .35, own.x + w / 2 - .35);
-  const mine = runner.world.platforms.filter(p => p.parent === own && p !== runner.ground && p.z < runner.z + p.spot.size[1] / 2 + .2);
+  const piece = runner.ground;
+  if (piece.spot.part && !piece.spot.wall && from.react !== "bounce") {
+    // On a boot: hop up to the roof. On a bonnet: go from its far end.
+    const behind = piece.z > own.z, ready = behind || runner.z - (piece.z + piece.far) < .35; m.wait = (m.wait ?? 0) + dt;
+    return { ...steer(meet - runner.x, behind ? -2 : goal.z - runner.z), jump: ready && m.wait > .1 };
+  }
+  const mine = runner.world.platforms.filter(p => p.parent === own && !p.spot.part && p !== runner.ground && p.z < runner.z + p.spot.size[1] / 2 + .2);
   const block = mine.filter(p => runner.z - p.z < 3.4).sort((a, b) => b.z - a.z)[0];
   if (block) {
     const room = block.spot.size[0] / 2 + .42, sides = [block.x - room, block.x + room].filter(x => Math.abs(x - own.x) < w / 2 - .02).sort((a, b) => Math.abs(a - runner.x) - Math.abs(b - runner.x));
@@ -137,7 +143,7 @@ function drive(runner, from, to, plan) {
 const human = (sloppy = 1) => ({ early: .12 + random() * .6 * sloppy, hold: .5 - random() * .24 * sloppy, late: (random() - .5) * .2 * sloppy, wander: (random() - .5) * .7 * sloppy, nerve: random() * .55 * sloppy, sight: 15 - 7 * random() * sloppy });
 const straight = (runner, from, to) => {
   // Forward, always, with perfect timing at every edge.
-  const own = now(runner, from.id), edge = own.z - from.size[1] / 2, exit = from.exit ?? "jump", m = runner.memory?.from === from.id ? runner.memory : runner.memory = { from: from.id, t: 0 };
+  const own = now(runner, from.id), edge = own.z + own.far, exit = from.exit ?? "jump", m = runner.memory?.from === from.id ? runner.memory : runner.memory = { from: from.id, t: 0 };
   if (runner.ground && exit !== "walk" && exit !== "bounce" && (runner.state === "surf" ? runner.z < -from.until + .8 : runner.z - edge < .3)) m.go = true;
   if (m.go) m.t += dt;
   // The view turns part of the way towards what comes next, and forward with it.
@@ -205,6 +211,13 @@ if (only !== "runs") {
     for (let t = 0; t < 9 && runner.ground !== lid && runner.y > floor(rock.level); t += dt) runner.step(drive(runner, lid.spot, next(lid.spot.id), human(.1)), dt);
     if (runner.ground === lid) back++; else problems.push(`no way back on to the ride from ${rock.id} at ${rock.at[0]}, ${-rock.at[2]} (level ${rock.level})`);
   }
+  let held = 0; const flat = parts.filter(({ wall, on }) => !wall && on && !/^(mattress|tarp)/.test(on));
+  for (const one of flat) {
+    const { runner } = fresh(spots.find(({ level }) => level === one.level).id, 20), own = now(runner, one.id), side = one.cone ? one.cone[0] + .8 : one.round ? one.size[0] / 2 - .2 : 0;
+    Object.assign(runner, { left: own, x: own.x + side, z: own.z, y: own.top(side, 0) + .8, vx: 0, vz: 0, vy: 0, ground: undefined, state: "air" }); for (let i = 0; i < 40; i++) runner.step(none, dt);
+    if (runner.ground === own) held++; else problems.push(`falls through ${one.id}`);
+  }
+  console.log(`stands on ${held} of ${flat.length} bonnets, boots, cabs and brims`);
   // Against the side of everything that reaches down into the melt.
   let inside = 0; const massive = [...spots, ...perches].filter(spot => spot.sides && !spot.react);
   for (const spot of massive) for (const way of [-1, 0, 1]) {

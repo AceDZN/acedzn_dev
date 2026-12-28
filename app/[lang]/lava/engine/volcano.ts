@@ -1,5 +1,5 @@
 import { Group, type Matrix4, type Mesh } from "three";
-import { marks, rivers, spot } from "./course";
+import { gorge, marks, rivers, spot } from "./course";
 import { Kit, nearby, placed, repeat, type Sheet } from "./kit";
 import type { Finishes } from "./materials";
 import { curtain, hexagon } from "./obstacles";
@@ -38,9 +38,8 @@ export function vent(k: Kit, w: number, y: number) {
 
 export function volcanoZone(finishes: Finishes, sheet: Sheet, plume: Mesh) {
   const root = new Group(), random = stream(404), river = rivers.find(({ level }) => level === 4)!, from = marks.volcano - 16, to = marks.erupt + 26;
-  const soft = (v: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  // Where the rock begins. Along the river that is exactly the bank.
-  const reach = (s: number) => 13.6 - (13.6 - river.half) * soft(s, river.from - 11, river.from - 5) * (1 - soft(s, river.to + 2, river.to + 12));
+  // Where the rock begins.
+  const reach = gorge;
   const cliff = new Kit(finishes, sheet, 411, 3); cliff.add("stone", hexagon(.86, 26)); const post = cliff.build();
   for (const mesh of post.children) mesh.castShadow = false;
   const rows: Group[] = [], shades = ["#6d6066", "#5c5157", "#7a6a6c", "#524850"];

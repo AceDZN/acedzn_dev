@@ -58,7 +58,7 @@ export function book(k: Kit, w: number, d: number) {
         const { s, i, rest } = mesh.userData as { s: number; i: number; rest: Float32Array }, { position } = mesh.geometry.attributes;
         for (let j = 0; j < position.count; j++) {
           const x = rest[j * 3], z = rest[j * 3 + 2], out = MathUtils.smoothstep(Math.abs(x), w * .3, w * .5), wave = .5 + .5 * Math.sin(t * (2.6 + i * .7) + z * .9 + i * 2 + s);
-          position.setXYZ(j, x - s * out * wave * .5, i * .012 + out * wave * (.9 + i * .5), z);
+          position.setXYZ(j, x - s * out * wave * .5, i * .012 + out * wave * (.18 + i * .1), z);
         }
         position.needsUpdate = true; mesh.geometry.computeVertexNormals();
       }

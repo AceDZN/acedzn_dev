@@ -178,10 +178,10 @@ export function streetZone(finishes: Finishes, sheet: Sheet) {
     const z = -118 - D - i * 21.5, y = 10.5 + random() * 2, sag = 1.3; k.cable("rubber", [[-13, y, z], [-6, y - sag, z + .4], [0, y - sag * 1.3, z + .5], [6, y - sag, z + .3], [13, y + .4, z]], .022, { steps: 30, sides: 5, color: "#141418" });
     if (i % 2) for (let j = 0; j < 6; j++) k.box("fabric", [-5 + j * 2, y - sag * 1.15 - .42, z + .45], [.7 + random() * .5, .8, .03], { r: .012, color: ["#d8d2c2", "#a33424", "#2d6470", "#d99a2b", "#e8dfd0", "#54305c"][j], turn: [.12, (random() - .5) * .3, 0] });
   }
-  // Traffic that did not make it: roofs along both kerbs.
+  // Traffic that did not make it: roofs along both kerbs, all of it beyond his reach.
   for (const [kind, build] of [[0, van], [1, car]] as const) {
     const model = build(new Kit(finishes, sheet, 80 + kind, 1, { alloy: "steel", plastic: "steel", rubber: "steel" }), kind ? 1.9 : 2.1, kind ? 3.6 : 5.2, 1), at: Matrix4[] = [];
-    for (let i = 0; i < 15; i++) { const s = (i + kind) % 2 ? 1 : -1, z = -116 - D - i * 21 - kind * 10; at.push(placed([s * (7.8 + random() * 1.6), .35 + random() * .35, z], [(random() - .5) * .3, random() * 6, (random() - .5) * .24])); contacts.push([s * 8.6, z, 1.4]); }
+    for (let i = 0; i < 15; i++) { const s = (i + kind) % 2 ? 1 : -1, z = -116 - D - i * 21 - kind * 10; at.push(placed([s * (8.8 + random() * 1.2), .35 + random() * .35, z], [(random() - .5) * .3, random() * 6, (random() - .5) * .24])); contacts.push([s * 9.4, z, 1.4]); }
     if (kind) for (const { x, z, level } of bumps) if (level === 2) contacts.push([x, z, .95]);
     crowd.push(repeat(model, at, ["#ffffff", "#b7c4c9", "#c9b7a0"]));
   }

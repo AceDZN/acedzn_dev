@@ -17,7 +17,7 @@ import { bus, car, truck, van } from "./street";
 export type Dressed = { root: Group; seat?: Group; pivot?: Group; still?: boolean; update?: (t: number) => void };
 export function dress(spot: Spot, i: number, finishes: Finishes, sheet: Sheet, screens: Screens): Dressed {
   const k = new Kit(finishes, sheet, 400 + i, spot.level === 5 && spot.kind !== "throne" ? 4.5 : spot.level === 2 ? 2.4 : spot.level === 4 ? 2 : spot.level === 3 ? 1.6 : 1, spot.kind === "shelf" ? { alloy: "plastic", rubber: "plastic", fabric: "plastic" } : spot.level > 1 && spot.level < 5 ? { alloy: "steel", plastic: "steel" } : {}), [w, d] = spot.size, inside = (model: Group, scale = 1, turn = 0) => { const root = new Group(); model.scale.multiplyScalar(scale); model.rotation.y = turn; root.add(model); return root; };
-  if ("wall" in spot) return { root: solid(k, spot as Block, i) };
+  if ("wall" in spot) return { root: solid(k, spot as Block) };
   switch (spot.kind) {
     case "desk": { const root = inside(desk(k, screens).root, 1, Math.PI / 2); root.children[0].scale.set(1.14, 1, 1.12); return { root }; }
     case "chair": { const { root, seat } = chair(k); root.scale.setScalar(1.38); return { root, seat }; }

@@ -2,7 +2,7 @@ import { InstancedMesh, MathUtils, Mesh, type Object3D, PlaneGeometry, Quaternio
 import type { Outfit } from "@/components/alex-outfits";
 import { bindAlex, loadAlex } from "./alex";
 import { Sound } from "./audio";
-import { blocks, bumps, distance, drafts, geyserAt, geyserBeat, geysers, hazards, hoops, lane, type Level, levelAt, marks, perches, pivots, ramps, rivers, spot, type Spot, spots, stickers } from "./course";
+import { blocks, bumps, distance, drafts, geyserAt, geyserBeat, geysers, hazards, hoops, lane, type Level, levelAt, marks, parts, perches, pivots, ramps, rivers, spot, type Spot, spots, stickers } from "./course";
 import { dress, footprint } from "./dress";
 import { bursts, chipModel, embers, guides, motes, papers, smoke, steam, streaks } from "./effects";
 import { hooks, hoopLights } from "./extras";
@@ -62,7 +62,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   await breathe(); const metro = metroZone(surfaces, sheet), volcano = volcanoZone(surfaces, sheet, street.plume); listener.progress(.74);
   await breathe(); const space = spaceZone(surfaces, sheet), field = obstacleField(surfaces, sheet); listener.progress(.78);
   await breathe();
-  const things = [...spots, ...blocks], platforms = [...things, ...perches].map(one => new Platform(one)), dressed = things.map((one, i) => dress(one, i, surfaces, sheet, screens.materials));
+  const things = [...spots, ...blocks], platforms = [...things, ...perches, ...parts].map(one => new Platform(one)), dressed = things.map((one, i) => dress(one, i, surfaces, sheet, screens.materials));
   listener.progress(.88); await breathe();
   if (signal.aborted) { stage.dispose(); signal.throwIfAborted(); }
   const lava = lavaPool([...spots.flatMap(footprint), ...lab.contacts, ...street.contacts, ...bumps.filter(({ level }) => level === 4).map(({ x, z, r }) => [x, z, r * .9] as const)]), sky = skyDome();
@@ -89,9 +89,9 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   // The view turns part of the way towards what comes next.
   function heading() {
     if (mode !== "run" || !runner.left) return 0;
-    const { spot: here } = runner.left, { s } = runner, river = rivers.find(one => (runner.state === "surf" || here.rest) && s > one.from && s < one.to);
+    const { spot: here } = runner.left.parent ?? runner.left, { s } = runner, river = rivers.find(one => (runner.state === "surf" || here.rest) && s > one.from && s < one.to);
     if (river) return river.sway ? clamp(Math.atan2(bend(river, s) - bend(river, s + 7), 7) * .8, -.6, .6) : 0;
-    const to = spots[spots.indexOf(here as Spot) + 1]; if (here.rest || !to || to.level !== here.level) return 0;
+    const i = spots.indexOf(here as Spot), to = spots[i + 1]; if (i < 0 || !to || to.level !== here.level) return 0;
     return clamp(Math.atan2(runner.x - to.at[0], Math.max(3, runner.z - to.at[2])) * .24, -.3, .3);
   }
   const settle = () => { before.set(runner.x, runner.y, runner.z); now.copy(before); at.copy(before); };
@@ -119,7 +119,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   runner.jumped = () => { alex.jump(); sound.jump(); low = 9; pool.throw(1, 4, runner.x, runner.y, runner.z, .8); begun = true; listener.moved(); };
   runner.landed = (platform, hit) => {
     const { spot: here } = platform, force = clamp(hit / 13, 0, 1);
-    if (here.check) check = here.id;
+    const { spot: whole } = platform.parent ?? platform; if (whole.check) check = whole.id;
     if (hit < .5) return;
     alex.land(hit); view.dip(force * 1.7); sound.touch(here.surface, force);
     if (hit > 3) { pool.throw(1, 4 + Math.round(force * 9), runner.x, runner.y, runner.z, 1.2 + force); if (level < SPACE) pool.throw(0, Math.round(4 + force * 10), runner.x, runner.y, runner.z, 1.1 + force * 1.4, .2); else pool.throw(4, 10, runner.x, runner.y, runner.z, 1.3, .2); }
@@ -196,7 +196,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     wash = scene3 < -1.5 ? 1 : 0;
     if (was < 0 && scene3 >= 0) { sound.shatter(); view.jolt(.9); pool.throw(4, 160, 0, .6, spot("couch").at[2], 7, 2.4); }
     // Up on his feet, he steps back for a run-up.
-    if (scene3 > .35) { const back = spot("couch").at[2] + .5; runner.z = damp(runner.z, back, 6, dt); settle(); }
+    if (scene3 > .35) { const back = spot("couch").at[2] + .3; runner.z = damp(runner.z, back, 6, dt); settle(); }
     if (scene3 > 1.15) { mode = "run"; view.stage(1); }
   }
   function input() {

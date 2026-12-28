@@ -1,4 +1,4 @@
-import type { Block, Bump, Draft, Hazard, Level, Pivot, Ramp, River, Spot } from "./course";
+import { type Block, type Bump, type Draft, gorge, type Hazard, type Level, type Pivot, type Ramp, type River, type Spot } from "./course";
 
 // Everything worth tuning about how he moves. Metres, seconds, milliseconds.
 export const CONTROL = {
@@ -66,16 +66,20 @@ export class Platform {
   get solid() { return this.hurt < C.CRACKS && (this.spot.react !== "bridge" || this.fall >= 1); }
   get broken() { return this.hurt >= C.CRACKS; }
   top(lx: number, lz: number) {
-    const [w, d] = this.spot.size;
+    const [w, d] = this.spot.size, { cone } = this.spot;
+    if (cone) return this.y - Math.max(0, Math.hypot(lx, lz) - cone[0]) * cone[1];
     return this.y + this.tiltX * clamp(lx, -w / 2, w / 2) + this.tiltZ * clamp(lz, -d / 2, d / 2);
   }
   // How far a point is outside the top face. Zero or less is inside.
   outside(x: number, z: number) {
-    const [w, d] = this.spot.size, dx = Math.abs(x - this.x), dz = Math.abs(z - this.z);
-    return this.spot.round ? Math.hypot(dx, dz) - w / 2 : Math.max(dx - w / 2, dz - d / 2);
+    const [w] = this.spot.size, dx = Math.abs(x - this.x), lz = z - this.z;
+    return this.spot.round ? Math.hypot(dx, lz) - w / 2 : Math.max(dx - w / 2, this.far - lz, lz - this.near);
   }
+  // Both ends of the flat top, from the middle of the model.
+  get far() { return (this.spot.trim?.[0] ?? 0) - this.spot.size[1] / 2; }
+  get near() { return this.spot.size[1] / 2 - (this.spot.trim?.[1] ?? 0); }
   // The landing area is a little larger than the thing itself.
-  get margin() { return Math.min(.5, Math.max(C.EDGE_MIN, Math.min(...this.spot.size) * C.EDGE_SHARE / 2)); }
+  get margin() { return this.spot.rim ?? Math.min(.5, Math.max(C.EDGE_MIN, Math.min(...this.spot.size) * C.EDGE_SHARE / 2)); }
   hit(lx: number, lz: number, speed: number, vx: number) {
     const kick = Math.min(speed, 12), { react } = this.spot;
     if (react === "bounce") this.vy -= Math.max(4, kick * .6);
@@ -290,9 +294,10 @@ export class Runner {
     }
     const wide = this.world.lane(this.s);
     this.x = clamp(this.x, -wide, wide);
-    // Banks hold him as they hold the ride. Kerbs only as high as they are.
+    // Banks and kerbs hold him as they hold the ride.
     const river = this.world.rivers?.find(one => this.s > one.from && this.s < one.to);
-    if (river && !surfing && (river.level === 4 || river.level === 2 && this.y < 1)) { const middle = bend(river, this.s), room = river.half - C.BODY; if (this.x < middle - room) { this.x = middle - room; this.vx = Math.max(0, this.vx); } else if (this.x > middle + room) { this.x = middle + room; this.vx = Math.min(0, this.vx); } }
+    const cliff = this.level === 4 ? this.world.rivers?.find(one => one.level === 4) : river?.level === 2 ? river : undefined;
+    if (cliff && !surfing) { const middle = bend(cliff, this.s), room = (this.level === 4 ? gorge(this.s) : cliff.half) - C.BODY; if (this.x < middle - room) { this.x = middle - room; this.vx = Math.max(0, this.vx); } else if (this.x > middle + room) { this.x = middle + room; this.vx = Math.min(0, this.vx); } }
 
     if (this.ground) this.left = this.ground;
     this.coyote = this.ground ? C.COYOTE_MS / 1000 : Math.max(0, this.coyote - dt);
@@ -340,7 +345,7 @@ export class Runner {
       const time = gliding ? (this.y - platform.y) / C.GLIDE_FALL_SPEED : airtime(this.vy, this.y - platform.y, scale);
       if (time < .03) continue;
       if (platform.outside(this.x + this.vx * time, this.z + this.vz * time) <= 0) return;
-      if (platform === this.left || platform.spot.rest && (this.mount || platform.spot.kind === "ramp")) continue;
+      if (platform === this.left || platform.spot.part || platform.spot.rest && (this.mount || platform.spot.kind === "ramp")) continue;
       const [w, d] = platform.spot.size, rx = w * .3, rz = d * .3;
       // A ferry will have moved on by the time he gets there.
       const px = platform.x + (platform.spot.react === "ferry" ? platform.vx * Math.min(time, 1) : 0);
@@ -391,7 +396,7 @@ export class Runner {
     if (this.vy > 2.5) return;
     for (const platform of this.world.platforms) {
       const out = platform.outside(this.x, this.z);
-      if (!platform.solid || out > C.MANTLE_REACH + platform.margin || platform.spot.react === "surf") continue;
+      if (!platform.solid || out > C.MANTLE_REACH + platform.margin || platform.spot.react === "surf" || platform.spot.part && platform.spot.wall) continue;
       const lx = this.x - platform.x, lz = this.z - platform.z, below = platform.top(lx, lz) - this.y;
       if (below <= 0 || below > C.MANTLE_HEIGHT + .06) continue;
       if (out > 0 && this.vx * -lx + this.vz * -lz <= 0) continue;
@@ -510,7 +515,7 @@ export class Runner {
     for (const block of this.world.platforms) {
       const { spot } = block, wall = spot.wall ?? spot.sides;
       if (!wall || block === this.ground || !block.solid || Math.abs(block.z - this.z) > spot.size[1] / 2 + 1) continue;
-      const lx = this.x - block.x, lz = this.z - block.z, [w, d] = block.spot.size, px = w / 2 + C.BODY - Math.abs(lx), pz = d / 2 + C.BODY - Math.abs(lz), top = block.top(lx, lz);
+      const lx = this.x - block.x, lz = this.z - block.z, [w] = block.spot.size, along = lz - (block.far + block.near) / 2, px = w / 2 + C.BODY - Math.abs(lx), pz = (block.near - block.far) / 2 + C.BODY - Math.abs(along), top = block.top(lx, lz);
       // Feet near the rim: he pulls himself up instead.
       if (px <= 0 || pz <= 0 || this.y > top - (spot.wall ? .12 : C.MANTLE_HEIGHT + .05) || this.y + C.TALL < top - wall) continue;
       if (spot.round) {
@@ -520,7 +525,7 @@ export class Runner {
         continue;
       }
       if (px < pz) { const side = Math.sign(lx) || 1; this.x += side * Math.min(px, .2); if (this.vx * side < 0) this.vx = 0; }
-      else { const side = Math.sign(lz) || 1, hard = -this.vz * side; this.z += side * Math.min(pz, .2); if (hard > 0) { if (hard > 4) this.bonked?.(block); this.vz = 0; } }
+      else { const side = Math.sign(along) || 1, hard = -this.vz * side; this.z += side * Math.min(pz, .2); if (hard > 0) { if (hard > 4) this.bonked?.(block); this.vz = 0; } }
     }
   }
 

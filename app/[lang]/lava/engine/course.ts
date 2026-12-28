@@ -31,12 +31,20 @@ export type Spot = {
   belt?: number;
   // How far down its sides are solid. Without it he passes underneath.
   sides?: number;
+  // Flat top shorter than the model: metres cut off the far and the near end.
+  trim?: readonly [far: number, near: number];
+  // Round tops that fall away from a radius on, by so much per metre.
+  cone?: readonly [from: number, drop: number];
+  // How far past the edge his feet still find hold, where the usual is too little.
+  rim?: number;
+  // One piece of a bigger model: a bonnet, an armrest. It moves with "on".
+  part?: boolean; on?: string; wall?: number;
   // A wreck or a rock beside the ride: it waits for him while he stands there.
   rest?: boolean; bump?: Bump;
   // How to leave it. Read by the test bot, not by the game.
   exit?: "jump" | "glide" | "swing" | "surf" | "walk" | "bounce";
 };
-type More = Partial<Pick<Spot, "react" | "slope" | "check" | "until" | "power" | "sway" | "exit" | "round" | "surface" | "belt">>;
+type More = Partial<Pick<Spot, "react" | "slope" | "check" | "until" | "power" | "sway" | "exit" | "round" | "surface" | "belt" | "rim">>;
 
 // Something solid in the way. He runs into its sides, and may stand on it. "on"
 // names the platform that carries it.
@@ -66,7 +74,7 @@ const massive = /^(van|bus|car|truck|wagon|crates|slab|threshold|quay|basalt|col
 let level: Level = 1;
 // Near edge, then length: gaps can be read straight off the list.
 function put(id: string, kind: string, x: number, top: number, s: number, width: number, length: number, more: More = {}) {
-  spots.push({ id, kind, level, surface: "metal", at: [x, top, -(s + length / 2)], size: [width, length], sides: kind === "container" ? 1.5 : kind === "quay" && top > 3 ? .8 : massive.test(kind) ? top + 1 : undefined, ...more });
+  spots.push({ id, kind, level, surface: "metal", at: [x, top, -(s + length / 2)], size: [width, length], sides: kind === "container" ? 1.5 : kind === "quay" && top > 3 ? .8 : massive.test(kind) ? top + 1 : kind === "vent" ? top + 1 : kind === "hat" ? 1.9 : undefined, trim: kind === "car" ? [.5, .5] : kind === "van" ? [1, 0] : undefined, ...more });
 }
 
 // Level 1. The overheating lab.
@@ -98,7 +106,7 @@ put("door", "threshold", 0, .9, 161.2, 3, 4.4, { surface: "stone", check: true }
 // Level 2. Sunset street, zigzagging from kerb to kerb.
 level = 2;
 put("van-a", "van", 1.6, 1.5, 168.4, 2.1, 5.2);
-put("van-b", "van", -2.2, 1.6, 176.6, 2.1, 5.2);
+put("van-b", "van", -2.2, 1.7, 177.2, 2.1, 5.2);
 put("bus-a", "bus", .8, 2.2, 185.6, 2.5, 10.4, { check: true });
 put("car-a", "car", -2.6, 1.25, 199.2, 1.9, 3.6);
 put("van-c", "van", 1.2, 1.7, 205.8, 2.1, 5.2);
@@ -106,8 +114,8 @@ put("truck-a", "truck", 4.4, 3, 213.8, 2.4, 7, { check: true, exit: "glide" });
 put("bus-b", "bus", -2, 1.9, 232.4, 2.5, 10.4, { check: true });
 put("car-b", "car", 1.6, 1.25, 246, 1.9, 3.6);
 put("car-c", "car", -2.2, 1.25, 252.8, 1.9, 3.6);
-put("van-d", "van", 1.6, 1.8, 259.6, 2.1, 5.2);
-put("truck-b", "truck", -2, 3.1, 267.8, 2.4, 7, { check: true, exit: "glide" });
+put("van-d", "van", 1.6, 1.8, 260.3, 2.1, 5.2);
+put("truck-b", "truck", -2, 2.8, 267.8, 2.4, 7, { check: true, exit: "glide" });
 put("bus-c", "bus", 3, 2, 287, 2.5, 10.4, { check: true });
 // A mattress up to a high roof, a crane, a surfboard, then a crane yard.
 put("mattress-a", "mattress", 1.4, 1.4, 300, 2.5, 2.8, { surface: "fabric", react: "bounce", power: 12.6, exit: "bounce" });
@@ -186,7 +194,7 @@ put("drum-a", "drum", -2.6, 1.4, 659, 3.8, 3.8, { surface: "fabric", react: "bou
 put("drum-b", "drum", 2.6, 2, 669, 3.8, 3.8, { surface: "fabric", react: "bounce", round: true, power: 9.8, exit: "bounce" });
 put("drum-c", "drum", -2.4, 2.6, 679.4, 3.8, 3.8, { surface: "fabric", react: "bounce", round: true, power: 9.8, exit: "bounce" });
 put("keyboard", "keyboard", 0, 2.4, 690.4, 9, 5, { surface: "plastic", react: "bob", check: true });
-put("plane", "plane", 0, 2, 699.6, 2.2, 3.4, { surface: "fabric", react: "surf", until: 756, exit: "surf", check: true });
+put("plane", "plane", 0, 2, 699.6, 2.2, 3.4, { surface: "fabric", react: "surf", rim: .5, until: 756, exit: "surf", check: true });
 put("hat", "hat", 0, 2.6, 758.4, 5.4, 5.4, { surface: "fabric", react: "bob", round: true, check: true, exit: "glide" });
 put("record", "record", 0, 1.4, 792, 6, 6, { surface: "plastic", react: "ferry", sway: 4, round: true, check: true });
 put("stairs", "stairs", 0, 3.4, 804.4, 5, 12, { surface: "fabric", slope: -.3 });
@@ -199,7 +207,7 @@ export const spot = (id: string) => spots.find(one => one.id === id)!;
 export const blocks: Block[] = [];
 function stand(on: string, kind: string, side: number, along: number, [w, d, wall]: readonly [w: number, d: number, high: number], surface: Surface = "metal") {
   const base = spot(on), z = base.at[2] + base.size[1] / 2 - along;
-  blocks.push({ id: `${on}/${blocks.length}`, kind, level: base.level, surface, at: [base.at[0] + side, base.at[1] + (base.slope ?? 0) * (z - base.at[2]) + wall, z], size: [w, d], wall, on });
+  blocks.push({ id: `${on}/${blocks.length}`, kind, level: base.level, surface, at: [base.at[0] + side, base.at[1] + (base.slope ?? 0) * (z - base.at[2]) + wall, z], size: [w, d], wall, on, round: kind === "boulder" });
 }
 stand("hall-a", "box", -.62, 3, [1.2, .9, 1.1], "wood"); stand("hall-c", "box", .62, 2.2, [1.2, .9, 1.1], "wood"); stand("hall-c", "box", -.62, 6, [1.2, .9, 1.1], "wood");
 stand("bus-a", "vent", -.55, 3.4, [1.3, 1, 1]); stand("bus-a", "vent", .55, 7.4, [1.3, 1, 1]);
@@ -297,6 +305,28 @@ export const perches: readonly Spot[] = [
   }),
   ...ramps.map(({ x, s, width, length, rise, level }, i): Spot => ({ id: `ramp-${i}`, kind: "ramp", level, surface: level === 4 ? "stone" : "metal", at: [x, .22 + rise / 2, -s - length / 2], size: [width, length], slope: -rise / length, rest: true })),
 ];
+// The rest of each model, so that whatever looks solid is. Lengths run from the
+// middle of the top, far end negative; heights are measured from the top.
+export const parts: Spot[] = [];
+function piece(on: Spot, x: number, far: number, near: number, high: number, low: number, width: number, more: Partial<Spot> = {}) {
+  const top = on.at[1] + (high + low) / 2; if (on.level < 5 && top < .2) return;
+  parts.push({ id: `${on.id}+${parts.length}`, kind: "part", level: on.level, surface: on.surface, at: [on.at[0] + x, top, on.at[2] + (far + near) / 2], size: [width, near - far], slope: (low - high) / (near - far), sides: on.level < 5 ? top + 1 : undefined, part: true, on: on.id, ...more });
+}
+for (const one of spots) {
+  const { kind, size: [w, d], slope = 0 } = one, h = d / 2;
+  // Bonnet, windscreen, back window, boot.
+  if (kind === "car") { piece(one, 0, -h - 1, -h - .15, -.68, -.57, w); piece(one, 0, -h - .15, -h + .5, -.57, 0, w - .3); piece(one, 0, h - .5, h + .2, 0, -.57, w - .3); piece(one, 0, h + .2, h + .75, -.57, -.66, w); }
+  else if (kind === "van") piece(one, 0, -h, -h + 1, -1.08, -.8, w);
+  else if (kind === "truck") piece(one, 0, -h - 1.72, -h, -.8, -.6, w - .16);
+  else if (kind === "mattress") { piece(one, 0, -h - .25, -h, -.47, -.47, w - .1); piece(one, 0, h, h + .25, -.47, -.47, w - .1); }
+  else if (kind === "vent") piece(one, 0, -h * 1.34, h * 1.34, -.72, -.72, w * 1.34, { round: true });
+  else if (kind === "hat") piece(one, 0, -h - 1.7, h + 1.7, -1.9, -1.9, w + 3.4, { round: true, cone: [h + .18, .56] });
+  else if (kind === "couch") { for (const s of [-1, 1]) piece(one, s * (w / 2 - .26), -h, h, .4, .4, .5, { wall: .4 }); piece(one, 0, h - .43, h, .74, .74, w - 1, { wall: .74 }); }
+  else if (kind === "throne") piece(one, 1.35, -3, -.9, 2.9, 2.9, .7, { wall: 2.9 });
+  else if (kind === "stairs" || kind === "escalator") { const [x, up, wide] = kind === "stairs" ? [w / 2 - .2, .92, .34] : [w / 2 - .07, .53, .16]; for (const s of [-1, 1]) piece(one, s * x, -h, h, up - slope * h, up + slope * h, wide, { wall: up }); }
+}
+// Scenery within his reach: the fridge, and the roof of the express tunnel.
+parts.push({ id: "fridge-top", kind: "part", level: 1, surface: "metal", at: [-2.6, 3.41, -57.2], size: [1.6, 1.3], sides: 4.4, part: true }, { id: "tunnel-top", kind: "part", level: 3, surface: "stone", at: [0, 3.77, -949.5], size: [3.7, 17], sides: 4.8, part: true });
 // Golden stickers mark the line through each stretch.
 type Gem = readonly [x: number, y: number, s: number];
 // Halfway over the gap that follows a platform.
@@ -327,7 +357,11 @@ export const hoops: readonly Gem[] = [[2.6, 2.9, 709], [2, 2.9, 721.6], [-2, 2.9
 // come before it: there is a cut on either side.
 export const marks = { shop: 72.8, stacks: 133.4, street: 163, wave: 434, swallow: 465, gap: 530, space: 590, portal: 825, metro: 900, blast: 1222.5, volcano: 1300, erupt: 1580 } as const;
 export const levelAt = (s: number): Level => s < marks.street ? 1 : s < marks.gap ? 2 : s < 880 ? 5 : s < 1260 ? 3 : 4;
-export const lane = (s: number) => [3.6, 6.8, 4.7, 13, 16][levelAt(s) - 1];
+// As far as he can go to the side: counters, cases, kerbs, tunnel walls.
+export const lane = (s: number) => s > marks.stacks && s < marks.street ? 2.65 : [3.05, 5.9, 4.7, 13.4, 16][levelAt(s) - 1];
+// Half the width of the volcano's floor. Along the river that is its bank.
+const eased = (v: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const gorge = (s: number) => { const { from, to, half } = rivers.find(({ level }) => level === 4)!; return 13.6 - (13.6 - half) * eased(s, from - 11, from - 5) * (1 - eased(s, to + 2, to + 12)); };
 
 // The distance shown on screen. Honest metres in the lab, a growing stride
 // down the street and up the volcano, then planets.

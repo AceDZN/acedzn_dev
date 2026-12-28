@@ -39,7 +39,7 @@ export function curtain(w: number, h: number, steam = false) {
 const chain = (k: Kit, from: number, to: number) => { k.rod("steel", [0, from, 0], [0, to, 0], .035, { color: "#59626a", sides: 6 }); for (let y = from; y < to; y += .5) k.box("steel", [0, y, 0], [.1, .16, .07], { r: .02, color: "#6a737a" }); };
 
 // Things to run around or climb. The origin is the middle of the top.
-export function solid(k: Kit, { kind, size: [w, d], wall }: Block, i: number) {
+export function solid(k: Kit, { kind, size: [w, d], wall }: Block) {
   const y = -wall / 2;
   if (kind === "box") {
     k.box("wood", [0, y, 0], [w - .06, wall - .04, d - .06], { r: .012, grain: 0, color: "#b08a5c" });
@@ -57,7 +57,7 @@ export function solid(k: Kit, { kind, size: [w, d], wall }: Block, i: number) {
     k.box("steel", [0, -.04, 0], [w, .08, d], { r: .03, soft: 2, color: "#8b9298" });
   } else if (kind === "bench") {
     for (const z of [-.18, 0, .18]) k.box("wood", [0, -.04, z], [w, .08, .16], { r: .02, grain: 0, color: "#a9713f" }); for (const s of [-1, 1]) k.box("steel", [s * (w / 2 - .2), y - .04, 0], [.08, wall - .08, d - .1], { r: .02, color: graphite });
-  } else { const rock = boulder(700 + i); rock.scale(w / 1.7, wall * .62, d / 1.7); k.add("stone", rock, [0, -wall * .58, 0], { color: "#8a7f80" }); }
+  } else return column(k, w, wall - .9);
   return k.build();
 }
 

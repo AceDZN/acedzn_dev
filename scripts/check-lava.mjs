@@ -241,7 +241,7 @@ for (let run = 0; run < (only === "gaps" ? 0 : 8); run++) {
     const from = last(runner)?.spot ?? spots.find(s => s.id === at);
     if (from.id !== at) { at = from.id; if (from.check) check = at; plan = human(.7); left[from.level] = t; }
     // The cuts between levels.
-    if (at === "bus-e" && runner.s > marks.swallow - 1) { runner.place("quay-a"); continue; }
+    if (at === "bus-e" && runner.s > marks.swallow) { runner.place("quay-a"); continue; }
     if (at === "exit-hall" && runner.s > marks.blast) { runner.place("shore"); continue; }
     if (at === "rim" && runner.s > marks.erupt) { runner.place("couch"); continue; }
     if (at === "portal" && runner.s > marks.portal) { won = true; break; }

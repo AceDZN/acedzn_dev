@@ -35,7 +35,7 @@ import { volcanoZone } from "./volcano";
 const { clamp, lerp, smoothstep, damp } = MathUtils, tick = CONTROL.STEP, SPACE = 5;
 // Which light belongs to which level, see stage.ts.
 const moodOf = { 1: 0, 2: 1, 3: 4, 4: 5, 5: 2 } as const;
-export type Mode = "run" | "wave" | "wake" | "portal" | "done";
+export type Mode = "run" | "wave" | "caught" | "wake" | "portal" | "done";
 export type Result = { level: Level; distance: number; time: number; best: number; record: boolean };
 // wash covers the picture in one colour for a cut. 0 is clear.
 export type Hud = { distance: number; danger: number; wash: number; gold: boolean };
@@ -78,8 +78,8 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   });
 
   let mode: Mode = "run", level: Level = 1, clock = 0, time = 0, crack = 0, begun = false, check = "desk", far = 0, burning = 0, low = 9, streak = 0, streakUntil = 0, cheerUntil = 0, record = best;
-  let next: "quay-a" | "shore" | "couch" = "couch", gap = 0, scene3 = 0, shotTime = 0, wash = 0, goldWash = false, facing = Math.PI, alive = true, spare = 0, last = 0, lastBump = 0, wantX = 0, wantZ = 0, melt = -.55, seatYaw = 0, seatSpeed = 0, lampAngle = 0, doorAngle = Math.PI, doorOpen = false, wasGliding = false, shown: Level | 0 = 0, falls = 0;
-  const ringed = hoops.map(() => -9), shot = -spot("bus-e").at[2] - spot("bus-e").size[1] / 2 + 1;
+  let next: "quay-a" | "shore" | "couch" = "couch", gap = 0, scene3 = 0, shotTime = 0, wash = 0, goldWash = false, facing = Math.PI, alive = true, spare = 0, last = 0, lastBump = 0, wantX = 0, wantZ = 0, melt = -.55, seatYaw = 0, seatSpeed = 0, lampAngle = 0, doorAngle = Math.PI, doorOpen = false, wasGliding = false, turned = 0, shown: Level | 0 = 0, falls = 0;
+  const ringed = hoops.map(() => -9), edge = -spot("bus-e").at[2] + spot("bus-e").size[1] / 2;
   const keys = new Set<string>(), stick = { x: 0, z: 0, jump: false }, before = new Vector3(), now = new Vector3(), at = new Vector3(), speed = { x: 0, z: 0 };
   const spin = new Quaternion(), tilt = new Quaternion(), axis = new Vector3(), eye = new Vector3(), aim = new Vector3(), beats = geysers.map(() => 0);
 
@@ -147,6 +147,8 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
   function rules(dt: number) {
     if (begun) time += dt;
     const { s } = runner;
+    // The wave has him. Nothing can go wrong any more.
+    if (mode === "caught") { far = Math.max(far, s); if (s > edge + 4.4 || runner.y < 1 || shotTime > 6) cut("quay-a"); return; }
     if (mode !== "wake") far = Math.max(far, s);
     if (level < 3) announce(levelAt(s) === 1 ? 1 : 2);
     if (!runner.ground && runner.state !== "swing") low = Math.min(low, runner.y - melt);
@@ -168,12 +170,12 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
       const inside = s > at && s + Math.min(0, runner.vz * dt) <= at && Math.hypot(runner.x - x, runner.y + .8 - y) < 2.1;
       if (inside) { ringed[i] = clock; sound.whoosh(); sound.chime(2 + i % 4); pool.throw(4, 26, x, y, -at, 3, .6); }
     });
-    if (mode === "run" && level === 2 && s > marks.wave) { mode = "wave"; gap = 34; sound.surge(); view.jolt(.6); shotTime = 0; }
+    if (mode === "run" && level === 2 && s > marks.wave) { mode = "wave"; gap = 34; sound.surge(); view.jolt(.6); }
     if (mode === "wave") {
-      gap -= dt * 5.2; view.jolt(dt * 1.6 * (1.3 - clamp(gap / 34, 0, 1)));
-      if (s > shot && runner.ground?.spot.id === "bus-e") shotTime += dt; else shotTime = Math.max(0, shotTime - dt * 3);
-      if (s > marks.swallow || (gap < 3 && s > shot)) { cut("quay-a"); }
-      else gap = Math.max(gap, 3);
+      // It only roars behind him while he plays. Past the last vent the game takes
+      // over: the view turns round to it and he runs the last steps by himself.
+      gap = Math.max(3, gap - dt * 5.2);
+      if (s > marks.swallow && runner.y > 1.9 && Math.abs(runner.x) < 1.5) { mode = "caught"; shotTime = 0; turned = view.yaw; sound.surge(); view.jolt(.5); }
     }
     if (mode === "run" && level === 3 && s > marks.blast) cut("shore");
     if (mode === "run" && level === 4 && s > marks.erupt) cut("couch");
@@ -199,11 +201,14 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     if (scene3 > .35) { const back = spot("couch").at[2] + .3; runner.z = damp(runner.z, back, 6, dt); settle(); }
     if (scene3 > 1.15) { mode = "run"; view.stage(1); }
   }
+  // Time runs slower while the wave comes down.
+  const slow = () => mode === "caught" ? .5 : 1;
   function input() {
+    if (mode === "caught") { wantX = clamp(-runner.x * .6, -.3, .3); wantZ = -1; return { x: wantX, z: wantZ, jump: runner.s > edge - .5, glide: false }; }
     const right = Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft")) + stick.x;
     const ahead = Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown")) - stick.z;
     // While a staged shot plays, forward stays forward.
-    const yaw = mode === "wave" || scene3 > 0 && scene3 < 2.6 && level === SPACE ? 0 : view.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
+    const yaw = scene3 > 0 && scene3 < 2.6 && level === SPACE ? 0 : view.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
     wantX = right * c - ahead * s; wantZ = -right * s - ahead * c;
     if (wantX || wantZ) begun = true;
     return { x: wantX, z: wantZ, jump: keys.has("Space") || stick.jump, glide: keys.has("ShiftLeft") || keys.has("ShiftRight") };
@@ -215,16 +220,16 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     const t = clock, { state, s } = runner;
     at.lerpVectors(before, now, blend);
     if (burning) { at.y = lerp(at.y, melt - 1.5, burning / .42); }
-    const inSpace = level === SPACE, deep = level > 2, waving = mode === "wave" ? 1 - clamp((gap - 3) / 31, 0, 1) : 0, shatter = inSpace ? scene3 : -9;
+    const inSpace = level === SPACE, deep = level > 2, caught = mode === "caught", waving = caught ? 1 : mode === "wave" ? .8 * (1 - clamp((gap - 3) / 31, 0, 1)) : 0, shatter = inSpace ? scene3 : -9;
     // Places come and go with him.
     lab.root.visible = paper.root.visible = !deep && s < marks.street + 25; street.root.visible = !deep && s > marks.street - 20; metro.root.visible = level === 3; volcano.root.visible = level === 4; street.fire.visible = street.root.visible || level === 4; lava.stretch(deep ? 1 : 0); space.root.visible = inSpace; lava.mesh.visible = sparks.visible = mist.visible = !inSpace; stars.visible = inSpace && scene3 > 0; paper.root.visible &&= s < 24;
     sky.mesh.visible = inSpace ? scene3 > 0 : street.root.visible || level === 4; sky.space(inSpace);
     if (inSpace) stage.mood(3, 2, smoothstep(shatter, -.02, .7)); else if (deep) stage.mood(moodOf[level], moodOf[level], 1); else stage.mood(0, 1, smoothstep(s, marks.street - 7, marks.street + 5));
     sky.mesh.position.copy(camera.position);
 
-    const danger = inSpace || burning ? 0 : clamp(1 - (at.y - melt) / 1.15, 0, 1), heatEdge = Math.max(danger * .75, waving * .9);
+    const danger = inSpace || burning ? 0 : clamp(1 - (at.y - melt) / 1.15, 0, 1), heatEdge = Math.max(danger * .75, waving * .5);
     heat.uTime.value = t; heat.uLava.value = inSpace ? -90 : melt; heat.uHome.value.copy(at);
-    lava.mesh.position.set(Math.round(at.x), melt, Math.round(at.z) + (mode === "wave" ? Math.round(shotTime * 60 > 50 ? 50 : shotTime * 60) : 0)); lava.surge(waving);
+    lava.mesh.position.set(Math.round(at.x), melt, Math.round(at.z) + (caught ? Math.round(Math.min(50, shotTime * 60)) : 0)); lava.surge(waving);
     lava.bubbles.forEach((bubble, i) => {
       const old = bubble.w; bubble.w += dt * bubbles[i].rate;
       if (!inSpace && old < .84 && bubble.w >= .84) pool.throw(0, 9, bubble.x, melt + .12, bubble.y, 1.7, bubble.z * .6);
@@ -234,7 +239,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     dressed.forEach((piece, i) => {
       // Measured from where it is now: the train leaves its station.
       const platform = platforms[i], { root, seat, pivot } = piece, { spot: one, moved } = platform, back = 1 - blend, away = platform.z - at.z;
-      root.visible = (deep ? one.level === level : one.level < 3) && !(platform.broken && platform.y < melt - .6) && (one.react === "surf" || away < one.size[1] / 2 + (mode === "wave" ? 70 : 13) && -away < (inSpace ? 130 : level === 1 ? 56 : 92)) && (one.level !== 2 || s > marks.street - 20);
+      root.visible = (deep ? one.level === level : one.level < 3) && !(platform.broken && platform.y < melt - .6) && (one.react === "surf" || away < one.size[1] / 2 + (caught ? 70 : 13) && -away < (inSpace ? 130 : level === 1 ? 56 : 92)) && (one.level !== 2 || s > marks.street - 20);
       if (!root.visible) return;
       const x = platform.x - moved.x * back, y = platform.y - moved.y * back, z = platform.z - moved.z * back, slope = platform.tiltZ - (one.slope ?? 0);
       tilt.setFromAxisAngle(axis.set(0, 0, 1), Math.atan(platform.tiltX)).multiply(spin.setFromAxisAngle(axis.set(1, 0, 0), -Math.atan(slope)));
@@ -271,7 +276,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
 
     // Alex.
     const ax = (runner.vx - speed.x) / Math.max(dt, .004), az = (runner.vz - speed.z) / Math.max(dt, .004); speed.x = runner.vx; speed.z = runner.vz;
-    const flat = Math.hypot(runner.vx, runner.vz), playing = mode === "run" || mode === "wave";
+    const flat = Math.hypot(runner.vx, runner.vz), playing = mode === "run" || mode === "wave" || caught;
     if (state === "surf" || state === "swing") facing = Math.PI; else if (playing && Math.hypot(wantX, wantZ) > .1) facing = Math.atan2(wantX, wantZ);
     let small = 1;
     if (mode === "portal" || mode === "done") { const u = Math.min(shotTime, 4); at.set(now.x * (1 - smoothstep(u, 0, 1)), now.y + smoothstep(u, 0, 1) * .5 + u * .3, now.z - u * u * 9); small = Math.max(.02, 1 - smoothstep(u, .6, 3)); }
@@ -302,10 +307,12 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     });
 
     // Staged shots.
-    if (mode === "wave") {
-      const w = smoothstep(shotTime, 0, .9); eye.set(at.x * .4 + 3.4, 4.5 + w * .4, at.z - 8.6); aim.set(at.x * .7, 4.6, at.z + 5); view.stage(w * w * (3 - 2 * w), eye, aim, 62);
-      // It holds back while he runs, then lunges over him at the very end.
-      const lunge = smoothstep(s, marks.swallow - 13, marks.swallow - 1), reach = gap * (1 - lunge * .8); street.wave.visible = true; street.wave.position.set(0, -1.4 * (1 - waving), -(s - reach)); street.wave.scale.set(1, .6 + .5 * waving + lunge * .35, .8 + .3 * waving);
+    if (caught) {
+      // Round him in an arc, from behind his back to in front of his face.
+      const w = still ? 1 : smoothstep(shotTime, 0, 1.15), turn = lerp(turned, 2.765, w), r = lerp(6.6, 9.25, w);
+      eye.set(at.x * .7 + Math.sin(turn) * r, lerp(5.2, 4.9, w), at.z + Math.cos(turn) * r); aim.set(at.x * .7, lerp(3.05, 4.6, w), at.z + lerp(-4.4, 5, w)); view.stage(still ? 1 : smoothstep(shotTime, 0, .25), eye, aim, lerp(55, 62, w));
+      // It rears up behind him, then lunges over him as he jumps.
+      const near = smoothstep(shotTime, .2, 2.4), lunge = smoothstep(s, edge - 1, edge + 4); street.wave.visible = true; street.wave.position.set(0, 0, at.z + lerp(26, 11, near) * (1 - lunge * .85)); street.wave.scale.set(1, .75 + .35 * near + lunge * .35, .8 + .3 * near);
       if (random() < dt * 40) pool.throw(0, 5, (random() - .5) * 16, 6 + random() * 6, street.wave.position.z - 4, 4, .6);
     } else if (inSpace && mode !== "portal" && mode !== "done" && !(mode === "wake" && next !== "couch")) {
       const [cx, , cz] = spot("couch").at, u = smoothstep(scene3, .15, 1.9), turn = lerp(.62, Math.PI, u), r = lerp(3.5 + Math.max(0, -scene3) * .25, 9.1, u);
@@ -313,12 +320,13 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     } else if (mode === "portal" || mode === "done") {
       const u = shotTime; eye.set(0, now.y + lerp(4, 1.9, smoothstep(u, 0, 1.4)), now.z + lerp(9, -4, smoothstep(u, 0, 2.6)) - Math.max(0, u - 1.4) ** 2 * 7); aim.set(0, lerp(now.y + 1, space.hole.y, smoothstep(u, .2, 2.2) * .75), lerp(now.z - 6, space.hole.z, smoothstep(u, 0, 1.4))); view.stage(smoothstep(u, 0, .8), eye, aim, lerp(55, 74, smoothstep(u, .6, 3))); space.pull(Math.min(u, 3) * .7);
     } else view.stage(0);
-    view.update({ ...subject(), y: burning ? Math.max(at.y, melt) : at.y }, level, dt, t);
+    if (caught) view.jolt(dt * 3.4);
+    view.update({ ...subject(), y: burning ? Math.max(at.y, melt) : at.y }, level, dt / slow(), t);
 
     if (!deep) lab.update(s, crack, dt); field.update(runner.clock, s, level);
     if (level === 3) metro.update(s); if (level === 4) volcano.update(s);
     for (const one of hazards) if (one.kind === "express" && level === 3 && Math.abs(one.at[2] - at.z) < 40) { const p = poseOf(one, runner.clock, pose); if (p.warn || p.on) sound.train(); }
-    if (street.root.visible) street.update(t, s, mode === "wave" ? 75 : 26);
+    if (street.root.visible) street.update(t, s, caught ? 75 : 26);
     if (street.fire.visible) street.boil(s, (x, z) => { pool.throw(0, 3, x, .2, z, 4.5, .5); if (Math.abs(z - at.z) < 14 && random() < .2) sound.geyser(); }, i => geyserAt(geysers[i], t));
     if (inSpace) space.update(t, shatter, camera.position);
     pool.update(dt); if (paper.root.visible) paper.update(t); if (level === 1) screens.update(t, { lava: Math.max(0, melt + .55), time, chips: gold.filter(({ got }) => got).length, danger });
@@ -334,14 +342,16 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
     advance(dt); draw(dt);
   }
   // Kept apart so the checks can run the game without waiting for it.
-  function advance(dt: number) {
+  function advance(real: number) {
+    const dt = real * slow(); if (mode === "caught") shotTime += real;
     clock += dt;
     if (level === 1 && crack < 7) { crack += dt; melt = damp(melt, crack > .9 ? 0 : -.55, 1.7, dt); } else if (level > 1) melt = 0;
     if (level === SPACE && mode !== "wake" && scene3 < 9) scene3 += dt;
-    if (mode === "run" || mode === "wave") {
+    if (mode === "run" || mode === "wave" || mode === "caught") {
       spare += dt;
-      const want = input();
-      for (; spare >= tick && (mode === "run" || mode === "wave"); spare -= tick) {
+      let want = input(), under = mode;
+      for (; spare >= tick && (mode === "run" || mode === "wave" || mode === "caught"); spare -= tick) {
+        if (mode !== under) { under = mode; want = input(); }
         if (burning) { burning += tick; if (burning > .42) respawn(); continue; }
         before.set(runner.x, runner.y, runner.z); runner.step(want); now.set(runner.x, runner.y, runner.z); rules(tick);
       }
@@ -351,7 +361,7 @@ export async function createGame(host: HTMLElement, listener: Listener, { still,
       if (mode === "portal" && shotTime > 2.5) { mode = "done"; const better = !record || time < record; if (better) record = time; listener.done({ level: SPACE, distance: 41268000, time, best: record, record: better }); }
     }
   }
-  function draw(dt: number) { show(dt, mode === "run" || mode === "wave" ? spare / tick : 1); }
+  function draw(dt: number) { show(dt * slow(), mode === "run" || mode === "wave" || mode === "caught" ? spare / tick : 1); }
 
   restart(false);
   // Send everything to the card now, so that no doorway costs a frame later.

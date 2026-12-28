@@ -225,7 +225,6 @@ export const hazards: readonly Hazard[] = [
   { id: "bench-hook", kind: "crate", level: 1, at: [1.2, 1.95, -82.6], size: [.9, .9, .9], move: "swing", drop: 3, reach: .62, period: 2.7 },
   { id: "hall-lamp", kind: "crate", level: 1, at: [0, 1.75, -145.6], size: [.9, .9, .9], move: "swing", drop: 3, reach: .6, period: 2.5 },
   { id: "bus-b-ball", kind: "ball", level: 2, at: [-2, 2.9, -239.6], size: [1.3, 1.3, 1.3], move: "swing", drop: 7, reach: .42, period: 3.1 },
-  { id: "bus-e-ball", kind: "ball", level: 2, at: [0, 3.1, -464], size: [1.3, 1.3, 1.3], move: "swing", drop: 7, reach: .42, period: 3 },
   { id: "street-bar", kind: "cable", level: 2, at: [0, 1.05, -357.4], size: [17, .3, .3] },
   // The express never stops: out of its tunnel, and through the wall behind him.
   { id: "express", kind: "express", level: 3, at: [0, 1.7, -914], size: [2.3, 3.2, 15], move: "rush", reach: 35, period: 6.4, share: .54 },
@@ -355,7 +354,7 @@ export const hoops: readonly Gem[] = [[2.6, 2.9, 709], [2, 2.9, 721.6], [-2, 2.9
 // Where the scene changes. "gap" is the empty stretch between street and space.
 // The metro and the volcano lie further along the line than space does, but
 // come before it: there is a cut on either side.
-export const marks = { shop: 72.8, stacks: 133.4, street: 163, wave: 434, swallow: 465, gap: 530, space: 590, portal: 825, metro: 900, blast: 1222.5, volcano: 1300, erupt: 1580 } as const;
+export const marks = { shop: 72.8, stacks: 133.4, street: 163, wave: 434, swallow: 462, gap: 530, space: 590, portal: 825, metro: 900, blast: 1222.5, volcano: 1300, erupt: 1580 } as const;
 export const levelAt = (s: number): Level => s < marks.street ? 1 : s < marks.gap ? 2 : s < 880 ? 5 : s < 1260 ? 3 : 4;
 // As far as he can go to the side: counters, cases, kerbs, tunnel walls.
 export const lane = (s: number) => s > marks.stacks && s < marks.street ? 2.65 : [3.05, 5.9, 4.7, 13.4, 16][levelAt(s) - 1];

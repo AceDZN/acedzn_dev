@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { blurbs, games, type Pick } from "./corner-cabinet";
-import { href } from "./paths";
+import { gamePages, href } from "./paths";
 import { secretAlbum, stickers, type Sticker } from "./stickers";
 import lab from "./lab.module.css";
 import s from "./arcade.module.css";
@@ -31,7 +31,7 @@ export function Arcade({ he, away, found, onPick }: { he: boolean; away: boolean
       </>;
       // This one has a page of its own, so it can be opened in a tab, and found.
       return <li key={game.id}>{game.id === "lava" || game.id === "mamad"
-        ? <a href={href(he, game.id) + (game.id === "mamad" ? "?from=arcade" : "")} onClick={event => {
+        ? <a href={href(he, gamePages[game.id]) + (game.id === "mamad" ? "?from=arcade" : "")} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           onPick(game.id);

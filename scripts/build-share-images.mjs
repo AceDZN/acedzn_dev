@@ -70,7 +70,7 @@ async function draw(path) {
   const card = { he, eyebrow: crumbs.length > 2 ? crumbs.at(-2) : "", heading: crumbs.at(-1), text: first.length < 150 ? first.replace(/\.$/, "") : "" };
 
   if (section === "lava") return lava({ ...card, text: he ? "חמישה שלבים. רצפה אחת נמסה" : "Five levels. One melting floor" });
-  if (section === "mamad") return mamad({ ...card, text: he ? "שום אזעקה לא עוצרת דדליין" : "No siren stops a deadline" });
+  if (section === "red-alert") return mamad({ ...card, text: he ? "שום אזעקה לא עוצרת דדליין" : "No siren stops a deadline" });
   if (section === "cv") return figurine({ ...card, eyebrow: crumbs.at(-1), heading: he ? "אלכס סינדלובסקי" : "Alex Sindalovsky", text: graphs.find(item => item["@type"] === "Person").jobTitle + " · TinyTap" });
   if (section === "notes" && slug) return scene({ ...card, text: "" }, "notes");
   if (section === "resume" && slug) return scene({ ...card, text: card.text.replace(/, (?=\d{4} )/, "\n"), brand: slug, mark: await picture(slug === "acedesigns" ? "/AceDZN_Logo.svg" : `/lab/marks/${slug}.png`) }, "resume");
@@ -115,7 +115,7 @@ const css = `
 .lava .words { height: 430px; } .lava .words small { color: #ffb765; }
 .lava h1 { color: #ff8a1f; background: linear-gradient(#fff3dc 30%, #ffbf5a 58%, #f0501a); background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .08em; }
 .mamad { --left: 64px; --right: 600px; background: #05080a; }
-.pic { position: absolute; left: 250px; top: 0; width: 1200px; height: 630px; }
+.pic { position: absolute; left: 320px; top: 0; width: 1200px; height: 630px; }
 .dusk { position: absolute; inset: 0; background: linear-gradient(to right, #05080a 24%, #05080ae6 40%, #05080a00 64%); }
 .mamad .words { height: 430px; } .mamad .words small { color: #ff8d7a; }
 .mamad h1 { color: #ff4a3a; background: linear-gradient(#fff3dc 34%, #ff9a86 58%, #e0281a); background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .08em; }

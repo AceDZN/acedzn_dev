@@ -20,6 +20,10 @@ export function portfolioPaths(slugs: string[], articles: string[] = []) {
   ];
 }
 
+// Games with a page of their own. The safe room is "mamad" everywhere but in its
+// address: saved stickers carry that name.
+export const gamePages = { lava: "lava", mamad: "red-alert" };
+
 export function href(he: boolean, path = "") {
   return (he ? "/he" : "/en") + (path ? "/" + path : "");
 }

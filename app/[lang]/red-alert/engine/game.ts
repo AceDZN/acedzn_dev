@@ -48,7 +48,7 @@ export async function createShelter(host: HTMLElement, listener: Listener, { sti
 
   const stage = makeStage(host, still), { scene, camera, gl, lamp } = stage;
   const surfaces = finishes(skins, 0), sheet = printSheet(), sound = new Sound(muted), random = stream(Date.now() & 0xffff);
-  surfaces.print.map = sheet.texture;
+  surfaces.print.map = surfaces.sleek.map = sheet.texture;
   await breathe(); const room = buildRoom(surfaces, sheet, he), laptop = buildLaptop(surfaces, sheet); await breathe(); const home = buildHome(surfaces, sheet, still); listener.progress(.9);
   await breathe();
   if (signal.aborted) { stage.dispose(); signal.throwIfAborted(); }
@@ -64,9 +64,17 @@ export async function createShelter(host: HTMLElement, listener: Listener, { sti
   // The stage reflects a room with a glowing floor. This one has plain walls.
   const pmrem = new PMREMGenerator(gl), walls = pmrem.fromScene(new RoomEnvironment(), .04); pmrem.dispose();
   scene.environment = walls.texture; scene.environmentIntensity = .16;
+  // Clear plastic and bare metal are nothing but what they reflect.
+  for (const [name, shine] of [["pet", .75], ["alloy", .42], ["sleek", .3], ["gloss", .26], ["enamel", .2]] as const) { surfaces[name].envMap = walls.texture; surfaces[name].envMapIntensity = shine; }
   // A long lens from further away: a doll's house, and nothing close enough to the glass to fade.
   camera.fov = 41;
   lamp.color.set("#ffd2a0"); lamp.angle = 1.25; lamp.penumbra = .9; lamp.distance = 7; lamp.decay = .8;
+  // The bulb throws the shadows here, so they swing when it does.
+  lamp.castShadow = true; lamp.shadow.mapSize.setScalar(Math.min(window.screen.width, window.screen.height) < 500 ? 1024 : 2048); lamp.shadow.radius = 5; lamp.shadow.bias = -.0006; lamp.shadow.normalBias = .02; lamp.shadow.camera.near = .12;
+  // Not quite black: under a wide brim there would be no face left.
+  lamp.shadow.intensity = .72;
+  // The cold light behind his shoulders is close to the wall, and would burn a hole in the paint.
+  stage.edge.intensity = 1.5;
 
   // Where he sits, in the scene's units, and the way he faces.
   const seatYaw = CHAIR_YAW, ahead = new Vector3(Math.sin(seatYaw), 0, Math.cos(seatYaw));
@@ -78,7 +86,7 @@ export async function createShelter(host: HTMLElement, listener: Listener, { sti
   const lap = { at: new Vector3(0, .128, .232), turn: new Quaternion() }, tucked = { at: new Vector3(.178, .54, .03), turn: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(0, 0, -1), new Vector3(1, 0, 0), new Vector3(0, -1, 0))) };
   // Leaning in, top edge to his ribs, so neither the arm nor the body goes through it.
   tucked.turn.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), .28));
-  const power = { lamp: 7.5 }, open = 2.9, lidOpen = 1.95, order = asks.map((_, i) => i);
+  const power = { lamp: 6.2 }, open = 2.9, lidOpen = 1.95, order = asks.map((_, i) => i);
   let phase: Phase = "ready", alive = true, last = 0, clock = 0, into = 0, elapsed = 0, record = best;
   let lines = 0, made = 0, booms = 0, at = 0, typed = 0, flow = 0, flinch = 0, fear = 0, ask: number | null = null, nextAsk = 0, asked = 0, nextBoom = 0, echo = 0;
   let shake = 0, flicker = 0, swing = 0, swingSpeed = 0, sway = 0, swaySpeed = 0, doorAngle = open, lid = 0, pulse = 0, drop = 0, seated = 0, onLap = 0, slammed = false, sat = false, grain = 0, spin = 9, hand = 0, nextTap = 0;
@@ -231,7 +239,7 @@ export async function createShelter(host: HTMLElement, listener: Listener, { sti
     laptop.root.position.lerpVectors(tucked.at, lap.at, settled); laptop.root.quaternion.copy(tucked.turn).slerp(lap.turn, settled);
     // Mid-way it swings round in front of him, not through him.
     laptop.root.position.z += Math.sin(settled * Math.PI) * .12; laptop.root.position.y += Math.sin(settled * Math.PI) * .05 - .26 * seated * (1 - settled);
-    laptop.lid.rotation.x = lid * lidOpen; laptop.light.intensity = lid * (.045 + .02 * pulse + .004 * Math.sin(t * 31));
+    laptop.lid.rotation.x = lid * lidOpen; laptop.light.intensity = lid * (.1 + .03 * pulse + .004 * Math.sin(t * 31));
     if (phase === "clear" && into < 1.5 && t > nextTap) { nextTap = t + .09 + random() * .08; tap(); }
     if (phase !== "ready") hands(dt, settled);
     room.door.rotation.y = doorAngle; hall.intensity = 5 * Math.min(1, doorAngle / .8);

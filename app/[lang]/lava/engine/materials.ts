@@ -100,12 +100,15 @@ export function scorched<T extends Material>(material: T, char = 1, bounce = 1, 
   return material;
 }
 
-export type Finish = "wood" | "steel" | "alloy" | "plastic" | "gloss" | "rubber" | "stone" | "fabric" | "wall" | "print" | "screen" | "glass" | "led" | "chrome" | "stucco";
+export type Finish = "wood" | "steel" | "alloy" | "plastic" | "gloss" | "rubber" | "stone" | "fabric" | "wall" | "print" | "screen" | "glass" | "led" | "chrome" | "stucco"
+  // Clean surfaces for a room somebody lives in.
+  | "enamel" | "plaster" | "linen" | "sleek" | "pet";
 export type Finishes = Record<Finish, MeshStandardMaterial>;
 
 // Metres covered by one repeat of the texture.
 export const tile: Record<Finish, number> = {
   wood: 1.5, steel: .55, alloy: .45, plastic: .5, gloss: .5, rubber: .3, stone: 1.25, fabric: .22, wall: 2.6, print: 1, screen: 1, glass: 1, led: 1, chrome: .9, stucco: 2,
+  enamel: .6, plaster: 1.1, linen: .09, sleek: 1, pet: 1,
 };
 
 // wear: how much of the lab's grime the surfaces carry. Another game wants a cleaner room.
@@ -133,6 +136,19 @@ export function finishes(skins: Record<Skin, Maps>, wear = 1): Finishes {
     glass: make("glass", undefined, { color: new Color("#0b1412"), roughness: .09, clearcoat: 1, clearcoatRoughness: .05, transparent: true, opacity: .3, envMapIntensity: 2.4 }, 1, 0),
     // The pot lid: never charred, so it always reads as the thing to ride.
     chrome: make("chrome", "metal", { metalness: .92, roughness: .5, envMapIntensity: 2.2 }, .35, 0),
+    // Paint without the grime: these borrow the relief of a skin and leave its stains.
+    enamel: make("enamel", undefined, { normalMap: skins.plastic.normalMap, normalScale: new Vector2(.35, .35), roughness: .46, clearcoat: .25, clearcoatRoughness: .35 }),
+    plaster: make("plaster", undefined, { normalMap: skins.plastic.normalMap, normalScale: new Vector2(1.1, 1.1), roughness: .94 }),
+    linen: make("linen", undefined, { normalMap: skins.fabric.normalMap, normalScale: new Vector2(.3, .3), roughness: .96, side: DoubleSide }),
+    // Printed and shiny: labels, wrappers, polished floor tiles. It shares the sheet of the prints.
+    sleek: make("sleek", undefined, { roughness: .34, clearcoat: .35, clearcoatRoughness: .25, side: DoubleSide, alphaTest: .4 }),
+    // Clear plastic, and the water in it. Looked through it is nearly nothing; along its edge it closes up.
+    pet: make("pet", undefined, { roughness: .07, clearcoat: 1, clearcoatRoughness: .05, transparent: true, opacity: .2, depthWrite: false, onBeforeCompile: shader => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", `
+        #include <normal_fragment_maps>
+        diffuseColor.a = mix(diffuseColor.a, .8, pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.6));
+      `);
+    } }),
     led: make("led", undefined, { emissive: new Color("#fff"), emissiveIntensity: 3.4, roughness: .4 }, 1, 0),
   };
 }

@@ -168,9 +168,9 @@ export class Kit {
     this.parts.forEach((list, finish) => {
       const mesh = new Mesh(mergeGeometries(list), this.finishes[finish]);
       list.forEach(geometry => geometry.dispose());
-      const solid = finish !== "glass" && finish !== "led" && finish !== "screen";
+      const solid = finish !== "glass" && finish !== "pet" && finish !== "led" && finish !== "screen";
       // Trim lies on something bigger that already throws the shadow.
-      mesh.castShadow = shadow && solid && finish !== "print" && finish !== "alloy" && finish !== "rubber";
+      mesh.castShadow = shadow && solid && finish !== "print" && finish !== "sleek" && finish !== "alloy" && finish !== "rubber";
       mesh.receiveShadow = solid;
       group.add(mesh);
     });

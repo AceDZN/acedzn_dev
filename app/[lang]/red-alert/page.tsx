@@ -15,14 +15,14 @@ const copy = (he: boolean) => he ? {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const he = (await params).lang === "he";
-  return pageMetadata({ he, route: "mamad", ...copy(he) });
+  return pageMetadata({ he, route: "red-alert", ...copy(he) });
 }
 
 // Outside the portfolio layout, like the other game with a page of its own.
 export default async function Page({ params }: Props) {
   const he = (await params).lang === "he", { heading, description } = copy(he);
   return <>
-    <JsonLd graph={[breadcrumbs(he, [{ name: he ? "ארקייד" : "Arcade", route: "arcade" }, { name: heading, route: "mamad" }]), gameSchema(he, heading, description, "mamad", he ? "הקלדה" : "Typing")]} />
+    <JsonLd graph={[breadcrumbs(he, [{ name: he ? "ארקייד" : "Arcade", route: "arcade" }, { name: heading, route: "red-alert" }]), gameSchema(he, heading, description, "red-alert", he ? "הקלדה" : "Typing")]} />
     <MamadDoor he={he} title={heading} about={description} />
   </>;
 }

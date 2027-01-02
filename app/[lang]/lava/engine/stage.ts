@@ -43,7 +43,7 @@ const moods: Mood[] = [
   // Inside the volcano, under a red sky.
   { sun: "#ffc08a", power: 4.2, from: [-5, 8, -3.4], rim: "#8a7cf0", rimPower: 1.5, sky: "#a06a8c", ground: "#e0561c", fill: 1.5, haze: "#7d2a1c", air: .009, far: .0062, glow: "#ff5a14", glowPower: 1.5, shine: .45, pools: 1, key: .8 },
   // The safe room at night: one warm bulb, and cold concrete all round.
-  { sun: "#ffe2c0", power: .42, from: [1.6, 9, 4.4], rim: "#7fa4cc", rimPower: .4, sky: "#b3a696", ground: "#6b5a4a", fill: .46, haze: "#07090c", air: 0, far: 0, glow: "#ff5a14", glowPower: 0, shine: .3, pools: 0, key: .34 },
+  { sun: "#ffe2c0", power: .42, from: [1.6, 9, 4.4], rim: "#7fa4cc", rimPower: .4, sky: "#b3a696", ground: "#6b5a4a", fill: .46, haze: "#07090c", air: 0, far: 0, glow: "#ff5a14", glowPower: 0, shine: .3, pools: 0, key: .5 },
 ];
 
 export function makeStage(host: HTMLElement, still: boolean) {
@@ -99,7 +99,7 @@ export function makeStage(host: HTMLElement, still: boolean) {
       blend(heat.uHaze.value, "haze", a, b, t); horizon.copy(heat.uHaze.value).multiplyScalar(1.05); heat.uAir.value = at("air"); heat.uFar.value = at("far"); blend(heat.uGlow.value, "glow", a, b, t).multiplyScalar(at("glowPower"));
       scene.environmentIntensity = at("shine"); now.fill = at("fill"); now.pools = at("pools"); now.key = at("key"); for (const i of [0, 1, 2]) now.from[i] = a.from[i] + (b.from[i] - a.from[i]) * t;
     },
-    gl, scene, camera, lamp, resize,
+    gl, scene, camera, lamp, edge, resize,
     get ratio() { return ratio; },
     // Give up pixels before giving up frames, and take them back slowly.
     pace(ms: number) {

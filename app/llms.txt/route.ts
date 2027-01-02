@@ -66,7 +66,7 @@ ${[
     link("Bikoreshet", "archive/bikoreshet", "Tech news, tutorials and Fortnite broadcasts"),
     link("Arcade", "arcade", "Seven small browser games and 16 hidden stickers"),
     link("The Floor Is Lava", "lava", "A 3D platform game with five levels"),
-    link("Red Alert", "mamad", "A typing game set in a safe room during a siren"),
+    link("Red Alert", "red-alert", "A typing game set in a safe room during a siren"),
     link("Contact", "contact", "Get in touch"),
   ].join("\n")}
 

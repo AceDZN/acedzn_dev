@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/llm.txt", destination: "/llms.txt", permanent: true },
+      // The first address of Red Alert. It was shared, so it has to work for good.
+      { source: "/:lang(en|he)/mamad", destination: "/:lang/red-alert", permanent: true },
+      { source: "/og/:lang(en|he)/mamad.jpg", destination: "/og/:lang/red-alert.jpg", permanent: true },
       { source: "/:lang(en|he)/about", destination: "/:lang", permanent: true },
       { source: "/:lang(en|he)/blog", destination: "/:lang/notes", permanent: true },
       {

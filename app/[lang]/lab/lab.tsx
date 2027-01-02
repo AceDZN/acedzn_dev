@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { cartridges, employers, hasCartridge, href, portfolioPaths } from "./paths";
+import { cartridges, employers, gamePages, hasCartridge, href, portfolioPaths } from "./paths";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Download, FlaskConical, Gamepad2, Menu, Moon, Radio, Shirt, Square, Sun, X } from "lucide-react";
@@ -56,7 +56,7 @@ const Wardrobe = dynamic(() => import("./wardrobe"), { ssr: false });
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 // Fetched when somebody presses the lava lamp, while Alex runs for the door.
 const loadLava = () => import("../lava/lava-game");
-const loadMamad = () => import("../mamad/mamad-game");
+const loadMamad = () => import("../red-alert/mamad-game");
 
 // Screens that get the live scene. Everyone else sees pictures of it.
 const sceneMedia = "(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)";
@@ -280,7 +280,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     pauseRadio();
     cue(goal === "lava" ? "bubble" : "alarm");
     if (desk) say(lines[goal], true);
-    router.prefetch(href(he, goal));
+    router.prefetch(href(he, gamePages[goal]));
     if (goal === "lava") { loadLava().catch(() => {}); loadLavaPictures(); } else loadMamad().catch(() => {});
     setBound(goal);
     outing.bound = goal;
@@ -301,7 +301,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
     resumeRadio.current = null;
   }, [outing]);
-  const enterLava = useCallback(() => router.push(href(he, bound) + (arcade ? "?from=arcade" : "")), [router, he, arcade, bound]);
+  const enterLava = useCallback(() => router.push(href(he, gamePages[bound]) + (arcade ? "?from=arcade" : "")), [router, he, arcade, bound]);
   // Neither a lost canvas nor a throttled tab may leave him halfway.
   useEffect(() => {
     if (!flight) return;

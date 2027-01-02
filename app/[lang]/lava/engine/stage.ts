@@ -42,6 +42,8 @@ const moods: Mood[] = [
   { sun: "#c4ece2", power: 2.7, from: [-2.4, 9, 3], rim: "#5fb8a8", rimPower: 1.9, sky: "#8fc4ba", ground: "#a8441c", fill: 1.35, haze: "#1f120e", air: .012, far: .0085, glow: "#ff5a14", glowPower: 1.35, shine: .42, pools: 1, key: .9 },
   // Inside the volcano, under a red sky.
   { sun: "#ffc08a", power: 4.2, from: [-5, 8, -3.4], rim: "#8a7cf0", rimPower: 1.5, sky: "#a06a8c", ground: "#e0561c", fill: 1.5, haze: "#7d2a1c", air: .009, far: .0062, glow: "#ff5a14", glowPower: 1.5, shine: .45, pools: 1, key: .8 },
+  // The safe room at night: one warm bulb, and cold concrete all round.
+  { sun: "#ffe2c0", power: .42, from: [1.6, 9, 4.4], rim: "#7fa4cc", rimPower: .4, sky: "#b3a696", ground: "#6b5a4a", fill: .46, haze: "#07090c", air: 0, far: 0, glow: "#ff5a14", glowPower: 0, shine: .3, pools: 0, key: .34 },
 ];
 
 export function makeStage(host: HTMLElement, still: boolean) {
@@ -89,7 +91,7 @@ export function makeStage(host: HTMLElement, still: boolean) {
   const now = { from: [0, 9, 3] as [number, number, number], fill: 1, pools: 1, key: 1 }, snap = 26 / 2048;
   return {
     // Blend two moods. 0 lab, 1 street, 2 space, 3 living room,
-    // 4 metro, 5 volcano.
+    // 4 metro, 5 volcano, 6 the safe room of another game.
     mood(from: number, to: number, t: number) {
       scene.environment = to === 2 ? distant : near;
       const a = moods[from], b = moods[to], at = (pick: "power" | "rimPower" | "fill" | "air" | "far" | "glowPower" | "shine" | "pools" | "key") => a[pick] + (b[pick] - a[pick]) * t;

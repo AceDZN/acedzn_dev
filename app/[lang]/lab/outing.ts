@@ -44,6 +44,8 @@ export class Outing {
   fleeing = false;
   fled = 0;
   dive = 0;
+  // Where he is off to: the lava, or the safe room.
+  bound: "lava" | "mamad" = "lava";
   flee(on: boolean) { this.fleeing = on; this.heading = on ? -1 : 1; }
   // True once, as the dive begins.
   run(dt: number) {

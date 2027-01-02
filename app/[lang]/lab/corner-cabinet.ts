@@ -2,29 +2,34 @@ import { AdditiveBlending, Color, CylinderGeometry, Group, LatheGeometry, MathUt
 import { enamel, liveCanvas, texture } from "./game-bench";
 import { insects } from "./insects";
 import { lavaLamp } from "./lava-lamp-model";
+import { sirenLight } from "./siren-model";
 import { Assembly, workshopMaterials, type Point } from "./workshop-model";
 import { walnut } from "./workshop-room";
 
 // Every game in the lab, each one on its own lit shelf. The cabinet stands
 // on the game bench, next to the window. Millimetres from its bottom edge.
-export const games = ["dare", "battle", "prod", "squash", "signal", "lava"] as const;
+export const games = ["dare", "battle", "prod", "squash", "signal", "lava", "mamad"] as const;
 export type Pick = typeof games[number];
 export const cabinetAt = new Vector3(1.42, .307, .2);
 const names: Record<Pick, [string, string]> = {
   dare: ["DO NOT PUSH", "לא ללחוץ"], battle: ["DREAM BATTLE", "קרב בחלום"], prod: ["DON’T TOUCH PROD", "לא לגעת בפרודקשן"],
   squash: ["BUG SQUASH", "מחץ באגים"], signal: ["SIGNAL LOCK", "נעילת תדר"], lava: ["THE FLOOR IS LAVA", "הרצפה היא לבה"],
+  mamad: ["RED ALERT", "צבע אדום"],
 };
 export const blurbs: Record<Pick, [string, string]> = {
   dare: ["Cut 3 wires before the desk blows up", "לחתוך 3 חוטים לפני שהשולחן מתפוצץ"], battle: ["Beat or catch a legendary Pokémon", "להביס או לתפוס פוקימון אגדי"],
   prod: ["One strange machine, 24 endings", "מכונה מוזרה אחת, 24 סופים"], squash: ["Defend the board with a brass mallet", "להגן על הלוח עם פטיש פליז"],
   signal: ["Pull five hidden messages out of the static", "לחלץ חמישה מסרים מתוך הרעש"],
   lava: ["Five levels and one melting floor", "חמישה שלבים ורצפה אחת נמסה"],
+  mamad: ["Ship a feature from the safe room", "לדחוף פיצ׳ר מתוך הממ״ד"],
 };
 // x, y of the shelf floor, width, height and the colour of its light.
 const bays: Record<Pick, [number, number, number, number, string]> = {
   dare: [-139, 505, 262, 168, "#ff5a36"], battle: [139, 505, 262, 168, "#a06bff"],
   prod: [-139, 303, 262, 172, "#46f0a0"], squash: [139, 303, 262, 172, "#ffb545"],
   signal: [-95, 118, 350, 155, "#ff9d2e"], lava: [184, 118, 172, 155, "#ff4a1c"],
+  // This one has no shelf. It stands on top of the cabinet, where a siren belongs.
+  mamad: [196, 812, 196, 148, "#ff2b1c"],
 };
 const deep = 216, brass = "#dea35a", iron = "#262322", steel = "#b9ab9d", front: Point = [Math.PI / 2, 0, 0];
 export const bayCentre = (id: Pick, to: Vector3) => to.set(bays[id][0], bays[id][1] + bays[id][3] / 2, deep / 2).multiplyScalar(.001).add(cabinetAt);
@@ -64,6 +69,8 @@ export function gameCabinet(he: boolean) {
       a.cylinder([x * 270, -2, 90], 17, 16, brass, "metal");
     }
     for (const id of games) {
+      // The one on the roof carries its name on its own plinth.
+      if (id === "mamad") continue;
       const [x, y, w] = bays[id];
       const plate = Math.min(w - 22, 232), wide = (plate - 8) * 2;
       a.box([x, y - 11, 124], [plate, 19, 4], brass, 2, "metal");
@@ -117,9 +124,11 @@ export function gameCabinet(he: boolean) {
     floor.position.y = .0012;
     toy.position.y = .001;
     group.add(wall, tube, floor, toy);
+    // Nothing behind or above the one on the roof.
+    if (id === "mamad") wall.visible = tube.visible = false;
     return { id, back, strip, pool, toy, heat: 0, move: (() => {}) as (t: number, heat: number) => void };
   });
-  const [dare, battle, prod, squash, signal, lava] = shelves;
+  const [dare, battle, prod, squash, signal, lava, mamad] = shelves;
 
   // Do Not Push: a red button under a glass dome
   build(dare.toy, a => {
@@ -274,6 +283,21 @@ export function gameCabinet(he: boolean) {
     warmed = t;
     seams.color.setScalar(.72 + heat * (.5 + .2 * Math.sin(t * 6)));
   };
+
+  // Red Alert: the siren from his radio, on a walnut step above the string of lights
+  build(mamad.toy, a => {
+    a.box([0, 24, 40], [196, 48, 112], "white", 5, wood); a.box([0, 50, 40], [172, 5, 92], iron, 2, "silk");
+    a.box([0, 31, 97.5], [168, 23, 4], brass, 2, "metal");
+    a.label([0, 31, 100], [160, 18], [320, 36], c => {
+      c.fillStyle = "#c99653"; c.fillRect(0, 0, 320, 36); c.fillStyle = "#2a1609"; hebrew(c);
+      c.font = "800 31px Arial"; if (!he) c.letterSpacing = "2px"; c.fillText(names.mamad[he ? 1 : 0], 160, 20, 304);
+    });
+    for (const x of [-90, 90]) a.cylinder([x, 31, 97.5], 3.4, 3, "#8d5a2c", "metal", front);
+  });
+  const siren = keep(sirenLight());
+  siren.root.position.set(0, .0525, .04); mamad.toy.add(siren.root);
+  let turned = 0;
+  mamad.move = (t, heat) => { siren.move(MathUtils.clamp(t - turned, 0, .1), heat, .5); turned = t; };
 
   // The drawer front is a display. It names whatever he points at.
   const panel = liveCanvas(1080, 152), dots = document.createElement("canvas");

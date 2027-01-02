@@ -20,11 +20,11 @@ export function LavaLamp({ outing, button, progress, away, travel, dusk, shown, 
   const heat = useRef(0), at = useRef(new Vector3());
   useFrame(({ camera, size }, delta) => {
     if (!shown) return;
-    const dt = Math.min(delta, .05), t = progress.current, el = button.current;
+    const dt = Math.min(delta, .05), t = progress.current, el = button.current, mine = outing.bound === "lava";
     // It shares the right hand side of the desk with the printer.
     lamp.root.position.set(spot[0] + .436 * t + 1.45 * Math.max(away.current, travel.wide > .999 ? 1 : 0), spot[1], spot[2]);
     const keen = el?.matches(":hover, :focus-visible");
-    heat.current = reduced ? 0 : MathUtils.damp(heat.current, outing.fleeing ? 1 : keen ? .4 : 0, outing.fleeing ? 1.6 : 5, dt);
+    heat.current = reduced ? 0 : MathUtils.damp(heat.current, mine && outing.fleeing ? 1 : keen ? .4 : 0, mine && outing.fleeing ? 1.6 : 5, dt);
     lamp.move(reduced ? 0 : dt, heat.current, dusk.current);
     if (outing.run(dt)) onDive();
     const point = at.current;
@@ -40,7 +40,7 @@ export function LavaLamp({ outing, button, progress, away, travel, dusk, shown, 
         if (el.style.getPropertyValue(key) !== px) el.style.setProperty(key, px);
       }
     }
-    if (outing.dive) outing.plunge(camera as PerspectiveCamera, point.copy(lamp.root.position).setY(spot[1] + lampGlass.middle * .001));
+    if (mine && outing.dive) outing.plunge(camera as PerspectiveCamera, point.copy(lamp.root.position).setY(spot[1] + lampGlass.middle * .001));
   }, -1.4);
   return shown ? <primitive object={lamp.root} /> : null;
 }

@@ -108,12 +108,13 @@ export const tile: Record<Finish, number> = {
   wood: 1.5, steel: .55, alloy: .45, plastic: .5, gloss: .5, rubber: .3, stone: 1.25, fabric: .22, wall: 2.6, print: 1, screen: 1, glass: 1, led: 1, chrome: .9, stucco: 2,
 };
 
-export function finishes(skins: Record<Skin, Maps>): Finishes {
+// wear: how much of the lab's grime the surfaces carry. Another game wants a cleaner room.
+export function finishes(skins: Record<Skin, Maps>, wear = 1): Finishes {
   const make = (name: Finish, skin: Skin | undefined, options: Partial<MeshPhysicalMaterial>, relief = 1, char = 1) => {
     const material = options.clearcoat ? new MeshPhysicalMaterial() : new MeshStandardMaterial();
     if (skin) Object.assign(material, skins[skin], { normalScale: new Vector2(relief, relief) });
     material.setValues({ name, vertexColors: true, roughness: 1, ...options });
-    return scorched(material, char);
+    return scorched(material, char * wear);
   };
   return {
     wood: make("wood", "wood", { clearcoat: .16, clearcoatRoughness: .45 }, .7),

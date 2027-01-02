@@ -64,8 +64,9 @@ ${[
     link("Projects", "projects", "All projects, with demos"),
     link("Time Capsule", "archive", "Videos of web projects from 2005 to 2016"),
     link("Bikoreshet", "archive/bikoreshet", "Tech news, tutorials and Fortnite broadcasts"),
-    link("Arcade", "arcade", "Six small browser games and 15 hidden stickers"),
+    link("Arcade", "arcade", "Seven small browser games and 16 hidden stickers"),
     link("The Floor Is Lava", "lava", "A 3D platform game with five levels"),
+    link("Red Alert", "mamad", "A typing game set in a safe room during a siren"),
     link("Contact", "contact", "Get in touch"),
   ].join("\n")}
 

@@ -292,7 +292,7 @@ export async function createShelter(host: HTMLElement, listener: Listener, { sti
     pause(value: boolean) { last = 0; gl.setAnimationLoop(value ? null : frame); },
     get phase() { return phase; },
     // For tuning by hand. Development only.
-    inspect: process.env.NODE_ENV === "production" ? undefined : { stage, room, alex, laptop, scene, moves, sitAt, place, lap, tucked, grips, view, power, boom, finish, tune, front, skip(seconds: number) { elapsed += seconds; },
+    inspect: process.env.NODE_ENV === "production" ? undefined : { stage, room, alex, laptop, scene, moves, sitAt, place, lap, tucked, grips, order, view, power, boom, finish, tune, front, skip(seconds: number) { elapsed += seconds; },
       // The browser may be asleep. This moves time by hand and draws the result.
       step(seconds: number) { for (let left = seconds; left > 0; left -= 1 / 60) advance(1 / 60); draw(); }, state: () => ({ phase, elapsed, lines, made, booms, flow, ask, calls: gl.info.render.calls, triangles: gl.info.render.triangles, ratio: stage.ratio }) },
     dispose: cleanup,

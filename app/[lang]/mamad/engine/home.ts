@@ -78,7 +78,7 @@ export function buildHome(finishes: Finishes, sheet: Sheet, still: boolean) {
     k.box("plastic", [far - .7, y - .08, .2], [1.2, .14, 2.4], { color: "#b9b2a4", r: 0 });
     for (let z = -.95; z <= 1.36; z += .11) k.rod("steel", [far - 1.25, y, z], [far - 1.25, y + 1, z], .008, { color: "#3b4148", sides: 6 });
     k.box("steel", [far - 1.25, y + 1.01, .2], [.05, .03, 2.4], { color: "#3b4148", r: .006 });
-    k.box("plastic", [mid, y + H + .004, 0], [width, .008, D], { color: "#ece7da", r: 0 });
+    k.box("plastic", [mid, y + H - .004, 0], [width, .016, D], { color: "#ece7da", r: 0 });
   }
   // Downstairs, right under him.
   k.box("gloss", [(inner + outer) / 2, -storey - slab / 2, 0], [outer - inner, slab, D], { color: "#b9a892", r: 0 });
@@ -88,7 +88,7 @@ export function buildHome(finishes: Finishes, sheet: Sheet, still: boolean) {
   const face = D / 2 + .006, edge = (x: number, y: number, w: number, h: number) => k.box("plastic", [x, y, face], [w, h, .014], { color: cut, r: 0 });
   for (const y of [-storey - slab / 2, -slab / 2, H + slab / 2]) edge(middle, y, whole, slab);
   for (const y of [H / 2, H / 2 - storey]) { edge(-1.75, y, .3, H); edge(1.75, y, .3, H); edge(far - .06, y, .12, H); }
-  k.box("plastic", [middle, H + slab / 2, 0], [whole, slab - .002, D + .2], { color: "#8d877c", r: 0 });
+  k.box("plastic", [middle, H + slab / 2 + .005, 0], [whole + .02, slab - .01, D + .2], { color: "#8d877c", r: 0 });
   // The floors under that are shut, with the lights on.
   const low = -storey - slab, deepDown = 7;
   k.box("plastic", [middle, low - deepDown / 2, 0], [whole, deepDown, D], { color: "#8a8379", r: 0 });
@@ -169,7 +169,7 @@ export function buildHome(finishes: Finishes, sheet: Sheet, still: boolean) {
   const blocks = [[7.6, -7, 4.6, 4, .6], [13.5, -9.5, 5, 5, 4.2], [4.6, -14, 5, 4, 2.4], [18, -4, 5, 6, 1.2], [-11.5, -3, 4, 5, 1.5], [-12.5, 4, 4, 5, 3.4], [-16, -11, 6, 5, 5.5], [-7, -12, 5, 4, 2.2], [10.5, -19, 6, 5, 7]] as const;
   blocks.forEach(([x, z, w, d, top], i) => {
     const shape = new BoxGeometry(w, 16, d), paint = walls[i % 3], mesh = new Mesh(shape, [paint, paint, roofs, roofs, paint, paint]); mesh.position.set(x, top - 8, z); mesh.rotation.y = (i % 3 - 1) * .16; world.add(mesh);
-    for (let j = 0; j < 3; j++) { const tank = new Mesh(new CylinderGeometry(.22, .22, .9, 12), roofs); tank.rotation.z = Math.PI / 2; tank.position.set(x - w * .3 + j * w * .3, top + .5, z + (j % 2) * .8); world.add(tank); }
+    for (let j = 0; j < 3; j++) { const tank = new Mesh(new CylinderGeometry(.22, .22, .9, 12), roofs); tank.rotation.z = Math.PI / 2; tank.position.set(x - w * .3 + j * w * .3, top + .2, z + (j % 2) * .8); world.add(tank); }
   });
   // Interceptions: a spark climbs, its tail fades, and a flower opens.
   const c = canvas(128, 128), g = c.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, color] of [[0, "#fff"], [.12, "#fff3d0"], [.34, "#ffb35a88"], [1, "#ff7a2000"]] as const) g.addColorStop(at, color); c.fillStyle = g; c.fillRect(0, 0, 128, 128);

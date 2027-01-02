@@ -45,12 +45,13 @@ export function buildRoom(finishes: Finishes, sheet: Sheet, he: boolean) {
   for (let i = 1; i < 8; i++) k.box("rubber", [-W / 2 + i * .4, .0012, 0], [.008, .0024, D], { color: "#8f887a", r: 0 });
   for (let i = 1; i < 8; i++) k.box("rubber", [0, .0012, -D / 2 + i * .4 - .1], [W, .0024, .008], { color: "#8f887a", r: 0 });
   k.box("plastic", [0, H / 2, -D / 2 - thick / 2], [W + thick * 2, H, thick], { color: concrete, r: 0 });
-  k.box("plastic", [W / 2 + thick / 2, H / 2, 0], [thick, H, D], { color: concrete, r: 0 });
+  k.box("plastic", [W / 2 + thick / 2, H / 2 + .03, 0], [thick, H + .06, D], { color: concrete, r: 0 });
   const left = -W / 2 - thick / 2;
   k.box("plastic", [left, H / 2, (doorFrom - D / 2) / 2], [thick, H, doorFrom + D / 2], { color: concrete, r: 0 });
   k.box("plastic", [left, H / 2, (doorTo + D / 2) / 2], [thick, H, D / 2 - doorTo], { color: concrete, r: 0 });
   k.box("plastic", [left, (H + doorTop) / 2, (doorFrom + doorTo) / 2], [thick, H - doorTop, doorTo - doorFrom], { color: concrete, r: 0 });
-  k.box("plastic", [0, H + .1, 0], [W + thick * 2, .2, D], { color: "#e2dfd6", r: 0 });
+  // Inside the roof on every side: two faces on one plane flicker.
+  k.box("plastic", [0, H + .09, -.05], [W + thick, .18, D + .08], { color: "#e2dfd6", r: 0 });
   // Oil paint up to the shoulder, as in every stairwell in the country.
   const dado = 1.05;
   k.box("plastic", [0, dado / 2, -D / 2 + .003], [W, dado, .006], { color: band, r: 0 }); k.box("plastic", [0, dado, -D / 2 + .004], [W, .025, .008], { color: "#6f8079", r: 0 });
@@ -66,7 +67,7 @@ export function buildRoom(finishes: Finishes, sheet: Sheet, he: boolean) {
   const back = -D / 2, wx = .62, wy = 1.5;
   k.box("steel", [wx, wy, back + .03], [1.12, 1.12, .06], { color: frame, r: .012 });
   k.box("steel", [wx, wy, back + .055], [.96, .96, .03], { color: "#66777f", r: .01 });
-  for (const y of [wy - .6, wy + .6]) k.box("steel", [wx + .42, y, back + .04], [2, .05, .05], { color: frame });
+  for (const y of [wy - .6, wy + .6]) k.box("steel", [(wx - .58 + W / 2) / 2, y, back + .04], [W / 2 - wx + .58, .05, .05], { color: frame });
   for (const x of [wx - .3, wx + .3]) { k.box("alloy", [x, wy, back + .1], [.03, .24, .03], { r: .01 }); for (const y of [wy - .12, wy + .12]) k.box("alloy", [x, y, back + .085], [.03, .03, .04], { r: .006 }); }
   for (const x of [wx - .42, wx + .42]) for (const y of [wy - .42, wy + .42]) k.drum("alloy", [x, y, back + .072], .018, .012, { turn: [Math.PI / 2, 0, 0], sides: 6 });
   for (const x of [-1.22, -.84]) {

@@ -146,7 +146,8 @@ export function finishes(skins: Record<Skin, Maps>, wear = 1): Finishes {
     pet: make("pet", undefined, { roughness: .07, clearcoat: 1, clearcoatRoughness: .05, transparent: true, opacity: .2, depthWrite: false, onBeforeCompile: shader => {
       shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", `
         #include <normal_fragment_maps>
-        diffuseColor.a = mix(diffuseColor.a, .8, pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.6));
+        // Seen dead on, rounding takes this just below zero. One pixel that is not a number, and the bloom blacks out the whole picture.
+        diffuseColor.a = mix(diffuseColor.a, .8, pow(max(0., 1. - abs(dot(normal, normalize(vViewPosition)))), 2.6));
       `);
     } }),
     led: make("led", undefined, { emissive: new Color("#fff"), emissiveIntensity: 3.4, roughness: .4 }, 1, 0),

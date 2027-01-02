@@ -11,16 +11,38 @@
 .lamp[data-phone=true] span { clip-path: polygon(0 0, 100% 0, 100% 58%, 69.4% 58%, 65% 91%, 40% 87%, 21.6% 64%, 5% 49%, 0 49%); }
 [data-evening=true] .lamp span { filter: brightness(.86); }
 
+/* The siren stands on the radio, in front of its handle. */
+.siren { position: absolute; z-index: 2; left: 86.6%; top: 50.2%; width: 4.4%; height: 9.6%; transform: translate(-50%,-50%); cursor: pointer; }
+.siren span { position: absolute; inset: 0; background: url(/lab/siren.webp) center bottom / contain no-repeat; }
+.siren[data-model=true] { transform: none; border-radius: 45% 45% 12% 12%; }
+.siren[data-model=true] span { display: none; }
+.siren[data-model=false] { left: 86.6% !important; top: 50.2% !important; width: 4.4% !important; height: 9.6% !important; }
+/* On squarer windows the picture keeps its width and stands on the bottom edge, so these do too. */
+@media (min-width: 960px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 5/3) and (hover: hover) and (pointer: fine) {
+  .lamp[data-model=false] { top: auto !important; bottom: 13.1vw; height: 13.6vw !important; transform: translateX(-50%); }
+  .siren[data-model=false] { top: auto !important; bottom: 23.4vw; height: 5vw !important; transform: translateX(-50%); }
+}
+.siren[data-phone=true] { left: 87.4% !important; top: 37.9% !important; width: 12% !important; height: 11.4% !important; min-width: 44px; min-height: 44px; }
+.siren:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
+.siren:not([data-model=true]) span { animation: beacon 2.4s ease-in-out infinite; }
+@keyframes beacon { 50% { filter: brightness(1.22) drop-shadow(0 0 8px #ff3a20a0); } }
+
 /* The glow creeps up from the floor while he gets out, then takes the screen
    and settles on the colour the game opens with. */
 .lava { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse 90% 62% at 50% 108%, #ff7a18b8, #ff3d0a52 48%, #ff3d0a00 78%); animation: creep 1.5s ease-in both; }
 .lava::after { content: ""; position: absolute; inset: 0; background: #ff6a14; opacity: 0; }
 .lava[data-melt=true]::after { animation: melt .75s .8s linear both; }
 .lava[data-melt=true][data-now=true]::after { animation-delay: .25s; }
+.lava[data-to=mamad] { background: radial-gradient(ellipse 120% 100% at 50% 50%, #ff1a0a00 40%, #e0180a8c); animation: creep .3s ease-out both, alert .8s .3s ease-in-out infinite alternate; }
+.lava[data-to=mamad]::after { background: #a8130a; }
+.lava[data-to=mamad][data-melt=true]::after { animation-name: shelter; }
+@keyframes alert { to { opacity: .45; } }
+@keyframes shelter { 0% { opacity: 0; } 45% { opacity: 1; background: #a8130a; } 100% { opacity: 1; background: #05080a; } }
 @keyframes creep { from { opacity: 0; } }
 @keyframes melt { 0% { opacity: 0; } 55% { opacity: 1; background: #ff6a14; } 100% { opacity: 1; background: #05080a; } }
 @media (prefers-reduced-motion: reduce) {
-  .lava { animation: none; background: none; }
+  .siren span { animation: none !important; }
+  .lava, .lava[data-to=mamad] { animation: none; background: none; }
   .lava[data-melt=true]::after { animation: dim .25s linear both !important; }
   @keyframes dim { from { opacity: 0; background: #05080a; } to { opacity: 1; background: #05080a; } }
 }

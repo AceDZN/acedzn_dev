@@ -30,6 +30,10 @@ export type Moves = {
   glide: boolean; swing: boolean; surf: boolean; sit: boolean;
   // How far round the swing is, how hard a lid is carving, how much is left of him.
   angle: number; carve: number;
+  // Sitting as on a real chair: leaning on its back, shins a little ahead. 0 to 1.
+  lounge?: number;
+  // How fast he settles into a seat. Left out, he drops into it at once.
+  settle?: number;
 };
 
 export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
@@ -66,11 +70,12 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
     const joint = joints.get(name);
     if (joint) joint.bone.quaternion.copy(joint.before).multiply(turn.setFromEuler(euler.set(x, y, z, "YXZ"))).multiply(joint.after);
   };
+  const fingers = ["Index", "Middle", "Ring", "Pinky"], reach = Array.from({ length: 13 }, () => new Vector3()), frame = new Matrix4(), was = new Quaternion(), goal = new Quaternion(), knuckle = [new Quaternion(), new Quaternion(), new Quaternion()], swing = new Quaternion(), above = new Quaternion();
   const hips = joints.get("Hips")!.bone, stand = hips.position.clone();
   const face = model.getObjectByName("Face") as Mesh, mouth = model.getObjectByName("MouthInterior") as Mesh;
   const mood = (name: string, value: number) => { for (const mesh of [face, mouth]) { const i = mesh.morphTargetDictionary?.[name]; if (i !== undefined) mesh.morphTargetInfluences![i] = value; } };
 
-  let phase = 0, run = 0, air = 0, facing = 0, squash = 0, spring = 0, lean = 0, bank = 0, fear = 0, cheer = 0, blink = 0, landing = 0, tail = 0, tailSpeed = 0, first = 1, glide = 0, hang = 0, surf = 0, sit = 0, angle = 0, carve = 0;
+  let phase = 0, run = 0, air = 0, facing = 0, squash = 0, spring = 0, lean = 0, bank = 0, fear = 0, cheer = 0, blink = 0, landing = 0, tail = 0, tailSpeed = 0, first = 1, glide = 0, hang = 0, surf = 0, sit = 0, angle = 0, carve = 0, lounge = 0;
   // Hanging from the hat, his arms stretch like a cartoon's.
   const sleeves = ["LeftForeArm", "RightForeArm", "LeftHand", "RightHand"].map(name => { const { bone } = joints.get(name)!; return { bone, length: bone.position.clone() }; });
   return {
@@ -89,14 +94,14 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
       run = damp(run, m.grounded ? clamp(m.speed / 4.7, 0, 1) : .35, 14, dt);
       air = damp(air, m.grounded ? 0 : 1, m.grounded ? 22 : 16, dt);
       fear = damp(fear, m.danger, 5, dt); cheer = damp(cheer, Number(m.cheer), 7, dt); landing = damp(landing, 0, 7, dt);
-      glide = damp(glide, Number(m.glide), m.glide ? 11 : 15, dt); hang = damp(hang, Number(m.swing), m.swing ? 22 : 9, dt); surf = damp(surf, Number(m.surf), 11, dt); sit = damp(sit, Number(m.sit), m.sit ? 60 : 5, dt); angle = damp(angle, m.angle, 14, dt); carve = damp(carve, m.carve, 9, dt);
+      glide = damp(glide, Number(m.glide), m.glide ? 11 : 15, dt); hang = damp(hang, Number(m.swing), m.swing ? 22 : 9, dt); surf = damp(surf, Number(m.surf), 11, dt); sit = damp(sit, Number(m.sit), m.sit ? m.settle ?? 60 : m.settle ?? 5, dt); angle = damp(angle, m.angle, 14, dt); carve = damp(carve, m.carve, 9, dt); lounge = damp(lounge, m.lounge ?? 0, m.settle ?? 9, dt);
       const before = phase;
       phase += dt * (m.grounded ? m.speed / 1.42 * Math.PI * 2 : 10);
       if (m.grounded && m.speed > 1 && Math.floor(before / Math.PI) !== Math.floor(phase / Math.PI)) this.step?.();
       spring += (-squash * 330 - spring * 21) * dt; squash = clamp(squash + spring * dt, -.26, .2);
       lean = damp(lean, clamp(m.push * .016, -.22, .26) + run * .13 * (1 - air), 9, dt); bank = damp(bank, clamp(m.bank * .02, -.2, .2), 8, dt);
 
-      const swing = Math.sin(phase) * (1 - glide) * (1 - hang), up = clamp(m.vy / 7.7, -1, 1), rising = Math.max(0, up), falling = Math.max(0, -up), idle = (1 - run) * (1 - air), breath = Math.sin(t * 2.1);
+      const stride = Math.sin(phase) * (1 - glide) * (1 - hang), up = clamp(m.vy / 7.7, -1, 1), rising = Math.max(0, up), falling = Math.max(0, -up), idle = (1 - run) * (1 - air), breath = Math.sin(t * 2.1);
       const crouch = Math.max(0, -squash) * 2.6 + landing * .5;
       // On a lid he stands sideways, front foot ahead.
       root.rotation.y = facing + surf * 1.15;
@@ -107,12 +112,12 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
       if (surf > .01) body.rotation.x += surf * carve * .42;
       const bob = Math.abs(Math.cos(phase)) * .055 * run * (1 - air);
       hips.position.copy(stand); hips.position.y += bob - crouch * .06 + breath * .003 * idle - m.sunk * .1;
-      set("Hips", 0, -swing * .16 * run * (1 - air), swing * .05 * run);
-      set("Spine", .05 + crouch * .5 + .04 * breath * idle, swing * .14 * run, 0); set("Spine1", .03 + crouch * .2, swing * .12 * run, 0); set("Spine2", -.02, swing * .08 * run, 0);
+      set("Hips", 0, -stride * .16 * run * (1 - air), stride * .05 * run);
+      set("Spine", .05 - lounge * .2 + crouch * .5 + .04 * breath * idle, stride * .14 * run, 0); set("Spine1", .03 + crouch * .2, stride * .12 * run, 0); set("Spine2", -.02, stride * .08 * run, 0);
       set("Neck", -.04 - crouch * .3, 0, 0);
-      set("Head", -glide * .22 + sit * .1 - lean * .7 - .05 + falling * air * .28 - rising * air * .12 - crouch * .2, clamp(gap, -.5, .5) * .5 + .22 * idle * Math.sin(t * .7) * (1 - surf) - surf * .95, .03 * breath * idle + bank * .5);
+      set("Head", lounge * .24 - glide * .22 + sit * .1 - lean * .7 - .05 + falling * air * .28 - rising * air * .12 - crouch * .2, clamp(gap, -.5, .5) * .5 + .22 * idle * Math.sin(t * .7) * (1 - surf) - surf * .95, .03 * breath * idle + bank * .5);
       for (const [side, name] of [[1, "Left"], [-1, "Right"]] as const) {
-        const beat = swing * side, back = Math.max(0, -Math.cos(phase) * side), lead = side === first, pedal = beat * .34 * (1 - rising);
+        const beat = stride * side, back = Math.max(0, -Math.cos(phase) * side), lead = side === first, pedal = beat * .34 * (1 - rising);
         // Legs: a wide cartoon stride, a tucked split in the air.
         let thigh = lerp(-beat * .98 * run - .16 * run, (lead ? -1.15 + falling * .6 : .42 - falling * .6) - pedal, air) - crouch * 1.0;
         let shin = lerp((.18 + 1.25 * back) * run, (lead ? 1.25 - falling * .8 : 1.05 - falling * .75) + pedal * .6, air) + crouch * 1.9;
@@ -120,7 +125,7 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
         // and wide. Sitting: as on any couch.
         const kick = .3 * Math.sin(t * 6.5 + side * 1.57);
         thigh = lerp(lerp(thigh, .12 + kick, glide), -.55 - angle * .5 + (lead ? -.4 : .1), hang); shin = lerp(lerp(shin, .6 - kick, glide), 1.05, hang);
-        thigh = lerp(lerp(thigh, -.62 - Math.abs(carve) * .16 + crouch * -.4, surf), -1.5, sit); shin = lerp(lerp(shin, 1.02 + Math.abs(carve) * .2 + crouch * .8, surf), 1.45, sit);
+        thigh = lerp(lerp(thigh, -.62 - Math.abs(carve) * .16 + crouch * -.4, surf), -1.5 - lounge * .02, sit); shin = lerp(lerp(shin, 1.02 + Math.abs(carve) * .2 + crouch * .8, surf), 1.45 - lounge * .22, sit);
         set(name + "UpLeg", thigh, 0, side * (.05 + .05 * idle + .1 * falling * air + .44 * surf + .1 * glide)); set(name + "Leg", shin); set(name + "Foot", clamp(-(thigh + shin) * .55 + .25 * back * run, -.7, .7) + air * .35 * rising); set(name + "ToeBase", .35 * back * run);
         // The skin was made with the arms at an angle. Hang them, pump, and throw them up
         // for balance in the air. High ones wave about when he is scared.
@@ -143,9 +148,60 @@ export function bindAlex(model: Object3D, outfit: Outfit, redraw: () => void) {
       mood("Scared", scared); mood("Smile", grin); mood("JawOpen", .06 + .3 * cheer + .12 * air * (1 - scared)); mood("BlinkLeft", blink); mood("BlinkRight", blink);
       root.updateMatrixWorld(true); hat.update(dt, t, glide, ahead.set(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y)));
     },
+    // Where an arm is now: its shoulder, its knuckles, and the way the forearm points.
+    arm(side: "Left" | "Right", shoulder: Vector3, knuckles: Vector3, along: Vector3) {
+      joints.get(side + "Arm")!.bone.getWorldPosition(shoulder); joints.get(side + "HandMiddle1")!.bone.getWorldPosition(knuckles);
+      joints.get(side + "ForeArm")!.bone.getWorldPosition(along); along.subVectors(joints.get(side + "Hand")!.bone.getWorldPosition(reach[0]), along).normalize();
+    },
+    // After update: put a hand on something. The knuckles go to a point, the fingers
+    // along one direction and the palm towards another, all in the world. The elbow
+    // bends towards the last one. weight 0 leaves the arm as the pose had it.
+    // With a surface, each finger bends only until its tip is that far above it.
+    hold(side: "Left" | "Right", knuckles: Vector3, along: Vector3, palm: Vector3, elbow: Vector3, weight: number, curl: readonly [number, number, number, number], surface?: { at: Vector3; up: Vector3; gaps: readonly number[] }) {
+      if (weight < .001) return;
+      const arm = joints.get(side + "Arm")!.bone, fore = joints.get(side + "ForeArm")!.bone, hand = joints.get(side + "Hand")!.bone, tips = ["Index", "Middle", "Pinky"].map(name => joints.get(side + "Hand" + name + "1")!.bone), mirror = side === "Left" ? 1 : -1;
+      const [S, E, W, K, I, P, T, pole, bend, x, y, z, line] = reach;
+      // The hand's own axes, now and wanted.
+      const basis = (into: Quaternion, f: Vector3, down: Vector3) => { z.copy(f).normalize(); y.copy(down).addScaledVector(z, -down.dot(z)).normalize().negate(); x.crossVectors(y, z); return into.setFromRotationMatrix(frame.makeBasis(x, y, z)); };
+      const look = () => { hand.getWorldPosition(W); tips[1].getWorldPosition(K); tips[0].getWorldPosition(I); tips[2].getWorldPosition(P); K.sub(W); I.sub(P); return basis(was, K, P.crossVectors(K, I).multiplyScalar(mirror)); };
+      const turnBy = (bone: Object3D, delta: Quaternion) => { bone.parent!.getWorldQuaternion(above); bone.quaternion.premultiply(above).premultiply(delta).premultiply(above.invert()); bone.updateWorldMatrix(false, true); };
+      look(); const length = K.length(); basis(goal, along, palm); goal.copy(was.clone().slerp(goal, weight));
+      // Where that leaves the wrist, and the elbow on the way to it.
+      T.copy(along).normalize().multiplyScalar(-length).add(knuckles); T.lerp(W, 1 - weight);
+      arm.getWorldPosition(S); fore.getWorldPosition(E);
+      line.copy(T).sub(S);
+      const a = S.distanceTo(E), b = E.distanceTo(W), far = clamp(line.length(), Math.abs(a - b) + .002, (a + b) * .995); line.normalize();
+      pole.copy(E).sub(S).normalize().lerp(bend.copy(elbow).normalize(), weight); pole.addScaledVector(line, -pole.dot(line)).normalize();
+      const cos = clamp((a * a + far * far - b * b) / (2 * a * far), -1, 1);
+      bend.copy(line).multiplyScalar(cos).addScaledVector(pole, Math.sqrt(1 - cos * cos));
+      turnBy(arm, swing.setFromUnitVectors(E.sub(S).normalize(), bend));
+      fore.getWorldPosition(E); hand.getWorldPosition(W); T.copy(S).addScaledVector(line, far);
+      turnBy(fore, swing.setFromUnitVectors(W.sub(E).normalize(), bend.copy(T).sub(E).normalize()));
+      // Half of the wrist's twist belongs to the forearm, or the skin wrings there.
+      look(); swing.copy(goal).multiply(was.clone().invert());
+      const twist = 2 * Math.atan2(swing.x * bend.x + swing.y * bend.y + swing.z * bend.z, swing.w), half = Math.atan2(Math.sin(twist), Math.cos(twist)) * .5;
+      turnBy(fore, swing.setFromAxisAngle(bend, half));
+      look(); turnBy(hand, swing.copy(goal).multiply(was.invert()));
+      fingers.forEach((finger, i) => {
+        const chain = [1, 2, 3].map(n => joints.get(side + "Hand" + finger + n)!);
+        chain.forEach(({ bone }, n) => knuckle[n].copy(bone.quaternion));
+        const bend = (amount: number) => chain.forEach(({ bone, before, after }, n) => bone.quaternion.copy(knuckle[n]).slerp(swing.copy(before).multiply(turn.setFromEuler(euler.set(0, 0, -mirror * amount, "YXZ"))).multiply(after), weight));
+        bend(curl[i]);
+        if (!surface) return;
+        const last = chain[2].bone, tip = last.children[0] ?? last;
+        const clear = () => { chain[0].bone.updateWorldMatrix(true, true); return Math.min(tip.getWorldPosition(T).sub(surface.at).dot(surface.up), last.getWorldPosition(T).sub(surface.at).dot(surface.up)) - pad - surface.gaps[i]; };
+        if (clear() >= 0) return;
+        let low = -.25, high = curl[i];
+        for (let n = 0; n < 7; n++) { const half = (low + high) / 2; bend(half); if (clear() < 0) high = half; else low = half; }
+        bend(low);
+      });
+      hand.updateWorldMatrix(false, true);
+    },
     dispose() { wave.dispose(); wardrobe.dispose(); model.traverse(node => { if (node instanceof Mesh) node.geometry.dispose(); }); materials.forEach(material => material.dispose()); },
   };
 }
 const rest = 0;
+// From the bone in a fingertip to the skin under it.
+const pad = .002;
 // From his soles to his raised fists. The physics hangs him by the same length.
 const hold = 1.42;

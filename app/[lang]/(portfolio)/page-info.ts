@@ -23,8 +23,8 @@ const copy: Record<string, { en: Copy; he: Copy }> = {
     he: { name: "פרויקטים", title: "פרויקטים: אפליקציות AI, חינוך ואודיו", description: "יישומי למידה, כלי אודיו וניסויים בבינה מלאכותית של אלכס סינדלובסקי, ובהם GoEddy, החוברת, Tapecut ו־FuzzBox. אפשר לנסות את ההדגמות ולראות איך כל אחד נבנה." },
   },
   arcade: {
-    en: { name: "Arcade", title: "Arcade: Six Browser Games and Hidden Stickers", description: "Six small browser games and 15 hidden stickers in Alex Sindalovsky’s lab. Squash bugs, tune a radio, battle a legendary Pokémon or run from the lava." },
-    he: { name: "ארקייד", title: "ארקייד: שישה משחקי דפדפן ומדבקות נסתרות", description: "שישה משחקים קטנים ו־15 מדבקות נסתרות במעבדה של אלכס סינדלובסקי. מוחצים באגים, מכוונים רדיו, נלחמים בפוקימון אגדי או בורחים מהלבה." },
+    en: { name: "Arcade", title: "Arcade: Seven Browser Games and Hidden Stickers", description: "Seven small browser games and 16 hidden stickers in Alex Sindalovsky’s lab. Squash bugs, tune a radio, battle a legendary Pokémon or run from the lava." },
+    he: { name: "ארקייד", title: "ארקייד: שבעה משחקי דפדפן ומדבקות נסתרות", description: "שבעה משחקים קטנים ו־16 מדבקות נסתרות במעבדה של אלכס סינדלובסקי. מוחצים באגים, מכוונים רדיו, נלחמים בפוקימון אגדי או בורחים מהלבה." },
   },
   archive: {
     en: { name: "Time Capsule", title: "Time Capsule: 20+ Years of Web Projects", description: "20+ years of building for the web. Videos of 22 projects by Alex Sindalovsky from 2005 to 2016, playing on an old CRT television." },

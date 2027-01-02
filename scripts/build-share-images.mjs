@@ -14,7 +14,7 @@ const safe = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
 const files = new Map();
 const picture = file => {
-  if (!files.has(file)) files.set(file, readFile("public" + file).then(data => `data:${{ svg: "image/svg+xml", png: "image/png", webp: "image/webp" }[file.split(".").pop()]};base64,${data.toString("base64")}`));
+  if (!files.has(file)) files.set(file, readFile("public" + file).then(data => `data:${{ svg: "image/svg+xml", png: "image/png", webp: "image/webp", jpg: "image/jpeg" }[file.split(".").pop()]};base64,${data.toString("base64")}`));
   return files.get(file);
 };
 const geist = `data:font/woff;base64,${(await readFile("app/fonts/GeistVF.woff")).toString("base64")}`;
@@ -49,6 +49,9 @@ const lava = async card => `<div class="card dark lava">
   <img class="surf" src="${await picture("/lab/lava/surf.webp")}"><img class="crust" src="${await picture("/lab/lava/crust.webp")}">
   ${words(card)}${sign(card.he)}</div>`;
 
+// The safe room itself, with the words where the door was.
+const mamad = async card => `<div class="card dark mamad"><img class="pic" src="${await picture(`/lab/mamad/room${card.he ? "-he" : ""}.jpg`)}"><div class="dusk"></div>${words(card)}${sign(card.he)}</div>`;
+
 const figurine = async card => `<div class="card cv"><img class="hero" src="${await picture("/alex-figurine-hero.png")}">${words(card)}${sign(card.he)}</div>`;
 
 const projects = new Map(await Promise.all([...new Set(paths.filter(path => path.split("/")[2] === "projects" && path.split("/")[3]).map(path => path.split("/")[3]))]
@@ -67,6 +70,7 @@ async function draw(path) {
   const card = { he, eyebrow: crumbs.length > 2 ? crumbs.at(-2) : "", heading: crumbs.at(-1), text: first.length < 150 ? first.replace(/\.$/, "") : "" };
 
   if (section === "lava") return lava({ ...card, text: he ? "חמישה שלבים. רצפה אחת נמסה" : "Five levels. One melting floor" });
+  if (section === "mamad") return mamad({ ...card, text: he ? "שום אזעקה לא עוצרת דדליין" : "No siren stops a deadline" });
   if (section === "cv") return figurine({ ...card, eyebrow: crumbs.at(-1), heading: he ? "אלכס סינדלובסקי" : "Alex Sindalovsky", text: graphs.find(item => item["@type"] === "Person").jobTitle + " · TinyTap" });
   if (section === "notes" && slug) return scene({ ...card, text: "" }, "notes");
   if (section === "resume" && slug) return scene({ ...card, text: card.text.replace(/, (?=\d{4} )/, "\n"), brand: slug, mark: await picture(slug === "acedesigns" ? "/AceDZN_Logo.svg" : `/lab/marks/${slug}.png`) }, "resume");
@@ -94,7 +98,7 @@ const css = `
 .sign { position: absolute; left: var(--left); right: var(--right); bottom: 34px; display: flex; gap: 14px; font-size: 24px; font-weight: 700; }
 .sign span { font-weight: 500; opacity: .72; }
 /* Over a desk full of things, or lava, the name needs a label of its own. */
-:is(.room,.lava) .sign { left: auto; right: auto; inset-inline-start: var(--start); bottom: 26px; padding: 9px 20px; border-radius: 40px; color: #17110e; background: #fffaf3; box-shadow: 0 5px 18px #2a120833; text-shadow: none; }
+:is(.room,.lava,.mamad) .sign { left: auto; right: auto; inset-inline-start: var(--start); bottom: 26px; padding: 9px 20px; border-radius: 40px; color: #17110e; background: #fffaf3; box-shadow: 0 5px 18px #2a120833; text-shadow: none; }
 .card { --start: calc(var(--left) - 6px); } [lang=he] .card { --start: calc(var(--right) - 6px); }
 .mark { flex: none; width: 88px; height: 88px; border-radius: 19px; background: #fff center / 76% no-repeat; box-shadow: 0 8px 24px #3a1c0c33; }
 .mark:is([data-brand=magisto],[data-brand=wibbitz],[data-brand=modlin],[data-brand=workbook],[data-brand=initial-rewards]) { background-size: cover; }
@@ -110,6 +114,11 @@ const css = `
 .lava { --left: 64px; --right: 600px; background: linear-gradient(#05080a 20%, #1c0a08 62%, #4a1408); }
 .lava .words { height: 430px; } .lava .words small { color: #ffb765; }
 .lava h1 { color: #ff8a1f; background: linear-gradient(#fff3dc 30%, #ffbf5a 58%, #f0501a); background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .08em; }
+.mamad { --left: 64px; --right: 600px; background: #05080a; }
+.pic { position: absolute; left: 250px; top: 0; width: 1200px; height: 630px; }
+.dusk { position: absolute; inset: 0; background: linear-gradient(to right, #05080a 24%, #05080ae6 40%, #05080a00 64%); }
+.mamad .words { height: 430px; } .mamad .words small { color: #ff8d7a; }
+.mamad h1 { color: #ff4a3a; background: linear-gradient(#fff3dc 34%, #ff9a86 58%, #e0281a); background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .08em; }
 .heat { position: absolute; inset: 120px 0 0; background: radial-gradient(ellipse 70% 50% at 66% 62%, #ff6a1a8c, #ff4a1000); }
 .crust { position: absolute; left: 0; bottom: -290px; width: 1200px; height: 480px; } .far { bottom: -150px; height: 400px; filter: brightness(.6) saturate(1.5); scale: -1.2 1; }
 .surf { position: absolute; right: 24px; top: 100px; width: 660px; rotate: -4deg; } [lang=en] .surf { scale: -1 1; rotate: 4deg; }

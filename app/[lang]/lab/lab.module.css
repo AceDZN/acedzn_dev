@@ -404,12 +404,14 @@
   .key { left: 76.5%; top: 24.5%; width: 11.5%; height: 13.5%; }
   .beetle { left: 66%; top: 29.5%; width: 10.5%; height: 11%; }
   .visual .speech { top: 7%; left: 63%; max-width: 36%; font-size: 14px; }
-  .shelf { position: absolute; left: 18.5%; width: 19.5%; height: 19%; }
-  .shelf:is([data-shelf=battle],[data-shelf=squash]) { left: 38.5%; }
-  .shelf:is([data-shelf=dare],[data-shelf=battle]) { top: 28.5%; }
-  .shelf:is([data-shelf=prod],[data-shelf=squash]) { top: 48%; }
-  .shelf:is([data-shelf=signal],[data-shelf=lava]) { top: 68.5%; width: 24.5%; height: 17.5%; }
-  .shelf[data-shelf=lava] { left: 43.5%; width: 14.5%; }
+  .shelf { position: absolute; left: 19.4%; width: 19%; height: 18%; }
+  .shelf:is([data-shelf=battle],[data-shelf=squash]) { left: 38.7%; }
+  .shelf:is([data-shelf=dare],[data-shelf=battle]) { top: 33%; }
+  .shelf:is([data-shelf=prod],[data-shelf=squash]) { top: 51.6%; }
+  .shelf:is([data-shelf=signal],[data-shelf=lava]) { top: 70%; width: 25.3%; height: 17.4%; }
+  .shelf[data-shelf=lava] { left: 44.9%; width: 12.8%; }
+  /* The siren on the roof. */
+  .shelf[data-shelf=mamad] { left: 42.6%; top: 5%; width: 17%; height: 17.5%; }
   .alarm { left: 84%; top: 60.5%; width: 13%; height: 13%; min-width: 44px; min-height: 44px; }
   .slot, .badge { position: absolute; left: 61%; width: 22%; height: 11.6%; }
   .badge { left: 83.8%; width: 10.5%; height: 7.3%; }

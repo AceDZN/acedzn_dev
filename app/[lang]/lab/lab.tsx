@@ -56,6 +56,7 @@ const Wardrobe = dynamic(() => import("./wardrobe"), { ssr: false });
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 // Fetched when somebody presses the lava lamp, while Alex runs for the door.
 const loadLava = () => import("../lava/lava-game");
+const loadMamad = () => import("../mamad/mamad-game");
 
 // Screens that get the live scene. Everyone else sees pictures of it.
 const sceneMedia = "(min-width: 960px) and (min-aspect-ratio: 6/5) and (hover: hover) and (pointer: fine)";
@@ -209,6 +210,8 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   const { cue } = studio;
   const dreamButton = useRef<HTMLButtonElement>(null);
   const lavaButton = useRef<HTMLButtonElement>(null);
+  const sirenButton = useRef<HTMLButtonElement>(null);
+  const [bound, setBound] = useState<"lava" | "mamad">("lava");
   const mist = useRef<HTMLDivElement>(null);
   const resumeRadio = useRef<HTMLAudioElement | null>(null);
   const onBattle = useCallback(() => setDream(value => value ? "battle" : null), []);
@@ -271,13 +274,16 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     cue("sweep", .7, 1.2);
     setDream(reduced ? "battle" : "toss");
   }
-  function openLava() {
+  // Two things on the desk make him run: the lava lamp and the siren.
+  function runTo(goal: "lava" | "mamad") {
     if (flight || game || dream || meltdown !== "idle") return;
     pauseRadio();
-    cue("bubble");
-    if (desk) say(lines.lava, true);
-    router.prefetch(href(he, "lava"));
-    loadLava().catch(() => {}); loadLavaPictures();
+    cue(goal === "lava" ? "bubble" : "alarm");
+    if (desk) say(lines[goal], true);
+    router.prefetch(href(he, goal));
+    if (goal === "lava") { loadLava().catch(() => {}); loadLavaPictures(); } else loadMamad().catch(() => {});
+    setBound(goal);
+    outing.bound = goal;
     // In the arcade he is on his feet already, so the glow comes at once.
     if (!live || !ready || reduced || arcade) return setFlight("melt");
     outing.flee(true);
@@ -295,7 +301,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     if (resumeRadio.current) void resumeRadio.current.play().catch(() => {});
     resumeRadio.current = null;
   }, [outing]);
-  const enterLava = useCallback(() => router.push(href(he, "lava") + (arcade ? "?from=arcade" : "")), [router, he, arcade]);
+  const enterLava = useCallback(() => router.push(href(he, bound) + (arcade ? "?from=arcade" : "")), [router, he, arcade, bound]);
   // Neither a lost canvas nor a throttled tab may leave him halfway.
   useEffect(() => {
     if (!flight) return;
@@ -578,7 +584,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         if (flight === "melt") return;
         stayHere();
         say(lines.safe);
-        lavaButton.current?.focus({ preventScroll: true });
+        (bound === "lava" ? lavaButton : sirenButton).current?.focus({ preventScroll: true });
       } else if (radioOpen) {
         minimizeRadio();
       } else if (menu) {
@@ -597,7 +603,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [menu, book, arcade, plainCv, room, slug, detail, egg, playing, radioOpen, router, he, ejectTape, flight, stayHere, say]);
+  }, [menu, book, arcade, plainCv, room, slug, detail, egg, playing, radioOpen, router, he, ejectTape, flight, bound, stayHere, say]);
 
   function selectPillar(index: number) {
     const melody = tally.current.melody = (tally.current.melody + index).slice(-7);
@@ -638,7 +644,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
   // One shelf of the cabinet. Two of the games are played at his desk, so
   // walk back there first.
   function onPick(pick: GamePick) {
-    if (pick === "lava") return openLava();
+    if (pick === "lava" || pick === "mamad") return runTo(pick);
     if (pick === "prod" || pick === "squash" || pick === "signal") return openGame(pick);
     cue(pick === "dare" ? "impact" : "sparkle");
     navigate("");
@@ -940,7 +946,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
         <i aria-hidden="true">{stickers[fresh].icon}</i>
         <span><small>{he ? "מדבקה חדשה" : "New sticker"} · <bdi dir="ltr">{shelf!.filter(id => found.includes(id)).length}/{shelf!.length}</bdi></small><b>{he ? stickers[fresh].he : stickers[fresh].name}</b></span>
       </>}</div>
-      {flight && <div className={lavaStyle.lava} data-melt={flight === "melt"} data-now={!live || !ready} aria-hidden="true"
+      {flight && <div className={lavaStyle.lava} data-melt={flight === "melt"} data-to={bound} data-now={!live || !ready} aria-hidden="true"
         onAnimationEnd={event => { if (event.pseudoElement === "::after") enterLava(); }} />}
       {game && <GameHud key={game} {...{ game, he, reduced, found, evening }} out={outing} home={arcade ? he ? "חזרה לארקייד" : "Back to the arcade" : he ? "חזרה לשולחן" : "Back to the desk"} live={live && ready} playing={playingGame} onArrive={onOuting} onAward={award} onLeave={leaveGame} />}
       {meltdown !== "idle" && <MeltdownFilm {...{ he, reduced, control }} live={live && ready} phase={meltdown} setPhase={onMeltdown} onClose={standDown} />}
@@ -972,7 +978,7 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
           style={{ "--wide": `url("${imageBase}-wide.webp")`, "--phone": `url("${imageBase}.webp")` } as CSSProperties}>
           {live && wardrobe && (
             <Fallback onFail={onFail}>
-              <Scene {...{ quirks, bubble, onProp, lavaButton, onDive }} onSignal={openSignal} corner={arcade} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
+              <Scene {...{ quirks, bubble, onProp, lavaButton, sirenButton, onDive }} onSignal={openSignal} corner={arcade} outing={outing} game={live && ready ? game : undefined} onOuting={onOuting} egg={egg || panicking} he={he} outfit={wardrobe.custom ?? wardrobe.daily} mist={mist} dream={dream} dreamButton={dreamButton} onBattle={onBattle} onPreview={setPreview} onVisit={visit} evening={evening} onLamp={toggleLamp} tuning={tuning} playing={playing} slip={slip} room={room} email={contact} selection={selection} onAction={onAction} {...{ knobs, dialTurns, book, reduced, control, meltdown, transitioning, onArrive, onTravel, onReady, onFail }}
                 pillar={requested ?? 0} onLatch={index => {
                   if (index === (requested ?? 0) && requested !== pillar) {
                     setPillar(requested);
@@ -990,7 +996,12 @@ export function Lab({ font, locale, pdf, cvData, contact, title, bio, pillars, p
             </button>}
           {desk && !transitioning && !egg && !game && meltdown === "idle" &&
             <button ref={lavaButton} className={lavaStyle.lamp} data-model={live && ready} data-phone={mode === "mobile"}
-              onClick={openLava} aria-label={he ? "מנורת לבה · הרצפה היא לבה" : "Lava lamp · The Floor Is Lava"}>
+              onClick={() => runTo("lava")} aria-label={he ? "מנורת לבה · הרצפה היא לבה" : "Lava lamp · The Floor Is Lava"}>
+              <span />
+            </button>}
+          {desk && !transitioning && !egg && !game && meltdown === "idle" &&
+            <button ref={sirenButton} className={lavaStyle.siren} data-model={live && ready} data-phone={mode === "mobile"}
+              onClick={() => runTo("mamad")} aria-label={he ? "משואת אזעקה · צבע אדום" : "Siren · Red Alert"}>
               <span />
             </button>}
           {mode === "mobile" && <span aria-hidden="true" className={styles.previous}><span /></span>}

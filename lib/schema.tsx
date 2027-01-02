@@ -84,12 +84,12 @@ export function projectSchema(he: boolean, project: Project) {
   };
 }
 
-export const gameSchema = (he: boolean, name: string, description: string) => ({
-  "@type": "VideoGame", "@id": absolute(href(he, "lava")) + "#game",
+export const gameSchema = (he: boolean, name: string, description: string, route = "lava", genre = he ? "פלטפורמה" : "Platformer") => ({
+  "@type": "VideoGame", "@id": absolute(href(he, route)) + "#game",
   name, description,
-  url: absolute(href(he, "lava")),
-  image: absolute(shareImage(he, "lava").url),
-  genre: he ? "פלטפורמה" : "Platformer",
+  url: absolute(href(he, route)),
+  image: absolute(shareImage(he, route).url),
+  genre,
   gamePlatform: "Web browser", playMode: "SinglePlayer",
   isAccessibleForFree: true,
   inLanguage: language(he),
